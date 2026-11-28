@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,viewport-fit=cover,user-scalable=no"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#1b3c2b"><title>怪味食堂 · v0.16-CB3-Playtest 离线版</title><style>.ingredient-icon{display:inline-block;width:var(--ingredient-size,24px);height:var(--ingredient-size,24px);max-width:none;object-fit:contain;image-rendering:pixelated;vertical-align:-.24em;flex:none;pointer-events:none;user-select:none}
+<!doctype html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,viewport-fit=cover,user-scalable=no"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#1b3c2b"><title>怪味食堂 · v0.16-CB3-R1 离线版</title><style>.ingredient-icon{display:inline-block;width:var(--ingredient-size,24px);height:var(--ingredient-size,24px);max-width:none;object-fit:contain;image-rendering:pixelated;vertical-align:-.24em;flex:none;pointer-events:none;user-select:none}
 .stock-line>span .ingredient-icon{margin-right:3px}.target-chip .ingredient-icon{vertical-align:middle}.book-icon .ingredient-icon{display:block}
 .v063-food-icon .ingredient-icon{width:1em;height:1em;vertical-align:top;filter:none}.v063-receipt-line .ingredient-icon{vertical-align:middle}
 .v063-food-picker button>span,.v063-drop>span{line-height:1}.v063-food-picker .ingredient-icon,.v063-drop .ingredient-icon{vertical-align:top}
@@ -2165,6 +2165,19 @@ html:not([data-oddpot3d="active"]) .z2d2-view-switch{display:none}
 
 /* Explicit map minimum avoids fractional viewport rounding below the 35% contract. */
 .ui2-shell[data-ui2-scene=departure] .z2ed3-departure .z2c2-map{min-height:calc(35dvh + 2px)!important}
+
+/* CB3-R1: real equipment cards and in-scene appraisal; no second page. */
+.cb3-craft-card{display:flex;flex-direction:column;position:relative;gap:6px;padding:7px;border:2px solid var(--craft-color);border-radius:10px;background:radial-gradient(ellipse at 50% 22%,color-mix(in srgb,var(--craft-color) 23%,#23392d),#182720 72%);color:#f5e6c7;box-shadow:inset 0 0 0 2px #15251c,0 3px 0 #14221a;text-align:left;overflow:hidden}
+.cb3-card-ribbon{display:flex;justify-content:space-between;align-items:center;color:var(--craft-color);font-size:13px;letter-spacing:.08em;padding:0 2px}.cb3-cost{display:grid;place-items:center;min-width:26px;height:26px;border:1px solid var(--craft-color);border-radius:50%;font-size:15px;background:#15251c;font-weight:900}
+.cb3-card-art{height:86px;display:grid;place-items:center;background:radial-gradient(ellipse,#c6b47c35,transparent 75%);overflow:hidden}.cb3-card-art .z2b-dish-art{transform:scale(1.3);margin:0;max-width:100%}.cb3-card-art .v063-receipt-head{display:block!important;width:100%;height:100%;padding:0!important;margin:0!important;background:transparent!important;border:0!important}.cb3-card-art .v063-receipt-head>span{display:grid!important;place-items:center;width:100%!important;height:100%!important;min-height:0!important;position:relative;font-size:52px;background:transparent!important;box-shadow:none!important;margin:0!important}
+.cb3-card-name{text-align:center;font-size:16px!important;line-height:1.25;color:#f9ebd0}.cb3-card-stats{display:flex;justify-content:space-between;padding:5px;border-top:1px solid var(--craft-color);color:#f2d39a;font-weight:800}.cb3-card-ingredients{color:#cbbda3;text-align:center}.cb3-card-affixes{display:grid;gap:3px}.cb3-card-affixes>div{background:#101e1880;padding:4px 6px;border-radius:4px}.cb3-card-affixes b{display:block;font-size:12px;color:var(--craft-color)}.cb3-card-affixes small{display:block;color:#e6ddc7}.cb3-tier-4,.cb3-tier-5{box-shadow:inset 0 0 0 2px #17261d,0 0 12px color-mix(in srgb,var(--craft-color) 45%,transparent)}.cb3-tier-5 .cb3-card-ribbon{background:linear-gradient(90deg,transparent,#e1a44a30,transparent)}
+.cb3-deck{grid-template-columns:repeat(auto-fit,minmax(125px,1fr));align-items:start}.cb3-deck .menu-line{min-width:0;background:#182c22;padding:3px;color:#e5d1a6}.cb3-atlas-entry{background:#22392e;color:#f2dfba}.cb3-atlas-entry .cb3-formula{background:#efdeb9;color:#49351e;padding:4px;border-radius:5px;margin:3px 0}
+#app .stage:has(.cb3-result-world){overflow:hidden!important;position:relative!important;padding:0!important;min-height:0!important}.cb3-result-world{position:absolute;inset:0;display:grid;place-items:center;overflow:hidden;background:#2e3b2e}.cb3-result-room,.cb3-result-shade{position:absolute;inset:0;pointer-events:none;overflow:hidden}.cb3-result-room{background:repeating-linear-gradient(0deg,#73533c 0 44px,#5b402f 45px 47px)}.cb3-result-room>.cb3-live-workbench{height:100%;opacity:.9;pointer-events:none}.cb3-frozen-placeholder{height:100%;display:grid;place-items:center;opacity:.6}.cb3-frozen-placeholder svg{width:50%;height:50%}.cb3-result-shade{background:#101b16b8}
+.cb3-result-modal{z-index:5;position:relative;width:min(94%,350px);max-height:98%;min-height:0;display:flex;flex-direction:column;overflow:hidden;border:3px solid #c5a36a;border-radius:15px;background:#253a2e;box-shadow:0 5px #49331e,0 12px 25px #0008;color:#f5e6c8}.cb3-result-modal>header{padding:9px 8px;text-align:center;background:linear-gradient(#85623e,#553b29);border-bottom:2px solid #cda46b;flex:none}.cb3-result-modal h2{font-size:19px;line-height:1.15;margin:0;color:#fff0ca}.cb3-result-modal header small{font-size:11px;color:#f1d5a6}.cb3-result-body{padding:8px 12px;overflow:auto;min-height:0;flex:1}.cb3-result-body .cb3-craft-card{width:min(100%,230px);margin:0 auto;animation:cb3-reveal .3s ease-out both}.cb3-result-body .cb3-card-art{height:clamp(86px,17dvh,152px)}.cb3-result-body p,.cb3-result-body details{font-size:12px;line-height:1.4;margin:6px 0;color:#e6d6b9}.cb3-result-body summary{cursor:pointer}.cb3-result-actions.v063-receipt-dock{position:static!important;display:grid!important;gap:5px;padding:7px!important;background:#17291e!important;flex:none;border-top:1px solid #a48252}.cb3-result-actions .game-btn{min-height:44px}.cb3-result-actions .action-row{display:grid;grid-template-columns:1fr 1fr;gap:5px}.cb3-fail-art{text-align:center;font-size:50px}
+#app .game-shell:has(.cb3-result-world)>.dock{display:none!important}#app .game-shell:has(.cb3-result-world)>.game-toast{display:none!important}
+.cb3-setup .z2b-pantry{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}.cb3-setup .z2b-pantry>button{min-width:0;min-height:62px;position:relative;padding:3px!important;border:1px solid #ae8a55;background:#314b39;color:#f7e6c8;box-shadow:0 2px #1d3024;border-radius:7px}.cb3-setup .z2b-pantry>button.picked{border:2px solid #f0ca7c;background:#566b40}.cb3-setup .z2b-pantry>button>b{font-size:10px;line-height:1.2;white-space:normal}.cb3-setup .z2b-pantry>button>small{position:absolute;right:3px;top:2px;font-size:10px;color:#f4d79c}.cb3-setup .z2b-selected-tray{display:flex;justify-content:center;gap:8px}
+.cb3-live-workbench .v063-live-head,.cb3-live-workbench .v014c-grill-head{min-height:34px;flex:none}.cb3-live-workbench .v103-heat-status{height:49px;min-height:49px;max-height:49px;overflow:hidden;flex:none}.cb3-live-workbench #v103-heat-detail{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cb3-live-workbench #v063-clock,.cb3-live-workbench #v014c-clock{font-variant-numeric:tabular-nums;white-space:nowrap;min-width:76px;text-align:right}.cb3-live-workbench .v063-live-tray,.cb3-live-workbench .v014c-gauges{flex:none}.cb3-live-workbench .v063-drop{min-width:0}.cb3-live-workbench .v063-drop small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cb3-live-workbench .v063-live-pan,.cb3-live-workbench .v014c-hearth{contain:layout paint}
+@keyframes cb3-reveal{from{opacity:0;transform:translateY(8px) scale(.97)}to{opacity:1;transform:none}}@media(prefers-reduced-motion:reduce){.cb3-result-body .cb3-craft-card{animation:none}}
 </style></head><body><div id="app"></div><script>// v0.6.3-A: curated recipe × technique metadata. Curated benefits now resolved per recipe/technique in v0.6.3-B.
 // The engine applies these per-recipe overrides at order snapshot, never as universal style buffs.
 const RECIPE_PROFILES = {
@@ -11694,7 +11707,29 @@ function ui2Mount(root,markup,phase,hasField){
  }else if(room){room.remove();room=null}
  const priorField=stage.querySelector('#forest-canvas'),nextField=newStage.querySelector('#forest-canvas');
  if(priorField&&nextField&&scene==='field')nextField.replaceWith(priorField);
- for(const el of Array.from(stage.children))if(el!==room)el.remove();
+ // Keep the workbench host connected during live CB3 actions. A fresh host resets the renderer's motion tracks.
+ let retained=null;
+ const oldLive=stage.querySelector(':scope > .cb3-live-workbench'),nextLive=newStage.querySelector(':scope > .cb3-live-workbench');
+ const oldResult=stage.querySelector(':scope > .cb3-result-world'),nextResult=newStage.querySelector(':scope > .cb3-result-world');
+ const hostSelector='.v063-live-pan,.v014c-hearth';
+ if(scene==='research'&&oldLive&&nextLive&&oldLive.className===nextLive.className){
+  const prior=oldLive.querySelector(hostSelector),fresh=nextLive.querySelector(hostSelector);
+  if(prior&&fresh){
+   prior.className=fresh.className;
+   // Keep the canvas and its renderer-owned hint, while refreshing hidden 2D fallback food.
+   for(const child of Array.from(prior.children))if(child.tagName!=='CANVAS'&&child.dataset.y4bHidden==='1')child.remove();
+   if(!prior.dataset.y4bActive)prior.replaceChildren(...Array.from(fresh.childNodes));
+   else for(const child of Array.from(fresh.children)){child.style.visibility='hidden';child.dataset.y4bHidden='1';child.dataset.y4bOldVisibility='';prior.append(child)}
+   for(const child of Array.from(oldLive.children))if(child!==prior)child.remove();
+   for(const child of Array.from(nextLive.children)){if(child===fresh)continue;if(child.compareDocumentPosition(fresh)&4)oldLive.insertBefore(child,prior);else oldLive.append(child)}
+   nextLive.remove();retained=oldLive;
+  }
+ }
+ if(scene==='research'&&nextResult){
+  const frozen=oldResult?.querySelector('.cb3-result-room > .cb3-live-workbench')||oldLive;
+  if(frozen){frozen.inert=true;nextResult.querySelector('.cb3-result-room').replaceChildren(frozen)}
+ }
+ for(const el of Array.from(stage.children))if(el!==room&&el!==retained)el.remove();
  stage.append(...Array.from(newStage.childNodes));
  // Header, overlay and dock may update; the world host and shell identity do not.
  for(const el of Array.from(shell.children))if(el!==stage)el.remove();
@@ -11804,7 +11839,7 @@ function guideMarkup(){
 }
 function shell(stage,dock){
  const walk=game.phase==='service'&&game.service?.walkable,home=game.phase==='forecast',fieldLive=game.phase==='field'&&game.field?.action&&game.field.segmentStatus!=='choice';
- return `<div class="game-shell ${activeWorld(game)==='cloud'?'world-cloud':''} ${walk?'v075-game-shell is-diner-playing z2a-live z2a-diner':''} ${fieldLive?'z2a-live z2a-field':game.phase==='field'?'z2c-route':''} ${home?'v076-home-shell z2c-home':''} ${z2bPhase()?'z2b-shell z2b-'+game.phase:''} ${game.phase==='field'&&game.field?.action?'is-field-playing':''}">${hud()}${guideMarkup()}<main class="stage ${game.phase}${game.cook?' wok-active':''}">${stage}${playablePhase()?sceneNotice():''}</main>${playablePhase()||home||game.phase==='menu'||game.phase==='prep'?'':toast()}${walk?'':`<nav class="dock">${dock}</nav>`}${overlayMarkup()}</div>`;
+ return `<div class="game-shell ${activeWorld(game)==='cloud'?'world-cloud':''} ${walk?'v075-game-shell is-diner-playing z2a-live z2a-diner':''} ${fieldLive?'z2a-live z2a-field':game.phase==='field'?'z2c-route':''} ${home?'v076-home-shell z2c-home':''} ${z2bPhase()?'z2b-shell z2b-'+game.phase:''} ${game.phase==='field'&&game.field?.action?'is-field-playing':''}">${hud()}<main class="stage ${game.phase}${game.cook?' wok-active':''}">${stage}${playablePhase()?sceneNotice():''}</main>${playablePhase()||home||game.phase==='menu'||game.phase==='prep'?'':toast()}${walk?'':`<nav class="dock">${dock}</nav>`}${overlayMarkup()}</div>`;
 }
 function earnedPromotions(){
  return Object.keys(CREW_ROLES).map(role=>({role,name:crewRoleName(game,role),promotion:crewPromotion(game,role)}))
@@ -11901,7 +11936,7 @@ function overlayMarkup(){if(!overlay)return '';
    };
    body='<h2>👩‍🍳 食堂伙伴</h2><p class="sheet-lead">'+(activeWorld(game)==='cloud'?'云港可在首枚星章后再聘一名跑堂，双跑堂各自认领一盘并行送餐、各计工资与经验；':'')+'每位帮厨按本人实际完成的订单获得经验；增加厨位必须配备人手才能真正出餐。开门前直接选择左、中、右优先站位；已选位置不可重复安排。营业时，空闲帮厨仍会自动走到缺人的炉台支援。</p><div class="staff-roster">'+row('helper')+row('waiter')+(crew.helper2.hired?row('helper2'):'')+(activeWorld(game)==='cloud'?row('waiter2'):'')+'</div>';
  }else if(overlay==='settings'){
-  body=`<h2>⚙ 游戏设置</h2><p class="sheet-lead">ODDPOT · v0.16-CB3-Playtest · 单机本地存档</p><section class="z2ed0-controls"><h3>移动摇杆</h3><div class="z2ed0-stick-options" role="group" aria-label="移动摇杆模式">${['floating','fixed'].map(m=>`<button type="button" class="game-btn secondary" data-act="stick-mode:${m}" aria-pressed="${stickMode===m}">${m==='floating'?'浮动摇杆':'固定摇杆'}</button>`).join('')}</div><p class="sheet-lead">${stickMode==='floating'?'在场景内按下即可移动。':'左下常驻摇杆，按住拖动。'} 野外与营业共用，自动保存。</p></section>${cb3TrialMode?'<p class="sheet-lead">新版料理核心试玩 · 边境食堂 · 独立存档 · 传送门及构筑成长暂未开放。</p><a href="?render=3d">返回旧版存档</a>':'<p class="sheet-lead">新版研发已提供独立核心试玩档。</p><a href="?render=3d&amp;cb3=1">进入新版料理试玩</a>'}${b('guide-replay','重看第一轮引导','secondary')}${b('reset',cb3TrialMode?'重置新版试玩档，从第 1 天开始':'重置存档，从第 1 天重新开始','danger')}<p class="sheet-lead">切到后台时营业会自动暂停。更换设备不会同步存档。</p>`;
+  body=`<h2>⚙ 游戏设置</h2><p class="sheet-lead">ODDPOT · v0.16-CB3-R1 · 单机本地存档</p><section class="z2ed0-controls"><h3>移动摇杆</h3><div class="z2ed0-stick-options" role="group" aria-label="移动摇杆模式">${['floating','fixed'].map(m=>`<button type="button" class="game-btn secondary" data-act="stick-mode:${m}" aria-pressed="${stickMode===m}">${m==='floating'?'浮动摇杆':'固定摇杆'}</button>`).join('')}</div><p class="sheet-lead">${stickMode==='floating'?'在场景内按下即可移动。':'左下常驻摇杆，按住拖动。'} 野外与营业共用，自动保存。</p></section>${cb3TrialMode?'<p class="sheet-lead">新版料理核心试玩 · 边境食堂 · 独立存档 · 传送门及构筑成长暂未开放。</p><a href="?render=3d">返回旧版存档</a>':'<p class="sheet-lead">新版研发已提供独立核心试玩档。</p><a href="?render=3d&amp;cb3=1">进入新版料理试玩</a>'}${b('reset',cb3TrialMode?'重置新版试玩档，从第 1 天开始':'重置存档，从第 1 天重新开始','danger')}<p class="sheet-lead">切到后台时营业会自动暂停。更换设备不会同步存档。</p>`;
  }else if(overlay==='ui2-discard'){
   const st=game.field?.bagStacks?.find(x=>x.stackId===ui2DiscardId);body=st?'<div class="ui2-summary">'+ingredientIconHtml(st.ingredientId,48)+'<h3>丢弃 '+esc(ING[st.ingredientId]?.name)+' ×'+st.quantity+'？</h3><p>只减少本次探索的收获，无法撤销。</p></div>'+b('ui2-discard-confirm','确认丢弃','danger')+b('close-sheet','保留','secondary'):'<p>这个背包格已不存在。</p>';
  }else if(overlay==='ui2-star'){
@@ -12097,13 +12132,14 @@ function field(){
 function forestBackdrop(){return `<div class="forest-cloud c1">🌲</div><div class="forest-cloud c2">🌲</div><div class="forest-cloud c3">🍄</div><div class="forest-cloud c4">🌿</div><div class="forest-cloud c5">🦬</div>`}
 function cloudBackdrop(){return `<div class="forest-cloud c1">☁️</div><div class="forest-cloud c2">🪁</div><div class="forest-cloud c3">☁️</div><div class="forest-cloud c4">⚡</div><div class="forest-cloud c5">🪽</div>`}
 
-function cb3CraftDetails(v){
- const c=v.legacySnapshot;
- return '<div class="cb3-craft-card" style="--craft-color:'+COLORS[v.rarity]+'"><strong>'+esc(RECIPES[v.recipeId]?.name)+' · '+TIERS[v.rarity]+' · Cost '+v.rarity+'</strong><small>'+v.ingredientIds.map(id=>esc(onlyName(id))).join(' + ')+'</small><small>'+ (c?'旧工艺 · 保留历史售价 '+c.price+'G / '+(c.baseTime+c.timeDelta)+'s':'基础 '+v.basePrice+'G / '+v.baseTime+'s')+'</small>'+v.affixes.map(x=>'<span>'+esc(AFFIX[x.id].name)+' · '+esc(AFFIX[x.id].desc(x.value))+'</span>').join('')+'</div>';
+function cb3CraftDetails(v,hero=false){
+ const c=v.legacySnapshot,recipe=RECIPES[v.recipeId],tier=TIERS[v.rarity],name=esc(recipe?.name||'料理');
+ return '<article class="cb3-craft-card cb3-tier-'+v.rarity+'" style="--craft-color:'+COLORS[v.rarity]+'"><div class="cb3-card-ribbon"><b>'+tier+'</b><span class="cb3-cost" aria-label="Cost '+v.rarity+'">'+v.rarity+'</span></div><div class="cb3-card-art">'+(hero?'<div class="v063-receipt-head"><span>'+esc(recipe?.emoji||'🍲')+'</span></div>':z2bDishArt(v.ingredientIds,recipe?.station||'WOK'))+'</div><strong class="cb3-card-name">'+name+'</strong><div class="cb3-card-stats"><span>◈ '+(c?c.price:v.basePrice)+' G</span><span>◷ '+(c?c.baseTime+c.timeDelta:v.baseTime)+' s</span></div><small class="cb3-card-ingredients">'+v.ingredientIds.map(id=>esc(onlyName(id))).join(' · ')+'</small><div class="cb3-card-affixes">'+(v.affixes.length?v.affixes.map(x=>'<div><b>✦ '+esc(AFFIX[x.id].name)+'</b><small>'+esc(AFFIX[x.id].desc(x.value))+'</small></div>').join(''):'<small>基础工艺 · 无额外词条</small>')+'</div></article>';
 }
 function cb3Receipt(){
  const r=game.lastCook,v=r.cbCandidate,full=v&&!game.cbBuild.collection.some(x=>x.variantId===v.variantId)&&game.cbBuild.collection.filter(x=>x.recipeId===v.recipeId).length>=12;
- return ['<div class="v063-receipt '+(v?'pass':'failed')+'"><div class="v063-receipt-head"><span>'+esc(v?RECIPES[v.recipeId]?.emoji:'🍲')+'</span><h2>'+esc(v?RECIPES[v.recipeId]?.name:'研发失败')+'</h2><small>'+esc(v?(r.cbCollected?'已收入收藏':r.firstDiscovery?'首次发现 · 待收藏':'新工艺鉴定'):'原料已消耗')+'</small></div><div class="v063-receipt-scroll">'+(v?cb3CraftDetails(v):'')+'<p>'+esc(r.cbVerdict?.tip||r.reason)+'</p>'+(full?'<p>该菜收藏已满；先解锁并移除未上架的工艺，或放弃本锅。</p>':'')+'<p>'+r.doneness.map(d=>esc(onlyName(d.id))+' · '+esc(d.label)).join(' / ')+'</p></div></div>','<div class="v063-receipt-dock"><div class="action-row">'+(v&&!r.cbCollected?b('cb3-collect','收入收藏','primary wide',full):b('receipt-finish','继续研发','primary wide'))+b('book','图鉴 / 收藏','secondary')+'</div><div class="action-row">'+b('receipt-retry',v&&!r.cbCollected?'放弃本锅 · 再试':'再试一道','secondary')+b('receipt-menu','去上架 →','secondary',!!v&&!r.cbCollected)+'</div></div>'];
+ const title=v?(r.cbCollected?'已收入收藏':r.firstDiscovery?'首次发现！':'料理鉴定成功'):'研发失败';
+ return ['<div class="cb3-result-world"><div class="cb3-result-room" aria-hidden="true"><div class="cb3-frozen-placeholder">'+z2bCookIcon(r.vessel||'WOK')+'</div></div><div class="cb3-result-shade"></div><section class="cb3-result-modal" role="dialog" aria-modal="true" aria-labelledby="cb3-result-title"><header><h2 id="cb3-result-title">'+title+'</h2><small>料理鉴定 · '+(v?TIERS[v.rarity]:'原料已消耗')+'</small></header><div class="cb3-result-body">'+(v?cb3CraftDetails(v,true):'<div class="cb3-fail-art">🍲</div>')+'<p>'+esc(r.cbVerdict?.tip||r.reason)+'</p>'+(full?'<p>该菜收藏已满；请先管理未锁定、未上架的工艺。</p>':'')+'<details><summary>火候记录</summary><p>'+r.doneness.map(d=>esc(onlyName(d.id))+' · '+esc(d.label)).join(' / ')+'</p></details></div><footer class="cb3-result-actions v063-receipt-dock">'+(v&&!r.cbCollected?b('cb3-collect','收藏并继续研发','primary wide',full):b('receipt-finish','继续研发','primary wide'))+'<div class="action-row">'+b('book','图鉴 / 收藏','secondary')+b('receipt-retry',v&&!r.cbCollected?'放弃本锅':'再试一道','secondary')+'</div>'+(r.cbCollected?b('receipt-menu','去上架','secondary'):'')+'</footer></section></div>',''];
 }
 function cb3AtlasPanel(){
  const cb=game.cbBuild,world=activeWorld(game);
@@ -12207,13 +12243,13 @@ function research(){const c=game.cook;
    const featured=candidate&&(activeWorld(game)!=='cloud'||chapterRecipeAvailable(game,candidate))?candidate:null;
   const r=featured?RECIPES[featured]:null;
   const last=game.lastCook&&game.lastCook.events?game.lastCook:null;
-  return [`<div class="v063-setup z2b-workbench">
+  return [`<div class="v063-setup z2b-workbench${cb3?' cb3-setup':''}">
      <div class="z2b-bench"><div class="z2b-bench-title"><span>研发工作台</span><small>${selectedIngredients.length}/3 食材</small></div><div class="z2b-bench-vessel">${z2bCookIcon(z2bMethod())}<span>${cookName(z2bMethod())}</span></div><div class="z2b-selected-tray" aria-label="已选食材">${z2bSelectedTray()}</div></div>
     <div class="v063-recipe-clue">${cb3?(exact?(game.cbBuild.discoveredRecipes.includes(exact.recipeId)?esc(RECIPES[exact.recipeId].name)+' · 精进工艺':'可能发现新料理或配方 · 完成烹饪后鉴定'):'当前组合尚无有效配方，调整材料') :r?`这道可能是 <strong>${esc(r.name)}</strong> · ${r.method==='steam'?'蒸笼':r.station==='GRILL'?'烤架':r.station==='WOK'?'炒锅':'深锅'}${game.recipes[featured]?`<small>已有版本 ${recipeCraftSnapshot(game,featured).price} 金币 · ${r.time+(recipeCraftSnapshot(game,featured).timeDelta||0)} 秒；起锅后看新工艺差异</small>`:'<small>第一次做成后才能上架</small>'}`:selectedMethod==='grill'?'烤架有十道精选搭配；选对食材，翻面让正反两面熟透。':activeWorld(game)==='cloud'?'云港需要本地食材搭配进口食材；原店旧菜不能在这里直接研发。':'换个食材组合，看看会做出什么菜。'}</div>
      <div class="v063-vessels z2b-vessels">${z2bVesselButtons()}</div>
      <div class="v063-label z2b-pantry-head">食材架 <small>轻点取用 · 已选 ${selectedIngredients.length}/3</small></div>
     <div class="v063-food-picker z2b-pantry">${ingredientChoices().map(([id,ing])=>`<button data-ingredient="${id}" class="${selectedIngredients.includes(id)?'picked':''}" aria-pressed="${selectedIngredients.includes(id)}" ${!game.inventory[id]&&!selectedIngredients.includes(id)?'disabled':''}><span>${ingredientIconHtml(id,24)}</span><b>${ing.name}</b><small>×${game.inventory[id]||0}</small></button>`).join('')}</div>
-    ${last?`<details class="v063-last-result z2b-last-cook ${last.sellable?'ok':'fail'}"><summary>${last.sellable?'研发成功':'研发失败'}：${esc(last.recipeName||'料理')}</summary><small>${last.sellable?`${esc(last.styleLabel)} · ${esc(last.affinityLabel)} · 品质 ${last.quality}`:esc(last.reason)}${last.sellable?' · 已记入工艺图鉴':' · 原料已消耗，未收录'}</small></details>`:''}
+    ${last&&!cb3?`<details class="v063-last-result z2b-last-cook ${last.sellable?'ok':'fail'}"><summary>${last.sellable?'研发成功':'研发失败'}：${esc(last.recipeName||'料理')}</summary><small>${last.sellable?`${esc(last.styleLabel)} · ${esc(last.affinityLabel)} · 品质 ${last.quality}`:esc(last.reason)}${last.sellable?' · 已记入工艺图鉴':' · 原料已消耗，未收录'}</small></details>`:''}
   </div>`,`<div class="action-row">${b('start-research',z2a2Icon('cook')+' 开锅研发','primary wide',selectedIngredients.length<2||!canUse(game,selectedIngredients)||(cb3?!exact:activeWorld(game)==='cloud'&&!featured))}${b('book',z2a2Icon('ledger')+' 图鉴','secondary')}${b('to-menu','去上架 '+z2a2Icon('next'),'secondary')}</div>`];
  }
  
@@ -12426,6 +12462,7 @@ function render(){
  const [stage,dock]=({forecast,field,research,menu,prep,service,report,upgrade}[game.phase])();
  ui2Mount(app,shell(stage,dock),game.phase,!!game.field);
  ui2SlotGrid(app.querySelector('.z2c13-sheet'),ui2Selection);
+ const resultModal=app.querySelector('.cb3-result-modal');if(resultModal){const gs=app.querySelector('.game-shell');for(const child of gs.children)if(!child.classList.contains('stage')&&!child.classList.contains('sheet')&&!child.classList.contains('sheet-backdrop'))child.inert=true;resultModal.inert=!!overlay;if(!overlay&&!resultModal.contains(document.activeElement))resultModal.querySelector('button:not(:disabled)')?.focus({preventScroll:true});}
  globalThis.__oddpotDepartureRenderer?.rebind?.(app);
  if(game.phase==='upgrade'&&portalAvailable(game)&&overlay==='growth-overview')app.querySelector('.upgrade-card')?.insertAdjacentHTML('afterbegin',portalPanel());
  if(game.phase==='upgrade'&&activeWorld(game)==='cloud')app.querySelector('.upgrade-card')?.insertAdjacentHTML('afterbegin',`<section class="v014b-grill-unlock"><strong>♨️ 云汽蒸笼 · 云港特有厨具</strong><small>${game.cloudProgress?.explored?'使用深锅厨位，但通过封笼与排汽研发独立的蒸制菜谱。':'先完成一次云港探索并带回食材，才能向港口匠人订制。'}</small>${game.kitchen.steamerOwned?'<span>已购入 · 探索可携带，成长页还可升至 Lv2</span>':b('buy-steamer','购入蒸笼 · '+STEAMER_COST+' 金币','secondary',!steamerAvailable(game))}</section>`);
@@ -12468,7 +12505,7 @@ function stepMove(dx,dy){const result=moveExplorer(game,dx,dy);if(result.ok)mess
 function findPath(x,y){const f=game.field;if(!f)return [];const start=[f.x,f.y];const seen=new Set([start.join(',')]);let paths=[[...start,[]]];while(paths.length){const [cx,cy,path]=paths.shift();if(cx===x&&cy===y)return path;for(const [dx,dy] of [[0,-1],[1,0],[0,1],[-1,0]]){const nx=cx+dx,ny=cy+dy,key=`${nx},${ny}`;if(nx<0||ny<0||nx>=f.worldW||ny>=f.worldH||seen.has(key)||f.obstacles.some(o=>o.x===nx&&o.y===ny))continue;seen.add(key);paths.push([nx,ny,[...path,[dx,dy]]]);}}return []}
 function walkTo(x,y){if(walking)clearInterval(walking);const path=findPath(x,y);if(!path.length){note('点击可到达的地图格，或用方向键行走。');return}walking=setInterval(()=>{const step=path.shift();if(!step||game.phase!=='field'||!game.field||game.field.settled){clearInterval(walking);walking=null;return}const old=game.field.nodes.filter(n=>n.claimed).length;stepMove(...step);if(game.phase!=='field'||game.field.nodes.filter(n=>n.claimed).length>old||!path.length){clearInterval(walking);walking=null;}},130)}
 function action(act){
- if(act==='cb3-collect'){note(confirmFormalCBCraft(game)?'已收入真实工艺收藏。':'收藏已满或结果不可用。');return}
+ if(act==='cb3-collect'){if(confirmFormalCBCraft(game)){overlay='';ui2Back='';action('receipt-finish');}else note('收藏已满或结果不可用。');return}
  if(act.startsWith('cb3-lock:')){note(toggleFormalCBLock(game,decodeURIComponent(act.slice(9)))?'已更新锁定状态。':'无法修改。');return}
  if(act.startsWith('cb3-remove:')){note(removeFormalCBCraft(game,decodeURIComponent(act.slice(11)))?'已移除未引用工艺。':'工艺受锁定或菜单保护。');return}
  if(act==='cb3-resume-research'){const c=formalCBChapter(game);if(c?.needsReview&&game.phase==='menu'){overlay='';ui2Back='';nextPhase(game,'research');note('研发本地料理，补齐上架菜单。')}return}
@@ -12481,7 +12518,7 @@ function action(act){
  if(game.phase==='upgrade'&&['growth-view:kitchen','growth-view:tables'].includes(act)){growthCameraZ2d2=act.split(':')[1];render();return}
  if(act==='guide-ack'){game.onboarding.seen??=[];if(!game.onboarding.seen.includes(game.phase))game.onboarding.seen.push(game.phase);render();return}
  if(act==='guide-skip'){game.onboarding.enabled=false;render();return}
- if(act==='guide-replay'){game.onboarding={enabled:true,replay:true,seen:[]};overlay='';render();return}
+ if(act==='guide-replay')return;
  if(act==='first-star-request'){note(requestFirstStar(game,!firstStarRequested(game))?(firstStarRequested(game)?'万味评鉴会已预约今晚营业。':'已取消今晚评鉴，可继续准备。'):'今日尚不能申请评鉴。');return}
  if(act==='second-star-request'){note(requestSecondStar(game,!secondStarRequested(game))?(secondStarRequested(game)?'第二星当前主题已预约今晚。':'已取消今晚评鉴。'):'今天尚不能申请第二星评鉴。');return}
  if(act==='third-star-request'){note(requestThirdStar(game,!thirdStarRequested(game))?(thirdStarRequested(game)?'万味会宴已预约今晚。':'已取消今晚会宴。'):'今天尚不能申请第三星。');return}
@@ -12523,7 +12560,7 @@ function action(act){
  if(act==='finish-segment'){releaseStick();if(completeFieldSegment(game))note(game.phase==='research'?'探索结束，收获已入库！':'本区完成，请选择前进或回饭店。');else note('尚未达成采集目标，或 Mini Boss 仍在战斗。');return}
  if(act==='retreat'){releaseStick();if(walking){clearInterval(walking);walking=null}const result=settleField(game);note(result?'已带着背包回店，收获已入库！':'本次探索已结算。');return}
  if(act.startsWith('method:')){selectedMethod=act.slice(7);render();return}
- if(act==='receipt-retry'||act==='receipt-finish'){if(act==='receipt-retry'&&game.lastCook?.ids){selectedIngredients=[...game.lastCook.ids];selectedMethod=game.lastCook.vessel==='STEAM'?'steam':game.lastCook.vessel==='GRILL'?'grill':game.lastCook.vessel==='POT'?'stew':'stir';}game.researchReceipt=false;note(act==='receipt-retry'?'保留食材组合，再来一锅。':'研发成果已收好，可以继续研究。');return}
+ if(act==='receipt-retry'||act==='receipt-finish'){if((act==='receipt-retry'||formalCBChapter(game))&&game.lastCook?.ids){selectedIngredients=[...game.lastCook.ids];selectedMethod=game.lastCook.vessel==='STEAM'?'steam':game.lastCook.vessel==='GRILL'?'grill':game.lastCook.vessel==='POT'?'stew':'stir';}game.researchReceipt=false;note(act==='receipt-retry'?'保留食材组合，再来一锅。':'研发成果已收好，可以继续研究。');return}
  if(act==='receipt-menu'){if(formalCBChapter(game)&&game.lastCook?.cbCandidate&&!game.lastCook.cbCollected)return;overlay='';ui2Back='';game.researchReceipt=false;nextPhase(game,'menu');note('将研发出的工艺用于今晚的餐馆经营。');return}
  if(act==='start-research'){note(beginLiveResearch(game,selectedIngredients,selectedMethod==='steam'?'STEAM':selectedMethod==='grill'?'GRILL':selectedMethod==='stir'?'WOK':'POT')?(selectedMethod==='grill'?'依次穿串，再选火位。':'开锅！轻点食材投入锅中，再按自己的时机掌勺。'):'请选择 2–3 种有库存的食材，蒸笼需先购入。');return}
  if(act.startsWith('live-action:')){note(performLiveAction(game,act.slice(12))?(game.cook?.mode==='v014c-grill'?'烤串已经'+(act.endsWith('turn')?'翻面':'刷料')+'。':'掌勺成功，锅内风味正在变化。'):'这个动作尚不可用。');return}

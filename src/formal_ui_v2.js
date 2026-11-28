@@ -18,7 +18,29 @@ export function ui2Mount(root,markup,phase,hasField){
  }else if(room){room.remove();room=null}
  const priorField=stage.querySelector('#forest-canvas'),nextField=newStage.querySelector('#forest-canvas');
  if(priorField&&nextField&&scene==='field')nextField.replaceWith(priorField);
- for(const el of Array.from(stage.children))if(el!==room)el.remove();
+ // Keep the workbench host connected during live CB3 actions. A fresh host resets the renderer's motion tracks.
+ let retained=null;
+ const oldLive=stage.querySelector(':scope > .cb3-live-workbench'),nextLive=newStage.querySelector(':scope > .cb3-live-workbench');
+ const oldResult=stage.querySelector(':scope > .cb3-result-world'),nextResult=newStage.querySelector(':scope > .cb3-result-world');
+ const hostSelector='.v063-live-pan,.v014c-hearth';
+ if(scene==='research'&&oldLive&&nextLive&&oldLive.className===nextLive.className){
+  const prior=oldLive.querySelector(hostSelector),fresh=nextLive.querySelector(hostSelector);
+  if(prior&&fresh){
+   prior.className=fresh.className;
+   // Keep the canvas and its renderer-owned hint, while refreshing hidden 2D fallback food.
+   for(const child of Array.from(prior.children))if(child.tagName!=='CANVAS'&&child.dataset.y4bHidden==='1')child.remove();
+   if(!prior.dataset.y4bActive)prior.replaceChildren(...Array.from(fresh.childNodes));
+   else for(const child of Array.from(fresh.children)){child.style.visibility='hidden';child.dataset.y4bHidden='1';child.dataset.y4bOldVisibility='';prior.append(child)}
+   for(const child of Array.from(oldLive.children))if(child!==prior)child.remove();
+   for(const child of Array.from(nextLive.children)){if(child===fresh)continue;if(child.compareDocumentPosition(fresh)&4)oldLive.insertBefore(child,prior);else oldLive.append(child)}
+   nextLive.remove();retained=oldLive;
+  }
+ }
+ if(scene==='research'&&nextResult){
+  const frozen=oldResult?.querySelector('.cb3-result-room > .cb3-live-workbench')||oldLive;
+  if(frozen){frozen.inert=true;nextResult.querySelector('.cb3-result-room').replaceChildren(frozen)}
+ }
+ for(const el of Array.from(stage.children))if(el!==room&&el!==retained)el.remove();
  stage.append(...Array.from(newStage.childNodes));
  // Header, overlay and dock may update; the world host and shell identity do not.
  for(const el of Array.from(shell.children))if(el!==stage)el.remove();
