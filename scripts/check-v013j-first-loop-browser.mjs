@@ -23,18 +23,17 @@ try{
  for(const [width,height] of [[320,568],[375,667],[390,844]]){
   const s=newGame();const page=await seededPage(s,{width,height});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
-  assert.match(await page.locator('.v013j-guide').innerText(),/第一天，从这间小厨房开始/);
+  assert.equal(await page.locator('.v013j-guide').count(),0);
   const layout=await page.evaluate(()=>({button:document.querySelector('.ui2-spot[data-act="to-field"]').getBoundingClientRect(),preview:document.querySelector('.ui2-room-host').getBoundingClientRect()}));
   assert.ok(layout.button.bottom<=height&&layout.button.height>=44&&layout.preview.height>=80,'guide keeps scene and threshold hotspot usable '+width);
   await page.screenshot({path:`${dir}/new-${width}.png`});
   await page.locator('.ui2-spot[data-act="to-field"]').click();
-  assert.match(await page.locator('.v013j-guide').innerText(),/去找今晚的食材/);
+  assert.equal(await page.locator('.v013j-guide').count(),0);
   assert.equal(await page.locator('[data-route]').count(),2);
-  await page.locator('[data-act="guide-skip"]').click();
   assert.equal(await page.locator('.v013j-guide').count(),0);
   await page.locator('[data-act="settings"]').click();
-  await page.locator('[data-act="guide-replay"]').click();
-  assert.match(await page.locator('.v013j-guide').innerText(),/去找今晚的食材/);
+  assert.equal(await page.locator('[data-act="guide-replay"]').count(),0);
+  assert.equal(await page.locator('.v013j-guide').count(),0);
   assert.deepEqual(errors,[],'no runtime errors '+width);
   await page.close();
  }
@@ -49,6 +48,6 @@ try{
  const legacy=await seededPage(old,{width:320,height:568});
  assert.equal(await legacy.locator('.v013j-guide').count(),0,'old saves do not receive surprise onboarding');await legacy.close();
  const offline=await seededPage(newGame(),{width:390,height:844},'standalone.html');
- assert.match(await offline.locator('.v013j-guide').innerText(),/第一天/);await offline.close();
- console.log('v0.13-J first-day guide, actual animated home, old save and offline passed');
+ assert.equal(await offline.locator('.v013j-guide').count(),0);await offline.close();
+ console.log('v0.13-J retired first-day guide, actual animated home, old save and offline passed');
 }finally{if(browser)await browser.close();server.kill('SIGTERM')}

@@ -153,13 +153,13 @@ for(const [width,height] of [[320,568],[375,667],[390,844]]){
   const art=page.locator('canvas[data-oddpot-research="3d"][data-workbench="cb2-r2b"]');
   await art.waitFor({state:'visible',timeout:20000});assert.equal(await art.getAttribute('data-cookware'),v);
   if(v==='GRILL'){for(const id of ids)await page.locator('[data-grill-thread="'+id+'"]').click();await page.locator('[data-grill-lane="middle"]').click();assert.equal(await page.locator('[data-act="live-action:turn"]').count(),0);assert.ok(await page.locator('[data-act="live-action:smoke"]').isVisible());}
-  else for(const id of ids)await page.locator('[data-live-drop="'+id+'"]').click();
+  else {const stable=await page.locator('.v063-live-pan').elementHandle();for(const id of ids){await page.locator('[data-live-drop="'+id+'"]').click();assert.ok(await stable.evaluate(el=>el===document.querySelector('.v063-live-pan')&&el.isConnected),'live cooking host remains identical after ingredient drop');}}
   await page.locator('[data-act="live-action:'+tech+'"]').click();console.log('formal CB3 workbench',v,'action',tech,'clock',await page.locator('#v063-clock,#v014c-clock').textContent());assert.ok(await page.locator('[data-act="live-action:'+tech+'"]').isDisabled());
   assert.equal(await art.getAttribute('data-workbench'),'cb2-r2b');await page.screenshot({path:out+'/formal-cb3-'+v+'-'+width+'.png'});
   await page.waitForFunction(()=>{const c=document.querySelector('#v063-clock,#v014c-clock');return c&&parseFloat(c.textContent)>=8.5},null,{timeout:90000});
-  await page.locator('[data-act="live-finish"]').click();const collect=page.locator('[data-act="cb3-collect"]');await collect.waitFor({state:'visible',timeout:5000});await collect.click();
+  await page.locator('[data-act="live-finish"]').click();const collect=page.locator('[data-act="cb3-collect"]');await collect.waitFor({state:'visible',timeout:5000});assert.ok(await page.locator('.cb3-result-modal').isVisible());await collect.click();assert.equal(await page.locator('.cb3-result-modal').count(),0);
   await page.waitForFunction(()=>{const s=JSON.parse(localStorage.getItem('oddpot-prototype-v04'));return s.lastCook?.cbCollected===true});const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('oddpot-prototype-v04')));assert.equal(saved.cbExperiment,undefined);for(const id of ids)assert.equal(saved.inventory[id],9);
-  await page.locator('[data-act="receipt-menu"]').click();await page.locator('.ui2-room-dock [data-act="ui2-menu"]').click();assert.match(await page.locator('.sheet .menu-title').innerText(),/Cost/);
+  await page.locator('[data-act="to-menu"]').click();await page.locator('.ui2-room-dock [data-act="ui2-menu"]').click();assert.match(await page.locator('.sheet .menu-title').innerText(),/Cost/);
   await page.screenshot({path:out+'/formal-cb3-deck-'+v+'-'+width+'.png'});
  }
 
@@ -176,8 +176,8 @@ for(const [width,height] of [[320,568],[375,667],[390,844]]){
   await trial.locator('[data-act="to-field"]').first().click();await trial.locator('[data-act="skip-field"]').first().click();await trial.locator('[data-act="start-research"]').first().click();
   const art=trial.locator('canvas[data-oddpot-research="3d"][data-workbench="cb2-r2b"]');await art.waitFor({state:'visible',timeout:20000});
   for(const id of ['chicken','chili'])await trial.locator('[data-live-drop="'+id+'"]').click();
-  await trial.waitForFunction(()=>parseFloat(document.querySelector('#v063-clock')?.textContent)>=8.5,null,{timeout:90000});await trial.locator('[data-act="live-finish"]').click();await trial.locator('[data-act="cb3-collect"]').click({timeout:5000});const saved=await read();assert.ok(saved.lastCook.cbCollected);assert.equal(saved.inventory.chicken,fresh.inventory.chicken-1);
-  await trial.locator('[data-act="receipt-menu"]').click();await trial.locator('.ui2-room-dock [data-act="ui2-menu"]').click();assert.match(await trial.locator('.sheet .menu-title').innerText(),/Cost/);await trial.screenshot({path:out+'/cb3-playtest-first-menu.png'});
+  await trial.waitForFunction(()=>parseFloat(document.querySelector('#v063-clock')?.textContent)>=8.5,null,{timeout:90000});await trial.locator('[data-act="live-finish"]').click();assert.ok(await trial.locator('.cb3-result-modal').isVisible());assert.ok(await trial.locator('.cb3-result-modal .cb3-craft-card .cb3-cost').isVisible());await trial.screenshot({path:out+'/cb3-r1-appraisal.png'});await trial.locator('[data-act="cb3-collect"]').click({timeout:5000});assert.equal(await trial.locator('.cb3-result-modal').count(),0);assert.ok(await trial.locator('[data-act="start-research"]').isEnabled());const saved=await read();assert.ok(saved.lastCook.cbCollected);assert.equal(saved.inventory.chicken,fresh.inventory.chicken-1);
+  await trial.locator('[data-act="to-menu"]').click();await trial.locator('.ui2-room-dock [data-act="ui2-menu"]').click();assert.match(await trial.locator('.sheet .menu-title').innerText(),/Cost/);await trial.screenshot({path:out+'/cb3-playtest-first-menu.png'});
   await trial.reload({waitUntil:'domcontentloaded'});await trial.waitForFunction(()=>globalThis.__oddpotBuild?.boot==='ready',null,{timeout:22000});assert.ok((await read()).cbBuild.chapters.hearth.active);assert.equal((await read()).phase,'menu');assert.equal(await trial.evaluate(()=>localStorage.getItem('oddpot-prototype-v04')),'legacy-sentinel');assert.deepEqual(trialErrors,[]);await trial.close();
  }
 
