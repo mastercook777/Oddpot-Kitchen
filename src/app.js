@@ -1,6 +1,6 @@
 import {CB_FORMULAS,resolveCBFormula} from './cooking_formulas_p1.js?v=cb2p1';
 import {AFFIX,TIERS,COLORS} from './cb_build_rules.js?v=cb3a3a';
-import {ui2Mount,ui2SlotGrid,ui2SyncPortraits} from './formal_ui_v2.js?v=ui2';
+import {ui2Mount,ui2SlotGrid,ui2SyncPortraits} from './formal_ui_v2.js?v=cb3-r1';
 import {departureEcologyZ2c4} from './field_ecology_v011b2.js?v=z2c4';
 import {z2a2Icon} from './ui_icons_z2a2.js?v=z2a3';
 import {selectOutdoorQueueSpeech} from './outdoor_queue_speech_v012f.js';
@@ -803,7 +803,8 @@ function action(act){
  if(act.startsWith('promote:')){note(promoteCrew(game,act.slice(8))?'员工成功晋升！新形象立即可见，效率与新工资从下次营业起生效。':'经验不足、资金不足或暂不能晋升。');return}
  if(act.startsWith('hire:')){note(hireCrew(game,act.slice(5))?'伙伴加入食堂！':'需要足够金币；云港第二跑堂需先取得当地首枚星章。');return}
  if(act==='field-bag'){if(game.phase==='field'&&game.field){releaseStick();overlay='field-bag';render()}return}
- if(act==='book'){bookTab='recipes';if(formalCBChapter(game)&&game.researchReceipt&&game.lastCook?.cbCandidate){recipeType=game.lastCook.vessel||recipeType;cb3AtlasSelected=game.lastCook.cbCandidate.recipeId;cb3AtlasTier='all';}overlay='book';render();return}
+ if(act==='book'&&formalCBChapter(game)&&game.researchReceipt&&game.lastCook?.cbCandidate){recipeType=game.lastCook.vessel||recipeType;cb3AtlasSelected=game.lastCook.cbCandidate.recipeId;cb3AtlasTier='all';}
+ if(act==='book'){bookTab='recipes';overlay='book';render();return}
  if(act==='stock'||act==='premium'||act==='settings'||act==='details'||act==='bento'){ui2Back=overlay&&overlay!==act&&['ui2-prep','ui2-menu','service-ledger'].includes(overlay)?overlay:'';overlay=act;render();return}
  if(act==='managed-freight-claim'){const st=managedFreightStatus(game),box=st.pending;note(claimManagedFreight(game)?'到港物资入库：'+Object.entries(box.items).map(([id,n])=>ING[id].name+'×'+n).join('、'):'当前无待收货物，或尚不可签收。');return}
  if(act.startsWith('managed-freight:')){const id=act.slice('managed-freight:'.length);note(configureManagedFreight(game,id)?(id==='off'?'后续发车暂停；已出货物仍可领取。':'已开通 '+MANAGED_FREIGHT_FOCUS[id].name+'，两晚云港营业后尝试真实旧仓调拨。'):'需要在云港、安全营业阶段且旧店已有真实雇员。');return}
