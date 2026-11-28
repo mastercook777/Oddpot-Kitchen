@@ -163,6 +163,24 @@ for(const [width,height] of [[320,568],[375,667],[390,844]]){
   await page.screenshot({path:out+'/formal-cb3-deck-'+v+'-'+width+'.png'});
  }
 
+
+ // New actual entry: no injected gameplay fixture, same formal game and independent storage.
+ if(width===375){
+  const trial=await browser.newPage({viewport:{width,height},deviceScaleFactor:2,isMobile:true,hasTouch:true});const trialErrors=[];trial.on('pageerror',e=>trialErrors.push(e.message));
+  await trial.addInitScript(()=>localStorage.setItem('oddpot-prototype-v04','legacy-sentinel'));
+  await trial.goto(url+'?render=3d&cb3=1',{waitUntil:'domcontentloaded'});await trial.waitForFunction(()=>globalThis.__oddpotBuild?.boot==='ready',null,{timeout:22000});
+  await trial.waitForFunction(()=>document.documentElement.dataset.oddpot3d==='active',null,{timeout:20000});
+  const read=()=>trial.evaluate(()=>JSON.parse(localStorage.getItem('oddpot-cb3-trial-v1')));
+  const fresh=await read();assert.ok(fresh.cb3Trial&&fresh.cbBuild.chapters.hearth.active);assert.equal(fresh.coins,120);assert.equal(fresh.cbExperiment,undefined);assert.equal(await trial.evaluate(()=>localStorage.getItem('oddpot-prototype-v04')),'legacy-sentinel');
+  if(await trial.locator('[data-act="guide-skip"]').isVisible())await trial.locator('[data-act="guide-skip"]').click();
+  await trial.locator('[data-act="to-field"]').first().click();await trial.locator('[data-act="skip-field"]').first().click();await trial.locator('[data-act="start-research"]').first().click();
+  const art=trial.locator('canvas[data-oddpot-research="3d"][data-workbench="cb2-r2b"]');await art.waitFor({state:'visible',timeout:20000});
+  for(const id of ['chicken','chili'])await trial.locator('[data-live-drop="'+id+'"]').click();
+  await trial.waitForFunction(()=>parseFloat(document.querySelector('#v063-clock')?.textContent)>=8.5,null,{timeout:90000});await trial.locator('[data-act="live-finish"]').click();await trial.locator('[data-act="cb3-collect"]').click({timeout:5000});const saved=await read();assert.ok(saved.lastCook.cbCollected);assert.equal(saved.inventory.chicken,fresh.inventory.chicken-1);
+  await trial.locator('[data-act="receipt-menu"]').click();await trial.locator('.ui2-room-dock [data-act="ui2-menu"]').click();assert.match(await trial.locator('.sheet .menu-title').innerText(),/Cost/);await trial.screenshot({path:out+'/cb3-playtest-first-menu.png'});
+  await trial.reload({waitUntil:'domcontentloaded'});await trial.waitForFunction(()=>globalThis.__oddpotBuild?.boot==='ready',null,{timeout:22000});assert.ok((await read()).cbBuild.chapters.hearth.active);assert.equal((await read()).phase,'menu');assert.equal(await trial.evaluate(()=>localStorage.getItem('oddpot-prototype-v04')),'legacy-sentinel');assert.deepEqual(trialErrors,[]);await trial.close();
+ }
+
  const expedition=newGame(15742);expedition.onboarding.enabled=false;expedition.phase='field';expedition.kitchen.mastery={...expedition.kitchen.mastery,POT:2};await load(expedition);
  await page.waitForFunction(()=>document.documentElement.dataset.oddpotDeparture3d==='active',null,{timeout:20000});
  const landArt=page.locator('canvas[data-oddpot-departure="landscape"]'),toolArt=page.locator('canvas[data-oddpot-departure="equipment"]');

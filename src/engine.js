@@ -28,7 +28,8 @@ export {ensureSecondAppraisal,secondStarAvailable,secondStarRequested,requestSec
 import {ensureThirdAppraisal,thirdStarAvailable,thirdStarRequested,requestThirdStar,feastSeats,scoreThirdStar} from './restaurant_third_star_v015.js';
 export {ensureThirdAppraisal,thirdStarAvailable,thirdStarRequested,requestThirdStar};
 export const PHASES=['forecast','field','research','menu','prep','service','report','upgrade'];
-export const SAVE_KEY='oddpot-prototype-v04'; // v0.2 兼容先前试玩存档
+export const SAVE_KEY='oddpot-prototype-v04';
+export const CB3_TRIAL_SAVE_KEY='oddpot-cb3-trial-v1'; // v0.2 兼容先前试玩存档
 const clone=x=>structuredClone(x);
 export const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
 export function rand(seed){return (Math.imul(1664525,seed>>>0)+1013904223)>>>0}
@@ -178,7 +179,7 @@ function settleCloudRoster(s){
  if(s.phase==='prep'&&!canMenu(s))s.phase='research';
 }
 export function localStars(s){return activeWorld(s)==='cloud'?(s.cloudProgress?.stars||0):(s.chapterProgress?.stars||0)}
-export function portalAvailable(s){return (s.chapterProgress?.stars||0)>=3&&['forecast','upgrade'].includes(s.phase)&&(!s.field||s.field.settled)&&(!s.service||s.service.reportBuilt)}
+export function portalAvailable(s){return !s.cb3Trial&&(s.chapterProgress?.stars||0)>=3&&['forecast','upgrade'].includes(s.phase)&&(!s.field||s.field.settled)&&(!s.service||s.service.reportBuilt)}
 export function travelPortal(s,destination,selection={}){
  if(!['hearth','cloud'].includes(destination)||!portalAvailable(s)||destination===activeWorld(s))return false;
  s.worlds??={};
@@ -587,9 +588,9 @@ export function feedCrew(s,role,recipeId){
  s.staffFoodCost+=craft.ingredientIds.reduce((sum,id)=>sum+ING[id].cost,0);
  return true;
 }
-export function save(s){try{localStorage.setItem(SAVE_KEY,JSON.stringify(s))}catch{}}
-export function load(){try{
-const s=JSON.parse(localStorage.getItem(SAVE_KEY));
+export function save(s,key=SAVE_KEY){try{localStorage.setItem(key,JSON.stringify(s))}catch{}}
+export function load(key=SAVE_KEY){try{
+const s=JSON.parse(localStorage.getItem(key));
 if(s?.version!==4||!PHASES.includes(s.phase))return null;
 if(s.service){s.service.walkable??=false;if(s.service.walkable){s.service.hero??=newServiceHero();s.service.hero.dwell??=0;s.service.hero.dwellZone??=null;if(!['0.7.5','0.9.0'].includes(s.service.sceneVersion)){s.service.sceneVersion='0.9.0';s.service.hero.x=.5;s.service.hero.y=.365;s.service.hero.dwell=0;s.service.hero.dwellZone=null;s.service.clockAccumulator=0;}}s.service.paused ??= true;s.service.breakAt ??= 0;s.service.breakUsed ??= false;s.service.breakSeen ??= [];s.service.events ??= [];s.service.treatUsed ??= false;
  s.service.kitchenSnapshot ??= structuredClone(ensureKitchen(s).slots);
@@ -1454,7 +1455,7 @@ function advanceGuestOrders(s){
  }
 }
 export function expedite(s,orderId){const v=s.service;if(!v||s.phase!=='service')return false;const i=v.queued.indexOf(orderId);if(i<0)return false;v.queued.splice(i,1);v.queued.unshift(orderId);return true}
-export function markManual(s,orderId){const v=s.service;if(!v||v.manualUsed>=2||s.cook)return false;const o=v.orders.find(x=>x.id===orderId);if(!o||o.status!=='queued'||o.manual||!s.recipes[o.recipeId])return false;const r=RECIPES[o.recipeId];if(r.station==='GRILL'||!canUse(s,r.ids,!!o.premium))return false;const started=startCook(s,r.ids,r.method,'service',orderId);if(started)v.manualUsed++;return started}
+export function markManual(s,orderId){if(formalCBChapter(s))return false;const v=s.service;if(!v||v.manualUsed>=2||s.cook)return false;const o=v.orders.find(x=>x.id===orderId);if(!o||o.status!=='queued'||o.manual||!s.recipes[o.recipeId])return false;const r=RECIPES[o.recipeId];if(r.station==='GRILL'||!canUse(s,r.ids,!!o.premium))return false;const started=startCook(s,r.ids,r.method,'service',orderId);if(started)v.manualUsed++;return started}
 function spawnArrivals(s){
  const v=s.service;
  for(const o of v.orders){
@@ -1881,6 +1882,7 @@ export function activateCB3(s,allowIncomplete=false){
  }
  c.active=true;draft.status='active';s.cbBuild=draft;writeCB3ChapterDeck(s,c,b,deck);return true;
 }
+export function newCB3Trial(seed=20261009){const s=newGame(seed);if(stageCB3Migration(s).status!=='staged'||!activateCB3(s))throw Error('CB3 starter deck failed validation');s.cb3Trial=true;return s;}
 export function formalCBDeck(s,deck){
  const c=formalCBChapter(s);if(!c||!Array.isArray(deck))return null;
  return cb3ChapterDeck(s,s.cbBuild.collection,deck,c.level);
