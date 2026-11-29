@@ -12,6 +12,7 @@ const server=spawn(process.execPath,['node_modules/vite/bin/vite.js','--host','1
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 const fixture=phase=>{
  const s=newGame(15742);s.onboarding.enabled=false;s.phase=phase;
+ if(phase==='forecast'){s.crew.helper.hired=true;s.crew.helper.xp=6;}
  if(phase==='upgrade'){s.day=3;s.reputation=2;s.coins=500;}
  if(phase==='service'){assert.ok(createService(s,{walkable:true}));setServicePaused(s,false);}
  if(phase==='report'){
