@@ -2,7 +2,7 @@ import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
 import {mkdir} from 'node:fs/promises';
-import {newGame,createService,setServicePaused,tick,resumeBreak,closeService,ROOM_EXPANSION_COST} from '../src/engine.js';
+import {newCB3Trial,newGame,createService,setServicePaused,tick,resumeBreak,closeService,ROOM_EXPANSION_COST} from '../src/engine.js';
 
 const storageKey='oddpot-prototype-v04';
 const url='http://127.0.0.1:5173/';
@@ -12,6 +12,7 @@ const server=spawn(process.execPath,['node_modules/vite/bin/vite.js','--host','1
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 const fixture=phase=>{
  const s=newGame(15742);s.onboarding.enabled=false;s.phase=phase;
+ if(phase==='forecast'){s.crew.helper.hired=true;s.crew.helper.xp=6;}
  if(phase==='upgrade'){s.day=3;s.reputation=2;s.coins=500;}
  if(phase==='service'){assert.ok(createService(s,{walkable:true}));setServicePaused(s,false);}
  if(phase==='report'){
@@ -21,6 +22,25 @@ const fixture=phase=>{
  }
  return s;
 };
+
+async function auditSheet(page,label){
+ const result=await page.evaluate(()=>{
+  const sheet=document.querySelector('.z2c13-sheet'),body=sheet?.querySelector('.sheet-body');if(!body)return {error:'missing sheet'};
+  const rect=e=>e.getBoundingClientRect(),b=rect(body),h=rect(sheet.querySelector('.sheet-header')),nav=sheet.querySelector(':scope > .z2c13-book-nav');
+  const leaks=[...body.querySelectorAll('button')].filter(e=>!e.closest('[hidden]')&&e.getClientRects().length&&rect(e).width>0&&(rect(e).left<b.left-2||rect(e).right>b.right+2)).map(e=>e.textContent.trim().slice(0,30));
+  return {head:h.bottom,body:b.top,nav:nav?rect(nav).bottom:null,leaks,scrollWidth:body.scrollWidth,clientWidth:body.clientWidth};
+ });
+ assert.ok(!result.error&&result.head<=result.body+2&&(result.nav===null||result.nav<=result.body+2),label+' header geometry '+JSON.stringify(result));
+ assert.ok(result.scrollWidth<=result.clientWidth+2&&result.leaks.length===0,label+' horizontal containment '+JSON.stringify(result));
+}
+async function contrast(page,selector){
+ return page.locator(selector).first().evaluate(el=>{
+  const rgb=s=>(s.match(/[\d.]+/g)||[]).map(Number);
+  const lum=a=>a.slice(0,3).map(v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4}).reduce((n,v,i)=>n+v*[.2126,.7152,.0722][i],0);
+  let bg=el;while(bg){const c=rgb(getComputedStyle(bg).backgroundColor);if(c.length>=3&&(c.length===3||c[3]>=.95)){const a=lum(rgb(getComputedStyle(el).color)),b=lum(c);return (Math.max(a,b)+.05)/(Math.min(a,b)+.05)}bg=bg.parentElement;}return 0;
+ });
+}
+
 let browser;
 try{
  let ready=false;
@@ -65,6 +85,8 @@ try{
      await page.keyboard.press('Shift+Tab');assert.ok(await page.evaluate(()=>document.activeElement.closest('.z2c13-sheet')&&!document.activeElement.matches('.sheet-close')));
      await page.keyboard.press('Tab');assert.ok(await page.evaluate(()=>document.activeElement.matches('.sheet-close')));
      const head=await page.locator('.sheet-header').boundingBox(),body=await page.locator('.sheet-body').boundingBox(),windowBox=await page.locator('.sheet').boundingBox();assert.ok(head.y+head.height<=body.y+1);assert.ok(Math.abs(windowBox.y+windowBox.height/2-height/2)<3);assert.ok(await page.evaluate(()=>globalThis.__ui2Shell===document.querySelector('.game-shell')&&globalThis.__ui2Room===document.querySelector('.ui2-room-host')&&globalThis.__ui2Canvas===document.querySelector('#diner-canvas')));if(['stock','book','crew'].includes(act))assert.ok(await page.locator('.ui2-slots .ui2-slot').count()>0);
+     await auditSheet(page,phase+'/'+act+'/'+width);
+     if(act==='crew'){for(const selector of ['.staff-person-head b','.staff-person-head span','.staff-buff','.staff-person>p'])if(await page.locator(selector).first().isVisible())assert.ok(await contrast(page,selector)>=4.5,selector+' paper text contrast');}
      if(act==='book'){
       assert.ok(await page.locator('.z2c13-atlas-count').isVisible());
       await page.locator('[data-book-region="all"]').click();assert.ok(await page.evaluate(()=>document.activeElement.dataset.bookRegion==='all'));assert.ok((await page.locator('[data-book-region="all"]').boundingBox()).height>=44);
@@ -143,7 +165,9 @@ try{
     await page.locator('[data-act="promo:flyer"]').click();
     assert.ok(await page.locator('.v014-marketing').getAttribute('open')!==null,'campaign choice stays expanded');
    }
-   if(phase==='service'){assert.ok(await page.locator('#diner-canvas').isVisible());const guideRect=await page.locator('.v4d-service-guide').boundingBox();assert.ok(guideRect&&guideRect.height<=60,'player screenshot regression: service guidance cannot stretch vertically');await page.locator('[data-act="service-ledger"]').click();await page.locator('.sheet [data-act="settings"]').click();await page.locator('[data-act="stick-mode:fixed"]').click();await page.keyboard.press('Escape');assert.equal(await page.locator('.sheet').getAttribute('data-sheet-kind'),'service-ledger');await page.keyboard.press('Escape');const pad=page.locator('#diner-stick');await pad.waitFor({state:'visible'});assert.ok(await pad.evaluate(e=>e.classList.contains('z2ed0-fixed')));const box=await pad.boundingBox();const center={x:box.x+box.width/2,y:box.y+box.height/2};await page.mouse.move(center.x,center.y);await page.mouse.down();await page.mouse.move(center.x+30,center.y-15);assert.notEqual(await page.locator('#diner-stick-knob').evaluate(e=>e.style.transform),'translate(0px, 0px)');await page.mouse.up();assert.ok(await pad.evaluate(e=>e.classList.contains('z2ed0-fixed')));assert.equal(await page.locator('#diner-stick-knob').evaluate(e=>e.style.transform),'translate(0px, 0px)');}
+   if(phase==='service'){assert.ok(await page.locator('#diner-canvas').isVisible());
+    const geometry=await page.evaluate(()=>{const n=document.querySelector('#ingame-notice');n.hidden=false;n.textContent='厨具已经调整，继续营业。';const a=n.getBoundingClientRect(),h=document.querySelector('.z2a-hud').getBoundingClientRect();const goal=document.querySelector('.v075-goal')?.getBoundingClientRect();return {noticeTop:a.top,hudBottom:h.bottom,goalBottom:goal?.bottom||0};});assert.ok(geometry.noticeTop>=Math.max(geometry.hudBottom,geometry.goalBottom)-1,'service notice never overlays HUD or goal '+JSON.stringify(geometry));
+    const guideRect=await page.locator('.v4d-service-guide').boundingBox();assert.ok(guideRect&&guideRect.height<=60,'player screenshot regression: service guidance cannot stretch vertically');await page.locator('[data-act="service-ledger"]').click();await page.locator('.sheet [data-act="settings"]').click();await page.locator('[data-act="stick-mode:fixed"]').click();await page.keyboard.press('Escape');assert.equal(await page.locator('.sheet').getAttribute('data-sheet-kind'),'service-ledger');await page.keyboard.press('Escape');const pad=page.locator('#diner-stick');await pad.waitFor({state:'visible'});assert.ok(await pad.evaluate(e=>e.classList.contains('z2ed0-fixed')));const box=await pad.boundingBox();const center={x:box.x+box.width/2,y:box.y+box.height/2};await page.mouse.move(center.x,center.y);await page.mouse.down();await page.mouse.move(center.x+30,center.y-15);assert.notEqual(await page.locator('#diner-stick-knob').evaluate(e=>e.style.transform),'translate(0px, 0px)');await page.mouse.up();assert.ok(await pad.evaluate(e=>e.classList.contains('z2ed0-fixed')));assert.equal(await page.locator('#diner-stick-knob').evaluate(e=>e.style.transform),'translate(0px, 0px)');}
    if(phase==='report'){
     const sceneBox=await page.locator('.z2d2-report-stage').boundingBox(),ledgerBox=await page.locator('.z2d2-report-layout .z2c10-ledger').boundingBox();
     const resultBox=await page.locator('.z2ed1-result').boundingBox(),actions=await page.locator('.z2ed1-result-actions').boundingBox();assert.ok(sceneBox.height>=layout.stageHeight*.90&&resultBox.y>=sceneBox.y&&resultBox.y+resultBox.height<=sceneBox.y+sceneBox.height+1&&ledgerBox.y+ledgerBox.height<=actions.y+1&&actions.height>=44,'mandatory result overlays full restaurant, scroll body separate from actions');assert.equal(await page.locator('.z2ed1-result').getAttribute('role'),'dialog');assert.ok(resultBox.height<=layout.stageHeight*.66,'compact result must leave scene visible');assert.equal(await page.locator('.z2a-hud').isVisible(),false,'no HUD over mandatory result');await page.evaluate(()=>globalThis.__d1Canvas=document.querySelector('#diner-canvas'));await page.keyboard.press('Escape');assert.equal(await page.locator('.stage.report').count(),1);
@@ -223,4 +247,22 @@ try{
  assert.ok(await offlineHome.locator('.sheet').isVisible(),'offline scene action works');
  await offlineHome.close();
  console.log('v0.14 real Chrome: eight stages at 320/375/390, sheets, marketing, ledger and offline menu passed');
+
+ // New CB3 atlas: actual independent save, scroll tabs in normal flow, paper/dark contrast.
+ for(const [width,height] of [[320,568],[375,667],[390,844]]){
+  const s=newCB3Trial(15742);s.phase='research';
+  const page=await browser.newPage({viewport:{width,height},deviceScaleFactor:2,isMobile:true,hasTouch:true,locale:'zh-CN'});
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.addInitScript(v=>localStorage.setItem('oddpot-cb3-trial-v1',JSON.stringify(v)),s);
+  await page.goto(url+'?cb3=1',{waitUntil:'networkidle'});
+  await page.waitForFunction(()=>globalThis.__oddpotBuild?.boot==='ready');
+  // The authoritative trial key can differ across migrations: start from real home if seed is absent.
+  if(await page.locator('.stage.forecast').count()){await page.locator('.ui2-spot[data-act="to-field"]').click();await page.locator('[data-act="skip-field"]').click();}
+  await page.locator('[data-act="book"]').click();await auditSheet(page,'CB3 atlas '+width);
+  const geometry=await page.evaluate(()=>{const t=document.querySelector('.cb3-atlas-tabs'),f=document.querySelector('.cb3-quality-filter'),g=document.querySelector('.cb3-atlas-grid'),b=document.querySelector('.sheet-body');const r=e=>e.getBoundingClientRect();const before={tabBottom:r(t).bottom,filterTop:r(f).top,filterBottom:r(f).bottom,gridTop:r(g).top,position:getComputedStyle(t).position};b.scrollTop=100;return {...before,afterTop:r(t).top,bodyTop:r(b).top};});
+  assert.equal(geometry.position,'static');assert.ok(geometry.tabBottom<=geometry.filterTop+1&&geometry.filterBottom<=geometry.gridTop+1,'CB3 tabs and filter do not overlap '+JSON.stringify(geometry));
+  await page.locator('[data-act="cb3-filter:all"]').click();await auditSheet(page,'CB3 atlas refreshed '+width);
+  if(await page.locator('.cb3-atlas-entry h3').isVisible())assert.ok(await contrast(page,'.cb3-atlas-entry h3')>=4.5,'atlas title contrast');
+  await page.screenshot({path:output+'/cb3-r2-atlas-'+width+'.png'});assert.deepEqual(errors,[]);await page.close();
+ }
 }finally{if(browser)await browser.close();server.kill('SIGTERM');}
