@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,viewport-fit=cover,user-scalable=no"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#1b3c2b"><title>怪味食堂 · v0.16-CB3-R1 离线版</title><style>.ingredient-icon{display:inline-block;width:var(--ingredient-size,24px);height:var(--ingredient-size,24px);max-width:none;object-fit:contain;image-rendering:pixelated;vertical-align:-.24em;flex:none;pointer-events:none;user-select:none}
+<!doctype html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,viewport-fit=cover,user-scalable=no"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#1b3c2b"><title>怪味食堂 · v0.16-CB3-R2 离线版</title><style>.ingredient-icon{display:inline-block;width:var(--ingredient-size,24px);height:var(--ingredient-size,24px);max-width:none;object-fit:contain;image-rendering:pixelated;vertical-align:-.24em;flex:none;pointer-events:none;user-select:none}
 .stock-line>span .ingredient-icon{margin-right:3px}.target-chip .ingredient-icon{vertical-align:middle}.book-icon .ingredient-icon{display:block}
 .v063-food-icon .ingredient-icon{width:1em;height:1em;vertical-align:top;filter:none}.v063-receipt-line .ingredient-icon{vertical-align:middle}
 .v063-food-picker button>span,.v063-drop>span{line-height:1}.v063-food-picker .ingredient-icon,.v063-drop .ingredient-icon{vertical-align:top}
@@ -2188,6 +2188,67 @@ html:not([data-oddpot3d="active"]) .z2d2-view-switch{display:none}
 .cb3-atlas-tabs button .z2a3-art{width:20px;height:20px;vertical-align:middle}.cb3-atlas-count{font-size:11px;color:#664d33;text-align:center;margin:4px}.cb3-quality-filter{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:5px 0 8px}.cb3-quality-filter button{min-height:44px;border:1px solid var(--craft-color);color:var(--craft-color);background:#283a2c;border-radius:5px;font-weight:800;font-size:12px}.cb3-quality-filter button[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--craft-color)}
 .cb3-atlas-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;max-height:210px;overflow-y:auto;padding:3px;background:#553d29;border:1px solid #a6814c;border-radius:8px}.cb3-atlas-grid button{min-width:0;min-height:85px;background:#253c2e;color:#f9e9c7;border:1px solid var(--craft-color);border-radius:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:4px 2px}.cb3-atlas-grid button[aria-pressed=true]{box-shadow:inset 0 0 0 2px #f6d998}.cb3-atlas-grid strong{font-size:11px;line-height:1.2}.cb3-atlas-grid small{font-size:10px;color:#d4c09b}.cb3-atlas-art{height:38px;display:grid;place-items:center}.cb3-atlas-art>b{font-size:29px;color:#a99d79}.cb3-atlas-art .z2b-dish-art{transform:scale(.65);transform-origin:center}
 .cb3-atlas-entry h3{margin:4px 0 8px;font-size:15px;text-align:center;color:#f7e2b7}.cb3-craft-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:6px;align-items:start}.cb3-craft-grid>div{min-width:0}.cb3-craft-grid .action-row{display:grid;grid-template-columns:1fr 1fr;gap:3px}.cb3-craft-grid .action-row .game-btn{min-height:44px;font-size:11px;padding:3px}.cb3-formula-list summary{font-size:12px}.cb3-compare .cb3-card-art{height:65px}.cb3-result-body .cb3-compare .cb3-craft-card{animation:none}
+
+/* CB3-R2 — surface-owned palette and one scroll owner per dialog.
+   Scope to formal game, not the research/UI workshops. */
+#app .ui2-shell{--paper-ink:#493321;--paper-muted:#654b32;--paper-warn:#8b3829;--dark-ink:#fff0cf;--dark-muted:#d6ddc7;--disabled-ink:#66543c;--disabled-paper:#e0cda6}
+/* The old live notice had top:36px, directly across the service HUD. */
+#app .ui2-shell[data-ui2-mode=service] .stage>.ingame-notice{top:calc(var(--ui2-hud-top) + 88px)!important;bottom:auto!important;left:50%!important;right:auto!important;transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);z-index:7;white-space:normal;text-align:center;line-height:1.25;max-height:38px;overflow:hidden;animation:none;pointer-events:none}
+#app .ui2-shell[data-ui2-scene=field] .stage>.ingame-notice{top:calc(var(--ui2-hud-top) + 120px)!important;max-width:calc(100% - 24px);white-space:normal;line-height:1.25;max-height:38px;text-align:center;animation:none;z-index:7;pointer-events:none}
+#app .ui2-shell[data-ui2-mode=service] .v075-status{gap:3px;min-width:0;font-size:12px}
+#app .ui2-shell[data-ui2-mode=service] .v075-status>span{min-width:0;padding:0;gap:2px}
+#app .ui2-shell[data-ui2-mode=service] .v075-status>span .z2a3-art{width:17px;height:17px;flex:none}
+#app .ui2-shell[data-ui2-mode=service] .v075-status>button{flex:0 0 44px;min-width:44px;width:44px}
+#app .ui2-shell[data-ui2-mode=service] #v075-wallet b{min-width:0;overflow:hidden;text-overflow:ellipsis;max-width:65px}
+#app .ui2-shell[data-ui2-mode=service] .v075-goal{left:8px!important;right:auto!important;max-width:42%;white-space:nowrap}
+#app .ui2-shell[data-ui2-mode=service] .v075-notification{left:auto!important;right:8px!important;max-width:49%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#app .ui2-shell:has(.v075-event-shade,.v075-pause-screen,.v075-finish,>.sheet-backdrop) .stage>.ingame-notice{visibility:hidden;pointer-events:none}
+@media(max-width:350px){#app .ui2-shell[data-ui2-mode=service] .v075-status{font-size:11px;gap:2px}#app .ui2-shell[data-ui2-mode=service] .v075-status>span .z2a3-art{width:15px;height:15px}#app .ui2-shell[data-ui2-mode=service] #v075-wallet b{max-width:43px}}
+/* Header and top-level tabs stay fixed through flex, not sticky positioning.
+   All nested tabs scroll normally with the body, so no content can pass behind them. */
+#app .ui2-shell .z2c13-sheet{isolation:isolate;box-sizing:border-box;clip-path:inset(0 round 10px);background:var(--ui2-paper)!important}
+#app .ui2-shell .z2c13-sheet>.sheet-header{height:auto;min-height:56px;z-index:2;flex:0 0 auto;box-sizing:border-box}
+#app .ui2-shell .z2c13-sheet>.z2c13-book-nav{position:relative!important;inset:auto!important;flex:0 0 auto;z-index:1;margin:0!important;padding:6px 10px!important;box-sizing:border-box;background:#d6c297}
+#app .ui2-shell .z2c13-sheet>.sheet-body{position:relative;isolation:isolate;min-width:0;box-sizing:border-box;background:var(--ui2-paper);color:var(--paper-ink);scroll-padding:8px;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+#app .ui2-shell .z2c13-sheet .sheet-body .v102-book-tabs{position:static!important;inset:auto!important;z-index:auto!important;background:transparent;margin:0 0 6px!important;padding:0!important}
+#app .ui2-shell .z2c13-sheet .sheet-body .cb3-atlas-tabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(72px,1fr));gap:4px}
+#app .ui2-shell .cb3-atlas-tabs button{min-width:0;padding:4px 2px;gap:3px;font-size:12px!important}
+#app .ui2-shell .cb3-quality-filter{margin:5px 0 8px;position:static;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+#app .ui2-shell .cb3-atlas-grid{max-height:210px;overflow-y:auto;overscroll-behavior:contain;isolation:isolate;box-sizing:border-box}
+#app .ui2-shell .cb3-atlas-grid button{overflow:hidden;box-sizing:border-box}
+#app .ui2-shell .cb3-atlas-entry h3{color:var(--dark-ink)!important}
+#app .ui2-shell .cb3-atlas-entry,.ui2-shell .cb3-craft-card{color:var(--dark-ink)}
+#app .ui2-shell .cb3-atlas-entry .cb3-formula{color:var(--paper-ink)}
+#app .ui2-shell .cb3-craft-card .cb3-card-name{color:var(--dark-ink)!important}
+#app .ui2-shell .cb3-craft-card .cb3-card-ingredients{color:var(--dark-muted)}
+#app .ui2-shell .cb3-card-affixes small{color:var(--dark-muted)}
+/* Paper details: reset inherited old dark-surface labels, not nested dark identity cards. */
+#app .ui2-shell .ui2-selected-detail{color:var(--paper-ink)!important}
+#app .ui2-shell .z2c13-sheet .staff-person{color:var(--paper-ink);background:#f6e8c7;border-color:#c6a776}
+#app .ui2-shell .z2c13-sheet .staff-person-head{flex-wrap:wrap;gap:3px 8px}
+#app .ui2-shell .z2c13-sheet .staff-person-head b{color:var(--paper-ink);font-size:15px;overflow-wrap:anywhere}
+#app .ui2-shell .z2c13-sheet .staff-person-head span,#app .ui2-shell .z2c13-sheet .staff-buff,#app .ui2-shell .z2c13-sheet .staff-person>p{color:var(--paper-muted)}
+#app .ui2-shell .z2c13-sheet .v12d-staff-identity{color:var(--dark-ink)}
+#app .ui2-shell .z2c13-sheet .v12c-progress{color:var(--dark-ink)}
+#app .ui2-shell .ui2-crew-slots .ui2-slot>small{white-space:normal;overflow-wrap:anywhere;line-height:1.2;color:var(--paper-ink)}
+#app .ui2-shell .z2c13-sheet .staff-open-prep.v12e-staff-ready{color:var(--paper-ink)}
+#app .ui2-shell .z2c13-sheet .ui2-selected-detail .v101-menu-capacity{color:#305037!important}
+#app .ui2-shell .z2c13-sheet .ui2-selected-detail .v101-menu-capacity.shortage{color:var(--paper-warn)!important}
+#app .ui2-shell .z2c13-sheet .ui2-selected-detail .v063-variant-chip{color:var(--dark-ink)}
+#app .ui2-shell .z2c13-sheet .v063-book-entry.ui2-selected-detail{background:#1d3a2e!important;color:var(--dark-ink)!important;border-color:#72936d!important}
+#app .ui2-shell .z2c13-sheet .v063-book-entry.ui2-selected-detail .book-item{color:var(--paper-ink)}
+#app .ui2-shell .z2c13-sheet .v063-book-entry.ui2-selected-detail .v015-atlas-status{color:var(--dark-muted)}
+#app .ui2-shell .z2c13-sheet .v063-book-entry.ui2-selected-detail .v015-atlas-status.ready{color:#d3e8bc}
+#app .ui2-shell .z2c13-sheet button:disabled:not(.ui2-slot),#app .ui2-shell .z2c13-sheet .game-btn:disabled{opacity:1;filter:none;background:var(--disabled-paper)!important;color:var(--disabled-ink)!important;border-color:#af9871!important;box-shadow:none}
+#app .ui2-shell .z2c13-sheet button:disabled:not(.ui2-slot)>:is(b,strong,small,span,i){color:inherit!important}
+#app .ui2-shell .z2c13-sheet a{color:#305a43;text-decoration:underline;text-underline-offset:2px}
+#app .ui2-shell .z2c13-sheet a:visited{color:#614d38}
+#app .ui2-shell .v075-event-card>p,#app .ui2-shell .v075-event-card>small{color:var(--paper-muted)}
+#app .ui2-shell .v075-event-card .v075-event-kicker{color:var(--paper-muted)}
+#app .ui2-shell .z2c13-sheet :is(.v12c-marketing,.v12c-finance,.v12c-growth-report,.staff-report,.v014-menu-notes,.synergy-box) h3{color:var(--dark-ink)}
+#app .ui2-shell .z2c13-sheet :is(.ui2-selected-detail,.cb3-craft-card,.staff-person,.cb3-atlas-entry,.v102-guest-card,.book-item){min-width:0;overflow-wrap:anywhere}
+#app .ui2-shell .z2c13-sheet .game-btn{white-space:normal;overflow-wrap:anywhere}
+#app .ui2-shell .cb3-result-modal .cb3-result-body{isolation:isolate;overscroll-behavior:contain}
 </style></head><body><div id="app"></div><script>// v0.6.3-A: curated recipe × technique metadata. Curated benefits now resolved per recipe/technique in v0.6.3-B.
 // The engine applies these per-recipe overrides at order snapshot, never as universal style buffs.
 const RECIPE_PROFILES = {
@@ -11946,7 +12007,7 @@ function overlayMarkup(){if(!overlay)return '';
    };
    body='<h2>👩‍🍳 食堂伙伴</h2><p class="sheet-lead">'+(activeWorld(game)==='cloud'?'云港可在首枚星章后再聘一名跑堂，双跑堂各自认领一盘并行送餐、各计工资与经验；':'')+'每位帮厨按本人实际完成的订单获得经验；增加厨位必须配备人手才能真正出餐。开门前直接选择左、中、右优先站位；已选位置不可重复安排。营业时，空闲帮厨仍会自动走到缺人的炉台支援。</p><div class="staff-roster">'+row('helper')+row('waiter')+(crew.helper2.hired?row('helper2'):'')+(activeWorld(game)==='cloud'?row('waiter2'):'')+'</div>';
  }else if(overlay==='settings'){
-  body=`<h2>⚙ 游戏设置</h2><p class="sheet-lead">ODDPOT · v0.16-CB3-R1 · 单机本地存档</p><section class="z2ed0-controls"><h3>移动摇杆</h3><div class="z2ed0-stick-options" role="group" aria-label="移动摇杆模式">${['floating','fixed'].map(m=>`<button type="button" class="game-btn secondary" data-act="stick-mode:${m}" aria-pressed="${stickMode===m}">${m==='floating'?'浮动摇杆':'固定摇杆'}</button>`).join('')}</div><p class="sheet-lead">${stickMode==='floating'?'在场景内按下即可移动。':'左下常驻摇杆，按住拖动。'} 野外与营业共用，自动保存。</p></section>${cb3TrialMode?'<p class="sheet-lead">新版料理核心试玩 · 边境食堂 · 独立存档 · 传送门及构筑成长暂未开放。</p><a href="?render=3d">返回旧版存档</a>':'<p class="sheet-lead">新版研发已提供独立核心试玩档。</p><a href="?render=3d&amp;cb3=1">进入新版料理试玩</a>'}${b('reset',cb3TrialMode?'重置新版试玩档，从第 1 天开始':'重置存档，从第 1 天重新开始','danger')}<p class="sheet-lead">切到后台时营业会自动暂停。更换设备不会同步存档。</p>`;
+  body=`<h2>⚙ 游戏设置</h2><p class="sheet-lead">ODDPOT · v0.16-CB3-R2 · 单机本地存档</p><section class="z2ed0-controls"><h3>移动摇杆</h3><div class="z2ed0-stick-options" role="group" aria-label="移动摇杆模式">${['floating','fixed'].map(m=>`<button type="button" class="game-btn secondary" data-act="stick-mode:${m}" aria-pressed="${stickMode===m}">${m==='floating'?'浮动摇杆':'固定摇杆'}</button>`).join('')}</div><p class="sheet-lead">${stickMode==='floating'?'在场景内按下即可移动。':'左下常驻摇杆，按住拖动。'} 野外与营业共用，自动保存。</p></section>${cb3TrialMode?'<p class="sheet-lead">新版料理核心试玩 · 边境食堂 · 独立存档 · 传送门及构筑成长暂未开放。</p><a href="?render=3d">返回旧版存档</a>':'<p class="sheet-lead">新版研发已提供独立核心试玩档。</p><a href="?render=3d&amp;cb3=1">进入新版料理试玩</a>'}${b('reset',cb3TrialMode?'重置新版试玩档，从第 1 天开始':'重置存档，从第 1 天重新开始','danger')}<p class="sheet-lead">切到后台时营业会自动暂停。更换设备不会同步存档。</p>`;
  }else if(overlay==='ui2-discard'){
   const st=game.field?.bagStacks?.find(x=>x.stackId===ui2DiscardId);body=st?'<div class="ui2-summary">'+ingredientIconHtml(st.ingredientId,48)+'<h3>丢弃 '+esc(ING[st.ingredientId]?.name)+' ×'+st.quantity+'？</h3><p>只减少本次探索的收获，无法撤销。</p></div>'+b('ui2-discard-confirm','确认丢弃','danger')+b('close-sheet','保留','secondary'):'<p>这个背包格已不存在。</p>';
  }else if(overlay==='ui2-star'){
