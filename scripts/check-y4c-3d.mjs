@@ -173,7 +173,15 @@ for(const [width,height] of [[320,568],[375,667],[390,844]]){
   const read=()=>trial.evaluate(()=>JSON.parse(localStorage.getItem('oddpot-cb3-trial-v1')));
   const fresh=await read();assert.ok(fresh.cb3Trial&&fresh.cbBuild.chapters.hearth.active);assert.equal(fresh.coins,120);assert.equal(fresh.cbExperiment,undefined);assert.equal(await trial.evaluate(()=>localStorage.getItem('oddpot-prototype-v04')),'legacy-sentinel');
   if(await trial.locator('[data-act="guide-skip"]').isVisible())await trial.locator('[data-act="guide-skip"]').click();
-  await trial.locator('[data-act="to-field"]').first().click();await trial.locator('[data-act="skip-field"]').first().click();await trial.locator('[data-act="start-research"]').first().click();
+  await trial.locator('[data-act="to-field"]').first().click();await trial.locator('[data-act="skip-field"]').first().click();
+  const prep=trial.locator('.r4-prep-scene canvas[data-research-stage="prep"]');await prep.waitFor({state:'visible',timeout:20000});assert.equal(await prep.getAttribute('data-cookware'),'WOK');
+  const beforePrep=await read();await prep.evaluate(el=>window.__r4PrepCanvas=el);
+  await trial.locator('[data-act="method:stew"]').click();await trial.waitForFunction(()=>document.querySelector('.r4-prep-scene canvas')?.dataset.cookware==='POT',null,{timeout:10000});
+  await trial.locator('[data-act="method:stir"]').click();await trial.waitForFunction(()=>document.querySelector('.r4-prep-scene canvas')?.dataset.cookware==='WOK',null,{timeout:10000});
+  assert.deepEqual((await read()).inventory,beforePrep.inventory);assert.equal(await trial.evaluate(()=>document.querySelector('.r4-prep-scene canvas')===window.__r4PrepCanvas),true);
+  await trial.screenshot({path:out+'/cb3-r4-prep-'+width+'.png'});
+  await trial.locator('[data-act="start-research"]').first().click();
+  await trial.waitForSelector('canvas[data-research-stage="live"]',{timeout:20000});assert.equal(await trial.evaluate(()=>document.querySelector('canvas[data-research-stage="live"]')===window.__r4PrepCanvas),true);
   const art=trial.locator('canvas[data-oddpot-research="3d"][data-workbench="cb2-r2b"]');await art.waitFor({state:'visible',timeout:20000});
   for(const id of ['chicken','chili'])await trial.locator('[data-live-drop="'+id+'"]').click();
   await trial.waitForFunction(()=>parseFloat(document.querySelector('#v063-clock')?.textContent)>=8.5,null,{timeout:90000});await trial.locator('[data-act="live-finish"]').click();assert.ok(await trial.locator('.cb3-result-modal').isVisible());assert.ok(await trial.locator('.cb3-result-modal .cb3-craft-card .cb3-cost').isVisible());await trial.screenshot({path:out+'/cb3-r1-appraisal.png'});await trial.locator('[data-act="cb3-collect"]').click({timeout:5000});assert.equal(await trial.locator('.cb3-result-modal').count(),0);assert.ok(await trial.locator('[data-act="start-research"]').isEnabled());const saved=await read();assert.ok(saved.lastCook.cbCollected);assert.equal(saved.inventory.chicken,fresh.inventory.chicken-1);
