@@ -306,3 +306,34 @@
 #app .ui2-shell .r3-service-band #ingame-notice{position:static!important;inset:auto!important;transform:none!important;max-width:100%;width:auto;max-height:18px;min-height:0;border:0;box-shadow:none;border-radius:3px;padding:1px 3px;text-align:center;font-size:10px;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:#304b3a;color:#f5dba3;animation:none}
 #app .ui2-shell:has(.v075-event-shade,.v075-pause-screen,.v075-finish,>.sheet-backdrop) .r3-service-band{visibility:hidden;pointer-events:none}
 @media(max-height:620px){#app .ui2-shell[data-ui2-mode=service]{--r3-band-height:98px}#app .ui2-shell .r3-service-band{grid-template-rows:20px minmax(0,1fr) 15px;gap:2px;padding:4px}}
+
+/* R3.1 capacity component, also embedded in app for mixed-cache recovery. */
+
+#app .ui2-shell .r3-menu-capacity.r31-capacity{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:9px;margin:0 0 7px!important;padding:11px!important;background:#20382c!important;color:#fff0ce!important;border:1px solid #a88c58;border-radius:10px;box-shadow:0 2px 0 #a88c5866;text-align:left!important;font-size:13px!important;line-height:1.25}
+#app .r31-capacity .r3-capacity{padding:0!important;border:0!important;border-radius:0;background:transparent!important;min-width:0}
+#app .r31-capacity .r31-cap-head{display:flex!important;align-items:center;gap:5px;color:#fff0ce!important;font-size:12px!important;line-height:1.25}
+#app .r31-capacity .r31-cap-head>svg{width:19px!important;height:19px!important;flex:none}
+#app .r31-capacity .r31-cap-head>strong{color:#fff0ce!important;font-size:13px!important}
+#app .r31-capacity .r31-cap-head>b{margin-left:auto!important;color:#fff0ce!important;font-size:19px!important;font-variant-numeric:tabular-nums;line-height:1}
+#app .r31-capacity .r31-cap-head>b small{font-size:11px!important;color:#d3dcc9!important}
+#app .r31-capacity .r31-cap-status{color:#e7c584!important;font-size:11px!important;font-weight:700}
+#app .r31-capacity[data-over=true] .r31-cap-status{color:#ffb69d!important}
+#app .r31-capacity .r3-cost-meter{display:grid!important;grid-template-columns:repeat(var(--r31-limit),minmax(0,1fr));gap:4px!important;height:auto!important;margin:6px 0 0!important}
+#app .r31-capacity .r3-cost-meter i{display:grid!important;place-items:center;box-sizing:border-box;height:22px!important;width:auto!important;min-width:0!important;align-self:auto!important;border:1px solid #768d75!important;background:#14281f!important;border-radius:4px!important;color:#fff0ce!important;font-style:normal!important;font-size:10px!important;line-height:1!important}
+#app .r31-capacity .r3-cost-meter i.filled{background:var(--r31-unit,#b8a27b)!important;border-color:#d6c6a3!important;color:#14271e!important;box-shadow:inset 0 1px #ffffff50}
+#app .r31-capacity .r31-divider{height:1px;background:#6d8062;margin:0}
+#app .r31-capacity .r3-slot-meter{display:grid!important;grid-template-columns:repeat(var(--r31-slots),minmax(0,1fr));gap:5px!important;margin:6px 0 0!important;height:auto!important}
+#app .r31-capacity .r3-slot-meter i{display:grid!important;grid-template-columns:18px minmax(0,1fr);align-items:center;gap:3px;padding:5px 3px;height:36px!important;box-sizing:border-box;min-width:0;border:1px dashed #80907c!important;border-radius:5px!important;background:#15291f!important;color:#b9c6af!important;font-style:normal!important}
+#app .r31-capacity .r3-slot-meter i.filled{border:1px solid var(--r31-unit,#c9b98a)!important;background:#354c37!important;color:#fff0ce!important}
+#app .r31-capacity .r3-slot-meter i svg{width:16px!important;height:16px!important;opacity:1!important}
+#app .r31-capacity .r3-slot-meter i span{display:block!important;color:inherit!important;min-width:0;font-size:10px!important;line-height:1.15;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#app .r31-capacity .r3-slot-meter i b{display:block!important;color:inherit!important;font-size:10px!important;line-height:1.15;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#app .ui2-shell .r3-menu-hint{font-size:11px!important;line-height:1.35!important;color:#634a31!important;margin:4px 0 8px!important}
+#app .ui2-shell .r3-stock-count{display:flex!important;align-items:center;gap:4px;margin:5px 0 2px!important;background:#dce5bd!important;color:#25452e!important;border:1px solid #83a16e!important;border-radius:5px;padding:4px;font-size:11px!important;white-space:nowrap}
+#app .ui2-shell .r3-stock-count svg{width:15px;height:15px;flex:none}
+#app .ui2-shell .r3-stock-count b{margin-left:auto;font-size:12px!important;color:inherit!important}
+#app .ui2-shell .r3-stock-count[data-stock-tone=low]{background:#f3d99e!important;color:#694619!important;border-color:#bd9451!important}
+#app .ui2-shell .r3-stock-count[data-stock-tone=empty]{background:#f0c8ae!important;color:#813b2b!important;border-color:#b87556!important}
+#app .ui2-shell .cb3-deck:is(.r3-active-deck,.r3-picker)>.menu-line{background:#e1c99b!important;color:#493321!important;opacity:1;filter:none}
+#app .ui2-shell .r3-effective{display:block;color:#493321!important;font-size:11px!important}
+@media(max-width:350px){#app .r31-capacity .r3-slot-meter i{grid-template-columns:14px minmax(0,1fr);gap:2px;padding:4px 2px}#app .r31-capacity .r3-slot-meter i svg{width:13px!important;height:13px!important}#app .ui2-shell .r3-stock-count{gap:2px;padding:3px;font-size:10px!important}}
