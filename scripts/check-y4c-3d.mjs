@@ -173,16 +173,23 @@ for(const [width,height] of [[320,568],[375,667],[390,844]]){
   const read=()=>trial.evaluate(()=>JSON.parse(localStorage.getItem('oddpot-cb3-trial-v1')));
   const fresh=await read();assert.ok(fresh.cb3Trial&&fresh.cbBuild.chapters.hearth.active);assert.equal(fresh.coins,120);assert.equal(fresh.cbExperiment,undefined);assert.equal(await trial.evaluate(()=>localStorage.getItem('oddpot-prototype-v04')),'legacy-sentinel');
   if(await trial.locator('[data-act="guide-skip"]').isVisible())await trial.locator('[data-act="guide-skip"]').click();
-  await trial.locator('[data-act="to-field"]').first().click();await trial.locator('[data-act="skip-field"]').first().click();
+  await trial.locator('[data-act="to-field"]').first().click();
+  // Capture the actual entry transition within the same browser task. A remote
+  // locator round trip may exceed the 1900ms notice lifetime under software GL.
+  await trial.locator('[data-act="skip-field"]').first().waitFor({state:'visible'});
+  const entry=await trial.evaluate(()=>{
+   const selectors=['.stage','.r42a-world','.r4-prep-scene','.r42a-tray','.r42a-shelf','.r42a-actions'];
+   const measure=()=>Object.fromEntries(selectors.map(s=>{const r=document.querySelector(s).getBoundingClientRect();return [s,[r.x,r.y,r.width,r.height]];}));
+   document.querySelector('[data-act="skip-field"]').click();
+   const toast=document.querySelector('.r42a-world>.game-toast');
+   if(!toast)throw Error('missing prep notice');
+   return {hidden:toast.hidden,display:getComputedStyle(toast).display,position:getComputedStyle(toast).position,message:toast.textContent,rootToasts:document.querySelectorAll('.r42a-prep-shell>.game-toast').length,geometry:measure()};
+  });
+  assert.ok(!entry.hidden&&entry.display!=='none','entry notice appears '+JSON.stringify(entry));assert.match(entry.message,/跳过探索/);assert.equal(entry.position,'absolute');assert.equal(entry.rootToasts,0);
   const prepToast=trial.locator('.r42a-world>.game-toast');
-  assert.ok(await prepToast.isVisible(),'entry notice appears');
-  const measurePrep=()=>trial.evaluate(()=>Object.fromEntries(['.stage','.r42a-world','.r4-prep-scene','.r42a-tray','.r42a-shelf','.r42a-actions'].map(s=>{const r=document.querySelector(s).getBoundingClientRect();return [s,[r.x,r.y,r.width,r.height]];})));
-  const entryGeometry=await measurePrep();
-  assert.equal(await trial.locator('.r42a-prep-shell>.game-toast').count(),0);
-  assert.equal(await prepToast.evaluate(e=>getComputedStyle(e).position),'absolute');
-  await prepToast.waitFor({state:'hidden',timeout:6000});
-  const afterExpiry=await measurePrep();
-  for(const [selector,values] of Object.entries(entryGeometry))assert.ok(values.every((v,i)=>Math.abs(v-afterExpiry[selector][i])<=1),'prep notice expiry shifts '+selector+' '+JSON.stringify({before:values,after:afterExpiry[selector]}));
+  await trial.waitForFunction(()=>document.querySelector('.r42a-world>.game-toast')?.hidden===true,null,{timeout:15000});
+  const afterExpiry=await trial.evaluate(()=>Object.fromEntries(['.stage','.r42a-world','.r4-prep-scene','.r42a-tray','.r42a-shelf','.r42a-actions'].map(s=>{const r=document.querySelector(s).getBoundingClientRect();return [s,[r.x,r.y,r.width,r.height]];})));
+  for(const [selector,values] of Object.entries(entry.geometry))assert.ok(values.every((v,i)=>Math.abs(v-afterExpiry[selector][i])<=1),'prep notice expiry shifts '+selector+' '+JSON.stringify({before:values,after:afterExpiry[selector]}));
   const prep=trial.locator('.r4-prep-scene canvas[data-research-stage="prep"]');await prep.waitFor({state:'visible',timeout:20000});assert.equal(await prep.getAttribute('data-cookware'),'WOK');
   const beforePrep=await read();await prep.evaluate(el=>window.__r4PrepCanvas=el);
   const layout=await trial.evaluate(()=>{const r=s=>document.querySelector(s).getBoundingClientRect(),stage=r('.stage'),world=r('.r42a-world'),tray=r('.r42a-tray'),shelf=r('.r42a-shelf'),dock=r('.r42a-actions');return {ratio:world.height/stage.height,worldBottom:world.bottom,trayTop:tray.top,trayBottom:tray.bottom,shelfTop:shelf.top,shelfBottom:shelf.bottom,dockTop:dock.top,dockBottom:dock.bottom,h:innerHeight};});assert.ok(layout.ratio>=.45,'scene majority '+JSON.stringify(layout));assert.ok(layout.worldBottom<=layout.trayTop+1&&layout.trayBottom<=layout.shelfTop+1&&layout.shelfBottom<=layout.dockTop+1&&layout.dockBottom<=layout.h+1,'non-overlapping layout '+JSON.stringify(layout));
