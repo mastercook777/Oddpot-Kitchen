@@ -337,3 +337,27 @@
 #app .ui2-shell .cb3-deck:is(.r3-active-deck,.r3-picker)>.menu-line{background:#e1c99b!important;color:#493321!important;opacity:1;filter:none}
 #app .ui2-shell .r3-effective{display:block;color:#493321!important;font-size:11px!important}
 @media(max-width:350px){#app .r31-capacity .r3-slot-meter i{grid-template-columns:14px minmax(0,1fr);gap:2px;padding:4px 2px}#app .r31-capacity .r3-slot-meter i svg{width:13px!important;height:13px!important}#app .ui2-shell .r3-stock-count{gap:2px;padding:3px;font-size:10px!important}}
+
+
+/* R3.2: restore the full room projection. The edge strip is not a canvas
+   layout constraint. Both thumb anchors derive from the same safe rect. */
+#app .ui2-shell[data-ui2-mode=service] {--r3-band-height:76px}
+#app .ui2-shell[data-ui2-mode=service]>.stage>.ui2-room-host{inset:0!important;height:100%!important;width:100%!important;max-height:none!important}
+#app .ui2-shell[data-ui2-mode=service] .r3-service-band{left:7px!important;right:7px!important;bottom:calc(5px + env(safe-area-inset-bottom))!important;height:var(--r3-band-height)!important;display:grid!important;grid-template-rows:21px minmax(0,1fr) 13px!important;gap:2px!important;padding:4px 6px!important;box-sizing:border-box;background:#20382cf5;border-radius:9px;pointer-events:none}
+#app .ui2-shell[data-ui2-mode=service] .r3-service-counts{gap:4px;min-width:0}
+#app .ui2-shell[data-ui2-mode=service] .r3-service-counts>span{font-size:11px;line-height:1;gap:3px}
+#app .ui2-shell[data-ui2-mode=service] .r3-service-action{display:block!important;min-height:0;min-width:0}
+#app .ui2-shell[data-ui2-mode=service] .r3-service-band .v4d-service-guide{height:100%!important;box-sizing:border-box;padding:1px 3px!important;grid-template-columns:22px minmax(0,1fr)!important;grid-template-rows:auto auto auto;gap:0 4px!important;align-content:center}
+#app .ui2-shell .r3-service-band #v4d-guide-title{font-size:12px!important;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#app .ui2-shell .r3-service-band #v4d-guide-detail{font-size:10px!important;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#d4dfc8!important}
+#app .ui2-shell .r3-service-band #v4d-guide-progress{height:2px}
+#app .ui2-shell .r3-service-band #ingame-notice{height:13px!important;max-height:13px!important;font-size:10px!important;line-height:12px;padding:0 3px!important}
+#app .ui2-shell[data-ui2-mode=service] .r32-skill-float#diner-special{position:absolute!important;inset:auto!important;left:var(--r32-skill-x,calc(100% - 72px))!important;top:var(--r32-skill-y,calc(100% - var(--r3-band-height) - 81px - env(safe-area-inset-bottom)))!important;transform:translate(-50%,-50%)!important;width:58px!important;height:58px!important;min-width:58px!important;min-height:58px!important;max-width:none!important;max-height:none!important;box-sizing:border-box;margin:0!important;padding:4px!important;display:grid;grid-template-columns:1fr;grid-template-rows:24px auto auto;justify-items:center;align-content:center;gap:1px;z-index:9;pointer-events:auto;touch-action:manipulation;border:2px solid #f0c785!important;border-radius:15px!important;background:linear-gradient(#88643e,#5c3e2c)!important;color:#fff0ce!important;box-shadow:0 3px #382a1e,0 3px 10px #14271e80!important;font-size:10px!important;line-height:1.05}
+#app .ui2-shell[data-ui2-mode=service] .r32-skill-float#diner-special>svg{width:24px!important;height:24px!important}
+#app .ui2-shell[data-ui2-mode=service] .r32-skill-float#diner-special>span{font-size:10px!important;color:inherit!important;white-space:nowrap}
+#app .ui2-shell[data-ui2-mode=service] .r32-skill-float#diner-special>small{display:flex;align-items:center;justify-content:center;gap:2px;font-size:10px!important;color:inherit!important;line-height:1}
+#app .ui2-shell[data-ui2-mode=service] .r32-skill-float#diner-special>small svg{width:12px!important;height:12px!important}
+#app .ui2-shell[data-ui2-mode=service] .r32-skill-float#diner-special:disabled{opacity:1!important;filter:none!important;border-color:#788976!important;background:#20382cd9!important;color:#c8d3bf!important;box-shadow:0 2px #17281d!important}
+#app .ui2-shell[data-ui2-mode=service] .r32-skill-float#diner-special[data-skill-state=idle]{opacity:.72!important}
+#app .ui2-shell:has(.v075-event-shade,.v075-pause-screen,.v075-finish,>.sheet-backdrop) .r32-skill-float#diner-special{visibility:hidden!important;pointer-events:none!important}
+@media(max-height:620px){#app .ui2-shell[data-ui2-mode=service]{--r3-band-height:70px}#app .ui2-shell[data-ui2-mode=service] .r3-service-band{grid-template-rows:19px minmax(0,1fr) 12px!important;padding:3px 5px!important}}
