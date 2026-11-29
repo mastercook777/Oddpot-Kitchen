@@ -244,3 +244,65 @@
 #app .ui2-shell .z2c13-sheet :is(.ui2-selected-detail,.cb3-craft-card,.staff-person,.cb3-atlas-entry,.v102-guest-card,.book-item){min-width:0;overflow-wrap:anywhere}
 #app .ui2-shell .z2c13-sheet .game-btn{white-space:normal;overflow-wrap:anywhere}
 #app .ui2-shell .cb3-result-modal .cb3-result-body{isolation:isolate;overscroll-behavior:contain}
+
+/* R3: status is part of the real workbench layout, not a floating toast. */
+#app .ui2-shell .r3-research-feedback{flex:none;height:24px;min-height:24px;max-height:24px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;padding:2px 6px;color:#c8d5bd;font-size:11px;line-height:1.2;text-align:center;overflow:hidden;background:#203a2e;border-bottom:1px solid #64765a;white-space:nowrap;text-overflow:ellipsis}
+#app .ui2-shell .r3-research-feedback[data-active=true]{color:#ffe1a0;background:#304635;font-weight:750}
+#app .ui2-shell .v063-live-head,#app .ui2-shell .v014c-grill-head{min-width:0;gap:4px;flex:none}
+#app .ui2-shell .v063-live-head>b{min-width:0;font-size:13px}
+#app .ui2-shell #v063-clock,#app .ui2-shell #v014c-clock{flex:none;font-size:14px;white-space:nowrap;font-variant-numeric:tabular-nums}
+#app .ui2-shell .v063-drop.added:disabled{opacity:1;filter:none;background:#203c30;color:#f4e5c6;border-color:#789a76}
+#app .ui2-shell .v063-drop.added:disabled b,#app .ui2-shell .v063-drop.added:disabled small{opacity:1;color:#f4e5c6}
+#app .ui2-shell .v063-drop.added:disabled .v103-heat-meter{opacity:1}
+#app .ui2-shell .v014c-tray button:disabled{opacity:1;color:#d9e0cd;background:#304a39}
+/* Menu capacity and material availability use exact variant inventory. */
+#app .ui2-shell .r3-menu-capacity{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:0 0 5px;padding:0;background:none;color:#493321!important;font-size:13px;line-height:1.3}
+#app .ui2-shell .r3-capacity{min-width:0;padding:7px;background:#e2c995;border:1px solid #aa8759;border-radius:8px}
+#app .ui2-shell .r3-capacity>span{display:flex;align-items:center;gap:4px;color:#493321;font-size:12px}
+#app .ui2-shell .r3-capacity>span>b{margin-left:auto;color:#493321;font-size:14px;font-variant-numeric:tabular-nums}
+#app .ui2-shell .r3-capacity svg{width:17px;height:17px;flex:none}
+#app .ui2-shell .r3-cost-meter,#app .ui2-shell .r3-slot-meter{display:flex;gap:3px;margin-top:5px;height:20px}
+#app .ui2-shell .r3-cost-meter i{flex:1;min-width:0;height:11px;align-self:center;background:#c6b185;border:1px solid #987c52;border-radius:3px}
+#app .ui2-shell .r3-cost-meter i.filled{background:#436b43;border-color:#30513b;box-shadow:inset 0 1px #a2b377}
+#app .ui2-shell .r3-slot-meter i{flex:1;min-width:0;display:grid;place-items:center;background:#c6b185;border:1px solid #987c52;border-radius:4px;color:#6b573a}
+#app .ui2-shell .r3-slot-meter i.filled{background:#436b43;border-color:#30513b;color:#fff0c7}
+#app .ui2-shell .r3-slot-meter i svg{width:14px;height:14px;opacity:.5}
+#app .ui2-shell .r3-slot-meter i.filled svg{opacity:1}
+#app .ui2-shell .r3-menu-hint{font-size:11px;line-height:1.35;color:#634a31;margin:4px 0 8px}
+#app .ui2-shell .r3-menu-error{color:#8b3829}
+#app .ui2-shell .cb3-deck:is(.r3-active-deck,.r3-picker){grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;align-items:start}
+#app .ui2-shell .cb3-deck:is(.r3-active-deck,.r3-picker)>.menu-line{padding:4px!important;min-width:0;opacity:1;filter:none;background:#e1c99b!important;color:#493321!important;display:block!important}
+#app .ui2-shell .r3-picker>.menu-line:disabled{border-style:dashed!important;border-color:#a18159!important}
+#app .ui2-shell .cb3-deck:is(.r3-active-deck,.r3-picker) .cb3-craft-card{min-width:0;gap:4px;padding:5px}
+#app .ui2-shell .cb3-deck:is(.r3-active-deck,.r3-picker) .cb3-card-art{height:62px}
+#app .ui2-shell .r3-stock-count{display:flex;align-items:center;gap:4px;margin:5px 0 2px;background:#dce5bd;color:#25452e!important;border:1px solid #83a16e;border-radius:5px;padding:4px;font-size:11px;white-space:nowrap}
+#app .ui2-shell .r3-stock-count svg{width:15px;height:15px;flex:none}
+#app .ui2-shell .r3-stock-count b{margin-left:auto;font-size:12px}
+#app .ui2-shell .r3-stock-count[data-stock-tone=low]{background:#f3d99e;color:#694619!important;border-color:#bd9451}
+#app .ui2-shell .r3-stock-count[data-stock-tone=empty]{background:#f0c8ae;color:#813b2b!important;border-color:#b87556}
+#app .ui2-shell .r3-effective{display:block;color:#493321!important;line-height:1.35;font-size:11px;padding:2px;overflow-wrap:anywhere}
+@media(max-width:350px){#app .ui2-shell .r3-stock-count{gap:2px;padding:3px;font-size:10px}#app .ui2-shell .r3-stock-count b{font-size:11px}#app .ui2-shell .r3-stock-count svg{width:12px}}
+/* Reserve the service control strip outside the playable room; no floating
+   guide covers the tables. Keep the real canvas and thumb input intact. */
+#app .ui2-shell[data-ui2-mode=service]{--r3-band-height:106px}
+#app .ui2-shell[data-ui2-mode=service]>.stage>.ui2-room-host{bottom:calc(var(--r3-band-height) + env(safe-area-inset-bottom))!important;height:auto!important;max-height:none!important}
+#app .ui2-shell[data-ui2-mode=service] .r3-service-band{position:absolute;z-index:8;left:7px;right:7px;bottom:calc(5px + env(safe-area-inset-bottom));height:var(--r3-band-height);box-sizing:border-box;display:grid;grid-template-rows:23px minmax(0,1fr) 18px;gap:3px;padding:5px;background:#20382c;border:1px solid #b79b66;border-radius:10px;color:#fff0cf;pointer-events:none}
+#app .ui2-shell .r3-service-counts{display:flex;gap:4px;justify-content:space-between;min-width:0}
+#app .ui2-shell .r3-service-counts>span{display:flex;align-items:center;justify-content:center;gap:3px;flex:1;min-width:0;background:#304b3a;border-radius:5px;font-size:11px;white-space:nowrap}
+#app .ui2-shell .r3-service-counts svg{width:15px;height:15px;flex:none}
+#app .ui2-shell .r3-service-counts b{font-size:13px}
+#app .ui2-shell .r3-service-action{display:grid;grid-template-columns:minmax(0,1fr) 89px;gap:5px;min-height:0}
+#app .ui2-shell[data-ui2-mode=service] .r3-service-band .v4d-service-guide{position:static!important;inset:auto!important;transform:none!important;width:auto!important;max-width:none!important;height:auto!important;max-height:none!important;min-height:0!important;padding:3px 4px!important;box-shadow:none;border:0;background:transparent;grid-template-columns:22px minmax(0,1fr);grid-template-rows:auto auto auto;gap:1px 4px}
+#app .ui2-shell .r3-service-band #z2a2-guide-icon{grid-row:1/3;align-self:center}
+#app .ui2-shell .r3-service-band #v4d-guide-title{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#app .ui2-shell .r3-service-band #v4d-guide-detail{font-size:10px;line-height:1.15;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#d4dfc8}
+#app .ui2-shell .r3-service-band #v4d-guide-progress{grid-column:2;height:3px}
+#app .ui2-shell .r3-service-skill{position:relative;display:grid;place-items:center;min-width:0;border:1px solid #647860;border-radius:6px;background:#182b22;color:#a8b9a6;font-size:10px}
+#app .ui2-shell .r3-service-skill #diner-special{position:static!important;inset:auto!important;width:100%;height:100%;min-height:44px;min-width:0;margin:0;padding:2px;display:grid;grid-template-columns:19px minmax(0,1fr);gap:1px;align-items:center;justify-items:center;font-size:10px;line-height:1.15;pointer-events:auto;touch-action:manipulation}
+#app .ui2-shell .r3-service-skill #diner-special>svg{width:18px;height:18px;grid-row:1/3}
+#app .ui2-shell .r3-service-skill #diner-special small{display:flex;align-items:center;gap:2px;font-size:10px}
+#app .ui2-shell .r3-service-skill #diner-special small svg{width:12px;height:12px}
+#app .ui2-shell .r3-service-skill #diner-special:disabled{opacity:1;color:#d9c6a2}
+#app .ui2-shell .r3-service-band #ingame-notice{position:static!important;inset:auto!important;transform:none!important;max-width:100%;width:auto;max-height:18px;min-height:0;border:0;box-shadow:none;border-radius:3px;padding:1px 3px;text-align:center;font-size:10px;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:#304b3a;color:#f5dba3;animation:none}
+#app .ui2-shell:has(.v075-event-shade,.v075-pause-screen,.v075-finish,>.sheet-backdrop) .r3-service-band{visibility:hidden;pointer-events:none}
+@media(max-height:620px){#app .ui2-shell[data-ui2-mode=service]{--r3-band-height:98px}#app .ui2-shell .r3-service-band{grid-template-rows:20px minmax(0,1fr) 15px;gap:2px;padding:4px}}
