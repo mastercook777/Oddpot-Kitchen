@@ -1,5 +1,5 @@
 import {disposeSceneRenderer} from './ui_foundation_z2ed0.js?v=z2ed0';
-import {z2a2LiveSpeech,z2a2DrawSpeech} from './diner_speech_z2a2.js?v=z2a2';
+import {z2a2LiveSpeech,z2a2DrawSpeech} from './diner_speech_z2a2.js?v=cb3-r33';
 import {z2aOrderMark,z2aDrawMark} from './scene_hud_z2a.js?v=z2a3';
 import {createRecovery,sharedThree,visibleHost} from './three_y6a_recovery.js?v=y6a';
 // Y2a read-only 3D renderer. Original game remains the only simulation.
