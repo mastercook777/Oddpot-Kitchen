@@ -13,3 +13,6 @@
 
 ## 实施候选
 app.js 将 CB3 备料 toast 挂入 .r42a-world，绝对定位并显式 hidden，不再作为 shell flex 子项；其他阶段原路径保留。文案“请选择食材”，删除 z2c2-map-caption，生态敌人等信息不动。线上、离线、缓存标识同步 R4.2c。新增真实首次研发入口提示消失前后 stage/host/tray/shelf/dock 几何断言（真实无夹具完整旅程为375宽，地图回归三宽；不将其夸大为三宽真实进入）。检查食材不足文案及原有效组合恢复。未改 3D renderer、引擎、规则、存档。CI/main/Pages及iPhone复测待验证。
+
+## CI 回归续接
+首轮 head f37a7be：核心 710/710、20 项 CI 中 19 成功；Y4c 3D smoke 失败于 `entry notice appears`，未执行到尺寸断言。日志显示软件 WebGL 长路径下外部 locator 调用可能错过 1.9 秒提示。新版回归在同一浏览器事件任务中点击真实入口并读取实际提示 DOM、可见属性、绝对定位与几何，然后等待真实超时 hidden 再比较全部几何；没有删除失败断言、延长产品提示或绕过测试。此诊断尚待本轮 CI 证实。修复测试提交 b7ae117；继续核验当前 head 全 20 项、main、Pages。
