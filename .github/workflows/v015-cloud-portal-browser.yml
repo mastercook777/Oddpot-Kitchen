@@ -1,9 +1,7 @@
 name: v0.15 third star and Cloud Harbor
+# Main/PR acceptance is owned by release-ci.yml; this is legacy/manual coverage.
 on:
-  pull_request:
-    paths: ['src/**','scripts/**','index.html','standalone.html','docs/V0.15*','.github/workflows/v015-cloud-portal-browser.yml']
-  push:
-    branches: ['main']
+  workflow_dispatch:
 permissions: {contents: read}
 jobs:
   cloud-journey:

@@ -1,0 +1,62 @@
+// No route interception, test server, player save or credentials. Actual public Pages only.
+import {chromium} from 'playwright';
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {mkdir,readFile,writeFile,appendFile} from 'node:fs/promises';
+import {publishedBuild} from './published-build.mjs';
+const origin='https://mastercook777.github.io/Oddpot-Kitchen/';
+const version=publishedBuild(),sha=process.env.GITHUB_SHA;
+const out='release-evidence';
+await mkdir(out,{recursive:true});
+const report={schema:1,kind:'published',version,commit:sha,pagesRunId:process.env.PAGES_RUN_ID,runId:process.env.GITHUB_RUN_ID,checkedAt:new Date().toISOString(),entry:origin,files:[],scenes:[],passed:false};
+const hash=b=>createHash('sha256').update(b).digest('hex');
+const pause=ms=>new Promise(r=>setTimeout(r,ms));
+let browser;
+try{
+ assert.ok(sha&&/^[a-f0-9]{40}$/.test(sha),'expected deployed commit');
+ assert.ok(report.pagesRunId,'matching successful Pages deployment is required');
+ for(const path of ['index.html','src/app.js','standalone.html']){
+  const expected=hash(await readFile(path));let actual,status;
+  for(let attempt=0;attempt<6;attempt++){
+   const u=new URL(path,origin);u.searchParams.set('verify',sha+'-'+attempt);
+   try{const res=await fetch(u,{cache:'no-store',signal:AbortSignal.timeout(20000)});status=res.status;if(res.ok){actual=hash(Buffer.from(await res.arrayBuffer()));if(actual===expected)break;}}catch(e){console.warn(path,String(e));}
+   await pause(5000);
+  }
+  report.files.push({path,expected,actual,status,passed:actual===expected});
+  assert.equal(actual,expected,'published file differs from checked-out commit: '+path);
+ }
+ const app=await readFile('src/app.js','utf8'),build=app.match(/entry.searchParams.get\('build'\)!=='([^']+)'/)?.[1];
+ assert.ok(build,'cache key exists');
+ const url=new URL(origin);url.searchParams.set('render','3d');url.searchParams.set('cb3','1');url.searchParams.set('build',build);url.searchParams.set('verify',sha);
+ report.entry=url.href;
+ browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH||'/usr/bin/google-chrome',args:['--no-sandbox','--disable-dev-shm-usage','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+ async function boot(page,u){await page.goto(u,{waitUntil:'domcontentloaded',timeout:45000});await page.waitForFunction(()=>globalThis.__oddpotBuild?.boot==='ready',null,{timeout:45000});assert.equal(await page.evaluate(()=>globalThis.__oddpotAppVersion),version);assert.equal(await page.evaluate(()=>globalThis.__oddpotBuild.version),version);}
+ for(const [width,height] of [[320,568],[375,667],[390,844]]){
+  const ctx=await browser.newContext({viewport:{width,height},isMobile:true,hasTouch:true,locale:'zh-CN'});
+  const page=await ctx.newPage(),errors=[];page.on('pageerror',e=>errors.push(String(e)));
+  try{
+   await boot(page,url.href);
+   await page.locator('canvas[data-oddpot-title="3d"]').waitFor({state:'visible',timeout:45000});
+   assert.equal(await page.evaluate(()=>localStorage.getItem('oddpot-cb3-trial-v1')),null);
+   assert.ok(await page.locator('[data-t1="continue"]').isDisabled());
+   await page.screenshot({path:out+'/title-'+width+'.png'});
+   await page.locator('[data-t1="new"]').click();
+   await page.waitForFunction(()=>document.documentElement.dataset.oddpot3d==='active',null,{timeout:45000});
+   const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('oddpot-cb3-trial-v1')));assert.ok(saved?.cb3Trial);assert.equal(await page.evaluate(()=>localStorage.getItem('oddpot-prototype-v04')),null);
+   await page.screenshot({path:out+'/restaurant-'+width+'.png'});
+   await boot(page,url.href);assert.ok(await page.locator('[data-t1="continue"]').isEnabled());await page.locator('[data-t1="continue"]').click();await page.locator('.stage.forecast').waitFor();
+   const resumed=await page.evaluate(()=>JSON.parse(localStorage.getItem('oddpot-cb3-trial-v1')));assert.equal(resumed.day,saved.day);assert.equal(resumed.coins,saved.coins);assert.deepEqual(errors,[]);
+   report.scenes.push({width,height,title3d:true,restaurant3d:true,continue:true,isolatedSave:true,errors});
+  }catch(e){await page.screenshot({path:out+'/failure-'+width+'.png'}).catch(()=>{});throw e;}finally{await ctx.close();}
+ }
+ const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});const page=await ctx.newPage();
+ const legacy=new URL(origin);legacy.searchParams.set('render','3d');legacy.searchParams.set('build',build);legacy.searchParams.set('verify',sha);
+ await boot(page,legacy.href);await page.locator('.stage.forecast').waitFor();assert.equal(await page.locator('.t1-screen').count(),0);assert.equal(await page.evaluate(()=>localStorage.getItem('oddpot-cb3-trial-v1')),null);await page.waitForFunction(()=>document.documentElement.dataset.oddpot3d==='active',null,{timeout:45000});await page.screenshot({path:out+'/legacy-390.png'});await ctx.close();
+ report.legacy=true;report.passed=true;
+}catch(e){report.error=String(e.stack||e);console.error(e);process.exitCode=1;}
+finally{
+ await browser?.close();
+ await writeFile(out+'/release-manifest.json',JSON.stringify(report,null,2)+'\n');
+ const summary='## Published verification — '+(report.passed?'PASS':'FAILED')+'\n- Version: '+version+'\n- Commit: '+sha+'\n- Pages run: '+report.pagesRunId+'\n- Entry: '+report.entry+'\n- Real browser widths passed: '+report.scenes.length+'/3\n- Legacy: '+(report.legacy?'pass':'not verified')+'\n'+(report.error?'\nVerification failed; inspect artifact/logs.\n':'');
+ console.log(summary);if(process.env.GITHUB_STEP_SUMMARY)await appendFile(process.env.GITHUB_STEP_SUMMARY,summary);
+}

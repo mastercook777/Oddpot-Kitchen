@@ -16,3 +16,6 @@
 
 ## CI 修复与 main 同步
 CI 首轮 12/20；Node 718/719，唯一失败为 Z2d3 对旧键盘处理器源码形态的断言，新增 !t1Mode guard 后不再匹配。已更新断言保留原真实状态判断，并增加实际键盘回调行为测试（title/dawn/dusk、modal 阻断，正常营业可移动）；V8 执行该文件全部4项通过。首轮 WebGL、UI journey 均成功。另合入 main 最新 R4.5 发布证据文档，保留两侧历史；不修改生产代码、在线/离线包、存档、引擎或经济。最新 head 全20 CI 待核。
+
+## T1 正式发布证据
+PR183 最新 head 86a10886 全20/20 CI；main 316b4bce，候选/合并树 588be7ac 一致；Pages 46391563326 completed/success。正式入口 https://mastercook777.github.io/Oddpot-Kitchen/?render=3d&cb3=1&build=cb3-t1 。独立实际线上浏览器加载尚未核验；玩家画面验收待反馈。工程优化 DEVOPS-01 优先于 Living Days。

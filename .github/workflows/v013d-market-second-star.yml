@@ -1,9 +1,9 @@
 name: v0.13-D market second star and vegetable diners
+# Main/PR acceptance is owned by release-ci.yml; this is legacy/manual coverage.
 on:
-  pull_request:
-    paths: ['src/**','tests/**','scripts/**','index.html','standalone.html','.github/workflows/v013d-market-second-star.yml']
+  workflow_dispatch:
   push:
-    branches: ['feat/v013d-market-second-star-veg','main']
+    branches: ['feat/v013d-market-second-star-veg']
 permissions: {contents: read}
 jobs:
   restaurant-star-two:

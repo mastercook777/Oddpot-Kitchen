@@ -1,6 +1,6 @@
 name: Z2e full-day game UI workshop
+# Main/PR acceptance is owned by release-ci.yml; this is legacy/manual coverage.
 on:
-  pull_request:
   workflow_dispatch:
 jobs:
   workshop:

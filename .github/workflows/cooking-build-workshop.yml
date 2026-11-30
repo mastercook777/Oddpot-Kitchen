@@ -1,5 +1,7 @@
 name: CB01 cooking build workshop
-on: [pull_request, workflow_dispatch]
+# Main/PR acceptance is owned by release-ci.yml; this is legacy/manual coverage.
+on:
+  workflow_dispatch:
 jobs:
   cb01:
     runs-on: ubuntu-latest

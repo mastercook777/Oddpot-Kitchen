@@ -1,9 +1,9 @@
 name: v0.13-A staffed third kitchen production
+# Main/PR acceptance is owned by release-ci.yml; this is legacy/manual coverage.
 on:
-  pull_request:
-    paths: ['src/**','scripts/**','tests/**','index.html','.github/workflows/v013a-staffed-third-kitchen.yml']
+  workflow_dispatch:
   push:
-    branches: ['feature/v013a-third-kitchen-and-crew-20261015','main']
+    branches: ['feature/v013a-third-kitchen-and-crew-20261015']
 permissions:
   contents: read
 jobs:

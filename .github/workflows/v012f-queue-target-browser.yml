@@ -1,9 +1,9 @@
 name: v0.12-F outdoor speech and field target
+# Main/PR acceptance is owned by release-ci.yml; this is legacy/manual coverage.
 on:
-  pull_request:
-    paths: ['src/**','scripts/**','tests/**','index.html','.github/workflows/v012f-queue-target-browser.yml']
+  workflow_dispatch:
   push:
-    branches: ['feature/v012f-outdoor-queue-dialogue-field-target-20261015','main']
+    branches: ['feature/v012f-outdoor-queue-dialogue-field-target-20261015']
 permissions:
   contents: read
 jobs:

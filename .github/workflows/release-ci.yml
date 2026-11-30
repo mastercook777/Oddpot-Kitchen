@@ -1,0 +1,304 @@
+name: Oddpot release CI
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: release-ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  core:
+    name: Core build and rules
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - name: All deterministic Node tests (once)
+        run: |
+          set -o pipefail
+          mkdir -p ci-evidence
+          npm test 2>&1 | tee ci-evidence/node.tap
+      - name: Verify checked-in offline edition
+        run: |
+          python scripts/build-standalone.py
+          git diff --exit-code -- standalone.html
+      - name: Build production web assets
+        run: npm run build
+      - name: Summarize Node failure
+        if: always()
+        run: |
+          if [ -f ci-evidence/node.tap ]; then
+            echo '### Node tests' >> "$GITHUB_STEP_SUMMARY"
+            grep -E '^not ok |^# (tests|pass|fail) |^  (location|error|code):' ci-evidence/node.tap | head -100 >> "$GITHUB_STEP_SUMMARY" || true
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: core-regression-log
+          path: ci-evidence/
+          if-no-files-found: warn
+  suites:
+    name: ${{ matrix.name }}
+    needs: core
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: unit-tests
+            commands: |
+              node scripts/simulate-management-v012c.mjs --runs 80
+            artifact: audit-log
+            paths: |
+              ci-evidence/suite.log
+            chrome: false
+            fonts: false
+            three: false
+          - name: cb01
+            commands: |
+              node --test tests/cooking_build_v2.test.js
+              node scripts/check-cooking-build-workshop.mjs
+            artifact: cb01-workshop-screenshots
+            paths: |
+              docs/screenshots/cb01/
+            chrome: true
+            fonts: false
+            three: true
+          - name: workshop-v1
+            commands: |
+              node --test tests/game_ui_lab.test.js
+              node scripts/check-game-ui-workshop.mjs
+            artifact: z2e-workshop-screenshots
+            paths: |
+              docs/screenshots/z2e-workshop/
+            chrome: true
+            fonts: false
+            three: true
+          - name: workshop-v2
+            commands: |
+              node scripts/check-game-ui-workshop-v2.mjs
+            artifact: z2e-workshop-v2-screenshots
+            paths: |
+              docs/screenshots/z2e-workshop-v2/
+            chrome: true
+            fonts: false
+            three: true
+          - name: restaurant-browser
+            commands: |
+              node scripts/check-v012a-browser.mjs
+            artifact: first-star-mobile-browser
+            paths: |
+              docs/screenshots/v012a-browser/*.png
+            chrome: true
+            fonts: true
+            three: false
+          - name: management-browser
+            commands: |
+              node scripts/check-v012c-management-browser.mjs
+            artifact: v012c-real-chrome-screenshots
+            paths: |
+              docs/screenshots/v012c-browser/*.png
+            chrome: true
+            fonts: true
+            three: false
+          - name: employee-art-browser
+            commands: |
+              node scripts/check-v012d-crew-art-browser.mjs
+            artifact: v012d-employee-art-chrome
+            paths: |
+              docs/screenshots/v012d-crew-art/*.png
+            chrome: true
+            fonts: true
+            three: false
+          - name: real-restaurant-queue-and-growth
+            commands: |
+              node scripts/simulate-management-v012e.mjs --runs 80
+              node scripts/check-v012e-queue-growth-browser.mjs
+            artifact: v012e-queue-growth-phone-screens
+            paths: |
+              docs/screenshots/v012e-queue-growth/*.png
+            chrome: true
+            fonts: true
+            three: false
+          - name: queue-target-browser
+            commands: |
+              node scripts/check-v012f-queue-target-browser.mjs
+            artifact: v012f-queue-field-chrome
+            paths: |
+              docs/screenshots/v012f-queue-target/*.png
+            chrome: true
+            fonts: true
+            three: false
+          - name: staffed-third-kitchen
+            commands: |
+              node scripts/simulate-staffed-third-kitchen-v013a.mjs --runs 80
+              node scripts/check-v013a-staffed-third-kitchen-browser.mjs
+            artifact: v013a-staffed-third-kitchen-screens
+            paths: |
+              docs/screenshots/v013a-staffed-kitchen/*.png
+            chrome: true
+            fonts: true
+            three: false
+          - name: shared-kitchen
+            commands: |
+              node scripts/check-v013b-shared-cookware-crew-browser.mjs
+            artifact: v013b-kitchen-worker-mobile
+            paths: |
+              docs/screenshots/v013b-workforce/*.png
+            chrome: true
+            fonts: true
+            three: false
+          - name: restaurant-star-two
+            commands: |
+              node scripts/simulate-second-star-market-v013d.mjs
+              node scripts/check-v013d-market-second-star-browser.mjs
+            artifact: v013d-second-star-vegetable-mobile
+            paths: |
+              docs/screenshots/v013d-second-star/*.png
+            chrome: true
+            fonts: true
+            three: false
+          - name: four-market-acceptance
+            commands: |
+              node scripts/check-v013e-market-browser.mjs
+            artifact: v013e-actual-four-market-mobile
+            paths: |
+              docs/screenshots/v013e-market-four/*.png
+            chrome: true
+            fonts: true
+            three: false
+          - name: ecology
+            commands: |
+              mkdir -p docs/audits
+              node scripts/audit-ecology-supply-v013h.mjs --seeds 80 | tee docs/audits/v013h-ecology-supply.json.txt
+              node scripts/check-v013h-ecology-browser.mjs
+            artifact: oddpot-v013h-ecology-supply
+            paths: |
+              docs/audits/v013h-ecology-supply.json.txt
+              docs/screenshots/v013h-ecology-routes/*.png
+            chrome: true
+            fonts: false
+            three: false
+          - name: first-loop
+            commands: |
+              node scripts/check-v013j-first-loop-browser.mjs
+            artifact: oddpot-v013j-first-loop
+            paths: |
+              docs/screenshots/v013j-first-loop/*.png
+            chrome: true
+            fonts: false
+            three: false
+          - name: ui-journey
+            commands: |
+              node scripts/check-v014-full-ui-browser.mjs
+            artifact: oddpot-v014-full-game-ui
+            paths: |
+              docs/screenshots/v014-full-ui/*.png
+            chrome: true
+            fonts: false
+            three: false
+          - name: grill-journey
+            commands: |
+              node scripts/check-v014b-grill-browser.mjs
+            artifact: oddpot-v014e-grill
+            paths: |
+              docs/screenshots/v014e-grill/*.png
+            chrome: true
+            fonts: false
+            three: false
+          - name: cloud-journey
+            commands: |
+              node scripts/check-v015-cloud-browser.mjs
+            artifact: oddpot-v015-cloud
+            paths: |
+              docs/screenshots/v015-cloud/*.png
+            chrome: true
+            fonts: false
+            three: false
+          - name: webgl-smoke
+            commands: |
+              node scripts/check-y4c-3d.mjs
+            artifact: oddpot-y4c-3d
+            paths: |
+              docs/screenshots/y4c-3d/*.png
+            chrome: true
+            fonts: false
+            three: true
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-package-lock --no-audit --no-fund
+      - if: matrix.fonts
+        run: sudo apt-get update && sudo apt-get install -y fonts-noto-cjk
+      - if: matrix.chrome && !matrix.three
+        run: npm install --no-save --package-lock=false playwright@1.56.1
+      - if: matrix.three
+        run: npm install --no-save --package-lock=false playwright@1.56.1 three@0.170.0
+      - name: Run original acceptance coverage
+        run: |
+          set -o pipefail
+          mkdir -p ci-evidence
+          (
+            set -e
+            ${{ matrix.commands }}
+          ) 2>&1 | tee ci-evidence/suite.log
+      - name: Summarize suite result
+        if: always()
+        run: |
+          echo '### ${{ matrix.name }} — ${{ job.status }}' >> "$GITHUB_STEP_SUMMARY"
+          if [ -f ci-evidence/suite.log ]; then
+            tail -n 35 ci-evidence/suite.log >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ matrix.artifact }}
+          path: |
+            ci-evidence/suite.log
+            ${{ matrix.paths }}
+          if-no-files-found: warn
+  release-gate:
+    name: Release Gate
+    if: always()
+    needs: [core, suites]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Collect exact run evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CORE_RESULT: ${{ needs.core.result }}
+          SUITES_RESULT: ${{ needs.suites.result }}
+          CANDIDATE_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          mkdir -p ci-evidence
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs?per_page=100" > ci-evidence/jobs.json
+          node scripts/devops-release-gate.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: release-gate-evidence
+          path: ci-evidence/
+          if-no-files-found: error

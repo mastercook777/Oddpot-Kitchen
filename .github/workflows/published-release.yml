@@ -1,0 +1,61 @@
+name: Oddpot published release verification
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: oddpot-live-verify-${{ github.sha }}
+  cancel-in-progress: false
+jobs:
+  verify-live:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Await successful Pages deployment for this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p release-evidence
+          for i in $(seq 1 90); do
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$GITHUB_SHA&per_page=100" > release-evidence/runs.json
+            record=$(jq -c '[.workflow_runs[] | select(.name == "pages build and deployment" and .head_sha == env.GITHUB_SHA)] | sort_by(.created_at) | last // empty' release-evidence/runs.json)
+            if [ -n "$record" ]; then
+              echo "$record" > release-evidence/pages.json
+              status=$(jq -r .status <<< "$record")
+              conclusion=$(jq -r .conclusion <<< "$record")
+              if [ "$status" = completed ]; then
+                if [ "$conclusion" != success ]; then
+                  echo "::error::Pages deployment ended with $conclusion"
+                  exit 1
+                fi
+                echo "PAGES_RUN_ID=$(jq -r .id <<< "$record")" >> "$GITHUB_ENV"
+                exit 0
+              fi
+            fi
+            sleep 10
+          done
+          echo "::error::No successful Pages deployment for $GITHUB_SHA within the verification window"
+          exit 1
+      - name: Install real Chrome driver and fonts
+        run: |
+          sudo apt-get update && sudo apt-get install -y fonts-noto-cjk
+          npm install --no-save --package-lock=false playwright@1.56.1
+      - name: Verify published version and actual public gameplay
+        run: node scripts/devops-live-smoke.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: published-release-evidence-${{ github.run_attempt }}
+          path: release-evidence/
+          if-no-files-found: warn

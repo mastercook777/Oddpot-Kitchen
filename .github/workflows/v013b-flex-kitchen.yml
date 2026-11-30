@@ -1,9 +1,9 @@
 name: v0.13-B cookware-wide mastery and cook dispatch
+# Main/PR acceptance is owned by release-ci.yml; this is legacy/manual coverage.
 on:
-  pull_request:
-    paths: ['src/**','tests/**','scripts/**','index.html','.github/workflows/v013b-flex-kitchen.yml']
+  workflow_dispatch:
   push:
-    branches: ['feature/v013b-shared-cookware-crew-dispatch-20261015','main']
+    branches: ['feature/v013b-shared-cookware-crew-dispatch-20261015']
 permissions: {contents: read}
 jobs:
   shared-kitchen:
