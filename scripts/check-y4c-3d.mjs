@@ -1,6 +1,16 @@
 import {chromium} from 'playwright';import assert from 'node:assert/strict';import {spawn} from 'node:child_process';import {mkdir,readFile} from 'node:fs/promises';import {stageCB3Migration,activateCB3,newGame,createService,setServicePaused,tick,beginLiveResearch,dropLiveIngredient,enterField,buildFieldMap,resumeBreak,closeService} from '../src/engine.js';import {startActionField} from '../src/field_v04.js';
 // Actual Three.js transforms, all eight equipment/level pairs on the new hero.
 import * as T from 'three';
+import {makeT1World} from '../src/three_t1_exterior.js';
+{
+ const world=makeT1World(T);world.resize(390,844);world.update(0,0,false,{mode:'title',hour:8.5,progress:0});
+ assert.ok(world.scene.getObjectByName('t2-cauldron-crown'));assert.ok(world.scene.getObjectByName('t2-oddpot-hanging-sign'));assert.ok(world.sun.castShadow);assert.equal(world.door.rotation.y,0);
+ world.update(1,0,false,{mode:'enter',hour:8.5,progress:.62});assert.ok(Math.abs(world.door.rotation.y)>.5);assert.ok(world.chef.root.position.z<2);
+ world.update(2,1,false,{mode:'dusk',hour:20.5,progress:1});assert.equal(world.moonOrb.visible,true);assert.equal(world.sunOrb.visible,false);
+ world.update(3,0,false,{mode:'noon',hour:12,progress:1});assert.equal(world.sunOrb.visible,true);assert.equal(world.moonOrb.visible,false);
+ world.scene.traverse(o=>{o.geometry?.dispose();if(o.material){for(const m of [].concat(o.material))m.dispose();}});
+}
+
 import {y2Layout,y2CameraFrame,y2ApplyCamera} from '../src/three_y2_diner.js';
 import {makeChefZ2c9} from '../src/three_z2c9_kett.js';
 import {makeChefZ2c9b} from '../src/three_z2c9b_kett.js';
@@ -177,7 +187,7 @@ for(const [width,height] of [[320,568],[375,667],[390,844]]){
   const trial=await browser.newPage({viewport:{width,height},deviceScaleFactor:2,isMobile:true,hasTouch:true});const trialErrors=[];trial.on('pageerror',e=>trialErrors.push(e.message));
   await trial.addInitScript(()=>localStorage.setItem('oddpot-prototype-v04','legacy-sentinel'));
   await trial.goto(url+'?render=3d&cb3=1',{waitUntil:'domcontentloaded'});await trial.waitForFunction(()=>globalThis.__oddpotBuild?.boot==='ready',null,{timeout:22000});
-  await trial.locator('canvas[data-oddpot-title="3d"]').waitFor({state:'visible',timeout:25000});assert.equal(await trial.evaluate(()=>localStorage.getItem('oddpot-cb3-trial-v1')),null);assert.ok(await trial.locator('[data-t1="continue"]').isDisabled());await trial.screenshot({path:out+'/cb3-t1-title.png'});await trial.locator('[data-t1="new"]').click();
+  await trial.locator('canvas[data-oddpot-title="3d"]').waitFor({state:'visible',timeout:25000});assert.equal(await trial.evaluate(()=>localStorage.getItem('oddpot-cb3-trial-v1')),null);assert.ok(await trial.locator('[data-t1="continue"]').isDisabled());await trial.screenshot({path:out+'/cb3-t2-title.png'});await trial.locator('[data-t1="new"]').click();await trial.locator('.t1-screen[data-mode="enter"]').waitFor();assert.ok(await trial.locator('canvas[data-oddpot-title="3d"]').count());await trial.locator('.stage.forecast').waitFor({timeout:20000});
   await trial.waitForFunction(()=>document.documentElement.dataset.oddpot3d==='active',null,{timeout:20000});
   const read=()=>trial.evaluate(()=>JSON.parse(localStorage.getItem('oddpot-cb3-trial-v1')));
   const fresh=await read();assert.ok(fresh.cb3Trial&&fresh.cbBuild.chapters.hearth.active);assert.equal(fresh.coins,120);assert.equal(fresh.cbExperiment,undefined);assert.equal(await trial.evaluate(()=>localStorage.getItem('oddpot-prototype-v04')),'legacy-sentinel');
@@ -185,11 +195,11 @@ for(const [width,height] of [[320,568],[375,667],[390,844]]){
   await trial.locator('[data-act="to-field"]').first().click();
   // Capture the actual entry transition within the same browser task. A remote
   // locator round trip may exceed the 1900ms notice lifetime under software GL.
-  await trial.locator('[data-act="skip-field"]').first().waitFor({state:'visible'});
+  await trial.locator('[data-act="skip-field"]').first().click();await trial.locator('.t1-screen[data-mode="noon"]').waitFor({timeout:15000});await trial.locator('canvas[data-oddpot-title="3d"]').waitFor({timeout:20000});await trial.screenshot({path:out+'/cb3-t2-noon.png'});
   const entry=await trial.evaluate(()=>{
    const selectors=['.stage','.r42a-world','.r4-prep-scene','.r42a-tray','.r42a-shelf','.r42a-actions'];
    const measure=()=>Object.fromEntries(selectors.map(s=>{const r=document.querySelector(s).getBoundingClientRect();return [s,[r.x,r.y,r.width,r.height]];}));
-   document.querySelector('[data-act="skip-field"]').click();
+   document.querySelector('[data-t1="skip"]').click();
    const toast=document.querySelector('.r42a-world>.game-toast');
    if(!toast)throw Error('missing prep notice');
    return {hidden:toast.hidden,display:getComputedStyle(toast).display,position:getComputedStyle(toast).position,message:toast.textContent,rootToasts:document.querySelectorAll('.r42a-prep-shell>.game-toast').length,geometry:measure()};

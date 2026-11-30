@@ -272,11 +272,14 @@ try{
   assert.equal(await page.locator('.t1-screen[data-mode="title"]').count(),1);assert.ok(await page.locator('[data-t1="continue"]').isEnabled());assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('oddpot-cb3-trial-v1')).coins),321);
   for(const b of await page.locator('.t1-menu button').all()){const r=await b.boundingBox();assert.ok(r.x>=0&&r.y>=0&&r.x+r.width<=width+1&&r.y+r.height<=height+1&&r.height>=44);}
   await page.locator('[data-t1="settings"]').click();await page.locator('[data-t1="stick:fixed"]').click();await page.locator('[data-t1="back"]').click();await page.locator('[data-t1="continue"]').click();
-  assert.equal(await page.locator('.stage.upgrade').count(),1);await page.locator('[data-act="next-day"]').first().click();await page.locator('.t1-screen[data-mode="dawn"]').waitFor();
+  await page.locator('.t1-screen[data-mode="enter"]').waitFor();await page.locator('.stage.upgrade').waitFor({timeout:12000});assert.equal(await page.locator('.stage.upgrade').count(),1);await page.locator('[data-act="next-day"]').first().click();await page.locator('.t1-screen[data-mode="dawn"]').waitFor();
   const committed=await page.evaluate(()=>JSON.parse(localStorage.getItem('oddpot-cb3-trial-v1')));assert.equal(committed.phase,'forecast');assert.equal(committed.day,2);assert.equal(committed.coins,321);
   await page.locator('[data-t1="skip"]').click();assert.equal(await page.locator('.stage.forecast').count(),1);assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('oddpot-cb3-trial-v1')).day),2);assert.equal(await page.evaluate(()=>localStorage.getItem('oddpot-prototype-v04')),'sentinel');await page.close();
  }
 
+
+ // T2 desktop portrait frame must not stretch into a landscape banner.
+ {const desktop=await browser.newPage({viewport:{width:1440,height:900}});await desktop.goto(url+'?cb3=1',{waitUntil:'networkidle'});await desktop.locator('.t2-lockup').waitFor();const frame=await desktop.locator('.t1-screen').boundingBox();assert.ok(frame.width/frame.height<=.64,'portrait aspect '+JSON.stringify(frame));assert.ok(Math.abs(frame.x+frame.width/2-720)<3,'centered desktop stage');await desktop.screenshot({path:output+'/cb3-t2-desktop.png'});await desktop.close();}
  // New CB3 atlas: actual independent save, scroll tabs in normal flow, paper/dark contrast.
  for(const [width,height] of [[320,568],[375,667],[390,844]]){
   const s=newCB3Trial(15742);s.phase='research';
