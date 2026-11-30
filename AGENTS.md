@@ -1,5 +1,10 @@
 # 🔒 最新项目工作约定（优先级高于本文件下方历史版本记录）
 
+## DEVOPS-02 · CI 关键路径与续接（2026-12-01）
+
+- T2.2 PR187 head b8e89dc 21/21，main e5ffcb18，Pages 46521957815、公网 46521959497、main CI 46521959088 全成功；玩家主观待验收。候选优化独立core与19专项并行、完整Release Gate不变；见 docs/DEVOPS_02_CI_LATENCY.md。每个已授权完整PR创建后立即开启原生Auto-merge；同head基础设施故障可整次重跑，实际失败修复后新head全量CI，禁止跨attempt混证据。无执行窗口时具体PR续接，完成即停；不把中间状态当交付。
+
+
 ## 最新外景迭代
 
 - T2.1 PR186 head 2c19d41，squash main 781b82a，候选树 996be84 一致；Pages 46433105302 success，公网 46433106184 success，main CI 46433106058 success。玩家实机反馈质感继续提升，但底部硬边、远山、孤立远树、Logo及平面屋顶待精修。 T2.2 精修后再评估 Living Days；保持原生Auto-merge及完整CI/公网门禁。

@@ -50,7 +50,6 @@ jobs:
           if-no-files-found: warn
   suites:
     name: ${{ matrix.name }}
-    needs: core
     runs-on: ubuntu-latest
     timeout-minutes: 25
     strategy:
@@ -296,6 +295,28 @@ jobs:
           mkdir -p ci-evidence
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs?per_page=100" > ci-evidence/jobs.json
           node scripts/devops-release-gate.mjs
+      - name: Summarize actual CI job durations
+        if: always()
+        run: |
+          node --input-type=module <<'NODE'
+          import {existsSync, readFileSync, appendFileSync} from 'node:fs';
+          const path = 'ci-evidence/jobs.json';
+          if (!existsSync(path)) process.exit(0);
+          const jobs = JSON.parse(readFileSync(path, 'utf8')).jobs;
+          const duration = j => {
+            const ms = Date.parse(j.completed_at) - Date.parse(j.started_at);
+            return Number.isFinite(ms) && ms >= 0 ? Math.round(ms / 1000) : null;
+          };
+          const rows = jobs.filter(j => j.status === 'completed')
+            .sort((a,b) => (duration(b) ?? -1) - (duration(a) ?? -1));
+          const summary = ['## CI job duration (actual runner seconds)',
+            '| Job | Seconds | Result | Failed steps |', '| --- | ---: | --- | --- |',
+            ...rows.map(j => '| ' + j.name + ' | ' + (duration(j) ?? 'unknown') +
+              ' | ' + (j.conclusion ?? 'unknown') + ' | ' +
+              (j.steps ?? []).filter(s => s.conclusion === 'failure').map(s => s.name).join(', ') + ' |')
+          ].join('\n') + '\n';
+          appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary);
+          NODE
       - uses: actions/upload-artifact@v4
         if: always()
         with:
