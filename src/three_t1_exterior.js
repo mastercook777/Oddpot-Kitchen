@@ -23,7 +23,8 @@ export function makeT1World(T){
  box(plaster,-1.48,1.35,-.6,1.70,2.35,3.55);box(plaster,1.48,1.35,-.6,1.70,2.35,3.55);box(plaster,0,2.20,-.6,1.28,.65,3.55);box(ink,0,1.05,-.45,1.25,1.72,.12);
  for(let i=0;i<24;i++){const x=-2.25+(i%12)*.40,z=i<12?1.28:-2.48;box(i%3===0?stone:material(i%3===1?'#b9ad8f':'#958c76'),x,.18+(i%2)*.05,z,.38,.24,.18);}
  const group=(x,y,z,p=scene)=>{const g=new T.Group();g.position.set(x,y,z);p.add(g);return g;};
- const rod=(m,a,b,r=.04,p=scene)=>{const A=new T.Vector3(...a),B=new T.Vector3(...b),v=B.clone().sub(A),o=mesh(new T.CylinderGeometry(r,r,v.length(),8),m,0,0,0,p);o.position.copy(A.add(B).multiplyScalar(.5));o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),v.normalize());return o;};
+ const rodGeo=new T.CylinderGeometry(1,1,1,8);
+ const rod=(m,a,b,r=.04,p=scene)=>{const A=new T.Vector3(...a),B=new T.Vector3(...b),v=B.clone().sub(A),o=mesh(rodGeo,m,0,0,0,p);o.scale.set(r,v.length(),r);o.position.copy(A.add(B).multiplyScalar(.5));o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),v.normalize());return o;};
  const pot=(x,y,z,scale,p=scene)=>{const g=group(x,y,z,p);g.scale.setScalar(scale);mesh(new T.LatheGeometry([[0,0],[.27,0],[.54,.18],[.68,.48],[.69,.72],[.57,.91],[.59,1.02],[.49,1.02],[.47,.92],[.56,.68],[.53,.36],[.23,.12],[0,.12]].map(q=>new T.Vector2(...q)),32),copper,0,0,0,g);mesh(new T.TorusGeometry(.59,.055,8,32),brass,0,1.02,0,g).rotation.x=Math.PI/2;for(const k of [-1,1]){const h=mesh(new T.TorusGeometry(.19,.05,8,16),brass,k*.7,.71,0,g);h.rotation.y=Math.PI/2;box(wood,k*.75,.73,0,.16,.13,.26,g);}return g;};
  // Signature cookhouse annex: brick hearth, teal awning, giant copper cauldron chimney.
  box(stone,2.96,.24,-.25,1.6,.48,2.65);box(plaster,2.96,1.1,-.25,1.52,1.65,2.58);const annex=box(teal,3.02,2.1,-.25,1.88,.2,2.98);annex.rotation.z=-.19;
@@ -252,7 +253,34 @@ export function makeT1World(T){
  }
  function resize(w,h){const aspect=w/Math.max(1,h),v=Math.max(9.4,10.0/aspect);camera.left=-v*aspect/2;camera.right=v*aspect/2;camera.top=v/2;camera.bottom=-v/2;const aim=new T.Vector3(.35,2.65,.25),original=new T.Vector3(6.6,5.9,12.3);camera.position.copy(original).addScaledVector(original.clone().sub(aim).normalize(),42);camera.lookAt(aim);camera.updateProjectionMatrix();camera.updateMatrixWorld(true);}
 
- return {scene,camera,update,resize,door,chef,sun,sunOrb,moonOrb,crown,chimney,smoke,smokeOrigin,trees,roofPlanes,ridgeLayers,groves,ground,terrainHeight,ridgeHeight};
+ // Runtime-only batching preserves the authored geometry and materials.
+ // Dynamic subtrees retain their original rig / pivot transforms.
+ let compacted=false;
+ function compactStatic(){
+  if(compacted)return {before:0,after:0};compacted=true;
+  const dynamic=new Set([door,sign,chef.root,slime,mushroom,sunOrb,moonOrb,...clouds,...smoke,...motes,...flora,...flags,...trees.map(t=>t.crown)]);
+  const batches=new Map();let before=0;
+  scene.updateMatrixWorld(true);
+  function walk(o){
+   if(dynamic.has(o))return;
+   if(o.isMesh&&!o.isInstancedMesh&&!Array.isArray(o.material)&&!o.material.transparent&&o.visible){
+    before++;
+    const key=[o.geometry.uuid,o.material.uuid,o.castShadow,o.receiveShadow].join(':');
+    if(!batches.has(key))batches.set(key,[]);batches.get(key).push(o);
+   }
+   for(const child of o.children)walk(child);
+  }
+  walk(scene);let after=before;
+  for(const list of batches.values()){
+   if(list.length<3)continue;
+   const first=list[0],batch=new T.InstancedMesh(first.geometry,first.material,list.length);
+   batch.name='t22-static-batch';batch.castShadow=first.castShadow;batch.receiveShadow=first.receiveShadow;
+   for(let i=0;i<list.length;i++){batch.setMatrixAt(i,list[i].matrixWorld);list[i].removeFromParent();}
+   batch.instanceMatrix.needsUpdate=true;batch.computeBoundingSphere();scene.add(batch);after-=list.length-1;
+  }
+  return {before,after};
+ }
+ return {scene,camera,update,resize,door,chef,sun,sunOrb,moonOrb,crown,chimney,smoke,smokeOrigin,trees,roofPlanes,ridgeLayers,groves,ground,terrainHeight,ridgeHeight,compactStatic};
 }
 export function enableT1(){
  let state=null,pending=false;const recovery=createRecovery();
@@ -260,7 +288,7 @@ export function enableT1(){
  function draw(host,night,now,reduced,presentation){
   if(!visibleHost(host))return;if(state&&state.host!==host)leave();
   if(!state){if(!recovery.canTry())return;const T=sharedThree.value;if(!T){if(!pending){pending=true;sharedThree.tryLoad().finally(()=>{pending=false});}return;}
-   let renderer;try{renderer=new T.WebGLRenderer({alpha:true,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.6));renderer.setClearColor(0,0);renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;renderer.domElement.dataset.oddpotTitle='3d';renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();if(state?.renderer===renderer){leave();recovery.fail();}});const world=makeT1World(T);host.append(renderer.domElement);state={renderer,world,host,w:0,h:0,start:now};}catch(e){renderer?.dispose();recovery.fail();console.warn('T1 exterior fallback',e);return;}
+   let renderer;try{renderer=new T.WebGLRenderer({alpha:true,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.6));renderer.setClearColor(0,0);renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;renderer.domElement.dataset.oddpotTitle='3d';renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();if(state?.renderer===renderer){leave();recovery.fail();}});const world=makeT1World(T),batch=world.compactStatic();renderer.domElement.dataset.staticBatches=String(batch.before-batch.after);host.append(renderer.domElement);state={renderer,world,host,w:0,h:0,start:now};}catch(e){renderer?.dispose();recovery.fail();console.warn('T1 exterior fallback',e);return;}
   }
   try{const {renderer,world}=state,w=host.clientWidth,h=host.clientHeight;if(w!==state.w||h!==state.h){renderer.setSize(w,h,false);world.resize(w,h);state.w=w;state.h=h;}world.update((now-state.start)/1000,night,reduced,presentation);host.style.background=world.scene.userData.sky||'';renderer.render(world.scene,world.camera);host.dataset.t1Renderer='3d';recovery.success();}catch(e){leave();recovery.fail();console.warn('T1 exterior fallback',e);}
  }

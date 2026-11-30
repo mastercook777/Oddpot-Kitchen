@@ -1,4 +1,4 @@
-import {chromium} from 'playwright';import assert from 'node:assert/strict';import {spawn} from 'node:child_process';import {mkdir,readFile} from 'node:fs/promises';import {stageCB3Migration,activateCB3,newGame,createService,setServicePaused,tick,beginLiveResearch,dropLiveIngredient,enterField,buildFieldMap,resumeBreak,closeService} from '../src/engine.js';import {startActionField} from '../src/field_v04.js';
+import {chromium} from 'playwright';import assert from 'node:assert/strict';import {spawn} from 'node:child_process';import {mkdir,readFile,writeFile} from 'node:fs/promises';import {stageCB3Migration,activateCB3,newGame,createService,setServicePaused,tick,beginLiveResearch,dropLiveIngredient,enterField,buildFieldMap,resumeBreak,closeService} from '../src/engine.js';import {startActionField} from '../src/field_v04.js';
 // Exercise the production clock expression with low-frame-rate timestamps.
 {
  const source=await readFile(new URL('../src/app.js',import.meta.url),'utf8');
@@ -59,6 +59,7 @@ import {makeT1World} from '../src/three_t1_exterior.js';
  // hit terrain in front of the near plane at the bottom, across real ratios.
  for(const [w,h] of [[320,568],[375,667],[390,844],[520,900],[375,900]]){world.resize(w,h);world.scene.updateMatrixWorld(true);for(const y of [-.98,-.82,-.65])for(const x of [-.94,0,.94]){ray.setFromCamera(new T.Vector2(x,y),world.camera);const hit=ray.intersectObject(world.ground,false)[0];assert.ok(hit&&hit.distance>world.camera.near&&hit.distance<world.camera.far,'terrain under bottom ray '+w+'x'+h+' '+x+','+y);}}
 
+ const batch=world.compactStatic();assert.ok(batch.before-batch.after>=80,'static draw calls saved '+JSON.stringify(batch));assert.ok(world.door.getObjectByName('t2-door-panel'));world.update(1,0,false,{mode:'enter',hour:8.5,progress:.62});assert.ok(Math.abs(world.door.rotation.y)>.5);
  world.smoke[0].material.map.dispose();
  world.scene.traverse(o=>{if(o.isInstancedMesh)o.dispose();o.geometry?.dispose();if(o.material){for(const m of [].concat(o.material))m.dispose();}});
 }
@@ -236,7 +237,11 @@ for(const [width,height] of [[320,568],[375,667],[390,844]]){
 
  // New actual entry: no injected gameplay fixture, same formal game and independent storage.
  if(width===375){
+  // Avoid running a second, unrelated live software-WebGL scene concurrently.
+  if(page){await page.close();page=null;}
   const trial=await browser.newPage({viewport:{width,height},deviceScaleFactor:2,isMobile:true,hasTouch:true});const trialErrors=[];trial.on('pageerror',e=>trialErrors.push(e.message));
+  trial.on('console',m=>{if(m.type()==='warning'||m.type()==='error')console.log('trial browser',m.text());if(/Shader Error|VALIDATE_STATUS|GL_INVALID_OPERATION.*program/i.test(m.text()))trialErrors.push(m.text());});
+  await trial.route('https://cdn.jsdelivr.net/npm/three@0.170.0/build/**',async route=>{const name=new URL(route.request().url()).pathname.split('/').at(-1);if(!/^three[.a-z]+\\.js$/.test(name))return route.abort();await route.fulfill({status:200,contentType:'text/javascript',headers:{'access-control-allow-origin':'*'},body:await readFile('node_modules/three/build/'+name,'utf8')});});
   await trial.addInitScript(()=>localStorage.setItem('oddpot-prototype-v04','legacy-sentinel'));
   await trial.goto(url+'?render=3d&cb3=1',{waitUntil:'domcontentloaded'});await trial.waitForFunction(()=>globalThis.__oddpotBuild?.boot==='ready',null,{timeout:22000});
   await trial.locator('canvas[data-oddpot-title="3d"]').waitFor({state:'visible',timeout:25000});assert.equal(await trial.evaluate(()=>localStorage.getItem('oddpot-cb3-trial-v1')),null);assert.ok(await trial.locator('[data-t1="continue"]').isDisabled());await trial.screenshot({path:out+'/cb3-t22-title.png'});await trial.locator('[data-t1="new"]').click();await trial.locator('.t1-screen[data-mode="enter"]').waitFor();assert.ok(await trial.locator('canvas[data-oddpot-title="3d"]').count());await trial.locator('.stage.forecast').waitFor({timeout:20000});
@@ -247,15 +252,27 @@ for(const [width,height] of [[320,568],[375,667],[390,844]]){
   await trial.locator('[data-act="to-field"]').first().click();
   // Capture the actual entry transition within the same browser task. A remote
   // locator round trip may exceed the 1900ms notice lifetime under software GL.
-  await trial.locator('[data-act="skip-field"]').first().click();await trial.locator('.t1-screen[data-mode="noon"]').waitFor({timeout:15000});await trial.locator('canvas[data-oddpot-title="3d"]').waitFor({timeout:20000});await trial.screenshot({path:out+'/cb3-t22-noon.png'});
-  const entry=await trial.evaluate(()=>{
+  // Observe the first rendered noon frame, capture it and use the real skip
+  // button within the same task. Do not race a 3.8s production shot through
+  // several remote locator round trips on slow software GL.
+  const entry=await trial.evaluate(()=>new Promise((resolve,reject)=>{
+   const deadline=setTimeout(()=>{observer.disconnect();reject(Error('no rendered 3D noon before transition ended'));},20000);
    const selectors=['.stage','.r42a-world','.r4-prep-scene','.r42a-tray','.r42a-shelf','.r42a-actions'];
    const measure=()=>Object.fromEntries(selectors.map(s=>{const r=document.querySelector(s).getBoundingClientRect();return [s,[r.x,r.y,r.width,r.height]];}));
-   document.querySelector('[data-t1="skip"]').click();
-   const toast=document.querySelector('.r42a-world>.game-toast');
-   if(!toast)throw Error('missing prep notice');
-   return {hidden:toast.hidden,display:getComputedStyle(toast).display,position:getComputedStyle(toast).position,message:toast.textContent,rootToasts:document.querySelectorAll('.r42a-prep-shell>.game-toast').length,geometry:measure()};
-  });
+   const observe=()=>{
+    const screen=document.querySelector('.t1-screen[data-mode="noon"]'),host=screen?.querySelector('.t1-world[data-t1-renderer="3d"]'),canvas=host?.querySelector('canvas[data-oddpot-title="3d"]'),skip=screen?.querySelector('[data-t1="skip"]');
+    if(!canvas||!skip||canvas.clientWidth<=0||canvas.clientHeight<=0)return;
+    observer.disconnect();clearTimeout(deadline);
+    try{
+     const png=canvas.toDataURL('image/png');if(!png.startsWith('data:image/png;base64,')||png.length<1000)throw Error('no actual noon canvas capture');
+     skip.click();const toast=document.querySelector('.r42a-world>.game-toast');if(!toast)throw Error('missing prep notice');
+     resolve({png,hidden:toast.hidden,display:getComputedStyle(toast).display,position:getComputedStyle(toast).position,message:toast.textContent,rootToasts:document.querySelectorAll('.r42a-prep-shell>.game-toast').length,geometry:measure()});
+    }catch(e){reject(e);}
+   };
+   const observer=new MutationObserver(observe);observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['data-t1-renderer']});
+   const skipField=document.querySelector('[data-act="skip-field"]');if(!skipField){observer.disconnect();clearTimeout(deadline);reject(Error('missing exploration skip button'));return;}skipField.click();observe();
+  }));
+  await writeFile(out+'/cb3-t22-noon.png',Buffer.from(entry.png.split(',')[1],'base64'));delete entry.png;
   assert.ok(!entry.hidden&&entry.display!=='none','entry notice appears '+JSON.stringify(entry));assert.match(entry.message,/跳过探索/);assert.equal(entry.position,'absolute');assert.equal(entry.rootToasts,0);
   const prepToast=trial.locator('.r42a-world>.game-toast');
   await trial.waitForFunction(()=>document.querySelector('.r42a-world>.game-toast')?.hidden===true,null,{timeout:15000});

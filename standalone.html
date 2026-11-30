@@ -12775,7 +12775,8 @@ function t1Frame(now){
  const title=t1Mode==='title';
  if(!title){t2Elapsed+=Math.max(0,now-t2Last);t2Last=now;}
  if(t2Pending&&t2Elapsed<350){t2Curtain(t2Elapsed/350);return;}
- if(t2Pending){t2Pending=false;t1Paint();}
+ const mounting=t2Pending;
+ if(mounting){t2Pending=false;t1Paint();t2Elapsed=350;}
  const el=app.querySelector('.t1-screen');if(!el)return;
  const timing=t2Timing(t1Mode,t2Elapsed);
  if(!title&&timing.p>=1){t1Finish();return;}
@@ -12786,6 +12787,9 @@ function t1Frame(now){
  el.style.setProperty('--t1-night',String(light));const host=el.querySelector('.t1-world');
  host.querySelector('svg').style.filter='brightness('+ (1-light*.42)+')';
  if(host.dataset.world==='hearth')safeSceneFrame('title',()=>globalThis.__oddpotTitleRenderer?.draw(host,light,now,matchMedia('(prefers-reduced-motion: reduce)').matches,{mode:t1Mode,hour,progress:timing.p}));
+ // The first scene build is hidden by the curtain. Start the visible clock
+ // after that synchronous work, rather than consuming the entire shot.
+ if(mounting)t2Last=performance.now();
 }
 
 function render(){
