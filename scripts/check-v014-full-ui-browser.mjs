@@ -2,7 +2,7 @@ import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
 import {mkdir} from 'node:fs/promises';
-import {newCB3Trial,newGame,createService,setServicePaused,tick,resumeBreak,closeService,ROOM_EXPANSION_COST} from '../src/engine.js';
+import {newCB3Trial,newGame,createService,setServicePaused,tick,resumeBreak,closeService,ROOM_EXPANSION_COST,completeFieldSegment} from '../src/engine.js';
 
 const storageKey='oddpot-prototype-v04';
 const url='http://127.0.0.1:5173/';
@@ -274,12 +274,33 @@ try{
   await page.locator('[data-t1="settings"]').click();await page.locator('[data-t1="stick:fixed"]').click();await page.locator('[data-t1="back"]').click();await page.locator('[data-t1="continue"]').click();
   await page.locator('.t1-screen[data-mode="enter"]').waitFor();await page.locator('.stage.upgrade').waitFor({timeout:12000});assert.equal(await page.locator('.stage.upgrade').count(),1);await page.locator('[data-act="next-day"]').first().click();await page.locator('.t1-screen[data-mode="dawn"]').waitFor();
   const committed=await page.evaluate(()=>JSON.parse(localStorage.getItem('oddpot-cb3-trial-v1')));assert.equal(committed.phase,'forecast');assert.equal(committed.day,2);assert.equal(committed.coins,321);
-  await page.locator('[data-t1="skip"]').click();assert.equal(await page.locator('.stage.forecast').count(),1);assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('oddpot-cb3-trial-v1')).day),2);assert.equal(await page.evaluate(()=>localStorage.getItem('oddpot-prototype-v04')),'sentinel');await page.close();
+  await page.locator('[data-t1="skip"]').click();assert.equal(await page.locator('.stage.forecast').count(),1);assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('oddpot-cb3-trial-v1')).day),2);assert.equal(await page.evaluate(()=>localStorage.getItem('oddpot-prototype-v04')),'sentinel');
+  if(width===375){
+   const saved=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('oddpot-cb3-trial-v1')));
+   await page.locator('[data-act="to-field"]').first().click();assert.equal(await page.locator('.t1-screen').count(),0);
+   await page.locator('[data-act="back-from-departure"]').click();assert.equal(await page.locator('.stage.forecast').count(),1);
+   await page.locator('[data-act="to-field"]').first().click();await page.locator('[data-route]').first().click();await page.locator('.t1-screen[data-mode="depart"]').waitFor();
+   const field=await saved();assert.equal(field.phase,'field');assert.ok(field.field&&!field.field.settled);assert.equal(field.day,2);
+   await page.locator('[data-t1="skip"]').click();await page.locator('.stage.field').waitFor();assert.equal((await saved()).day,2);
+   // Fixture starts at the real completed-segment choice. Collection itself
+   // is covered by existing exploration tests. No production test-only action.
+   const target=field.field.nodes.find(n=>n.key==='target');assert.ok(target);target.claimed=true;assert.ok(completeFieldSegment(field));
+   const returning=await browser.newPage({viewport:{width,height},isMobile:true,hasTouch:true,locale:'zh-CN'});
+   try{
+    await returning.addInitScript(v=>localStorage.setItem('oddpot-cb3-trial-v1',JSON.stringify(v)),field);
+    await returning.goto(url+'?cb3=1',{waitUntil:'networkidle'});await returning.locator('[data-t1="continue"]').click();
+    await returning.locator('[data-t1="skip"]').click();await returning.locator('.stage.field').waitFor();
+    await returning.locator('[data-act="retreat"]').click();await returning.locator('.t1-screen[data-mode="noon"]').waitFor();
+    const returned=await returning.evaluate(()=>JSON.parse(localStorage.getItem('oddpot-cb3-trial-v1')));assert.equal(returned.phase,'research');assert.ok(returned.field?.settled);assert.equal(returned.day,2);
+    await returning.locator('[data-t1="skip"]').click();await returning.locator('.stage.research').waitFor();const after=await returning.evaluate(()=>JSON.parse(localStorage.getItem('oddpot-cb3-trial-v1')));assert.equal(after.day,2);assert.deepEqual(after.inventory,returned.inventory);
+   }finally{await returning.close();}
+  }
+  await page.close();
  }
 
 
  // T2 desktop portrait frame must not stretch into a landscape banner.
- {const desktop=await browser.newPage({viewport:{width:1440,height:900}});await desktop.goto(url+'?cb3=1',{waitUntil:'networkidle'});await desktop.locator('.t22-lockup').waitFor();assert.equal(await desktop.locator('#t22grain').count(),1);const frame=await desktop.locator('.t1-screen').boundingBox();assert.ok(frame.width/frame.height<=.64,'portrait aspect '+JSON.stringify(frame));assert.ok(Math.abs(frame.x+frame.width/2-720)<3,'centered desktop stage');await desktop.screenshot({path:output+'/cb3-t22-desktop.png'});await desktop.close();}
+ {const desktop=await browser.newPage({viewport:{width:1440,height:900}});await desktop.goto(url+'?cb3=1',{waitUntil:'networkidle'});await desktop.locator('.t22-lockup').waitFor();assert.equal(await desktop.locator('#t22grain').count(),1);const frame=await desktop.locator('.t1-screen').boundingBox();assert.ok(frame.width/frame.height<=.64,'portrait aspect '+JSON.stringify(frame));assert.ok(Math.abs(frame.x+frame.width/2-720)<3,'centered desktop stage');await desktop.screenshot({path:output+'/cb3-t23-desktop.png'});await desktop.close();}
  // New CB3 atlas: actual independent save, scroll tabs in normal flow, paper/dark contrast.
  for(const [width,height] of [[320,568],[375,667],[390,844]]){
   const s=newCB3Trial(15742);s.phase='research';
