@@ -13,3 +13,13 @@
 
 ## 实装决策
 采用 main push 触发线上验证，工作流自身等待同SHA Pages dynamic run成功，避免依赖动态Pages deployment_status事件是否能触发其他workflow；支持手动从main重跑。无新权限/密钥，不写main。线上验证比对 index.html、app.js、standalone.html SHA-256，三宽实际3D Title/餐厅/继续/存档隔离和旧入口，生成截图、manifest；不劫持CDN请求。现有20组测试移至统一核心+19并行suite，历史工作流保留manual/旧分支trigger，专项path工作流不改。尚待真实CI与Pages验证。
+
+## 所有者一次性设置（待迁移门禁真实验证成功后）
+1. Settings → General → Pull Requests → Allow auto-merge。保持 merge commit 支持。
+2. Settings → Rules → Rulesets（或 Settings → Branches 现有保护规则）：main；Require a pull request before merging，Require status checks to pass，选择实际出现的唯一 Release Gate（GitHub Actions）；Require branches to be up to date before merging；禁止 force push/delete，若可用关闭 bypass。保留任何现有更严格保护，不擅自减少 review。迁移成功后再替换旧常规检查，避免旧路径工作流不再触发时永久卡住。
+3. 核实已启用且实际 required；只有开发者明确授权的当前PR开启原生auto-merge。无需提供PAT或Secrets。
+4. Actions → Oddpot published release verification → Run workflow (main) 可手动复核当前部署，artifact published-release-evidence-<attempt>。若需要重跑CI gate，使用 Re-run all jobs（保持单attempt完整证据），不以旧attempt混入。
+当前连接无仓库设置修改工具，且 branch protection读取403；未开启auto-merge，不冒称生效。官方说明：https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/automatically-merging-a-pull-request 。
+
+## 候选测试证据
+V8执行新门禁2项测试（含失败、取消、缺失、重复、跳过）通过，20个唯一名称与矩阵匹配；线上脚本语法编译通过。CI及实际公网尚未执行。没有生产文件修改，不增版本号，不改变存档/引擎/经济。完整CI后核对合并树和发布验证。

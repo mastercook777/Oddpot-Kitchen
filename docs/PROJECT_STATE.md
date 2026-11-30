@@ -1,5 +1,7 @@
 # 《怪味食堂》当前已实现状态 / 技术交接
 
+> **2026-11-30 · DEVOPS-01 候选（无游戏版本变化）**：正式 T1 PR183 head 86a10886 20/20，main 316b4bce，Pages 46391563326 success，独立实际入口核验待补，玩家画面验收待反馈。统一 CI 核心一次 + 19并行验收（保留旧20项独有命令/截图/模拟参数）；Release Gate 按实际workflow job精确验收；不再自动推离线包；main push后等待同commit Pages成功并运行公网Chrome与文件SHA-256，manifest/artifacts记录。历史专项不改，Auto-merge和main保护需所有者一次性设置，候选CI和新线上验证待执行。[DEVOPS-01 规格](DEVOPS_01_RELEASE_PIPELINE.md)。
+
 > **2026-11-30 · CB3-T1 候选**：R4.5 PR182 head 4dc8a47 20/20，main fe4c66a，Pages 46376336096 success，玩家确认优化成立。按新决策在 Living Days 前建立正式 CB3 Title/日夜转场共用外景：二维字标、程序化三维边境小馆、真实主厨与生态动态、继续/新游戏确认/设置；跨日与开店先提交原状态再播演出，可跳过，冻结模拟。旧入口与引擎/存档/经济不变；离线/无WebGL为二维回退；T1 仅晴天与首章，未实装天气规则。V8 语法及4项光照断言通过，新增 Node 和实际三宽/3D测试，首轮CI 12/20（唯一 Node 断言失败），已修复并补真实键盘回调测试；最新 head CI、Pages、真机待核。[规格](CB3_T1_TITLE_WORLD_SPEC.md)。
 
 > 2026-11-30 正式发布：PR182 最新 head 4dc8a47 20/20 CI success，main fe4c66a，候选与合并树 a451681 完全一致；Pages 46376336096 completed/success。正式入口 https://mastercook777.github.io/Oddpot-Kitchen/?render=3d&cb3=1&build=cb3-r45 ，独立 HTTP/浏览器访问未能核验运行版本；玩家已确认本版优化成立。冻结 R4.5 常规精修，按玩家新决策先做 Title/Transition，再 Living Days。
