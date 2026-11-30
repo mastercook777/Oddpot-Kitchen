@@ -10,3 +10,6 @@
 - 使用 GitHub 原生 auto-merge（由获授权的开发者对已确认范围PR逐个启用），必须先由仓库所有者启用并把 Release Gate 设置为 main required status check、要求分支最新、关闭直接绕过（若管理策略允许）。新gate验证前保留旧发布规则。现有连接无法配置仓库设置；给出一次性设置步骤。不要用GITHUB_TOKEN自行合并导致Pages不触发或用PR自定义脚本写main。
 - 线上 smoke：成功的 github-pages deployment_status 触发（支持手动重跑），checkout 对应已部署 commit、验证固定正式URL及版本/源代码指纹、独立存档、标题/继续、3D及旧入口；截图+JSON release-manifest作为artifact，不回写main制造循环；失败显式报告，不等同玩家验收。若动态Pages事件未触发，用手动dispatch或原续接验证，不伪称已生效。
 - 迁移验收：候选新 Release Gate 全绿，确认原20项命令覆盖及无生产文件变化，才允许合并；Pages success及线上冒烟真实结果单列。后续只有失败诊断/发布异常需要ChatGPT续接；Living Days待T1产品验收及工程门禁确认。
+
+## 实装决策
+采用 main push 触发线上验证，工作流自身等待同SHA Pages dynamic run成功，避免依赖动态Pages deployment_status事件是否能触发其他workflow；支持手动从main重跑。无新权限/密钥，不写main。线上验证比对 index.html、app.js、standalone.html SHA-256，三宽实际3D Title/餐厅/继续/存档隔离和旧入口，生成截图、manifest；不劫持CDN请求。现有20组测试移至统一核心+19并行suite，历史工作流保留manual/旧分支trigger，专项path工作流不改。尚待真实CI与Pages验证。
