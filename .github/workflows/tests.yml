@@ -1,8 +1,7 @@
 name: Core gameplay tests
+# Main/PR acceptance is owned by release-ci.yml; this is legacy/manual coverage.
 on:
-  push:
-    branches: [main]
-  pull_request:
+  workflow_dispatch:
 jobs:
   unit-tests:
     runs-on: ubuntu-latest
