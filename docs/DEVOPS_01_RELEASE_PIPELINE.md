@@ -23,3 +23,6 @@
 
 ## 候选测试证据
 V8执行新门禁2项测试（含失败、取消、缺失、重复、跳过）通过，20个唯一名称与矩阵匹配；线上脚本语法编译通过。CI及实际公网尚未执行。没有生产文件修改，不增版本号，不改变存档/引擎/经济。完整CI后核对合并树和发布验证。
+
+## 正式迁移证据
+DEVOPS-01 PR184 head 39cfc351 21/21；main c6efc622 tree 6df4cd1a 一致；Pages 46398498283 success；真实公网验证 46398498949 success（SHA-256、3宽3D、存档、旧入口，artifact 15369451688）；main CI 46398498951 success。用户完成 Auto-merge，API确认 allow_auto_merge=true、main protected、required Release Gate / everyone。更细保护配置读取403；native auto-merge首次实战由 T2 验证。

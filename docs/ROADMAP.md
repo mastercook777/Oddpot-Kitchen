@@ -1,5 +1,9 @@
 # 《怪味食堂》ROADMAP · 当前经营与章节开发路线
 
+> **2026-11-30 · CB3-T2 候选**：T1 已发布并经 DEVOPS-01 公网测试验证，玩家拒收其粗糙外景、横向构图、Logo与硬切演出。T2 重制竖幅舞台、铜锅主题餐厅及独立字标、真实门扇/角色、独立日月及动态投影、旗/烟/花草等环境；实际 enter/noon/dusk/dawn 四段演出与淡出淡入。保留日报、扩建、菜单备餐、原交易、旧档及旧入口。程序化模型/字标待主观验收；晴天首章，Living Days后置。新统一21项CI、Auto-merge、Pages和公网验证待核。[规格](CB3_T2_CINEMATIC_WORLD_SPEC.md)。
+
+> DEVOPS-01 PR184 head 39cfc351 21/21；main c6efc622 tree 6df4cd1a 一致；Pages 46398498283 success；真实公网验证 46398498949 success（SHA-256、3宽3D、存档、旧入口，artifact 15369451688）；main CI 46398498951 success。用户完成 Auto-merge，API确认 allow_auto_merge=true、main protected、required Release Gate / everyone。更细保护配置读取403；native auto-merge首次实战由 T2 验证。
+
 > **2026-11-30 · DEVOPS-01 候选（无游戏版本变化）**：正式 T1 PR183 head 86a10886 20/20，main 316b4bce，Pages 46391563326 success，独立实际入口核验待补，玩家画面验收待反馈。统一 CI 核心一次 + 19并行验收（保留旧20项独有命令/截图/模拟参数）；Release Gate 按实际workflow job精确验收；不再自动推离线包；main push后等待同commit Pages成功并运行公网Chrome与文件SHA-256，manifest/artifacts记录。历史专项不改，Auto-merge和main保护需所有者一次性设置，候选CI和新线上验证待执行。[DEVOPS-01 规格](DEVOPS_01_RELEASE_PIPELINE.md)。
 
 > **2026-11-30 · CB3-T1 候选**：R4.5 PR182 head 4dc8a47 20/20，main fe4c66a，Pages 46376336096 success，玩家确认优化成立。按新决策在 Living Days 前建立正式 CB3 Title/日夜转场共用外景：二维字标、程序化三维边境小馆、真实主厨与生态动态、继续/新游戏确认/设置；跨日与开店先提交原状态再播演出，可跳过，冻结模拟。旧入口与引擎/存档/经济不变；离线/无WebGL为二维回退；T1 仅晴天与首章，未实装天气规则。V8 语法及4项光照断言通过，新增 Node 和实际三宽/3D测试，首轮CI 12/20（唯一 Node 断言失败），已修复并补真实键盘回调测试；最新 head CI、Pages、真机待核。[规格](CB3_T1_TITLE_WORLD_SPEC.md)。

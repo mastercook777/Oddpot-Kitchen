@@ -1,6 +1,8 @@
 # 🔒 最新项目工作约定（优先级高于本文件下方历史版本记录）
 
-## 🔒 DEVOPS-01 发布门禁迁移（2026-11-30，候选阶段）
+## 🔒 DEVOPS-01 发布门禁（2026-11-30，已上线）
+
+- DEVOPS-01 PR184 head 39cfc351 21/21；main c6efc622 tree 6df4cd1a 一致；Pages 46398498283 success；真实公网验证 46398498949 success（SHA-256、3宽3D、存档、旧入口，artifact 15369451688）；main CI 46398498951 success。用户完成 Auto-merge，API确认 allow_auto_merge=true、main protected、required Release Gate / everyone。更细保护配置读取403；native auto-merge首次实战由 T2 验证。；T2按玩家反馈先重做外景与转场，再Living Days。
 
 - T1 玩家反馈待确认，工程优化先于 Living Days，当前游戏版本仍 v0.16-CB3-T1。
 - 新统一工作流 .github/workflows/release-ci.yml：核心全量 Node、构建和离线一致性一次；19原有独有验收组；Release Gate 必须检查候选最新head对应测试合并树、20个实际job全部成功与两依赖组 success，缺失/重复/取消/跳过均拒绝。专项路径任务若触发也必须通过。新门禁实际验证通过后取代固定20个旧workflow检查；不可仅凭聚合job名称放行。
