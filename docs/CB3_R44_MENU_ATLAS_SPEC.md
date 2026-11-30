@@ -1,6 +1,6 @@
 # CB3 R4.4 · 菜单、图鉴与工艺收藏
 
-状态：已确认推进 / 待实现。2026-11-30，玩家认可 R4.3 阶段，暂停成品/鉴定精修；main 653cd64（PR180 R4.3a）。沿 R4 路线进入 R4.4，不回到旧 GDD 的三菜固定槽。
+状态：已合并并部署，正式入口实际加载待核验。2026-11-30，玩家认可 R4.3 阶段，暂停成品/鉴定精修；main 653cd64（PR180 R4.3a）。沿 R4 路线进入 R4.4，不回到旧 GDD 的三菜固定槽。
 
 ## 玩家体验
 菜单像一套可浏览的料理卡组，而非长表单。替换菜位时按真实厨具、品质筛选，清楚看到当前工艺、是否可上架、替换后的 Cost 与库存；空筛选有明确反馈。图鉴按当前章节与厨具统计真实发现进度，已发现优先、同菜工艺按品质排序，收藏卡明确标记锁定、上架状态与真实原料可做份数。玩家仍使用原上架、锁定、移除、配方载入按钮。
@@ -15,3 +15,9 @@
 - 不调整玩法数值，不迁移或删除存档。完整 20 项 CI 通过才合并。
 ## 实施记录
 候选实现：src/app.js（筛选、图鉴状态、实际库存及同源注入样式）、index.html、scripts/build-standalone.py、standalone.html（由基线精确替换同一 app 模块及版本标签）、tests/cb3_r44_browse.test.js。V8 对 app 去 import 后进行语法编译，真实筛选函数四项断言通过；没有本地 npm/浏览器环境（GitHub DNS 不通），完整 CI/手机三宽/Pages 待核。三份主文档已复核同步；未改 engine、资源、存档和鉴定。未做新美术；沿用既有卡面。下一轮 R4.5。
+
+## 发布证据（2026-11-30）
+- [PR #181](https://github.com/mastercook777/Oddpot-Kitchen/pull/181) 已合并；head `5deb20df06bef0dc0937142b028ea61ef7b4abfb` 的 20/20 checks 均 success。
+- merge `fb1d87ed686d9bff502a1567da981d30dc668917` 与测试 head tree 均为 `da0cd045a4571787d1ee2f25acb6ce3ba49b94d3`。
+- [Pages run 46355316791](https://github.com/mastercook777/Oddpot-Kitchen/actions/runs/46355316791) 对应该 merge，completed/success。
+- [正式入口](https://mastercook777.github.io/Oddpot-Kitchen/?render=3d&cb3=1&build=cb3-r44)：目标 v0.16-CB3-R4.4；2026-11-30 14:03 线上 HTTP/浏览器读取仍不可用，实际加载及玩家视觉验收未验证。仅文档补记，不改变游戏代码或版本。
