@@ -1,5 +1,7 @@
 # 《怪味食堂》START_HERE · 新对话 / Codex / 开发接续入口
 
+> 首轮统一CI 19/21 成功（含 Core 与 WebGL）；ui-journey 在桌面竖幅比例及居中断言通过后，截图路径引用未声明 out，ReferenceError，Release Gate 正确拒绝发布。修复为本脚本既有 output，保留截图及所有断言，不修改生产代码、离线包或发布门禁；最新 head 全量 CI 待核。
+
 > **2026-11-30 · CB3-T2 候选**：T1 已发布并经 DEVOPS-01 公网测试验证，玩家拒收其粗糙外景、横向构图、Logo与硬切演出。T2 重制竖幅舞台、铜锅主题餐厅及独立字标、真实门扇/角色、独立日月及动态投影、旗/烟/花草等环境；实际 enter/noon/dusk/dawn 四段演出与淡出淡入。保留日报、扩建、菜单备餐、原交易、旧档及旧入口。程序化模型/字标待主观验收；晴天首章，Living Days后置。新统一21项CI、Auto-merge、Pages和公网验证待核。[规格](CB3_T2_CINEMATIC_WORLD_SPEC.md)。
 
 > DEVOPS-01 PR184 head 39cfc351 21/21；main c6efc622 tree 6df4cd1a 一致；Pages 46398498283 success；真实公网验证 46398498949 success（SHA-256、3宽3D、存档、旧入口，artifact 15369451688）；main CI 46398498951 success。用户完成 Auto-merge，API确认 allow_auto_merge=true、main protected、required Release Gate / everyone。更细保护配置读取403；native auto-merge首次实战由 T2 验证。
