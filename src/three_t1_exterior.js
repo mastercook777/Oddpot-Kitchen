@@ -13,8 +13,8 @@ export function makeT1World(T){
  // area stay flat. Vertex colors use the same grass material, never a CSS strip.
  const terrainHeight=(x,z)=>{const near=Math.max(0,Math.min(1,(Math.hypot(x*.85,z*.78)-5)/4));return -.018+near*(.22*Math.sin(x*.31+z*.15)+.16*Math.cos(z*.35-x*.17)+.12*Math.sin(z*.51+x*.2));};
  const terrainGeo=new T.PlaneGeometry(160,160,120,120);terrainGeo.rotateX(-Math.PI/2);
- const gp=terrainGeo.attributes.position,gcolors=[],grassTint=new T.Color();
- for(let i=0;i<gp.count;i++){const x=gp.getX(i),z=gp.getZ(i);gp.setY(i,terrainHeight(x,z));const q=.5+.22*Math.sin(x*.43+z*.37)+.16*Math.cos(z*.77-x*.32);grassTint.set('#718d50').lerp(new T.Color('#a5ba75'),Math.max(0,Math.min(1,q)));gcolors.push(grassTint.r,grassTint.g,grassTint.b);}
+ const gp=terrainGeo.attributes.position,gcolors=[],grassTint=new T.Color(),grassLight=new T.Color('#a5ba75');
+ for(let i=0;i<gp.count;i++){const x=gp.getX(i),z=gp.getZ(i);gp.setY(i,terrainHeight(x,z));const q=.5+.22*Math.sin(x*.43+z*.37)+.16*Math.cos(z*.77-x*.32);grassTint.set('#718d50').lerp(grassLight,Math.max(0,Math.min(1,q)));gcolors.push(grassTint.r,grassTint.g,grassTint.b);}
  terrainGeo.setAttribute('color',new T.Float32BufferAttribute(gcolors,3));terrainGeo.computeVertexNormals();
  const ground=mesh(terrainGeo,material('#ffffff',{vertexColors:true}),0,0,0);ground.castShadow=false;ground.name='t21-continuous-ground';box(stone,0,.17,-.6,4.9,.34,3.8);
 
@@ -164,10 +164,11 @@ export function makeT1World(T){
  // Each ridge is a continuous undulating landscape surface, not a row
  // of isolated balls. Near, middle and far retain distinct hue/value.
  const ridgeColors=['#557b5e','#78958b','#9db3bb'],ridgeLayers=[];
+ const ridgeHeight=(x,z,layer)=>{const z0=-13-layer*8.8,v=(z-z0+11.5/2)/11.5;if(v<0||v>1)return terrainHeight(x,z);return terrainHeight(x,z)+Math.sin(Math.PI*v)*(2.4+layer*1.25+Math.sin(x*.17+layer*1.7)*.82+Math.sin(x*.39-layer)*.37);};
  for(let layer=0;layer<3;layer++){
   const z0=-13-layer*8.8,width=68,depth=11.5,geo=new T.PlaneGeometry(width,depth,64,12);geo.rotateX(-Math.PI/2);
   const p=geo.attributes.position;
-  for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i),v=(z+depth/2)/depth,crest=Math.sin(Math.PI*v);const h=(2.4+layer*1.25+Math.sin(x*.17+layer*1.7)*.82+Math.sin(x*.39-layer)*.37);p.setY(i,terrainHeight(x,z+z0)+Math.max(0,crest)*h);}
+  for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i);p.setY(i,ridgeHeight(x,z+z0,layer));}
   geo.computeVertexNormals();const ridge=mesh(geo,material(ridgeColors[layer],{roughness:1}),0,0,z0,distant);ridge.name='t22-ridge-layer-'+layer;ridge.castShadow=false;ridge.receiveShadow=false;ridgeLayers.push(ridge);
  }
  // Three compact woodland groups in front of the ridges; the same branch
@@ -175,8 +176,8 @@ export function makeT1World(T){
  const groves=[];
  for(let cluster=0;cluster<3;cluster++){
   const g=group(0,0,0,mid);g.name='t22-distant-grove-'+cluster;groves.push(g);
-  const cx=[-8.1,-3.8,5.8][cluster],cz=[-7.9,-9.3,-7.6][cluster];
-  for(let i=0;i<6;i++){const x=cx+(i%3-1)*.88+Math.sin(i*4+cluster)*.22,z=cz-Math.floor(i/3)*1.05+Math.cos(i*3)*.18;g.add(tree(x,z,1.55+(i%3)*.28,(i+cluster)%4===0?'pine':(i%2?'spreading':'upright'),30+cluster*10+i,true));}
+  const cx=[-8.1,-3.8,.8][cluster],cz=[-7.9,-9.3,-7.6][cluster];
+  for(let i=0;i<6;i++){const x=cx+(i%3-1)*.88+Math.sin(i*4+cluster)*.22,z=cz-Math.floor(i/3)*1.05+Math.cos(i*3)*.18;const t=tree(x,z,1.55+(i%3)*.28,(i+cluster)%4===0?'pine':(i%2?'spreading':'upright'),30+cluster*10+i,true);t.position.y=ridgeHeight(x,z,0)-.04;g.add(t);}
  }
 
  // The road winds behind the right wing into the woods, not to a platform edge.
@@ -251,11 +252,11 @@ export function makeT1World(T){
  }
  function resize(w,h){const aspect=w/Math.max(1,h),v=Math.max(9.4,10.0/aspect);camera.left=-v*aspect/2;camera.right=v*aspect/2;camera.top=v/2;camera.bottom=-v/2;const aim=new T.Vector3(.35,2.65,.25),original=new T.Vector3(6.6,5.9,12.3);camera.position.copy(original).addScaledVector(original.clone().sub(aim).normalize(),42);camera.lookAt(aim);camera.updateProjectionMatrix();camera.updateMatrixWorld(true);}
 
- return {scene,camera,update,resize,door,chef,sun,sunOrb,moonOrb,crown,chimney,smoke,smokeOrigin,trees,roofPlanes,ridgeLayers,groves,ground,terrainHeight};
+ return {scene,camera,update,resize,door,chef,sun,sunOrb,moonOrb,crown,chimney,smoke,smokeOrigin,trees,roofPlanes,ridgeLayers,groves,ground,terrainHeight,ridgeHeight};
 }
 export function enableT1(){
  let state=null,pending=false;const recovery=createRecovery();
- function leave(){if(!state)return;const {renderer,world,host}=state;state=null;const gs=new Set(),ms=new Set();world.scene.traverse(o=>{if(o.geometry)gs.add(o.geometry);for(const m of [].concat(o.material||[]))ms.add(m)});gs.forEach(g=>g.dispose());const textures=new Set();ms.forEach(m=>{if(m.map)textures.add(m.map);m.dispose();});textures.forEach(t=>t.dispose());renderer.dispose();renderer.forceContextLoss();renderer.domElement.remove();host.dataset.t1Renderer='2d';host.style.background='';}
+ function leave(){if(!state)return;const {renderer,world,host}=state;state=null;const gs=new Set(),ms=new Set();world.scene.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.geometry)gs.add(o.geometry);for(const m of [].concat(o.material||[]))ms.add(m)});gs.forEach(g=>g.dispose());const textures=new Set();ms.forEach(m=>{if(m.map)textures.add(m.map);m.dispose();});textures.forEach(t=>t.dispose());renderer.dispose();renderer.forceContextLoss();renderer.domElement.remove();host.dataset.t1Renderer='2d';host.style.background='';}
  function draw(host,night,now,reduced,presentation){
   if(!visibleHost(host))return;if(state&&state.host!==host)leave();
   if(!state){if(!recovery.canTry())return;const T=sharedThree.value;if(!T){if(!pending){pending=true;sharedThree.tryLoad().finally(()=>{pending=false});}return;}

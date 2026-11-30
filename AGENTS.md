@@ -1,5 +1,9 @@
 # 🔒 最新项目工作约定（优先级高于本文件下方历史版本记录）
 
+## 最新外景迭代
+
+- T2.1 PR186 head 2c19d41，squash main 781b82a，候选树 996be84 一致；Pages 46433105302 success，公网 46433106184 success，main CI 46433106058 success。玩家实机反馈质感继续提升，但底部硬边、远山、孤立远树、Logo及平面屋顶待精修。 T2.2 精修后再评估 Living Days；保持原生Auto-merge及完整CI/公网门禁。
+
 ## 最新玩家验收与发布证据
 
 - T2 PR185 head 403ccb6 21/21，原生 squash 自动合并 main 884fdc6，候选树 cbe351f 一致；Pages 46422230749 success，公网 46422231426 success，main CI 46422231620 success。玩家实际手机截图确认 T2 质感明显提升，要求精修锅的承托、烟、树及微缩景深。所有者已取消额外人工审批，Release Gate / everyone 与原生自动合并保持。 T2.1 仅精修外景，保留新发布门禁，不启动 Living Days。

@@ -25,8 +25,33 @@ import {makeT1World} from '../src/three_t1_exterior.js';
  for(let t=0;t<6;t+=.2){world.update(t,0,false,{mode:'title',hour:8.5,progress:0});assert.ok(world.smoke.every(o=>o.position.y>=world.smokeOrigin.y-.001&&o.position.y<world.smokeOrigin.y+1.67&&o.material.opacity>=0&&o.material.opacity<=.45));}
  assert.ok(new Set(world.smoke.map(o=>o.material.opacity.toFixed(3))).size>3,'independent steam lifetimes');
 
+
+ // T2.2: verify the actual visible tiles are above the common roof substrate.
+ assert.equal(world.roofPlanes.length,2);
+ const matrix=new T.Matrix4(),point=new T.Vector3(),color=new T.Color(),colors=new Set(),ray=new T.Raycaster();
+ for(const plane of world.roofPlanes){
+  assert.ok(plane.tiles.isInstancedMesh&&plane.tiles.count>=85);
+  assert.equal(plane.panel.parent,plane.tiles.parent);
+  plane.tiles.updateMatrixWorld(true);plane.panel.updateMatrixWorld(true);
+  let visible=0;
+  for(let i=0;i<plane.tiles.count;i+=3){
+   plane.tiles.getMatrixAt(i,matrix);point.setFromMatrixPosition(matrix);assert.ok(point.y>.14);
+   plane.tiles.getColorAt(i,color);colors.add(color.getHexString());
+   const origin=plane.slope.localToWorld(new T.Vector3(point.x,1,point.z)),dir=new T.Vector3(0,-1,0).transformDirection(plane.slope.matrixWorld);
+   ray.set(origin,dir);const hits=ray.intersectObjects([plane.tiles,plane.panel],false);
+   assert.ok(hits.length&&hits[0].object===plane.tiles,'exposed tile '+i);visible++;
+  }
+  assert.ok(visible>=28);
+ }
+ assert.ok(colors.size>=5,'natural clay color variation');
+ assert.equal(world.ridgeLayers.length,3);assert.equal(new Set(world.ridgeLayers.map(o=>o.material.color.getHexString())).size,3);
+ assert.equal(world.groves.length,3);for(const g of world.groves){assert.equal(g.children.length,6);for(const t of g.children)assert.ok(Math.abs(t.position.y-world.ridgeHeight(t.position.x,t.position.z,0))<.1);}
+ // Original ground size-only check was insufficient: actual camera rays must
+ // hit terrain in front of the near plane at the bottom, across real ratios.
+ for(const [w,h] of [[320,568],[375,667],[390,844],[520,900],[375,900]]){world.resize(w,h);world.scene.updateMatrixWorld(true);for(const y of [-.98,-.82,-.65])for(const x of [-.94,0,.94]){ray.setFromCamera(new T.Vector2(x,y),world.camera);const hit=ray.intersectObject(world.ground,false)[0];assert.ok(hit&&hit.distance>world.camera.near&&hit.distance<world.camera.far,'terrain under bottom ray '+w+'x'+h+' '+x+','+y);}}
+
  world.smoke[0].material.map.dispose();
- world.scene.traverse(o=>{o.geometry?.dispose();if(o.material){for(const m of [].concat(o.material))m.dispose();}});
+ world.scene.traverse(o=>{if(o.isInstancedMesh)o.dispose();o.geometry?.dispose();if(o.material){for(const m of [].concat(o.material))m.dispose();}});
 }
 
 import {y2Layout,y2CameraFrame,y2ApplyCamera} from '../src/three_y2_diner.js';
@@ -205,7 +230,7 @@ for(const [width,height] of [[320,568],[375,667],[390,844]]){
   const trial=await browser.newPage({viewport:{width,height},deviceScaleFactor:2,isMobile:true,hasTouch:true});const trialErrors=[];trial.on('pageerror',e=>trialErrors.push(e.message));
   await trial.addInitScript(()=>localStorage.setItem('oddpot-prototype-v04','legacy-sentinel'));
   await trial.goto(url+'?render=3d&cb3=1',{waitUntil:'domcontentloaded'});await trial.waitForFunction(()=>globalThis.__oddpotBuild?.boot==='ready',null,{timeout:22000});
-  await trial.locator('canvas[data-oddpot-title="3d"]').waitFor({state:'visible',timeout:25000});assert.equal(await trial.evaluate(()=>localStorage.getItem('oddpot-cb3-trial-v1')),null);assert.ok(await trial.locator('[data-t1="continue"]').isDisabled());await trial.screenshot({path:out+'/cb3-t21-title.png'});await trial.locator('[data-t1="new"]').click();await trial.locator('.t1-screen[data-mode="enter"]').waitFor();assert.ok(await trial.locator('canvas[data-oddpot-title="3d"]').count());await trial.locator('.stage.forecast').waitFor({timeout:20000});
+  await trial.locator('canvas[data-oddpot-title="3d"]').waitFor({state:'visible',timeout:25000});assert.equal(await trial.evaluate(()=>localStorage.getItem('oddpot-cb3-trial-v1')),null);assert.ok(await trial.locator('[data-t1="continue"]').isDisabled());await trial.screenshot({path:out+'/cb3-t22-title.png'});await trial.locator('[data-t1="new"]').click();await trial.locator('.t1-screen[data-mode="enter"]').waitFor();assert.ok(await trial.locator('canvas[data-oddpot-title="3d"]').count());await trial.locator('.stage.forecast').waitFor({timeout:20000});
   await trial.waitForFunction(()=>document.documentElement.dataset.oddpot3d==='active',null,{timeout:20000});
   const read=()=>trial.evaluate(()=>JSON.parse(localStorage.getItem('oddpot-cb3-trial-v1')));
   const fresh=await read();assert.ok(fresh.cb3Trial&&fresh.cbBuild.chapters.hearth.active);assert.equal(fresh.coins,120);assert.equal(fresh.cbExperiment,undefined);assert.equal(await trial.evaluate(()=>localStorage.getItem('oddpot-prototype-v04')),'legacy-sentinel');
@@ -213,7 +238,7 @@ for(const [width,height] of [[320,568],[375,667],[390,844]]){
   await trial.locator('[data-act="to-field"]').first().click();
   // Capture the actual entry transition within the same browser task. A remote
   // locator round trip may exceed the 1900ms notice lifetime under software GL.
-  await trial.locator('[data-act="skip-field"]').first().click();await trial.locator('.t1-screen[data-mode="noon"]').waitFor({timeout:15000});await trial.locator('canvas[data-oddpot-title="3d"]').waitFor({timeout:20000});await trial.screenshot({path:out+'/cb3-t21-noon.png'});
+  await trial.locator('[data-act="skip-field"]').first().click();await trial.locator('.t1-screen[data-mode="noon"]').waitFor({timeout:15000});await trial.locator('canvas[data-oddpot-title="3d"]').waitFor({timeout:20000});await trial.screenshot({path:out+'/cb3-t22-noon.png'});
   const entry=await trial.evaluate(()=>{
    const selectors=['.stage','.r42a-world','.r4-prep-scene','.r42a-tray','.r42a-shelf','.r42a-actions'];
    const measure=()=>Object.fromEntries(selectors.map(s=>{const r=document.querySelector(s).getBoundingClientRect();return [s,[r.x,r.y,r.width,r.height]];}));
