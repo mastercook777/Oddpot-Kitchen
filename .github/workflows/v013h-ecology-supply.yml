@@ -1,9 +1,7 @@
 name: v0.13-H ecology route supply balance
+# Main/PR acceptance is owned by release-ci.yml; this is legacy/manual coverage.
 on:
-  pull_request:
-    paths: ['src/**','tests/**','scripts/**','index.html','standalone.html','docs/V0.13H_*','.github/workflows/v013h-ecology-supply.yml']
-  push:
-    branches: ['main']
+  workflow_dispatch:
 permissions: {contents: read}
 jobs:
   ecology:

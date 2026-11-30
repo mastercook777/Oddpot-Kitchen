@@ -1,9 +1,9 @@
 name: v0.13-E four real market offers mobile
+# Main/PR acceptance is owned by release-ci.yml; this is legacy/manual coverage.
 on:
-  pull_request:
-    paths: ['src/**','tests/**','scripts/**','index.html','standalone.html','.github/workflows/v013e-market-four-visible.yml']
+  workflow_dispatch:
   push:
-    branches: ['fix/v013e-market-four-visible-offers','main']
+    branches: ['fix/v013e-market-four-visible-offers']
 permissions: {contents: read}
 jobs:
   four-market-acceptance:

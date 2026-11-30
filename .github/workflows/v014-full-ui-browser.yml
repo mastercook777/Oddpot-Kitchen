@@ -1,9 +1,7 @@
 name: v0.14 full game mobile UI
+# Main/PR acceptance is owned by release-ci.yml; this is legacy/manual coverage.
 on:
-  pull_request:
-    paths: ['src/**','scripts/**','index.html','standalone.html','docs/V0.14_*','.github/workflows/v014-full-ui-browser.yml']
-  push:
-    branches: ['main']
+  workflow_dispatch:
 permissions: {contents: read}
 jobs:
   ui-journey:
