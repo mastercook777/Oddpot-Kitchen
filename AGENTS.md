@@ -1,5 +1,9 @@
 # 🔒 最新项目工作约定（优先级高于本文件下方历史版本记录）
 
+## 最新玩家验收与发布证据
+
+- T2 PR185 head 403ccb6 21/21，原生 squash 自动合并 main 884fdc6，候选树 cbe351f 一致；Pages 46422230749 success，公网 46422231426 success，main CI 46422231620 success。玩家实际手机截图确认 T2 质感明显提升，要求精修锅的承托、烟、树及微缩景深。所有者已取消额外人工审批，Release Gate / everyone 与原生自动合并保持。 T2.1 仅精修外景，保留新发布门禁，不启动 Living Days。
+
 ## 🔒 DEVOPS-01 发布门禁（2026-11-30，已上线）
 
 - DEVOPS-01 PR184 head 39cfc351 21/21；main c6efc622 tree 6df4cd1a 一致；Pages 46398498283 success；真实公网验证 46398498949 success（SHA-256、3宽3D、存档、旧入口，artifact 15369451688）；main CI 46398498951 success。用户完成 Auto-merge，API确认 allow_auto_merge=true、main protected、required Release Gate / everyone。更细保护配置读取403；native auto-merge首次实战由 T2 验证。；T2按玩家反馈先重做外景与转场，再Living Days。

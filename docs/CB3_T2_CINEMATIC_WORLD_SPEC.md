@@ -16,3 +16,6 @@
 
 ## 首轮 CI 修复
 首轮统一CI 19/21 成功（含 Core 与 WebGL）；ui-journey 在桌面竖幅比例及居中断言通过后，截图路径引用未声明 out，ReferenceError，Release Gate 正确拒绝发布。修复为本脚本既有 output，保留截图及所有断言，不修改生产代码、离线包或发布门禁；最新 head 全量 CI 待核。
+
+## 正式交付与玩家反馈
+T2 PR185 head 403ccb6 21/21，原生 squash 自动合并 main 884fdc6，候选树 cbe351f 一致；Pages 46422230749 success，公网 46422231426 success，main CI 46422231620 success。玩家实际手机截图确认 T2 质感明显提升，要求精修锅的承托、烟、树及微缩景深。所有者已取消额外人工审批，Release Gate / everyone 与原生自动合并保持。
