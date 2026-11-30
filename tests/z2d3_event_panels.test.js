@@ -25,5 +25,18 @@ test('Z2d3 event card owns bounded scrolling and movement handler uses real stat
  assert.match(css,/\.v075-event-shade \.v075-event-card\{max-height:100%;min-height:0;overflow-y:auto/);
  assert.match(css,/\.action-forest\[data-z2d3-event-key\] \.field-event\{[^}]*overflow-y:auto/);
  assert.match(app,/if\(!keyboardMovementAllowed\(game,overlay\)\)keys.clear\(\)/);
- assert.match(app,/keydown',e=>\{if\(keyboardMovementAllowed\(game,overlay\)\)/);
+ assert.match(app,/keydown',e=>\{if\(!t1Mode&&keyboardMovementAllowed\(game,overlay\)\)/);
+});
+test('T1 title and transition block movement even when the saved phase is active',()=>{
+ const source=app.split('\n').find(line=>line.startsWith("document.addEventListener('keydown',e=>{if(!t1Mode&&keyboardMovementAllowed"));
+ assert.ok(source);
+ const keys=new Set(),game={phase:'service',service:{walkable:true}};
+ function press(mode,overlay){
+  let handler;const document={addEventListener(type,fn){assert.equal(type,'keydown');handler=fn;}};
+  new Function('document','t1Mode','game','overlay','keyboardMovementAllowed','keys',source)(document,mode,game,overlay,api.keyboardMovementAllowed,keys);
+  let prevented=false;handler({key:'ArrowUp',preventDefault(){prevented=true;}});return prevented;
+ }
+ for(const mode of ['title','dawn','dusk']){assert.equal(press(mode,''),false);assert.equal(keys.size,0);}
+ assert.equal(press('','book'),false);assert.equal(keys.size,0);
+ assert.equal(press('',''),true);assert.ok(keys.has('ArrowUp'));
 });
