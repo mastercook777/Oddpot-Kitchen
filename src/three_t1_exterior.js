@@ -1,7 +1,7 @@
 import {sharedThree,createRecovery,visibleHost} from './three_y6a_recovery.js?v=y6a';
 import {roundedFactory} from './three_y1_models.js?v=y1';
 import {makeChefY2} from './three_y2b_chef.js?v=z2c12';
-// T1 read-only miniature exterior. No dependency on the simulation or save.
+// T2 cinematic exterior: signature frontier tavern, authored props and real moving light. Read-only presentation.
 export function makeT1World(T){
  const scene=new T.Scene(),camera=new T.OrthographicCamera(-4,4,5,-5,.1,100),rounded=roundedFactory(T);
  const material=(color,extra={})=>new T.MeshStandardMaterial({color,roughness:.82,...extra});
@@ -10,7 +10,24 @@ export function makeT1World(T){
  const sphere=new T.SphereGeometry(1,18,12),ell=(m,x,y,z,a,b,c,p=scene)=>{const o=mesh(sphere,m,x,y,z,p);o.scale.set(a,b,c);return o;};
  const grass=material('#819f60'),darkGrass=material('#577a4a'),leaf=material('#6e985b'),leaf2=material('#93ad62'),bark=material('#78583d'),stone=material('#a69b80'),plaster=material('#e0c59b'),wood=material('#795038'),roof=material('#a85b40'),roofDark=material('#764332'),path=material('#cbb083'),glass=material('#c9c9a2',{emissive:'#ffb34c',emissiveIntensity:.06}),metal=material('#4d4b3e');
  box(grass,0,-.29,0,23,.55,20);box(stone,0,.17,-.6,4.9,.34,3.8);
- box(plaster,0,1.35,-.6,4.65,2.35,3.55);
+ // Real recessed entrance, not a door painted on a solid wall.
+ const ink=material('#2c3428'),copper=material('#ae6d3b',{metalness:.45,roughness:.43}),brass=material('#d8a75a',{metalness:.38}),teal=material('#386858'),cream=material('#ebd9a7'),red=material('#a44c3a'),violet=material('#a08eb4'),moss=material('#57754b');
+ box(plaster,-1.48,1.35,-.6,1.70,2.35,3.55);box(plaster,1.48,1.35,-.6,1.70,2.35,3.55);box(plaster,0,2.20,-.6,1.28,.65,3.55);box(ink,0,1.05,-.45,1.25,1.72,.12);
+ for(let i=0;i<24;i++){const x=-2.25+(i%12)*.40,z=i<12?1.28:-2.48;box(i%3===0?stone:material(i%3===1?'#b9ad8f':'#958c76'),x,.18+(i%2)*.05,z,.38,.24,.18);}
+ const group=(x,y,z,p=scene)=>{const g=new T.Group();g.position.set(x,y,z);p.add(g);return g;};
+ const rod=(m,a,b,r=.04,p=scene)=>{const A=new T.Vector3(...a),B=new T.Vector3(...b),v=B.clone().sub(A),o=mesh(new T.CylinderGeometry(r,r,v.length(),8),m,0,0,0,p);o.position.copy(A.add(B).multiplyScalar(.5));o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),v.normalize());return o;};
+ const pot=(x,y,z,scale,p=scene)=>{const g=group(x,y,z,p);g.scale.setScalar(scale);mesh(new T.LatheGeometry([[0,0],[.27,0],[.54,.18],[.68,.48],[.69,.72],[.57,.91],[.59,1.02],[.49,1.02],[.47,.92],[.56,.68],[.53,.36],[.23,.12],[0,.12]].map(q=>new T.Vector2(...q)),32),copper,0,0,0,g);mesh(new T.TorusGeometry(.59,.055,8,32),brass,0,1.02,0,g).rotation.x=Math.PI/2;for(const k of [-1,1]){const h=mesh(new T.TorusGeometry(.19,.05,8,16),brass,k*.7,.71,0,g);h.rotation.y=Math.PI/2;box(wood,k*.75,.73,0,.16,.13,.26,g);}return g;};
+ // Signature cookhouse annex: brick hearth, teal awning, giant copper cauldron chimney.
+ box(stone,2.96,.24,-.25,1.6,.48,2.65);box(plaster,2.96,1.1,-.25,1.52,1.65,2.58);const annex=box(teal,3.02,2.1,-.25,1.88,.2,2.98);annex.rotation.z=-.19;
+ for(let i=0;i<7;i++){const rooflet=box(i%2?teal:moss,3.03,2.22,-1.5+i*.43,1.92,.10,.41);rooflet.rotation.z=-.19;}
+ pot(2.98,2.16,-.95,1.00);box(stone,2.98,2.12,-.95,.90,.24,.90);
+ for(const x of [-2.05,2.05]){rod(wood,[x,.43,1.31],[x>0?.75:-.75,2.36,1.31],.075);}
+ for(let i=0;i<8;i++){const x=-2.24+i*.29;const slab=box(i%2?cream:teal,x,1.91,1.88,.29,.09,1.15);slab.rotation.x=.25;box(i%2?cream:teal,x,1.77,2.42,.28,.17,.07);}
+ for(const x of [-2.32,-.12])rod(wood,[x,.1,2.39],[x,1.88,2.39],.05);
+ box(wood,-1.18,.82,2.13,1.70,.16,.64);for(const x of [-1.85,-.51])box(wood,x,.42,2.13,.11,.82,.12);
+ for(let j=0;j<3;j++){const x=-1.75+j*.53;box(wood,x,1.00,2.13,.48,.24,.40);for(let k=0;k<4;k++){ell(j===0?red:j===1?violet:leaf2,x+(k%2-.5)*.17,1.18+Math.floor(k/2)*.03,2.13+(Math.floor(k/2)-.5)*.16,.09,.11,.08);}}
+ const stew=pot(3.55,.43,1.52,.52);for(let i=0;i<6;i++)box(stone,3.55+Math.cos(i*Math.PI/3)*.46,.19,1.52+Math.sin(i*Math.PI/3)*.46,.34,.38,.32);
+
  // Timber framing, deep pitched roof and individual overlapping clay tiles.
  const front=1.21,back=-2.41;
  for(const x of [-2.25,0,2.25])for(const z of [front,back])box(wood,x,1.35,z,.17,2.38,.18);
@@ -24,12 +41,25 @@ export function makeT1World(T){
  }
  box(roofDark,0,4.02,-.6,.24,.22,4.36);
  box(stone,1.43,3.79,-1.52,.63,1.38,.65);box(roofDark,1.43,4.51,-1.52,.77,.18,.78);
- box(wood,.0,1.05,1.28,.88,1.65,.13);box(roofDark,0,1.84,1.36,1.06,.14,.19);ell(metal,.28,1.05,1.38,.07,.07,.05);
+ // Hinge at left jamb; hero crosses the actual opening.
+ const door=group(-.53,.22,1.34);door.name='t2-door-hinge';
+ const doorPanel=box(wood,.53,.83,0,1.05,1.66,.13,door);doorPanel.name='t2-door-panel';
+ for(let i=0;i<5;i++)box(i%2?wood:roofDark,.12+i*.20,.83,.077,.18,1.56,.045,door);
+ box(brass,.53,.27,.10,.94,.08,.035,door);box(brass,.53,1.40,.10,.94,.08,.035,door);ell(brass,.91,.87,.12,.064,.064,.048,door);
+ for(const x of [-.62,.62])box(stone,x,.97,1.39,.19,1.60,.25);
+ for(let i=0;i<7;i++){const angle=Math.PI*i/6;const o=box(stone,Math.cos(angle)*.63,1.69+Math.sin(angle)*.35,1.40,.23,.25,.23);o.rotation.z=angle-Math.PI/2;}
+ box(path,0,.12,1.65,1.44,.24,.46);
  function window(x,z,side=false){const g=new T.Group();g.position.set(x,1.50,z);if(side)g.rotation.y=Math.PI/2;scene.add(g);box(wood,0,0,0,1.06,.93,.16,g);box(glass,0,0,.09,.84,.72,.06,g);box(wood,0,0,.14,.06,.77,.06,g);box(wood,0,0,.14,.88,.06,.06,g);box(wood,0,-.49,.12,1.19,.12,.31,g);}
  window(-1.48,1.25);window(1.48,1.25);window(2.39,-.7,true);
- box(wood,0,2.17,1.43,1.6,.41,.18);box(material('#c49b59'),0,2.17,1.54,1.42,.29,.04);
+ const sign=group(.98,2.59,1.76);sign.name='t2-oddpot-hanging-sign';rod(metal,[0,.16,0],[0,.53,0],.035,sign);rod(wood,[.72,2.96,1.3],[.98,3.12,1.76],.07);const plaque=box(teal,0,0,0,1.23,.63,.12,sign);box(brass,0,0,.08,1.13,.53,.025,sign);
+ const icon=pot(0,-.22,.15,.36,sign);icon.scale.z=.18;
+ for(const x of [-.43,.43])ell(brass,x,.18,.12,.05,.05,.04,sign);
+
  // Pot symbol on the sign; wordmark remains a separate 2D layer.
- ell(roofDark,0,2.13,1.57,.27,.10,.025);box(roofDark,0,2.24,1.59,.49,.06,.045);
+ // Copper crown and a hand-built roof ridge, distinctive silhouette rather than generic cabin.
+ const crown=pot(-.72,3.90,-.70,.67);crown.name='t2-cauldron-crown';
+ for(const x of [-2.48,2.48]){box(roofDark,x,2.53,-.6,.19,.23,4.3);for(let j=0;j<9;j++)box(roofDark,x,2.43,-2.6+j*.49,.16,.20,.18);}
+
  for(const x of [-.69,.69]){box(metal,x,1.94,1.40,.08,.25,.08);box(glass,x,1.79,1.49,.18,.28,.18);box(wood,x,1.94,1.49,.23,.08,.23);}
  for(let i=0;i<7;i++){let z=1.6+i*.7;let x=Math.sin(i*.39)*.40;box(path,x,.02,z,1.45,.06,.77);}
  for(const x of [-3.2,3.2])for(let i=0;i<3;i++){box(wood,x,.36,1.9+i*.75,.13,.75,.13);box(wood,x,.44,2.25+i*.75,.10,.14,.78);}
@@ -39,33 +69,65 @@ export function makeT1World(T){
  for(let i=0;i<38;i++){let x=Math.sin(i*47.21)*8,z=Math.cos(i*32.1)*7;if(Math.abs(x)<3.0&&z>-3&&z<6)continue;ell(i%2?darkGrass:leaf2,x,.12,z,.24+(i%3)*.12,.13,.26);}
  for(const [x,z] of [[-3.2,.5],[3.0,1.1],[-4.0,2.5],[4.4,-.2]]){box(stone,x,.16,z,.52,.32,.49);for(let k=0;k<3;k++)ell(material(k===1?'#f5ce79':'#e3b1a0'),x+(k-1)*.14,.38,z,.065,.07,.065);}
  for(const x of [-2.9,2.9]){box(wood,x,.31,1.2,.57,.62,.55);box(roofDark,x,.61,1.2,.61,.08,.59);}
- const chef=makeChefY2(T,rounded,true);chef.root.scale.setScalar(.79);scene.add(chef.root);
+ const flags=[];for(let i=0;i<6;i++){const x=.5+i*.47,z=2.88,y=2.15-Math.sin(i*Math.PI/5)*.30;const flag=group(x,y,z);flag.name='t2-pennant-'+i;const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute([-.15,0,0,.15,0,0,0,-.32,0],3));g.computeVertexNormals();mesh(g,material(i%2?'#be794a':'#e0c080',{side:T.DoubleSide}),0,0,0,flag);flags.push(flag);}
+ rod(wood,[.35,2.24,2.88],[2.94,2.24,2.88],.022);rod(wood,[2.94,0,2.88],[2.94,2.27,2.88],.065);
+ const flora=[];for(let i=0;i<38;i++){const x=Math.sin(i*31.37)*4.9,z=2+Math.cos(i*12.79)*3.7;if(Math.abs(x)<1.05||Math.abs(x)<2.4&&z<2.6)continue;const g=group(x,.02,z);for(let k=0;k<3;k++){const o=ell(k%2?leaf:leaf2,(k-1)*.10,.13,0,.038,.16,.047,g);o.rotation.z=(k-1)*.44;}if(i%3===0){rod(moss,[0,.06,0],[0,.33,0],.018,g);ell(i%2?cream:red,0,.34,0,.084,.052,.084,g);}flora.push(g);}
+ // Landscape silhouette and winding distant trail, layered rather than empty backdrop.
+ for(let i=0;i<7;i++){const x=-12+i*4.4;ell(material(i%2?'#87a38a':'#668e78'),x,-.15,-8.5-(i%3)*1.5,4.5,2.0+(i%3)*.8,3.0);}
+ const motes=[];const moteMat=new T.MeshBasicMaterial({color:'#fff2a8',transparent:true,opacity:.5});for(let i=0;i<18;i++)motes.push(ell(moteMat,0,0,0,.027,.027,.027));
+ const chef=makeChefY2(T,rounded,true);chef.root.name='t2-chef';chef.root.scale.setScalar(.88);scene.add(chef.root);
  const slime=new T.Group();scene.add(slime);const slimeBody=ell(material('#83c7a2'),0,.27,0,.32,.31,.29,slime);for(const x of [-.10,.1])ell(wood,x,.33,.25,.035,.04,.025,slime);
  const mushroom=new T.Group();scene.add(mushroom);ell(plaster,0,.19,0,.12,.23,.12,mushroom);ell(material('#b96c51'),0,.40,0,.27,.15,.26,mushroom);for(const x of [-.10,.10])ell(plaster,x,.51,.04,.055,.035,.06,mushroom);
  const cloudMat=material('#fff0d5'),clouds=[];for(let i=0;i<3;i++){const g=new T.Group();scene.add(g);for(let k=0;k<4;k++)ell(cloudMat,(k-1.5)*.48,Math.sin(k*2)*.12,0,.55,.27,.35,g);clouds.push(g);}
  const smokeMat=new T.MeshBasicMaterial({color:'#f6e7cb',transparent:true,opacity:.38,depthWrite:false}),smoke=[];for(let i=0;i<4;i++)smoke.push(ell(smokeMat,1.43,4.65,-1.52,.15,.15,.15));
- const sky=new T.HemisphereLight('#f8e5c5','#647a53',2.3),sun=new T.DirectionalLight('#ffe0a5',2.1);sun.position.set(-5,9,4);scene.add(sky,sun);const warm=new T.PointLight('#ffbb63',0,5,1.5);warm.position.set(0,1.8,2);scene.add(warm);
- const orbMat=new T.MeshBasicMaterial({color:'#ffe6a1'}),orb=ell(orbMat,-3.8,5.4,-4,.43,.43,.43);
- function update(t,night,reduced=false){const time=reduced?0:t,cycle=time%16,walk=cycle<5||cycle>=8&&cycle<13,p=cycle<5?cycle/5:cycle<8?1:cycle<13?1-(cycle-8)/5:0;
-  chef.root.position.set(-1.8+3.6*p,.03,2.15);chef.update(time*.62,{moving:walk&&!reduced,facing:cycle<8?'right':'left',working:false,carrying:false});
-  slime.position.set(2.9+Math.sin(time*.38)*.7,.03,3.3+Math.cos(time*.38)*.38);slimeBody.scale.y=.30+Math.sin(time*3.1)*.045;
-  mushroom.position.set(-2.8+Math.sin(time*.27)*.65,.03,3.2+Math.cos(time*.27)*.38);mushroom.rotation.z=Math.sin(time*2)*.07;
-  clouds.forEach((c,i)=>c.position.set(-6+i*5.5+Math.sin(time*.06+i)*1.3,5.7+i*.35,-5-i*.8));
-  smoke.forEach((o,i)=>{const p=(time*.35+i*.25)%1;o.position.set(1.43+p*.65,4.65+p*1.05,-1.52);o.scale.setScalar(.13+p*.23);});
-  sky.color.set('#f8e5c5').lerp(new T.Color('#a0b9ed'),night);sky.intensity=2.3-night*1.46;sun.color.set('#ffe0a5').lerp(new T.Color('#a4b7ec'),night);sun.intensity=2.1-night*1.82;sun.position.set(-5+night*9,9-night*2,4);glass.emissiveIntensity=.06+night*1.45;warm.intensity=night*2.8;orbMat.color.set('#ffe6a1').lerp(new T.Color('#e1e9fa'),night);orb.position.set(-3.8+night*7.6,5.4+Math.sin(night*Math.PI)*1.4,-4);
+ const sky=new T.HemisphereLight('#fff0d0','#61784b',1.35),sun=new T.DirectionalLight('#ffe0a5',2.5);
+ sun.name='t2-moving-sun';sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-9,right:9,top:9,bottom:-9,near:.5,far:45});sun.shadow.bias=-.00025;sun.shadow.normalBias=.045;sun.shadow.radius=2;
+ scene.add(sky,sun,sun.target);sun.target.position.set(0,0,0);
+ const warm=new T.PointLight('#ffb458',0,5,1.7);warm.position.set(0,1.8,2.6);scene.add(warm);
+ const moonlight=new T.DirectionalLight('#a9c6ff',.25);moonlight.position.set(6,8,-2);scene.add(moonlight);
+ const sunOrb=ell(new T.MeshBasicMaterial({color:'#ffebaf'}),0,0,0,.42,.42,.42),moonOrb=ell(new T.MeshBasicMaterial({color:'#dce9ff'}),0,0,0,.29,.29,.29);
+ sunOrb.name='t2-solar-disc';moonOrb.name='t2-lunar-disc';sunOrb.castShadow=moonOrb.castShadow=false;
+ const moonMark=ell(new T.MeshBasicMaterial({color:'#b9d0e6'}),0,0,0,.09,.075,.06,moonOrb);moonMark.position.set(.11,.13,.24);
+ const bgDay=new T.Color('#97c6cc'),bgDusk=new T.Color('#d8a583'),bgNight=new T.Color('#283a59'),bg=new T.Color();
+ const colorA=new T.Color(),colorB=new T.Color();let modeBefore='',entryX=0,entryZ=2.95;
+ const clamp=x=>Math.max(0,Math.min(1,x)),smooth=x=>{x=clamp(x);return x*x*(3-2*x);};
+ function update(t,night,reduced=false,presentation={}){const time=reduced?0:t,mode=presentation.mode||'title',hour=presentation.hour??(night?20.5:8.5),progress=presentation.progress||0;
+  if(mode!==modeBefore&&mode==='enter'){entryX=chef.root.position.x;entryZ=chef.root.position.z||2.95;}modeBefore=mode;
+  if(mode==='enter'){
+   const approach=smooth(progress/.42),cross=smooth((progress-.52)/.35);chef.root.position.set(entryX*(1-approach),.12,entryZ+(1.96-entryZ)*approach-1.28*cross);
+   door.rotation.y=-Math.PI*.57*smooth((progress-.34)/.24)*(1-smooth((progress-.88)/.12));chef.update(time,{moving:progress<.42||progress>.52&&progress<.87,facing:'back',working:progress>.35&&progress<.52,carrying:false});
+   if(progress>.35&&progress<.52)chef.rig.arms[0].rotation.x=-1.25;chef.root.visible=progress<.84;
+  }else{const cycle=time%18,walk=cycle<5||cycle>=9&&cycle<14,p=cycle<5?cycle/5:cycle<9?1:cycle<14?1-(cycle-9)/5:0;chef.root.visible=true;door.rotation.y=0;chef.root.position.set(-.65+2.25*p,.04,3.05);chef.update(time*.64,{moving:walk&&!reduced,facing:cycle<9?'right':'left',working:false,carrying:false});}
+  slime.position.set(2.9+Math.sin(time*.38)*.55,.03+Math.max(0,Math.sin(time*2.1))*.15,3.7+Math.cos(time*.38)*.38);slimeBody.scale.y=.30+Math.sin(time*3.1)*.045;
+  mushroom.position.set(-2.8+Math.sin(time*.27)*.65,.03,3.6+Math.cos(time*.27)*.38);mushroom.rotation.z=Math.sin(time*2)*.09;
+  clouds.forEach((c,i)=>c.position.set(-7+i*5.5+Math.sin(time*.052+i)*2.5,6.4+i*.4,-6-i*.8));
+  smoke.forEach((o,i)=>{const p=(time*.29+i*.25)%1;o.position.set(-.72+p*.85,4.60+p*1.75,-.70+Math.sin(p*4)*.25);o.scale.setScalar(.12+p*.25);});
+  sign.rotation.z=Math.sin(time*1.7)*.055;flags.forEach((g,i)=>{g.rotation.x=Math.sin(time*2.4+i*.73)*.26;g.rotation.z=Math.sin(time*1.7+i)*.09;});flora.forEach((g,i)=>{g.rotation.z=Math.sin(time*1.35+i*.8)*.12;});
+  const solar=(hour-6)/12*Math.PI,alt=Math.sin(solar),day=smooth((alt+.12)/.32),evening=(1-smooth(Math.abs(alt)/.48))*day;
+  sun.position.set(-Math.cos(solar)*12,Math.max(.9,alt*12),5+Math.sin(time*.12)*.45);sun.intensity=day*(1.6+Math.max(0,alt)*1.0)*(reduced?1:.93+.07*Math.sin(time*.48));sun.color.copy(colorA.set('#fff1cb').lerp(colorB.set('#ffb16a'),evening));
+  sky.color.copy(colorA.set('#9bb6f2').lerp(colorB.set('#fff0d0'),day));sky.intensity=.50+day*1.05;moonlight.intensity=(1-day)*.64;glass.emissiveIntensity=.08+(1-day)*1.8;warm.intensity=(1-day)*(3.7+Math.sin(time*3.6)*.18);
+  moteMat.opacity=.16+(1-day)*.65;motes.forEach((o,i)=>{o.position.set(Math.sin(i*38.6+time*.19)*4.0,.6+(Math.sin(time*.7+i*1.9)+1)*.8,2.2+Math.cos(i*12.5+time*.22)*2.2);o.visible=!reduced;});
+  // Celestial discs placed in a high sky layer in camera space, independent orbits.
+  const right=new T.Vector3(1,0,0).applyQuaternion(camera.quaternion),up=new T.Vector3(0,1,0).applyQuaternion(camera.quaternion),back=new T.Vector3(0,0,-1).applyQuaternion(camera.quaternion),center=camera.position.clone().addScaledVector(back,36);
+  const h=camera.top,w=camera.right,moonPhase=((hour+6)%24)/24*Math.PI*2;
+  sunOrb.position.copy(center).addScaledVector(right,-Math.cos(solar)*w*.78).addScaledVector(up,h*(.25+.47*Math.max(0,alt)));sunOrb.visible=alt>-.07;
+  moonOrb.position.copy(center).addScaledVector(right,Math.cos(moonPhase)*w*.8).addScaledVector(up,h*(.24+.42*Math.max(0,-alt)));moonOrb.visible=alt<.18;
+  bg.copy(bgNight).lerp(bgDay,day).lerp(bgDusk,evening*.75);
+  scene.background=bg;scene.fog=new T.Fog(bg,20,40);
  }
- function resize(w,h){const aspect=w/Math.max(1,h),v=Math.max(7.6,8.2/aspect);camera.left=-v*aspect/2;camera.right=v*aspect/2;camera.top=v/2;camera.bottom=-v/2;camera.position.set(7.4,6.3,11);camera.lookAt(0,2.0,.2);camera.updateProjectionMatrix();}
- return {scene,camera,update,resize};
+ function resize(w,h){const aspect=w/Math.max(1,h),v=Math.max(9.4,10.0/aspect);camera.left=-v*aspect/2;camera.right=v*aspect/2;camera.top=v/2;camera.bottom=-v/2;camera.position.set(6.6,5.9,12.3);camera.lookAt(.35,2.65,.25);camera.updateProjectionMatrix();}
+
+ return {scene,camera,update,resize,door,chef,sun,sunOrb,moonOrb};
 }
 export function enableT1(){
  let state=null,pending=false;const recovery=createRecovery();
  function leave(){if(!state)return;const {renderer,world,host}=state;state=null;const gs=new Set(),ms=new Set();world.scene.traverse(o=>{if(o.geometry)gs.add(o.geometry);for(const m of [].concat(o.material||[]))ms.add(m)});gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());renderer.dispose();renderer.forceContextLoss();renderer.domElement.remove();host.dataset.t1Renderer='2d';}
- function draw(host,night,now,reduced){
+ function draw(host,night,now,reduced,presentation){
   if(!visibleHost(host))return;if(state&&state.host!==host)leave();
   if(!state){if(!recovery.canTry())return;const T=sharedThree.value;if(!T){if(!pending){pending=true;sharedThree.tryLoad().finally(()=>{pending=false});}return;}
-   let renderer;try{renderer=new T.WebGLRenderer({alpha:true,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.6));renderer.setClearColor(0,0);renderer.domElement.dataset.oddpotTitle='3d';renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();if(state?.renderer===renderer){leave();recovery.fail();}});const world=makeT1World(T);host.append(renderer.domElement);state={renderer,world,host,w:0,h:0,start:now};}catch(e){renderer?.dispose();recovery.fail();console.warn('T1 exterior fallback',e);return;}
+   let renderer;try{renderer=new T.WebGLRenderer({alpha:true,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.6));renderer.setClearColor(0,0);renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;renderer.domElement.dataset.oddpotTitle='3d';renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();if(state?.renderer===renderer){leave();recovery.fail();}});const world=makeT1World(T);host.append(renderer.domElement);state={renderer,world,host,w:0,h:0,start:now};}catch(e){renderer?.dispose();recovery.fail();console.warn('T1 exterior fallback',e);return;}
   }
-  try{const {renderer,world}=state,w=host.clientWidth,h=host.clientHeight;if(w!==state.w||h!==state.h){renderer.setSize(w,h,false);world.resize(w,h);state.w=w;state.h=h;}world.update((now-state.start)/1000,night,reduced);renderer.render(world.scene,world.camera);host.dataset.t1Renderer='3d';recovery.success();}catch(e){leave();recovery.fail();console.warn('T1 exterior fallback',e);}
+  try{const {renderer,world}=state,w=host.clientWidth,h=host.clientHeight;if(w!==state.w||h!==state.h){renderer.setSize(w,h,false);world.resize(w,h);state.w=w;state.h=h;}world.update((now-state.start)/1000,night,reduced,presentation);renderer.render(world.scene,world.camera);host.dataset.t1Renderer='3d';recovery.success();}catch(e){leave();recovery.fail();console.warn('T1 exterior fallback',e);}
  }
  globalThis.__oddpotTitleRenderer={draw,leave,retry(){recovery.reset();sharedThree.reset();}};
 }
