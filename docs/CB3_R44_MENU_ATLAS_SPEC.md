@@ -14,4 +14,4 @@
 - 原菜单容量、特供、研究/鉴定、图鉴锁定/删除、旧档和离线回归；完整 CI、main、Pages、玩家验收独立核实。
 - 不调整玩法数值，不迁移或删除存档。完整 20 项 CI 通过才合并。
 ## 实施记录
-待追加。
+候选实现：src/app.js（筛选、图鉴状态、实际库存及同源注入样式）、index.html、scripts/build-standalone.py、standalone.html（由基线精确替换同一 app 模块及版本标签）、tests/cb3_r44_browse.test.js。V8 对 app 去 import 后进行语法编译，真实筛选函数四项断言通过；没有本地 npm/浏览器环境（GitHub DNS 不通），完整 CI/手机三宽/Pages 待核。三份主文档已复核同步；未改 engine、资源、存档和鉴定。未做新美术；沿用既有卡面。下一轮 R4.5。
