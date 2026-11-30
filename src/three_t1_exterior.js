@@ -162,39 +162,51 @@ export function makeT1World(T){
  const landscape=group(0,0,0);landscape.name='t21-layered-landscape';
  const mid=group(0,0,0,landscape);mid.name='t21-midground';
  const distant=group(0,0,0,landscape);distant.name='t21-distant-ridges';
- // Each ridge is a continuous undulating landscape surface, not a row
- // of isolated balls. Near, middle and far retain distinct hue/value.
- const ridgeColors=['#557b5e','#78958b','#9db3bb'],ridgeLayers=[];
- const ridgeHeight=(x,z,layer)=>{const z0=-13-layer*8.8,v=(z-z0+11.5/2)/11.5;if(v<0||v>1)return terrainHeight(x,z);return terrainHeight(x,z)+Math.sin(Math.PI*v)*(2.4+layer*1.25+Math.sin(x*.17+layer*1.7)*.82+Math.sin(x*.39-layer)*.37);};
+ // T2.3a: author the geography in the camera's *horizontal* ground
+ // coordinates, not raw world Z. This keeps distant landmarks in the
+ // horizon belt below the wordmark at every mobile aspect ratio.
+ const axisLength=Math.hypot(6.25,12.05),rx=12.05/axisLength,rz=-6.25/axisLength;
+ const landPoint=(u,d)=>[.35+rx*u+rz*d,.25+rz*u-rx*d];
+ const landAcross=(x,z)=>(x-.35)*rx+(z-.25)*rz;
+ const landDepth=(x,z)=>(x-.35)*rz-(z-.25)*rx;
+ const ridgeColors=['#71925f','#7e9b80','#9eafa4'],ridgeLayers=[];
+ const ridgeHeight=(x,z,_layer)=>{const u=landAcross(x,z),d=landDepth(x,z),v=(d-8)/23;
+  if(v<0||v>1)return terrainHeight(x,z);
+  const envelope=Math.sin(Math.PI*v);
+  return terrainHeight(x,z)+.035+envelope*(.77+.21*Math.sin(u*.58)+.14*Math.cos(u*.29+d*.31)+.12*Math.sin(d*.6-u*.3));};
+ // Three adjoining strips share exact boundary coordinates/heights. Their
+ // vertex colors interpolate continuously; no isolated floating ridge slabs.
+ const ranges=[[8,16],[16,23],[23,31]],landColors=ridgeColors.map(c=>new T.Color(c)),landColor=new T.Color();
  for(let layer=0;layer<3;layer++){
-  const z0=-13-layer*8.8,width=68,depth=11.5,geo=new T.PlaneGeometry(width,depth,64,12);geo.rotateX(-Math.PI/2);
-  const p=geo.attributes.position;
-  for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i);p.setY(i,ridgeHeight(x,z+z0,layer));}
-  geo.computeVertexNormals();const ridge=mesh(geo,material(ridgeColors[layer],{roughness:1}),0,0,z0,distant);ridge.name='t22-ridge-layer-'+layer;ridge.castShadow=false;ridge.receiveShadow=false;ridgeLayers.push(ridge);
+  const [lo,hi]=ranges[layer],middle=(lo+hi)/2,geo=new T.PlaneGeometry(36,hi-lo,72,20);geo.rotateX(-Math.PI/2);
+  const p=geo.attributes.position,colors=[],base=landColors[layer];
+  for(let i=0;i<p.count;i++){const u=p.getX(i),d=middle-p.getZ(i),[x,z]=landPoint(u,d);p.setXYZ(i,x,ridgeHeight(x,z,layer),z);
+   const k=Math.max(0,Math.min(2,(d-10)/9)),a=Math.min(1,Math.floor(k));landColor.copy(landColors[a]).lerp(landColors[a+1],k-a);colors.push(landColor.r/base.r,landColor.g/base.g,landColor.b/base.b);}
+  geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));geo.computeVertexNormals();
+  const ridge=mesh(geo,material(ridgeColors[layer],{roughness:1,vertexColors:true}),0,0,0,distant);ridge.name='t22-ridge-layer-'+layer;ridge.castShadow=false;ridge.receiveShadow=false;ridgeLayers.push(ridge);
  }
- // Chapter horizon: forest is a distinct left-hand distant ridge;
- // the thermal canyon is a separate right-hand landform, not more near trees.
  const forest=group(0,0,0,distant);forest.name='t23-forest-horizon';
  const groves=[];
  for(let cluster=0;cluster<3;cluster++){
   const g=group(0,0,0,forest);g.name='t22-distant-grove-'+cluster;groves.push(g);
-  const cx=[-17.4,-15.1,-12.8][cluster],cz=[-20.3,-22.3,-24.0][cluster];
-  for(let i=0;i<6;i++){const x=cx+(i%3-1)*1.15+Math.sin(i*4+cluster)*.20,z=cz-Math.floor(i/3)*.88+Math.cos(i*3)*.13;const t=tree(x,z,1.65+(i%3)*.22,(i+cluster)%4===0?'pine':(i%2?'spreading':'upright'),30+cluster*10+i,true);t.position.y=ridgeHeight(x,z,1)-.04;t.userData.ridgeLayer=1;g.add(t);}
+  const cu=[-4.0,-2.65,-1.35][cluster],cd=[17.5,18.3,19.0][cluster];
+  for(let i=0;i<6;i++){const u=cu+(i%3-1)*.64+Math.sin(i*4+cluster)*.11,d=cd+Math.floor(i/3)*.65+Math.cos(i*3)*.10,[x,z]=landPoint(u,d);const t=tree(x,z,1.10+(i%3)*.15,(i+cluster)%4===0?'pine':(i%2?'spreading':'upright'),30+cluster*10+i,true);t.position.y=ridgeHeight(x,z,1)-.04;t.userData.ridgeLayer=1;g.add(t);}
  }
  const massMat=material('#688975',{flatShading:true,roughness:1});
- for(let i=0;i<8;i++){const x=-19.1+i*1.18,z=-24.0+Math.sin(i*.7)*.62,y=ridgeHeight(x,z,1);const o=mesh(farCanopyGeo,massMat,x,y+.45,z,forest);o.scale.set(1.34,.88+(i%3)*.15,1.18);o.castShadow=false;o.receiveShadow=false;}
+ for(let i=0;i<8;i++){const [x,z]=landPoint(-4.65+i*.54,19.5+Math.sin(i*.7)*.28),y=ridgeHeight(x,z,1);const o=mesh(farCanopyGeo,massMat,x,y+.35,z,forest);o.scale.set(.70,.51+(i%3)*.10,.66);o.castShadow=false;o.receiveShadow=false;}
  const canyon=group(0,0,0,distant);canyon.name='t23-thermal-canyon';
- const rockMaterials=['#a29a83','#b4aa91','#8e9181','#c0b29a'].map(c=>material(c,{flatShading:true,roughness:1}));
- function mesa(x,z,w,d,h,seed){
-  const base=ridgeHeight(x,z,1)-.24,levels=[0,.27,.64,1],sides=9,verts=[],indices=[],geom=new T.BufferGeometry();
-  for(let k=0;k<levels.length;k++){const u=levels[k];for(let i=0;i<sides;i++){const a=i*Math.PI*2/sides,variation=.86+.18*random(seed+i*3),taper=[1,.91,.78,.67][k];verts.push(Math.cos(a)*w*.5*taper*variation,h*u+(k?Math.sin(i*2.13+seed)*.17:0),Math.sin(a)*d*.5*taper*variation);}}
+ const rockMaterials=['#a69d83','#baaa88','#929287','#cab795'].map(c=>material(c,{flatShading:true,roughness:1}));
+ function mesa(u,d,w,depth,h,seed){
+  const [x,z]=landPoint(u,d),base=ridgeHeight(x,z,1)-.22,levels=[0,.27,.64,1],sides=9,verts=[],indices=[],geom=new T.BufferGeometry();
+  for(let k=0;k<levels.length;k++){const v=levels[k];for(let i=0;i<sides;i++){const a=i*Math.PI*2/sides,variation=.86+.18*random(seed+i*3),taper=[1,.91,.78,.67][k];verts.push(Math.cos(a)*w*.5*taper*variation,h*v+(k?Math.sin(i*2.13+seed)*.085:0),Math.sin(a)*depth*.5*taper*variation);}}
   for(let k=0;k<3;k++){const begin=indices.length;for(let i=0;i<sides;i++){const a=k*sides+i,b=k*sides+(i+1)%sides,c=a+sides,e=b+sides;indices.push(a,c,b,b,c,e);}geom.addGroup(begin,indices.length-begin,k%3);}
   const top=indices.length;for(let i=1;i<sides-1;i++)indices.push(3*sides,3*sides+i+1,3*sides+i);geom.addGroup(top,indices.length-top,3);
   geom.setAttribute('position',new T.Float32BufferAttribute(verts,3));geom.setIndex(indices);geom.computeVertexNormals();
   const o=mesh(geom,rockMaterials,x,base,z,canyon);o.name='t23-canyon-wall-'+seed;o.castShadow=false;o.receiveShadow=false;return o;
  }
- const canyonWalls=[mesa(-9.2,-20.7,3.6,4.5,3.25,61),mesa(-5.0,-20.9,3.2,4.0,3.75,63),mesa(-7.5,-25.3,4.8,3.2,3.5,69)];
- const pool=ell(material('#91bbb0',{roughness:1}),-7.08,ridgeHeight(-7.08,-19.65,1)+.12,-19.65,1.22,.12,1.68,canyon);pool.name='t23-mineral-pool';pool.castShadow=false;pool.receiveShadow=false;
+ const canyonWalls=[mesa(1.65,17.25,1.75,2.6,1.53,61),mesa(4.08,17.7,1.85,2.55,1.72,63),mesa(2.9,19.5,2.65,2.0,1.23,69)];
+ const [poolX,poolZ]=landPoint(2.87,16.65);
+ const pool=ell(material('#91bbb0',{roughness:1}),poolX,ridgeHeight(poolX,poolZ,1)+.07,poolZ,.68,.07,.98,canyon);pool.name='t23-mineral-pool';pool.castShadow=false;pool.receiveShadow=false;
 
  // The road winds behind the right wing into the woods, not to a platform edge.
  const trailMat=material('#b9a37a'),edgeMat=material('#998d67');
@@ -230,8 +242,8 @@ export function makeT1World(T){
  scene.add(sky,sun,sun.target);sun.target.position.set(0,0,0);
  const warm=new T.PointLight('#ffb458',0,5,1.7);warm.position.set(0,1.8,2.6);scene.add(warm);
  const moonlight=new T.DirectionalLight('#a9c6ff',.25);moonlight.position.set(6,8,-2);scene.add(moonlight);
- // Painted camera-facing discs, rendered before opaque scenery so that
- // the sky gradient and horizon naturally frame the celestial artwork.
+ // Painted camera-facing discs with actual alpha blending and opaque
+ // terrain depth occlusion; do not paint them behind every opaque object.
  function celestialTexture(lunar){
   const n=128,data=new Uint8Array(n*n*4);
   for(let y=0;y<n;y++)for(let x=0;x<n;x++){const u=(x+.5)/n*2-1,v=(y+.5)/n*2-1,r=Math.hypot(u,v),i=(y*n+x)*4;
@@ -244,7 +256,7 @@ export function makeT1World(T){
   const tex=new T.DataTexture(data,n,n,T.RGBAFormat);tex.colorSpace=T.SRGBColorSpace;tex.needsUpdate=true;tex.minFilter=T.LinearFilter;tex.magFilter=T.LinearFilter;return tex;
  }
  const skyDiscGeo=new T.PlaneGeometry(2,2);
- const skyDisc=(lunar)=>{const o=mesh(skyDiscGeo,new T.MeshBasicMaterial({map:celestialTexture(lunar),alphaTest:.085,depthTest:false,depthWrite:false,fog:false,toneMapped:false}),0,0,0);o.name=lunar?'t2-lunar-disc':'t2-solar-disc';o.castShadow=false;o.receiveShadow=false;o.renderOrder=-100;return o;};
+ const skyDisc=(lunar)=>{const o=mesh(skyDiscGeo,new T.MeshBasicMaterial({map:celestialTexture(lunar),transparent:true,alphaTest:.005,depthTest:true,depthWrite:false,fog:false,toneMapped:false}),0,0,0);o.name=lunar?'t2-lunar-disc':'t2-solar-disc';o.castShadow=false;o.receiveShadow=false;o.renderOrder=0;return o;};
  const sunOrb=skyDisc(false),moonOrb=skyDisc(true);
  const bgDay=new T.Color('#97c6cc'),bgDusk=new T.Color('#d8a583'),bgNight=new T.Color('#283a59'),bg=new T.Color();
  const colorA=new T.Color(),colorB=new T.Color();let modeBefore='',entryX=0,entryZ=2.95;
@@ -279,12 +291,12 @@ export function makeT1World(T){
   sky.color.copy(colorA.set('#9bb6f2').lerp(colorB.set('#fff0d0'),day));sky.intensity=.50+day*1.05;moonlight.intensity=(1-day)*.64;glass.emissiveIntensity=.08+(1-day)*1.8;warm.intensity=(1-day)*(3.7+Math.sin(time*3.6)*.18);
   moteMat.opacity=.16+(1-day)*.65;motes.forEach((o,i)=>{o.position.set(Math.sin(i*38.6+time*.19)*4.0,.6+(Math.sin(time*.7+i*1.9)+1)*.8,2.2+Math.cos(i*12.5+time*.22)*2.2);o.visible=!reduced;});
   // Celestial discs placed in a high sky layer in camera space, independent orbits.
-  const right=new T.Vector3(1,0,0).applyQuaternion(camera.quaternion),up=new T.Vector3(0,1,0).applyQuaternion(camera.quaternion),back=new T.Vector3(0,0,-1).applyQuaternion(camera.quaternion),center=camera.position.clone().addScaledVector(back,78);
+  const right=new T.Vector3(1,0,0).applyQuaternion(camera.quaternion),up=new T.Vector3(0,1,0).applyQuaternion(camera.quaternion),back=new T.Vector3(0,0,-1).applyQuaternion(camera.quaternion),center=camera.position.clone().addScaledVector(back,85);
   const h=camera.top,w=camera.right,moonPhase=((hour+6)%24)/24*Math.PI*2;
-  sunOrb.position.copy(center).addScaledVector(right,-Math.cos(solar)*w*.73).addScaledVector(up,h*(.27+.45*Math.max(0,alt)));sunOrb.quaternion.copy(camera.quaternion);sunOrb.scale.setScalar(w*.14);sunOrb.visible=alt>-.07;
-  moonOrb.position.copy(center).addScaledVector(right,Math.cos(moonPhase)*w*.72).addScaledVector(up,h*(.28+.42*Math.max(0,-alt)));moonOrb.quaternion.copy(camera.quaternion);moonOrb.scale.setScalar(w*.11);moonOrb.visible=alt<.18;
+  sunOrb.position.copy(center).addScaledVector(right,-Math.sign(Math.cos(solar))*Math.sqrt(Math.abs(Math.cos(solar)))*w*.91).addScaledVector(up,h*(.18+.82*Math.max(0,alt)));sunOrb.quaternion.copy(camera.quaternion);sunOrb.scale.setScalar(w*.13);sunOrb.visible=alt>-.07;
+  moonOrb.position.copy(center).addScaledVector(right,Math.sign(Math.cos(moonPhase))*Math.sqrt(Math.abs(Math.cos(moonPhase)))*w*.91).addScaledVector(up,h*(.26+.67*Math.max(0,-alt)));moonOrb.quaternion.copy(camera.quaternion);moonOrb.scale.setScalar(w*.11);moonOrb.visible=alt<.18;
   bg.copy(bgNight).lerp(bgDay,day).lerp(bgDusk,evening*.75);
-  scene.background=null;if(!scene.fog)scene.fog=new T.Fog(bg,60,91);else scene.fog.color.copy(bg);scene.userData.sky='linear-gradient(180deg,#'+bg.clone().multiplyScalar(.72).getHexString()+' 0%,#'+bg.getHexString()+' 45%,#'+bg.clone().lerp(new T.Color('#e8d7a4'),day*.28).getHexString()+' 100%)';
+  scene.background=null;if(!scene.fog)scene.fog=new T.Fog(bg,63,104);else scene.fog.color.copy(bg);scene.userData.sky='linear-gradient(180deg,#'+bg.clone().multiplyScalar(.72).getHexString()+' 0%,#'+bg.getHexString()+' 45%,#'+bg.clone().lerp(new T.Color('#e8d7a4'),day*.28).getHexString()+' 100%)';
  }
  function resize(w,h){const aspect=w/Math.max(1,h),v=Math.max(9.4,10.0/aspect);camera.left=-v*aspect/2;camera.right=v*aspect/2;camera.top=v/2;camera.bottom=-v/2;const aim=new T.Vector3(.35,2.65,.25),original=new T.Vector3(6.6,5.9,12.3);camera.position.copy(original).addScaledVector(original.clone().sub(aim).normalize(),42);camera.lookAt(aim);camera.updateProjectionMatrix();camera.updateMatrixWorld(true);}
 
@@ -315,7 +327,7 @@ export function makeT1World(T){
   }
   return {before,after};
  }
- return {scene,camera,update,resize,door,chef,sun,sunOrb,moonOrb,crown,chimney,smoke,smokeOrigin,trees,roofPlanes,ridgeLayers,groves,forest,canyon,canyonWalls,pool,canopyGeo,farCanopyGeo,ground,terrainHeight,ridgeHeight,compactStatic};
+ return {scene,camera,update,resize,door,chef,sun,sunOrb,moonOrb,crown,chimney,smoke,smokeOrigin,trees,roofPlanes,ridgeLayers,groves,forest,canyon,canyonWalls,pool,canopyGeo,farCanopyGeo,ground,terrainHeight,ridgeHeight,landDepth,landAcross,compactStatic};
 }
 export function enableT1(){
  let state=null,pending=false;const recovery=createRecovery();
