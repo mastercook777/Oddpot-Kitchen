@@ -279,7 +279,7 @@ try{
 
 
  // T2 desktop portrait frame must not stretch into a landscape banner.
- {const desktop=await browser.newPage({viewport:{width:1440,height:900}});await desktop.goto(url+'?cb3=1',{waitUntil:'networkidle'});await desktop.locator('.t2-lockup').waitFor();const frame=await desktop.locator('.t1-screen').boundingBox();assert.ok(frame.width/frame.height<=.64,'portrait aspect '+JSON.stringify(frame));assert.ok(Math.abs(frame.x+frame.width/2-720)<3,'centered desktop stage');await desktop.screenshot({path:output+'/cb3-t2-desktop.png'});await desktop.close();}
+ {const desktop=await browser.newPage({viewport:{width:1440,height:900}});await desktop.goto(url+'?cb3=1',{waitUntil:'networkidle'});await desktop.locator('.t22-lockup').waitFor();assert.equal(await desktop.locator('#t22grain').count(),1);const frame=await desktop.locator('.t1-screen').boundingBox();assert.ok(frame.width/frame.height<=.64,'portrait aspect '+JSON.stringify(frame));assert.ok(Math.abs(frame.x+frame.width/2-720)<3,'centered desktop stage');await desktop.screenshot({path:output+'/cb3-t22-desktop.png'});await desktop.close();}
  // New CB3 atlas: actual independent save, scroll tabs in normal flow, paper/dark contrast.
  for(const [width,height] of [[320,568],[375,667],[390,844]]){
   const s=newCB3Trial(15742);s.phase='research';
