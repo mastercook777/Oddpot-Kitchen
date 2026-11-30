@@ -1,15 +1,23 @@
 import {sharedThree,createRecovery,visibleHost} from './three_y6a_recovery.js?v=y6a';
 import {roundedFactory} from './three_y1_models.js?v=y1';
 import {makeChefY2} from './three_y2b_chef.js?v=z2c12';
-// T2.1: miniature landscape, physically seated chimney crown and soft animated cooking steam. Read-only presentation.
+// T2.2: continuous camera-visible landscape, hand-laid roof and miniature photographic composition.
 export function makeT1World(T){
- const scene=new T.Scene(),camera=new T.OrthographicCamera(-4,4,5,-5,.1,100),rounded=roundedFactory(T);
+ const scene=new T.Scene(),camera=new T.OrthographicCamera(-4,4,5,-5,.1,160),rounded=roundedFactory(T);
  const material=(color,extra={})=>new T.MeshStandardMaterial({color,roughness:.82,...extra});
  const mesh=(g,m,x,y,z,p=scene)=>{const o=new T.Mesh(g,m);o.position.set(x,y,z);p.add(o);o.castShadow=true;o.receiveShadow=true;return o;};
  const box=(m,x,y,z,w,h,d,p=scene)=>mesh(rounded(w,h,d,.045),m,x,y,z,p);
  const sphere=new T.SphereGeometry(1,18,12),ell=(m,x,y,z,a,b,c,p=scene)=>{const o=mesh(sphere,m,x,y,z,p);o.scale.set(a,b,c);return o;};
  const grass=material('#819f60'),darkGrass=material('#577a4a'),leaf=material('#6e985b'),leaf2=material('#93ad62'),bark=material('#78583d'),stone=material('#a69b80'),plaster=material('#e0c59b'),wood=material('#795038'),roof=material('#a85b40'),roofDark=material('#764332'),path=material('#cbb083'),glass=material('#c9c9a2',{emissive:'#ffb34c',emissiveIntensity:.06}),metal=material('#4d4b3e');
- const ground=mesh(new T.PlaneGeometry(110,110),grass,0,-.018,0);ground.rotation.x=-Math.PI/2;ground.castShadow=false;ground.name='t21-continuous-ground';box(stone,0,.17,-.6,4.9,.34,3.8);
+ // One continuous, softly undulating terrain; the central shop and walking
+ // area stay flat. Vertex colors use the same grass material, never a CSS strip.
+ const terrainHeight=(x,z)=>{const near=Math.max(0,Math.min(1,(Math.hypot(x*.85,z*.78)-5)/4));return -.018+near*(.22*Math.sin(x*.31+z*.15)+.16*Math.cos(z*.35-x*.17)+.12*Math.sin(z*.51+x*.2));};
+ const terrainGeo=new T.PlaneGeometry(160,160,120,120);terrainGeo.rotateX(-Math.PI/2);
+ const gp=terrainGeo.attributes.position,gcolors=[],grassTint=new T.Color();
+ for(let i=0;i<gp.count;i++){const x=gp.getX(i),z=gp.getZ(i);gp.setY(i,terrainHeight(x,z));const q=.5+.22*Math.sin(x*.43+z*.37)+.16*Math.cos(z*.77-x*.32);grassTint.set('#718d50').lerp(new T.Color('#a5ba75'),Math.max(0,Math.min(1,q)));gcolors.push(grassTint.r,grassTint.g,grassTint.b);}
+ terrainGeo.setAttribute('color',new T.Float32BufferAttribute(gcolors,3));terrainGeo.computeVertexNormals();
+ const ground=mesh(terrainGeo,material('#ffffff',{vertexColors:true}),0,0,0);ground.castShadow=false;ground.name='t21-continuous-ground';box(stone,0,.17,-.6,4.9,.34,3.8);
+
  // Real recessed entrance, not a door painted on a solid wall.
  const ink=material('#2c3428'),copper=material('#ae6d3b',{metalness:.45,roughness:.43}),brass=material('#d8a75a',{metalness:.38}),teal=material('#386858'),cream=material('#ebd9a7'),red=material('#a44c3a'),violet=material('#a08eb4'),moss=material('#57754b');
  box(plaster,-1.48,1.35,-.6,1.70,2.35,3.55);box(plaster,1.48,1.35,-.6,1.70,2.35,3.55);box(plaster,0,2.20,-.6,1.28,.65,3.55);box(ink,0,1.05,-.45,1.25,1.72,.12);
@@ -39,18 +47,52 @@ export function makeT1World(T){
  for(const x of [-2.36,2.36]){box(wood,x,.43,-.6,.15,.16,3.65);box(wood,x,2.37,-.6,.15,.16,3.65);}
  const shape=new T.Shape();shape.moveTo(-2.5,0);shape.lineTo(2.5,0);shape.lineTo(0,1.55);shape.closePath();
  mesh(new T.ExtrudeGeometry(shape,{depth:3.85,bevelEnabled:false}),plaster,0,2.43,-2.53);
+ // Work in the exact same sloped coordinate system as the substrate. The
+ // former tile centers were too low and the large board hid their faces.
+ const roofAngle=Math.atan2(1.55,2.5),roofSlope=3.05,roofDepth=4.30,roofRows=7,roofCols=13,roofPlanes=[];
+ const tileGeometry=new T.BoxGeometry(.51,.075,.326,2,1,6),tp=tileGeometry.attributes.position;
+ for(let i=0;i<tp.count;i++){const z=tp.getZ(i)/.163,x=tp.getX(i)/.255;tp.setY(i,tp.getY(i)+.052*(1-z*z)+.014*(1-x*x));}
+ tileGeometry.computeVertexNormals();
+ const tileMat=material('#ffffff',{roughness:.94}),tilePalette=['#a45e43','#a75b3e','#b46b4c','#97543c','#bd7350','#ad6447','#a05b45'];
+ const dummy=new T.Object3D(),tileColor=new T.Color();
+ const random=(i)=>{const f=Math.sin(i*78.233+19.17)*43758.5453;return f-Math.floor(f);};
  for(const side of [-1,1]){
-  const panel=box(roof,side*1.28,3.19,-.6,3.0,.19,4.25);panel.rotation.z=-side*.55;
-  for(let row=0;row<5;row++)for(let j=0;j<8;j++){const x=side*(.23+row*.54),y=3.98-.62*Math.abs(x);const tile=box((row+j)%5===0?roofDark:roof,x,y,-2.53+j*.55,.59,.13,.59);tile.rotation.z=-side*.55;}
+  const slope=group(side*1.28,3.19,-.6);slope.rotation.z=-side*roofAngle;slope.name='t22-roof-slope-'+side;
+  const panel=box(roofDark,0,0,0,roofSlope,.19,roofDepth,slope);panel.name='t22-roof-substrate';
+  const tiles=new T.InstancedMesh(tileGeometry,tileMat,roofRows*(roofCols+1));tiles.name='t22-clay-tiles';tiles.castShadow=true;tiles.receiveShadow=true;slope.add(tiles);
+  const centers=[];let index=0;
+  for(let row=0;row<roofRows;row++){
+   const u=-roofSlope/2+.225+row*.432;const shift=row%2?.16:0;
+   for(let j=0;j<=roofCols;j++){
+    const left=Math.max(-roofDepth/2,-roofDepth/2+j*.33-shift),right=Math.min(roofDepth/2,-roofDepth/2+(j+1)*.33-shift);
+    if(right-left<.05)continue;
+    const k=row*31+j*7+(side===1?91:0),z=(left+right)/2;
+    // Chimney passes through the left slope. Keep tile courses continuous
+    // beneath the collar but clip the hidden cells under the actual flue.
+    const localX=side*u,wx=side*1.28+Math.cos(roofAngle)*localX;
+    if(side===-1&&Math.abs(wx+.72)<.25&&Math.abs(z-.1)<.22)continue;
+    dummy.position.set(localX,.153+random(k)*.009,z);
+    dummy.rotation.set(0,(random(k+2)-.5)*.018,side*.075+(random(k+3)-.5)*.022);
+    dummy.scale.set(.97+random(k+4)*.07,1,(right-left)/.326*(.96+random(k+5)*.03));dummy.updateMatrix();
+    tiles.setMatrixAt(index,dummy.matrix);tileColor.set(tilePalette[Math.floor(random(k+6)*tilePalette.length)]);tiles.setColorAt(index,tileColor);
+    centers.push({x:localX,y:dummy.position.y,z});index++;
+   }
+  }
+  tiles.count=index;tiles.instanceMatrix.needsUpdate=true;tiles.instanceColor.needsUpdate=true;tiles.computeBoundingSphere();
+  const fascia=box(roofDark,side*1.52,-.07,0,.19,.20,4.42,slope);fascia.name='t22-eave-fascia';
+  roofPlanes.push({slope,panel,tiles,centers,side});
  }
- box(roofDark,0,4.02,-.6,.24,.22,4.36);
+ // Individually capped ridge tiles; the roll follows the actual ridge line.
+ const ridgeGeo=new T.CylinderGeometry(.135,.155,.37,12);
+ for(let i=0;i<12;i++){const o=mesh(ridgeGeo,material(tilePalette[(i+2)%tilePalette.length]),0,4.13,-2.61+i*.365);o.rotation.x=Math.PI/2;o.name='t22-ridge-tile';}
+
  // A single masonry flue rises through the left roof slope. Its stone collar
  // and copper socket carry the pot; overlapping bases eliminate any air gap.
  const chimney=group(-.72,0,-.70);chimney.name='t21-chimney';
  const flue=box(stone,0,3.61,0,.64,1.12,.66,chimney);flue.name='t21-flue';
  const mortar=material('#88745e'),brick=material('#b3a086'),brick2=material('#9c8d76');
  for(let row=0;row<4;row++){for(let k=0;k<2;k++)box((row+k)%2?brick:brick2,(k-.5)*.28,3.64+row*.14,.337,.26,.125,.045,chimney);box(mortar,-.337,3.61+row*.14,0,.045,.032,.62,chimney);}
- const flashing=box(roofDark,0,3.55,0,.93,.11,.92,chimney);flashing.rotation.z=.55;
+ const flashing=box(roofDark,0,3.72,0,.88,.085,.91,chimney);flashing.rotation.z=roofAngle;flashing.name='t22-chimney-flashing';
  const collar=box(stone,0,4.13,0,.88,.19,.86,chimney);collar.name='t21-pot-support';
  const socket=mesh(new T.CylinderGeometry(.35,.39,.12,24),copper,0,4.27,0,chimney);socket.name='t21-pot-socket';
 
@@ -75,31 +117,31 @@ export function makeT1World(T){
  const lip=group(0,4.33+.70*1.02,0,chimney);lip.name='t21-smoke-origin';
  for(let i=0;i<5;i++){const a=i*Math.PI*2/5;ell(brass,Math.cos(a)*.39,4.31,Math.sin(a)*.39,.035,.026,.035,chimney);}
 
- for(const x of [-2.48,2.48]){box(roofDark,x,2.53,-.6,.19,.23,4.3);for(let j=0;j<9;j++)box(roofDark,x,2.43,-2.6+j*.49,.16,.20,.18);}
+ // Eave fascia is now attached to each slope above; no duplicate world-space trim.
 
  for(const x of [-.69,.69]){box(metal,x,1.94,1.40,.08,.25,.08);box(glass,x,1.79,1.49,.18,.28,.18);box(wood,x,1.94,1.49,.23,.08,.23);}
  for(let i=0;i<7;i++){let z=1.6+i*.7;let x=Math.sin(i*.39)*.40;box(path,x,.02,z,1.45,.06,.77);}
  for(const x of [-3.2,3.2])for(let i=0;i<3;i++){box(wood,x,.36,1.9+i*.75,.13,.75,.13);box(wood,x,.44,2.25+i*.75,.10,.14,.78);}
  // Three distinct tree silhouettes, articulated branches and asymmetrical
  // overlapping leaf clusters. Shared meshes keep the near grove affordable.
- const canopyGeo=new T.IcosahedronGeometry(1,2);
+ const canopyGeo=new T.IcosahedronGeometry(1,3);
  const pos=canopyGeo.attributes.position;for(let i=0;i<pos.count;i++){const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i),n=1+.045*Math.sin(x*13+y*21+z*17)+.025*Math.cos(x*31-z*19);pos.setXYZ(i,x*n,y*n,z*n);}canopyGeo.computeVertexNormals();
  const leaves=[material('#53754b'),material('#6a8d50'),material('#87a55b'),material('#a0b768'),material('#476e52')];
- const trunks=[material('#826045'),material('#967052'),material('#6f5039')],pineGeo=new T.ConeGeometry(1,1,10),trees=[];
+ const trunks=[material('#826045'),material('#967052'),material('#6f5039')],pineGeo=new T.ConeGeometry(1,1,12),trees=[];const farLeaves=['#77927a','#809b80','#8aa28a','#718c79','#92a88d'].map(c=>material(c));
  const canopy=(g,m,x,y,z,a,b,c)=>{const o=mesh(canopyGeo,m,x,y,z,g);o.scale.set(a,b,c);return o;};
  function tree(x,z,h,kind,seed,far=false){
-  const root=group(x,0,z);root.name='t21-tree-'+kind+'-'+seed;root.userData.kind=kind;
-  const crown=group(0,h*.48,0,root);const a=(seed%3-1)*.10;
+  const root=group(x,terrainHeight(x,z),z);root.name='t21-tree-'+kind+'-'+seed;root.userData.kind=kind;
+  const crown=group(0,h*.48,0,root);const a=(seed%3-1)*.10,palette=far?farLeaves:leaves;
   rod(trunks[seed%3],[0,0,0],[a,h*.72,.03],h*.055,root);
   if(kind==='pine'){
-   for(let j=0;j<4;j++){const q=mesh(pineGeo,leaves[(j+seed)%leaves.length],a,h*(.40+.16*j),0,root);q.scale.set(h*(.27-.048*j),h*.35,h*(.24-.04*j));q.rotation.y=j*.37;}
+   for(let j=0;j<4;j++){const q=mesh(pineGeo,palette[(j+seed)%palette.length],a+Math.sin(seed+j*2)*h*.024,h*(.40+.16*j),0,root);q.scale.set(h*(.27-.048*j),h*.35,h*(.24-.04*j));q.rotation.y=j*.37;q.rotation.z=Math.sin(seed+j)*.045;}
   }else{
    const wide=kind==='spreading'?1.13:.76;
    for(let j=0;j<5;j++){const angle=j*2.399+seed*.67,rx=Math.cos(angle)*h*.18*wide,rz=Math.sin(angle)*h*.14;
     rod(trunks[(seed+j)%3],[a,h*.39,0],[rx,h*(.61+.035*(j%3)),rz],h*.025,root);
-    canopy(crown,leaves[(seed+j)%leaves.length],rx,h*(.18+.025*(j%3)),rz,h*(.19+.023*(j%2))*wide,h*(kind==='spreading'?.20:.27),h*.19);
+    canopy(crown,palette[(seed+j)%palette.length],rx,h*(.18+.025*(j%3)),rz,h*(.19+.023*(j%2))*wide,h*(kind==='spreading'?.20:.27),h*.19);
    }
-   canopy(crown,leaves[(seed+2)%5],a,h*.38,0,h*.23*wide,h*.25,h*.22);
+   canopy(crown,palette[(seed+2)%5],a,h*.38,0,h*.23*wide,h*.25,h*.22);
    if(!far){for(let j=0;j<3;j++){const angle=j*2.094+seed,rx=Math.cos(angle)*h*.20*wide,rz=Math.sin(angle)*h*.17;canopy(crown,leaves[(j+2)%5],rx,h*.32,rz,h*.125,h*.135,h*.13);}}
   }
   if(far)root.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false;}});
@@ -119,15 +161,33 @@ export function makeT1World(T){
  const landscape=group(0,0,0);landscape.name='t21-layered-landscape';
  const mid=group(0,0,0,landscape);mid.name='t21-midground';
  const distant=group(0,0,0,landscape);distant.name='t21-distant-ridges';
- const farMat=[material('#63856a'),material('#78977a'),material('#91aa8d'),material('#9eb6a7')];
- // Rounded but unequal ridges recede through fog; no identical row of spheres.
- for(let j=0;j<3;j++)for(let i=0;i<6;i++){const x=-20+i*8.2+(j%2)*3.0,z=-10-j*7-(i%3)*1.4;const hill=ell(farMat[j+1],x,-.75,z,6.5+(i%2)*1.8,2.4+j*.9+(i%3)*.55,4.3+j*1.5,distant);hill.castShadow=false;hill.receiveShadow=false;}
- for(let i=0;i<11;i++){const x=-14+i*2.75+Math.sin(i*2.7)*.8,z=-8.5-(i%4)*1.2;mid.add(tree(x,z,1.8+(i%3)*.65,i%3===0?'spreading':'pine',20+i,true));}
+ // Each ridge is a continuous undulating landscape surface, not a row
+ // of isolated balls. Near, middle and far retain distinct hue/value.
+ const ridgeColors=['#557b5e','#78958b','#9db3bb'],ridgeLayers=[];
+ for(let layer=0;layer<3;layer++){
+  const z0=-13-layer*8.8,width=68,depth=11.5,geo=new T.PlaneGeometry(width,depth,64,12);geo.rotateX(-Math.PI/2);
+  const p=geo.attributes.position;
+  for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i),v=(z+depth/2)/depth,crest=Math.sin(Math.PI*v);const h=(2.4+layer*1.25+Math.sin(x*.17+layer*1.7)*.82+Math.sin(x*.39-layer)*.37);p.setY(i,terrainHeight(x,z+z0)+Math.max(0,crest)*h);}
+  geo.computeVertexNormals();const ridge=mesh(geo,material(ridgeColors[layer],{roughness:1}),0,0,z0,distant);ridge.name='t22-ridge-layer-'+layer;ridge.castShadow=false;ridge.receiveShadow=false;ridgeLayers.push(ridge);
+ }
+ // Three compact woodland groups in front of the ridges; the same branch
+ // and canopy family as the foreground, with lower contrast at distance.
+ const groves=[];
+ for(let cluster=0;cluster<3;cluster++){
+  const g=group(0,0,0,mid);g.name='t22-distant-grove-'+cluster;groves.push(g);
+  const cx=[-8.1,-3.8,5.8][cluster],cz=[-7.9,-9.3,-7.6][cluster];
+  for(let i=0;i<6;i++){const x=cx+(i%3-1)*.88+Math.sin(i*4+cluster)*.22,z=cz-Math.floor(i/3)*1.05+Math.cos(i*3)*.18;g.add(tree(x,z,1.55+(i%3)*.28,(i+cluster)%4===0?'pine':(i%2?'spreading':'upright'),30+cluster*10+i,true));}
+ }
+
  // The road winds behind the right wing into the woods, not to a platform edge.
  const trailMat=material('#b9a37a'),edgeMat=material('#998d67');
- for(let i=0;i<17;i++){const z=5.2-i*.92,x=4.35+Math.sin(i*.34)*.7+i*.12;const o=ell(trailMat,x,-.003,z,.51+(i%2)*.08,.025,.75,mid);o.castShadow=false;}
+ for(let i=0;i<17;i++){const z=5.2-i*.92,x=4.35+Math.sin(i*.34)*.7+i*.12;const o=ell(trailMat,x,terrainHeight(x,z)+.015,z,.51+(i%2)*.08,.045,.75,mid);o.castShadow=false;}
  for(let i=0;i<9;i++){const x=-4.5-i*.29,z=-1.2-i*.55;box(wood,x,.25,z,.11,.51,.11,mid);if(i<8)rod(wood,[x,.37,z],[x-.29,.37,z-.55],.042,mid);}
  const fore=group(0,0,0);fore.name='t21-foreground-detail';
+ // Camera-side low tufts and stones supply a real foreground, below the
+ // menu. They use the terrain height, with no separately colored screen layer.
+ for(let i=0;i<40;i++){const z=6.6+(i%8)*1.5,x=(i%2?-1:1)*(1.9+(i%7)*1.1)+Math.sin(i*8)*.4,y=terrainHeight(x,z);const g=group(x,y,z,fore);for(let j=0;j<3;j++){const o=ell(j%2?darkGrass:leaf2,(j-1)*.11,.11,0,.05,.15+.02*(i%3),.065,g);o.rotation.z=(j-1)*.44;}if(i%5===0)ell(stone,.19,.06,.16,.15,.10,.12,g);g.traverse(o=>{if(o.isMesh)o.castShadow=false;});}
+
  for(let i=0;i<24;i++){const z=3.7+(i%5)*.62,x=(i%2?-1:1)*(1.3+(i%6)*.59)+Math.sin(i*5)*.13;if(Math.abs(x)<1.1)continue;const rock=ell(i%3?stone:edgeMat,x,.045,z,.13+(i%3)*.055,.07,.10,fore);rock.rotation.y=i*.71;}
  for(const [x,z] of [[-3.7,3.6],[3.25,4.5],[-2.65,5.2],[4.15,3.5]]){const g=group(x,.015,z,fore);for(let j=0;j<4;j++){const a=j*2.4,rx=Math.cos(a)*.17,rz=Math.sin(a)*.13;rod(moss,[rx,0,rz],[rx,.22+(j%2)*.08,rz],.012,g);ell(j%2?cream:violet,rx,.25+(j%2)*.08,rz,.065,.046,.063,g);}}
  // Grounded window box, herbs and hanging pepper strings add miniature craft.
@@ -149,7 +209,7 @@ export function makeT1World(T){
  const smokeOrigin=new T.Vector3();lip.getWorldPosition(smokeOrigin);
 
  const sky=new T.HemisphereLight('#fff0d0','#61784b',1.35),sun=new T.DirectionalLight('#ffe0a5',2.5);
- sun.name='t2-moving-sun';sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-9,right:9,top:9,bottom:-9,near:.5,far:45});sun.shadow.bias=-.00025;sun.shadow.normalBias=.045;sun.shadow.radius=2;
+ sun.name='t2-moving-sun';sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-9,right:9,top:9,bottom:-9,near:.5,far:45});sun.shadow.bias=-.00025;sun.shadow.normalBias=.025;sun.shadow.radius=2;
  scene.add(sky,sun,sun.target);sun.target.position.set(0,0,0);
  const warm=new T.PointLight('#ffb458',0,5,1.7);warm.position.set(0,1.8,2.6);scene.add(warm);
  const moonlight=new T.DirectionalLight('#a9c6ff',.25);moonlight.position.set(6,8,-2);scene.add(moonlight);
@@ -182,16 +242,16 @@ export function makeT1World(T){
   sky.color.copy(colorA.set('#9bb6f2').lerp(colorB.set('#fff0d0'),day));sky.intensity=.50+day*1.05;moonlight.intensity=(1-day)*.64;glass.emissiveIntensity=.08+(1-day)*1.8;warm.intensity=(1-day)*(3.7+Math.sin(time*3.6)*.18);
   moteMat.opacity=.16+(1-day)*.65;motes.forEach((o,i)=>{o.position.set(Math.sin(i*38.6+time*.19)*4.0,.6+(Math.sin(time*.7+i*1.9)+1)*.8,2.2+Math.cos(i*12.5+time*.22)*2.2);o.visible=!reduced;});
   // Celestial discs placed in a high sky layer in camera space, independent orbits.
-  const right=new T.Vector3(1,0,0).applyQuaternion(camera.quaternion),up=new T.Vector3(0,1,0).applyQuaternion(camera.quaternion),back=new T.Vector3(0,0,-1).applyQuaternion(camera.quaternion),center=camera.position.clone().addScaledVector(back,36);
+  const right=new T.Vector3(1,0,0).applyQuaternion(camera.quaternion),up=new T.Vector3(0,1,0).applyQuaternion(camera.quaternion),back=new T.Vector3(0,0,-1).applyQuaternion(camera.quaternion),center=camera.position.clone().addScaledVector(back,78);
   const h=camera.top,w=camera.right,moonPhase=((hour+6)%24)/24*Math.PI*2;
   sunOrb.position.copy(center).addScaledVector(right,-Math.cos(solar)*w*.78).addScaledVector(up,h*(.25+.47*Math.max(0,alt)));sunOrb.visible=alt>-.07;
   moonOrb.position.copy(center).addScaledVector(right,Math.cos(moonPhase)*w*.8).addScaledVector(up,h*(.24+.42*Math.max(0,-alt)));moonOrb.visible=alt<.18;
   bg.copy(bgNight).lerp(bgDay,day).lerp(bgDusk,evening*.75);
-  scene.background=null;if(!scene.fog)scene.fog=new T.Fog(bg,18,49);else scene.fog.color.copy(bg);scene.userData.sky='linear-gradient(180deg,#'+bg.clone().multiplyScalar(.72).getHexString()+' 0%,#'+bg.getHexString()+' 45%,#'+bg.clone().lerp(new T.Color('#e8d7a4'),day*.28).getHexString()+' 100%)';
+  scene.background=null;if(!scene.fog)scene.fog=new T.Fog(bg,60,91);else scene.fog.color.copy(bg);scene.userData.sky='linear-gradient(180deg,#'+bg.clone().multiplyScalar(.72).getHexString()+' 0%,#'+bg.getHexString()+' 45%,#'+bg.clone().lerp(new T.Color('#e8d7a4'),day*.28).getHexString()+' 100%)';
  }
- function resize(w,h){const aspect=w/Math.max(1,h),v=Math.max(9.4,10.0/aspect);camera.left=-v*aspect/2;camera.right=v*aspect/2;camera.top=v/2;camera.bottom=-v/2;camera.position.set(6.6,5.9,12.3);camera.lookAt(.35,2.65,.25);camera.updateProjectionMatrix();}
+ function resize(w,h){const aspect=w/Math.max(1,h),v=Math.max(9.4,10.0/aspect);camera.left=-v*aspect/2;camera.right=v*aspect/2;camera.top=v/2;camera.bottom=-v/2;const aim=new T.Vector3(.35,2.65,.25),original=new T.Vector3(6.6,5.9,12.3);camera.position.copy(original).addScaledVector(original.clone().sub(aim).normalize(),42);camera.lookAt(aim);camera.updateProjectionMatrix();camera.updateMatrixWorld(true);}
 
- return {scene,camera,update,resize,door,chef,sun,sunOrb,moonOrb,crown,chimney,smoke,smokeOrigin,trees};
+ return {scene,camera,update,resize,door,chef,sun,sunOrb,moonOrb,crown,chimney,smoke,smokeOrigin,trees,roofPlanes,ridgeLayers,groves,ground,terrainHeight};
 }
 export function enableT1(){
  let state=null,pending=false;const recovery=createRecovery();
