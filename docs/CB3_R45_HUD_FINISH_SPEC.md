@@ -21,3 +21,6 @@
 
 ## CI 修复记录（2026-11-30）
 CI 首轮 12/20，失败的核心 Node 回归为 Z2c1 wallet 测试独立截取 hud() 时没有注入新增 formalCBChapter 依赖（ReferenceError）；修复测试夹具，采用真实引擎导出并纳入 R4.5 helper，保留全部旧版断言并新增真实 CB3 早晨/出发 HUD 断言。仅测试和文档改动，不修改游戏代码/离线包。最新 head 全量 CI 待复核。
+
+## 正式发布及玩家验收（2026-11-30）
+PR182 最新 head 4dc8a47 20/20；合并 fe4c66a；Pages 46376336096 completed/success。玩家确认本版优化成立，独立线上加载核验未执行。冻结 HUD 常规优化，下一步 T1 Title/Transition，后续 Living Days。

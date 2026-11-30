@@ -1,0 +1,5 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';
+const src=readFileSync(new URL('../src/app.js',import.meta.url),'utf8');
+const fn=new Function(src.slice(src.indexOf('function t1Light('),src.indexOf('function t1StartTransition('))+';return t1Light;')();
+test('T1 dawn and dusk interpolation is bounded and reversible',()=>{assert.equal(fn('dawn',0),1);assert.equal(fn('dawn',1),0);assert.equal(fn('dusk',0),0);assert.equal(fn('dusk',1),1);assert.equal(fn('dusk',.5),.5);assert.equal(fn('title',0,true),1);assert.equal(fn('dawn',-2),1);});
+test('T1 transitions follow authoritative success and block simulation until presentation ends',()=>{assert.match(src,/if\(advanceDay\(game\)&&t1StartTransition\('dawn'\)\)/);assert.match(src,/setServicePaused\(game,false\);servicePanel='';selectedOrderId=null;if\(t1StartTransition\('dusk'\)\)/);assert.match(src,/function advanceFrame\(now\)\{if\(t1Mode\)/);assert.match(src,/function render\(\)\{\s*if\(t1Mode\)/);assert.match(src,/if\(fresh&&t1Stored&&!confirm/);});
