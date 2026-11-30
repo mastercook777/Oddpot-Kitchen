@@ -249,6 +249,20 @@ try{
  await offlineHome.close();
  console.log('v0.14 real Chrome: eight stages at 320/375/390, sheets, marketing, ledger and offline menu passed');
 
+ // R4.5 actual CB3 phase HUD, three widths.
+ for(const [width,height] of [[320,568],[375,667],[390,844]]){
+  for(const phase of ['forecast','menu','prep','upgrade']){
+   const s=newCB3Trial(15742);s.phase=phase;s.onboarding.enabled=false;
+   const page=await browser.newPage({viewport:{width,height},isMobile:true,hasTouch:true,locale:'zh-CN'});
+   await page.addInitScript(v=>localStorage.setItem('oddpot-cb3-trial-v1',JSON.stringify(v)),s);
+   await page.goto(url+'?cb3=1',{waitUntil:'networkidle'});await page.waitForFunction(()=>globalThis.__oddpotBuild?.boot==='ready');
+   const hud=page.locator('.r45-hud');assert.equal(await hud.count(),1);
+   const g=await hud.evaluate(e=>{const r=x=>x.getBoundingClientRect();return {chips:[...e.querySelectorAll('.ui2-hud-chip')].map(x=>({left:r(x).left,right:r(x).right,top:r(x).top,bottom:r(x).bottom})),gear:{left:r(e.querySelector('.hud-gear')).left,right:r(e.querySelector('.hud-gear')).right,height:r(e.querySelector('.hud-gear')).height},title:e.querySelector('.r45-phase b').textContent}});
+   assert.equal(g.title,({forecast:'开店前',menu:'今晚菜单',prep:'开店准备',upgrade:'扩建食堂'})[phase]);assert.equal(g.chips.length,3);assert.ok(g.chips.every((x,i)=>x.left>=0&&x.right<=width&&(i===0||x.left>=g.chips[i-1].right-1)&&Math.abs(x.top-g.chips[0].top)<2));assert.ok(g.gear.left>=g.chips[2].right-1&&g.gear.right<=width&&g.gear.height>=44);
+   await hud.locator('[data-act="settings"]').click();assert.ok(await page.locator('.sheet').isVisible());await page.close();
+  }
+ }
+
  // New CB3 atlas: actual independent save, scroll tabs in normal flow, paper/dark contrast.
  for(const [width,height] of [[320,568],[375,667],[390,844]]){
   const s=newCB3Trial(15742);s.phase='research';
