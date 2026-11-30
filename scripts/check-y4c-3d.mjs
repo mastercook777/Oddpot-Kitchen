@@ -1,4 +1,13 @@
 import {chromium} from 'playwright';import assert from 'node:assert/strict';import {spawn} from 'node:child_process';import {mkdir,readFile} from 'node:fs/promises';import {stageCB3Migration,activateCB3,newGame,createService,setServicePaused,tick,beginLiveResearch,dropLiveIngredient,enterField,buildFieldMap,resumeBreak,closeService} from '../src/engine.js';import {startActionField} from '../src/field_v04.js';
+// Exercise the production clock expression with low-frame-rate timestamps.
+{
+ const source=await readFile(new URL('../src/app.js',import.meta.url),'utf8');
+ const expression=source.match(/t2Elapsed\+=([^;]+);t2Last=now;/)?.[1];
+ assert.ok(expression,'production transition clock');
+ const elapsed=new Function('now','t2Last','return '+expression);
+ assert.equal(elapsed(600,0),600);assert.equal(elapsed(100,200),0);
+ let total=0,last=0;for(const now of [400,1000,1800,2800]){total+=elapsed(now,last);last=now;}assert.equal(total,2800);
+}
 // Actual Three.js transforms, all eight equipment/level pairs on the new hero.
 import * as T from 'three';
 import {makeT1World} from '../src/three_t1_exterior.js';

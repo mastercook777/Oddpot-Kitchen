@@ -837,7 +837,7 @@ function t1Click(act){
 }
 function t1Frame(now){
  const title=t1Mode==='title';
- if(!title){t2Elapsed+=Math.min(100,Math.max(0,now-t2Last));t2Last=now;}
+ if(!title){t2Elapsed+=Math.max(0,now-t2Last);t2Last=now;}
  if(t2Pending&&t2Elapsed<350){t2Curtain(t2Elapsed/350);return;}
  if(t2Pending){t2Pending=false;t1Paint();}
  const el=app.querySelector('.t1-screen');if(!el)return;
