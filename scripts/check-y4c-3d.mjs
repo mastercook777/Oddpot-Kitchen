@@ -8,6 +8,24 @@ import {makeT1World} from '../src/three_t1_exterior.js';
  world.update(1,0,false,{mode:'enter',hour:8.5,progress:.62});assert.ok(Math.abs(world.door.rotation.y)>.5);assert.ok(world.chef.root.position.z<2);
  world.update(2,1,false,{mode:'dusk',hour:20.5,progress:1});assert.equal(world.moonOrb.visible,true);assert.equal(world.sunOrb.visible,false);
  world.update(3,0,false,{mode:'noon',hour:12,progress:1});assert.equal(world.sunOrb.visible,true);assert.equal(world.moonOrb.visible,false);
+ 
+ // T2.1: actual world geometry, not string snapshots or mocked meshes.
+ world.scene.updateMatrixWorld(true);
+ const roofPots=[];world.scene.traverse(o=>{if(o.userData.roofPot)roofPots.push(o);});assert.equal(roofPots.length,1);assert.equal(roofPots[0],world.crown);assert.equal(world.crown.parent,world.chimney);
+ const bounds=o=>new T.Box3().setFromObject(o),potBounds=bounds(world.crown),socket=bounds(world.scene.getObjectByName('t21-pot-socket')),support=bounds(world.scene.getObjectByName('t21-pot-support')),flue=bounds(world.scene.getObjectByName('t21-flue'));
+ assert.ok(Math.abs(potBounds.min.y-socket.max.y)<.035,'pot seated on socket '+potBounds.min.y+' '+socket.max.y);
+ assert.ok(socket.min.y<=support.max.y+.01&&support.min.y<=flue.max.y+.01,'continuous load-bearing flue');
+ assert.ok(flue.min.y<3.35&&flue.max.y>3.8,'flue crosses roof surface');
+ assert.ok(world.smokeOrigin.y>=potBounds.max.y-.08&&Math.abs(world.smokeOrigin.x-world.chimney.position.x)<.001);
+ const ground=world.scene.getObjectByName('t21-continuous-ground');assert.ok(bounds(ground).getSize(new T.Vector3()).x>=100);
+ for(const n of ['t21-near-grove','t21-midground','t21-distant-ridges','t21-foreground-detail'])assert.ok(world.scene.getObjectByName(n)?.children.length>0,n);
+ assert.ok(new Set(world.trees.map(o=>o.kind)).size>=3);
+ assert.ok(world.smoke.length>=8&&world.smoke.every(o=>o.isSprite&&o.material.transparent&&!o.material.depthWrite&&o.material.map===world.smoke[0].material.map));
+ const pixels=world.smoke[0].material.map.image.data;assert.equal(pixels[3],0);assert.ok(pixels[(32*64+32)*4+3]>150);
+ for(let t=0;t<6;t+=.2){world.update(t,0,false,{mode:'title',hour:8.5,progress:0});assert.ok(world.smoke.every(o=>o.position.y>=world.smokeOrigin.y-.001&&o.position.y<world.smokeOrigin.y+1.67&&o.material.opacity>=0&&o.material.opacity<=.45));}
+ assert.ok(new Set(world.smoke.map(o=>o.material.opacity.toFixed(3))).size>3,'independent steam lifetimes');
+
+ world.smoke[0].material.map.dispose();
  world.scene.traverse(o=>{o.geometry?.dispose();if(o.material){for(const m of [].concat(o.material))m.dispose();}});
 }
 
@@ -187,7 +205,7 @@ for(const [width,height] of [[320,568],[375,667],[390,844]]){
   const trial=await browser.newPage({viewport:{width,height},deviceScaleFactor:2,isMobile:true,hasTouch:true});const trialErrors=[];trial.on('pageerror',e=>trialErrors.push(e.message));
   await trial.addInitScript(()=>localStorage.setItem('oddpot-prototype-v04','legacy-sentinel'));
   await trial.goto(url+'?render=3d&cb3=1',{waitUntil:'domcontentloaded'});await trial.waitForFunction(()=>globalThis.__oddpotBuild?.boot==='ready',null,{timeout:22000});
-  await trial.locator('canvas[data-oddpot-title="3d"]').waitFor({state:'visible',timeout:25000});assert.equal(await trial.evaluate(()=>localStorage.getItem('oddpot-cb3-trial-v1')),null);assert.ok(await trial.locator('[data-t1="continue"]').isDisabled());await trial.screenshot({path:out+'/cb3-t2-title.png'});await trial.locator('[data-t1="new"]').click();await trial.locator('.t1-screen[data-mode="enter"]').waitFor();assert.ok(await trial.locator('canvas[data-oddpot-title="3d"]').count());await trial.locator('.stage.forecast').waitFor({timeout:20000});
+  await trial.locator('canvas[data-oddpot-title="3d"]').waitFor({state:'visible',timeout:25000});assert.equal(await trial.evaluate(()=>localStorage.getItem('oddpot-cb3-trial-v1')),null);assert.ok(await trial.locator('[data-t1="continue"]').isDisabled());await trial.screenshot({path:out+'/cb3-t21-title.png'});await trial.locator('[data-t1="new"]').click();await trial.locator('.t1-screen[data-mode="enter"]').waitFor();assert.ok(await trial.locator('canvas[data-oddpot-title="3d"]').count());await trial.locator('.stage.forecast').waitFor({timeout:20000});
   await trial.waitForFunction(()=>document.documentElement.dataset.oddpot3d==='active',null,{timeout:20000});
   const read=()=>trial.evaluate(()=>JSON.parse(localStorage.getItem('oddpot-cb3-trial-v1')));
   const fresh=await read();assert.ok(fresh.cb3Trial&&fresh.cbBuild.chapters.hearth.active);assert.equal(fresh.coins,120);assert.equal(fresh.cbExperiment,undefined);assert.equal(await trial.evaluate(()=>localStorage.getItem('oddpot-prototype-v04')),'legacy-sentinel');
@@ -195,7 +213,7 @@ for(const [width,height] of [[320,568],[375,667],[390,844]]){
   await trial.locator('[data-act="to-field"]').first().click();
   // Capture the actual entry transition within the same browser task. A remote
   // locator round trip may exceed the 1900ms notice lifetime under software GL.
-  await trial.locator('[data-act="skip-field"]').first().click();await trial.locator('.t1-screen[data-mode="noon"]').waitFor({timeout:15000});await trial.locator('canvas[data-oddpot-title="3d"]').waitFor({timeout:20000});await trial.screenshot({path:out+'/cb3-t2-noon.png'});
+  await trial.locator('[data-act="skip-field"]').first().click();await trial.locator('.t1-screen[data-mode="noon"]').waitFor({timeout:15000});await trial.locator('canvas[data-oddpot-title="3d"]').waitFor({timeout:20000});await trial.screenshot({path:out+'/cb3-t21-noon.png'});
   const entry=await trial.evaluate(()=>{
    const selectors=['.stage','.r42a-world','.r4-prep-scene','.r42a-tray','.r42a-shelf','.r42a-actions'];
    const measure=()=>Object.fromEntries(selectors.map(s=>{const r=document.querySelector(s).getBoundingClientRect();return [s,[r.x,r.y,r.width,r.height]];}));

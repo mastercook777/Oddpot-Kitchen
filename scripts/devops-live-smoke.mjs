@@ -15,7 +15,7 @@ let browser;
 try{
  assert.ok(sha&&/^[a-f0-9]{40}$/.test(sha),'expected deployed commit');
  assert.ok(report.pagesRunId,'matching successful Pages deployment is required');
- for(const path of ['index.html','src/app.js','standalone.html']){
+ for(const path of ['index.html','src/app.js','standalone.html','src/three_t1_exterior.js']){
   const expected=hash(await readFile(path));let actual,status;
   for(let attempt=0;attempt<6;attempt++){
    const u=new URL(path,origin);u.searchParams.set('verify',sha+'-'+attempt);
