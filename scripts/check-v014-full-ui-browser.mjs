@@ -255,12 +255,26 @@ try{
    const s=newCB3Trial(15742);s.phase=phase;s.onboarding.enabled=false;
    const page=await browser.newPage({viewport:{width,height},isMobile:true,hasTouch:true,locale:'zh-CN'});
    await page.addInitScript(v=>localStorage.setItem('oddpot-cb3-trial-v1',JSON.stringify(v)),s);
-   await page.goto(url+'?cb3=1',{waitUntil:'networkidle'});await page.waitForFunction(()=>globalThis.__oddpotBuild?.boot==='ready');
+   await page.goto(url+'?cb3=1&title=skip',{waitUntil:'networkidle'});await page.waitForFunction(()=>globalThis.__oddpotBuild?.boot==='ready');
    const hud=page.locator('.r45-hud');assert.equal(await hud.count(),1);
    const g=await hud.evaluate(e=>{const r=x=>x.getBoundingClientRect();return {chips:[...e.querySelectorAll('.ui2-hud-chip')].map(x=>({left:r(x).left,right:r(x).right,top:r(x).top,bottom:r(x).bottom})),gear:{left:r(e.querySelector('.hud-gear')).left,right:r(e.querySelector('.hud-gear')).right,height:r(e.querySelector('.hud-gear')).height},title:e.querySelector('.r45-phase b').textContent}});
    assert.equal(g.title,({forecast:'开店前',menu:'今晚菜单',prep:'开店准备',upgrade:'扩建食堂'})[phase]);assert.equal(g.chips.length,3);assert.ok(g.chips.every((x,i)=>x.left>=0&&x.right<=width&&(i===0||x.left>=g.chips[i-1].right-1)&&Math.abs(x.top-g.chips[0].top)<2));assert.ok(g.gear.left>=g.chips[2].right-1&&g.gear.right<=width&&g.gear.height>=44);
    await hud.locator('[data-act="settings"]').click();assert.ok(await page.locator('.sheet').isVisible());await page.close();
   }
+ }
+
+ // T1 title and real committed dawn transition (2D fallback).
+ for(const [width,height] of [[320,568],[375,667],[390,844]]){
+  const s=newCB3Trial(15742);s.phase='upgrade';s.coins=321;s.onboarding.enabled=false;
+  const page=await browser.newPage({viewport:{width,height},isMobile:true,hasTouch:true,locale:'zh-CN'});
+  await page.addInitScript(v=>{localStorage.setItem('oddpot-cb3-trial-v1',JSON.stringify(v));localStorage.setItem('oddpot-prototype-v04','sentinel');},s);
+  await page.goto(url+'?cb3=1',{waitUntil:'networkidle'});await page.waitForFunction(()=>globalThis.__oddpotBuild?.boot==='ready');
+  assert.equal(await page.locator('.t1-screen[data-mode="title"]').count(),1);assert.ok(await page.locator('[data-t1="continue"]').isEnabled());assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('oddpot-cb3-trial-v1')).coins),321);
+  for(const b of await page.locator('.t1-menu button').all()){const r=await b.boundingBox();assert.ok(r.x>=0&&r.y>=0&&r.x+r.width<=width+1&&r.y+r.height<=height+1&&r.height>=44);}
+  await page.locator('[data-t1="settings"]').click();await page.locator('[data-t1="stick:fixed"]').click();await page.locator('[data-t1="back"]').click();await page.locator('[data-t1="continue"]').click();
+  assert.equal(await page.locator('.stage.upgrade').count(),1);await page.locator('[data-act="next-day"]').first().click();await page.locator('.t1-screen[data-mode="dawn"]').waitFor();
+  const committed=await page.evaluate(()=>JSON.parse(localStorage.getItem('oddpot-cb3-trial-v1')));assert.equal(committed.phase,'forecast');assert.equal(committed.day,2);assert.equal(committed.coins,321);
+  await page.locator('[data-t1="skip"]').click();assert.equal(await page.locator('.stage.forecast').count(),1);assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('oddpot-cb3-trial-v1')).day),2);assert.equal(await page.evaluate(()=>localStorage.getItem('oddpot-prototype-v04')),'sentinel');await page.close();
  }
 
  // New CB3 atlas: actual independent save, scroll tabs in normal flow, paper/dark contrast.
@@ -269,7 +283,7 @@ try{
   const page=await browser.newPage({viewport:{width,height},deviceScaleFactor:2,isMobile:true,hasTouch:true,locale:'zh-CN'});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.addInitScript(v=>localStorage.setItem('oddpot-cb3-trial-v1',JSON.stringify(v)),s);
-  await page.goto(url+'?cb3=1',{waitUntil:'networkidle'});
+  await page.goto(url+'?cb3=1&title=skip',{waitUntil:'networkidle'});
   await page.waitForFunction(()=>globalThis.__oddpotBuild?.boot==='ready');
   // The authoritative trial key can differ across migrations: start from real home if seed is absent.
   if(await page.locator('.stage.forecast').count()){await page.locator('.ui2-spot[data-act="to-field"]').click();await page.locator('[data-act="skip-field"]').click();}

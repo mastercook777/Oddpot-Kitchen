@@ -24,3 +24,6 @@ CI 首轮 12/20，失败的核心 Node 回归为 Z2c1 wallet 测试独立截取 
 
 ## 正式发布证据
 2026-11-30 正式发布：PR182 最新 head 4dc8a47 20/20 CI success，main fe4c66a，候选与合并树 a451681 完全一致；Pages 46376336096 completed/success。正式入口 https://mastercook777.github.io/Oddpot-Kitchen/?render=3d&cb3=1&build=cb3-r45 ，独立 HTTP/浏览器访问未能核验运行版本；玩家已确认本版优化成立。冻结 R4.5 常规精修，按玩家新决策先做 Title/Transition，再 Living Days。
+
+## 正式发布及玩家验收（2026-11-30）
+PR182 最新 head 4dc8a47 20/20；合并 fe4c66a；Pages 46376336096 completed/success。玩家确认本版优化成立，独立线上加载核验未执行。冻结 HUD 常规优化，下一步 T1 Title/Transition，后续 Living Days。
