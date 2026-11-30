@@ -54,7 +54,14 @@ import {makeT1World} from '../src/three_t1_exterior.js';
  }
  assert.ok(colors.size>=5,'natural clay color variation');
  assert.equal(world.ridgeLayers.length,3);assert.equal(new Set(world.ridgeLayers.map(o=>o.material.color.getHexString())).size,3);
- assert.equal(world.groves.length,3);for(const g of world.groves){assert.equal(g.children.length,6);for(const t of g.children)assert.ok(Math.abs(t.position.y-world.ridgeHeight(t.position.x,t.position.z,0))<.1);}
+ assert.equal(world.groves.length,3);assert.equal(world.trees.length,6);assert.equal(world.canopyGeo.parameters.detail,2);assert.equal(world.farCanopyGeo.parameters.detail,1);for(const g of world.groves){assert.equal(g.children.length,6);for(const t of g.children){assert.ok(t.position.z<-18);assert.equal(t.userData.ridgeLayer,1);assert.ok(Math.abs(t.position.y-world.ridgeHeight(t.position.x,t.position.z,1))<.1);}}
+ // T2.3 chapter geography, real sky discs and door choreography.
+ assert.ok(world.forest.children.length>3&&world.canyonWalls.length===3&&world.pool.parent===world.canyon);assert.ok(world.canyonWalls.every(o=>o.geometry.groups.length===4&&o.position.z<-18&&!o.castShadow));
+ const pos2=o=>o.position.clone().project(world.camera);assert.ok(pos2(world.canyonWalls[0]).x<pos2(world.canyonWalls[1]).x);
+ assert.ok(world.sunOrb.material.map.image.data[3]===0&&world.moonOrb.material.map.image.data[3]===0);assert.ok(world.sunOrb.material.depthTest===false&&world.sunOrb.renderOrder<0);assert.ok(world.sunOrb.material.map.image.data[(64*128+64)*4+3]===255);
+ world.update(2,0,false,{mode:'depart',hour:8.5,progress:.35});assert.ok(world.chef.root.visible&&world.door.rotation.y>.5&&world.chef.root.position.z>1.0);const leaveZ=world.chef.root.position.z;world.update(3,0,false,{mode:'depart',hour:8.5,progress:.88});assert.ok(world.chef.root.position.z>leaveZ+3&&world.door.rotation.y===0);
+ world.update(4,0,false,{mode:'noon',hour:12,progress:.12,returning:true});const returnZ=world.chef.root.position.z;world.update(5,0,false,{mode:'noon',hour:12,progress:.64,returning:true});assert.ok(world.chef.root.position.z<returnZ&&world.door.rotation.y>.5);world.update(6,0,false,{mode:'noon',hour:12,progress:.97,returning:true});assert.ok(!world.chef.root.visible&&world.chef.root.position.z<1&&world.door.rotation.y===0);
+ for(const mode of ['dusk','dawn','noon']){world.update(7,0,false,{mode,hour:7.2,progress:.5,returning:false});assert.ok(!world.chef.root.visible&&world.door.rotation.y===0);}
  // Original ground size-only check was insufficient: actual camera rays must
  // hit terrain in front of the near plane at the bottom, across real ratios.
  for(const [w,h] of [[320,568],[375,667],[390,844],[520,900],[375,900]]){world.resize(w,h);world.scene.updateMatrixWorld(true);for(const y of [-.98,-.82,-.65])for(const x of [-.94,0,.94]){ray.setFromCamera(new T.Vector2(x,y),world.camera);const hit=ray.intersectObject(world.ground,false)[0];assert.ok(hit&&hit.distance>world.camera.near&&hit.distance<world.camera.far,'terrain under bottom ray '+w+'x'+h+' '+x+','+y);}}
@@ -244,7 +251,7 @@ for(const [width,height] of [[320,568],[375,667],[390,844]]){
   await trial.route('https://cdn.jsdelivr.net/npm/three@0.170.0/build/**',async route=>{const name=new URL(route.request().url()).pathname.split('/').at(-1);if(!/^three[.a-z]+\\.js$/.test(name))return route.abort();await route.fulfill({status:200,contentType:'text/javascript',headers:{'access-control-allow-origin':'*'},body:await readFile('node_modules/three/build/'+name,'utf8')});});
   await trial.addInitScript(()=>localStorage.setItem('oddpot-prototype-v04','legacy-sentinel'));
   await trial.goto(url+'?render=3d&cb3=1',{waitUntil:'domcontentloaded'});await trial.waitForFunction(()=>globalThis.__oddpotBuild?.boot==='ready',null,{timeout:22000});
-  await trial.locator('canvas[data-oddpot-title="3d"]').waitFor({state:'visible',timeout:25000});assert.equal(await trial.evaluate(()=>localStorage.getItem('oddpot-cb3-trial-v1')),null);assert.ok(await trial.locator('[data-t1="continue"]').isDisabled());await trial.screenshot({path:out+'/cb3-t22-title.png'});await trial.locator('[data-t1="new"]').click();await trial.locator('.t1-screen[data-mode="enter"]').waitFor();assert.ok(await trial.locator('canvas[data-oddpot-title="3d"]').count());await trial.locator('.stage.forecast').waitFor({timeout:20000});
+  await trial.locator('canvas[data-oddpot-title="3d"]').waitFor({state:'visible',timeout:25000});assert.equal(await trial.evaluate(()=>localStorage.getItem('oddpot-cb3-trial-v1')),null);assert.ok(await trial.locator('[data-t1="continue"]').isDisabled());await trial.screenshot({path:out+'/cb3-t23-title.png'});await trial.locator('[data-t1="new"]').click();await trial.locator('.t1-screen[data-mode="enter"]').waitFor();assert.ok(await trial.locator('canvas[data-oddpot-title="3d"]').count());await trial.locator('.stage.forecast').waitFor({timeout:20000});
   await trial.waitForFunction(()=>document.documentElement.dataset.oddpot3d==='active',null,{timeout:20000});
   const read=()=>trial.evaluate(()=>JSON.parse(localStorage.getItem('oddpot-cb3-trial-v1')));
   const fresh=await read();assert.ok(fresh.cb3Trial&&fresh.cbBuild.chapters.hearth.active);assert.equal(fresh.coins,120);assert.equal(fresh.cbExperiment,undefined);assert.equal(await trial.evaluate(()=>localStorage.getItem('oddpot-prototype-v04')),'legacy-sentinel');
@@ -272,7 +279,7 @@ for(const [width,height] of [[320,568],[375,667],[390,844]]){
    const observer=new MutationObserver(observe);observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['data-t1-renderer']});
    const skipField=document.querySelector('[data-act="skip-field"]');if(!skipField){observer.disconnect();clearTimeout(deadline);reject(Error('missing exploration skip button'));return;}skipField.click();observe();
   }));
-  await writeFile(out+'/cb3-t22-noon.png',Buffer.from(entry.png.split(',')[1],'base64'));delete entry.png;
+  await writeFile(out+'/cb3-t23-noon.png',Buffer.from(entry.png.split(',')[1],'base64'));delete entry.png;
   assert.ok(!entry.hidden&&entry.display!=='none','entry notice appears '+JSON.stringify(entry));assert.match(entry.message,/跳过探索/);assert.equal(entry.position,'absolute');assert.equal(entry.rootToasts,0);
   const prepToast=trial.locator('.r42a-world>.game-toast');
   await trial.waitForFunction(()=>document.querySelector('.r42a-world>.game-toast')?.hidden===true,null,{timeout:15000});

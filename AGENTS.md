@@ -17,7 +17,7 @@
 
 - DEVOPS-01 已上线：PR184 head 39cfc351 21/21，main c6efc622，Pages 46398498283，公网 46398498949，main CI 46398498951 成功；原生 Auto-merge 及 main required Release Gate / everyone 已确认。详细历史见 [DEVOPS-01](docs/DEVOPS_01_RELEASE_PIPELINE.md)。
 - DEVOPS-02 PR #188 head 0ed92e6，squash main 802b982，候选树与合并树 1f42d6f 一致；PR CI 46524440130 attempt 1 21/21，Pages 46525446691、独立公网 46525449671、main CI 46525449453 均 success。实测 job 起止跨度 399→342 秒（节省57秒，14.3%，单次对照，非长期均值）。 详见 [DEVOPS-02](docs/DEVOPS_02_CI_LATENCY.md)。保留所有测试、原生合并与公网门禁。工程优化已完成本轮，不自动开启新工程专项；后续按玩家要求恢复产品迭代。
-- T2.2 PR187 head b8e89dc，main e5ffcb18，21/21 CI 46520798773，Pages 46521957815、公网 46521959497、main CI 46521959088 成功。主观外景验收尚无本轮确认；随后按现行路线评估 Living Days。
+- T2.2 PR187 head b8e89dc，main e5ffcb18，21/21 CI 46520798773，Pages 46521957815、公网 46521959497、main CI 46521959088 成功。玩家确认 T2.2 大部分精修成立，明确树冠/远景/天体/转场收尾；T2.3 按 [Oddpot 3D Style Standard](docs/ODDPOT_3D_STYLE_STANDARD.md) 执行，后续章节3D遵循此标准，再评估 Living Days。
 
 ## 🔒 每一次迭代的文档交付规则（2026-10-20 起强制执行）
 

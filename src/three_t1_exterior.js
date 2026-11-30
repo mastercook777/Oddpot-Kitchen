@@ -1,7 +1,7 @@
 import {sharedThree,createRecovery,visibleHost} from './three_y6a_recovery.js?v=y6a';
 import {roundedFactory} from './three_y1_models.js?v=y1';
 import {makeChefY2} from './three_y2b_chef.js?v=z2c12';
-// T2.2: continuous camera-visible landscape, hand-laid roof and miniature photographic composition.
+// T2.3: T2.1 canopy language; chapter-scale forest and thermal canyon; authored day/door performances.
 export function makeT1World(T){
  const scene=new T.Scene(),camera=new T.OrthographicCamera(-4,4,5,-5,.1,160),rounded=roundedFactory(T);
  const material=(color,extra={})=>new T.MeshStandardMaterial({color,roughness:.82,...extra});
@@ -125,24 +125,24 @@ export function makeT1World(T){
  for(const x of [-3.2,3.2])for(let i=0;i<3;i++){box(wood,x,.36,1.9+i*.75,.13,.75,.13);box(wood,x,.44,2.25+i*.75,.10,.14,.78);}
  // Three distinct tree silhouettes, articulated branches and asymmetrical
  // overlapping leaf clusters. Shared meshes keep the near grove affordable.
- const canopyGeo=new T.IcosahedronGeometry(1,3);
+ const canopyGeo=new T.IcosahedronGeometry(1,2),farCanopyGeo=new T.IcosahedronGeometry(1,1);
  const pos=canopyGeo.attributes.position;for(let i=0;i<pos.count;i++){const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i),n=1+.045*Math.sin(x*13+y*21+z*17)+.025*Math.cos(x*31-z*19);pos.setXYZ(i,x*n,y*n,z*n);}canopyGeo.computeVertexNormals();
  const leaves=[material('#53754b'),material('#6a8d50'),material('#87a55b'),material('#a0b768'),material('#476e52')];
- const trunks=[material('#826045'),material('#967052'),material('#6f5039')],pineGeo=new T.ConeGeometry(1,1,12),trees=[];const farLeaves=['#77927a','#809b80','#8aa28a','#718c79','#92a88d'].map(c=>material(c));
- const canopy=(g,m,x,y,z,a,b,c)=>{const o=mesh(canopyGeo,m,x,y,z,g);o.scale.set(a,b,c);return o;};
+ const trunks=[material('#826045'),material('#967052'),material('#6f5039')],pineGeo=new T.ConeGeometry(1,1,10),trees=[];const farLeaves=['#77927a','#809b80','#8aa28a','#718c79','#92a88d'].map(c=>material(c));
+ const canopy=(g,m,x,y,z,a,b,c,far=false)=>{const o=mesh(far?farCanopyGeo:canopyGeo,m,x,y,z,g);o.scale.set(a,b,c);return o;};
  function tree(x,z,h,kind,seed,far=false){
   const root=group(x,terrainHeight(x,z),z);root.name='t21-tree-'+kind+'-'+seed;root.userData.kind=kind;
   const crown=group(0,h*.48,0,root);const a=(seed%3-1)*.10,palette=far?farLeaves:leaves;
   rod(trunks[seed%3],[0,0,0],[a,h*.72,.03],h*.055,root);
   if(kind==='pine'){
-   for(let j=0;j<4;j++){const q=mesh(pineGeo,palette[(j+seed)%palette.length],a+Math.sin(seed+j*2)*h*.024,h*(.40+.16*j),0,root);q.scale.set(h*(.27-.048*j),h*.35,h*(.24-.04*j));q.rotation.y=j*.37;q.rotation.z=Math.sin(seed+j)*.045;}
+   for(let j=0;j<(far?3:4);j++){const q=mesh(pineGeo,palette[(j+seed)%palette.length],a+Math.sin(seed+j*2)*h*.024,h*(.40+.16*j),0,root);q.scale.set(h*(.27-.048*j),h*.35,h*(.24-.04*j));q.rotation.y=j*.37;q.rotation.z=Math.sin(seed+j)*.045;}
   }else{
    const wide=kind==='spreading'?1.13:.76;
-   for(let j=0;j<5;j++){const angle=j*2.399+seed*.67,rx=Math.cos(angle)*h*.18*wide,rz=Math.sin(angle)*h*.14;
+   for(let j=0;j<(far?3:5);j++){const angle=j*2.399+seed*.67,rx=Math.cos(angle)*h*.18*wide,rz=Math.sin(angle)*h*.14;
     rod(trunks[(seed+j)%3],[a,h*.39,0],[rx,h*(.61+.035*(j%3)),rz],h*.025,root);
-    canopy(crown,palette[(seed+j)%palette.length],rx,h*(.18+.025*(j%3)),rz,h*(.19+.023*(j%2))*wide,h*(kind==='spreading'?.20:.27),h*.19);
+    canopy(crown,palette[(seed+j)%palette.length],rx,h*(.18+.025*(j%3)),rz,h*(.19+.023*(j%2))*wide,h*(kind==='spreading'?.20:.27),h*.19,far);
    }
-   canopy(crown,palette[(seed+2)%5],a,h*.38,0,h*.23*wide,h*.25,h*.22);
+   canopy(crown,palette[(seed+2)%5],a,h*.38,0,h*.23*wide,h*.25,h*.22,far);
    if(!far){for(let j=0;j<3;j++){const angle=j*2.094+seed,rx=Math.cos(angle)*h*.20*wide,rz=Math.sin(angle)*h*.17;canopy(crown,leaves[(j+2)%5],rx,h*.32,rz,h*.125,h*.135,h*.13);}}
   }
   if(far)root.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false;}});
@@ -150,7 +150,7 @@ export function makeT1World(T){
   return root;
  }
  const nearTrees=group(0,0,0);nearTrees.name='t21-near-grove';
- for(const [x,z,h,k,seed] of [[-4.55,-1.7,3.6,'spreading',1],[4.9,-1.2,3.35,'spreading',2],[-5.35,1.6,2.75,'pine',3],[5.5,2.0,2.35,'upright',4],[-3.55,-4.8,3.85,'upright',5],[3.8,-5.2,4.25,'pine',6],[-6.4,-4.9,3.25,'pine',7],[6.2,-4.9,3.15,'spreading',8]])nearTrees.add(tree(x,z,h,k,seed));
+ for(const [x,z,h,k,seed] of [[-4.55,-1.7,3.6,'spreading',1],[4.9,-1.2,3.35,'spreading',2],[-5.35,1.6,2.75,'pine',3],[5.5,2.0,2.35,'upright',4],[-3.55,-4.8,3.85,'upright',5],[3.8,-5.2,4.25,'pine',6]])nearTrees.add(tree(x,z,h,k,seed));
 
  for(let i=0;i<38;i++){let x=Math.sin(i*47.21)*8,z=Math.cos(i*32.1)*7;if(Math.abs(x)<3.0&&z>-3&&z<6)continue;ell(i%2?darkGrass:leaf2,x,.12,z,.24+(i%3)*.12,.13,.26);}
  for(const [x,z] of [[-3.2,.5],[3.0,1.1],[-4.0,2.5],[4.4,-.2]]){box(stone,x,.16,z,.52,.32,.49);for(let k=0;k<3;k++)ell(material(k===1?'#f5ce79':'#e3b1a0'),x+(k-1)*.14,.38,z,.065,.07,.065);}
@@ -172,14 +172,29 @@ export function makeT1World(T){
   for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i);p.setY(i,ridgeHeight(x,z+z0,layer));}
   geo.computeVertexNormals();const ridge=mesh(geo,material(ridgeColors[layer],{roughness:1}),0,0,z0,distant);ridge.name='t22-ridge-layer-'+layer;ridge.castShadow=false;ridge.receiveShadow=false;ridgeLayers.push(ridge);
  }
- // Three compact woodland groups in front of the ridges; the same branch
- // and canopy family as the foreground, with lower contrast at distance.
+ // Chapter horizon: forest is a distinct left-hand distant ridge;
+ // the thermal canyon is a separate right-hand landform, not more near trees.
+ const forest=group(0,0,0,distant);forest.name='t23-forest-horizon';
  const groves=[];
  for(let cluster=0;cluster<3;cluster++){
-  const g=group(0,0,0,mid);g.name='t22-distant-grove-'+cluster;groves.push(g);
-  const cx=[-8.1,-3.8,.8][cluster],cz=[-7.9,-9.3,-7.6][cluster];
-  for(let i=0;i<6;i++){const x=cx+(i%3-1)*.88+Math.sin(i*4+cluster)*.22,z=cz-Math.floor(i/3)*1.05+Math.cos(i*3)*.18;const t=tree(x,z,1.55+(i%3)*.28,(i+cluster)%4===0?'pine':(i%2?'spreading':'upright'),30+cluster*10+i,true);t.position.y=ridgeHeight(x,z,0)-.04;g.add(t);}
+  const g=group(0,0,0,forest);g.name='t22-distant-grove-'+cluster;groves.push(g);
+  const cx=[-17.4,-15.1,-12.8][cluster],cz=[-20.3,-22.3,-24.0][cluster];
+  for(let i=0;i<6;i++){const x=cx+(i%3-1)*1.15+Math.sin(i*4+cluster)*.20,z=cz-Math.floor(i/3)*.88+Math.cos(i*3)*.13;const t=tree(x,z,1.65+(i%3)*.22,(i+cluster)%4===0?'pine':(i%2?'spreading':'upright'),30+cluster*10+i,true);t.position.y=ridgeHeight(x,z,1)-.04;t.userData.ridgeLayer=1;g.add(t);}
  }
+ const massMat=material('#688975',{flatShading:true,roughness:1});
+ for(let i=0;i<8;i++){const x=-19.1+i*1.18,z=-24.0+Math.sin(i*.7)*.62,y=ridgeHeight(x,z,1);const o=mesh(farCanopyGeo,massMat,x,y+.45,z,forest);o.scale.set(1.34,.88+(i%3)*.15,1.18);o.castShadow=false;o.receiveShadow=false;}
+ const canyon=group(0,0,0,distant);canyon.name='t23-thermal-canyon';
+ const rockMaterials=['#a29a83','#b4aa91','#8e9181','#c0b29a'].map(c=>material(c,{flatShading:true,roughness:1}));
+ function mesa(x,z,w,d,h,seed){
+  const base=ridgeHeight(x,z,1)-.24,levels=[0,.27,.64,1],sides=9,verts=[],indices=[],geom=new T.BufferGeometry();
+  for(let k=0;k<levels.length;k++){const u=levels[k];for(let i=0;i<sides;i++){const a=i*Math.PI*2/sides,variation=.86+.18*random(seed+i*3),taper=[1,.91,.78,.67][k];verts.push(Math.cos(a)*w*.5*taper*variation,h*u+(k?Math.sin(i*2.13+seed)*.17:0),Math.sin(a)*d*.5*taper*variation);}}
+  for(let k=0;k<3;k++){const begin=indices.length;for(let i=0;i<sides;i++){const a=k*sides+i,b=k*sides+(i+1)%sides,c=a+sides,e=b+sides;indices.push(a,c,b,b,c,e);}geom.addGroup(begin,indices.length-begin,k%3);}
+  const top=indices.length;for(let i=1;i<sides-1;i++)indices.push(3*sides,3*sides+i+1,3*sides+i);geom.addGroup(top,indices.length-top,3);
+  geom.setAttribute('position',new T.Float32BufferAttribute(verts,3));geom.setIndex(indices);geom.computeVertexNormals();
+  const o=mesh(geom,rockMaterials,x,base,z,canyon);o.name='t23-canyon-wall-'+seed;o.castShadow=false;o.receiveShadow=false;return o;
+ }
+ const canyonWalls=[mesa(-9.2,-20.7,3.6,4.5,3.25,61),mesa(-5.0,-20.9,3.2,4.0,3.75,63),mesa(-7.5,-25.3,4.8,3.2,3.5,69)];
+ const pool=ell(material('#91bbb0',{roughness:1}),-7.08,ridgeHeight(-7.08,-19.65,1)+.12,-19.65,1.22,.12,1.68,canyon);pool.name='t23-mineral-pool';pool.castShadow=false;pool.receiveShadow=false;
 
  // The road winds behind the right wing into the woods, not to a platform edge.
  const trailMat=material('#b9a37a'),edgeMat=material('#998d67');
@@ -215,19 +230,39 @@ export function makeT1World(T){
  scene.add(sky,sun,sun.target);sun.target.position.set(0,0,0);
  const warm=new T.PointLight('#ffb458',0,5,1.7);warm.position.set(0,1.8,2.6);scene.add(warm);
  const moonlight=new T.DirectionalLight('#a9c6ff',.25);moonlight.position.set(6,8,-2);scene.add(moonlight);
- const sunOrb=ell(new T.MeshBasicMaterial({color:'#ffebaf'}),0,0,0,.42,.42,.42),moonOrb=ell(new T.MeshBasicMaterial({color:'#dce9ff'}),0,0,0,.29,.29,.29);
- sunOrb.name='t2-solar-disc';moonOrb.name='t2-lunar-disc';sunOrb.castShadow=moonOrb.castShadow=false;
- const moonMark=ell(new T.MeshBasicMaterial({color:'#b9d0e6'}),0,0,0,.09,.075,.06,moonOrb);moonMark.position.set(.11,.13,.24);
+ // Painted camera-facing discs, rendered before opaque scenery so that
+ // the sky gradient and horizon naturally frame the celestial artwork.
+ function celestialTexture(lunar){
+  const n=128,data=new Uint8Array(n*n*4);
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++){const u=(x+.5)/n*2-1,v=(y+.5)/n*2-1,r=Math.hypot(u,v),i=(y*n+x)*4;
+   const disk=r<.70,shade=Math.max(0,1-r/.70),light=Math.max(0,Math.min(1,.57+.28*v+.15*shade));
+   let crater=0;if(lunar){for(const [cx,cy,cr] of [[-.24,.19,.15],[.27,-.12,.11],[-.05,-.34,.075]]){const d=Math.hypot(u-cx,v-cy);crater+=d<cr?(1-d/cr)*.24:0;}}
+   const alpha=disk?1:Math.max(0,(1-r)/.30)*.26;
+   const rgb=lunar?[190+50*light-90*crater,213+35*light-75*crater,235+20*light-45*crater]:[255,192+48*light,87+82*light];
+   data[i]=rgb[0];data[i+1]=rgb[1];data[i+2]=rgb[2];data[i+3]=Math.round(alpha*255);
+  }
+  const tex=new T.DataTexture(data,n,n,T.RGBAFormat);tex.colorSpace=T.SRGBColorSpace;tex.needsUpdate=true;tex.minFilter=T.LinearFilter;tex.magFilter=T.LinearFilter;return tex;
+ }
+ const skyDiscGeo=new T.PlaneGeometry(2,2);
+ const skyDisc=(lunar)=>{const o=mesh(skyDiscGeo,new T.MeshBasicMaterial({map:celestialTexture(lunar),alphaTest:.085,depthTest:false,depthWrite:false,fog:false,toneMapped:false}),0,0,0);o.name=lunar?'t2-lunar-disc':'t2-solar-disc';o.castShadow=false;o.receiveShadow=false;o.renderOrder=-100;return o;};
+ const sunOrb=skyDisc(false),moonOrb=skyDisc(true);
  const bgDay=new T.Color('#97c6cc'),bgDusk=new T.Color('#d8a583'),bgNight=new T.Color('#283a59'),bg=new T.Color();
  const colorA=new T.Color(),colorB=new T.Color();let modeBefore='',entryX=0,entryZ=2.95;
  const clamp=x=>Math.max(0,Math.min(1,x)),smooth=x=>{x=clamp(x);return x*x*(3-2*x);};
  function update(t,night,reduced=false,presentation={}){const time=reduced?0:t,mode=presentation.mode||'title',hour=presentation.hour??(night?20.5:8.5),progress=presentation.progress||0;
   if(mode!==modeBefore&&mode==='enter'){entryX=chef.root.position.x;entryZ=chef.root.position.z||2.95;}modeBefore=mode;
-  if(mode==='enter'){
-   const approach=smooth(progress/.42),cross=smooth((progress-.52)/.35);chef.root.position.set(entryX*(1-approach),.12,entryZ+(1.96-entryZ)*approach-1.28*cross);
-   door.rotation.y=Math.PI*.57*smooth((progress-.34)/.24)*(1-smooth((progress-.88)/.12));chef.update(time,{moving:progress<.42||progress>.52&&progress<.87,facing:'back',working:progress>.35&&progress<.52,carrying:false});
+  if(mode==='enter'||mode==='noon'&&presentation.returning!==false){
+   const x=mode==='enter'?entryX:.42,z=mode==='enter'?entryZ:5.55;
+   const approach=smooth(progress/.42),cross=smooth((progress-.52)/.35);chef.root.position.set(x*(1-approach),.12,z+(1.96-z)*approach-1.28*cross);
+   door.rotation.y=Math.PI*.57*smooth((progress-.30)/.25)*(1-smooth((progress-.82)/.13));chef.update(time,{moving:progress<.42||progress>.52&&progress<.87,facing:'back',working:progress>.35&&progress<.52,carrying:false});
    if(progress>.35&&progress<.52)chef.rig.arms[0].rotation.x=-1.25;chef.root.visible=progress<.84;
-  }else{const cycle=time%18,walk=cycle<5||cycle>=9&&cycle<14,p=cycle<5?cycle/5:cycle<9?1:cycle<14?1-(cycle-9)/5:0;chef.root.visible=true;door.rotation.y=0;chef.root.position.set(-.65+2.25*p,.04,3.05);chef.update(time*.64,{moving:walk&&!reduced,facing:cycle<9?'right':'left',working:false,carrying:false});}
+  }else if(mode==='depart'){
+   const cross=smooth((progress-.20)/.30),walk=smooth((progress-.50)/.42);chef.root.position.set(.38*walk,.12*(1-walk),.68+1.32*cross+5.2*walk);
+   door.rotation.y=Math.PI*.57*smooth((progress-.09)/.20)*(1-smooth((progress-.53)/.15));chef.root.visible=progress>.18;
+   chef.update(time,{moving:progress>.20&&progress<.92,facing:'front',working:progress>.10&&progress<.20,carrying:false});
+  }else if(mode==='title'){
+   const cycle=time%18,walk=cycle<5||cycle>=9&&cycle<14,p=cycle<5?cycle/5:cycle<9?1:cycle<14?1-(cycle-9)/5:0;chef.root.visible=true;door.rotation.y=0;chef.root.position.set(-.65+2.25*p,.04,3.05);chef.update(time*.64,{moving:walk&&!reduced,facing:cycle<9?'right':'left',working:false,carrying:false});
+  }else{chef.root.visible=false;door.rotation.y=0;chef.update(time,{moving:false,facing:'front',working:false,carrying:false});}
   slime.position.set(2.9+Math.sin(time*.38)*.55,.03+Math.max(0,Math.sin(time*2.1))*.15,3.7+Math.cos(time*.38)*.38);slimeBody.scale.y=.30+Math.sin(time*3.1)*.045;
   mushroom.position.set(-2.8+Math.sin(time*.27)*.65,.03,3.6+Math.cos(time*.27)*.38);mushroom.rotation.z=Math.sin(time*2)*.09;
   clouds.forEach((c,i)=>c.position.set(-7+i*5.5+Math.sin(time*.052+i)*2.5,6.4+i*.4,-6-i*.8));
@@ -246,8 +281,8 @@ export function makeT1World(T){
   // Celestial discs placed in a high sky layer in camera space, independent orbits.
   const right=new T.Vector3(1,0,0).applyQuaternion(camera.quaternion),up=new T.Vector3(0,1,0).applyQuaternion(camera.quaternion),back=new T.Vector3(0,0,-1).applyQuaternion(camera.quaternion),center=camera.position.clone().addScaledVector(back,78);
   const h=camera.top,w=camera.right,moonPhase=((hour+6)%24)/24*Math.PI*2;
-  sunOrb.position.copy(center).addScaledVector(right,-Math.cos(solar)*w*.78).addScaledVector(up,h*(.25+.47*Math.max(0,alt)));sunOrb.visible=alt>-.07;
-  moonOrb.position.copy(center).addScaledVector(right,Math.cos(moonPhase)*w*.8).addScaledVector(up,h*(.24+.42*Math.max(0,-alt)));moonOrb.visible=alt<.18;
+  sunOrb.position.copy(center).addScaledVector(right,-Math.cos(solar)*w*.73).addScaledVector(up,h*(.27+.45*Math.max(0,alt)));sunOrb.quaternion.copy(camera.quaternion);sunOrb.scale.setScalar(w*.14);sunOrb.visible=alt>-.07;
+  moonOrb.position.copy(center).addScaledVector(right,Math.cos(moonPhase)*w*.72).addScaledVector(up,h*(.28+.42*Math.max(0,-alt)));moonOrb.quaternion.copy(camera.quaternion);moonOrb.scale.setScalar(w*.11);moonOrb.visible=alt<.18;
   bg.copy(bgNight).lerp(bgDay,day).lerp(bgDusk,evening*.75);
   scene.background=null;if(!scene.fog)scene.fog=new T.Fog(bg,60,91);else scene.fog.color.copy(bg);scene.userData.sky='linear-gradient(180deg,#'+bg.clone().multiplyScalar(.72).getHexString()+' 0%,#'+bg.getHexString()+' 45%,#'+bg.clone().lerp(new T.Color('#e8d7a4'),day*.28).getHexString()+' 100%)';
  }
@@ -280,7 +315,7 @@ export function makeT1World(T){
   }
   return {before,after};
  }
- return {scene,camera,update,resize,door,chef,sun,sunOrb,moonOrb,crown,chimney,smoke,smokeOrigin,trees,roofPlanes,ridgeLayers,groves,ground,terrainHeight,ridgeHeight,compactStatic};
+ return {scene,camera,update,resize,door,chef,sun,sunOrb,moonOrb,crown,chimney,smoke,smokeOrigin,trees,roofPlanes,ridgeLayers,groves,forest,canyon,canyonWalls,pool,canopyGeo,farCanopyGeo,ground,terrainHeight,ridgeHeight,compactStatic};
 }
 export function enableT1(){
  let state=null,pending=false;const recovery=createRecovery();
