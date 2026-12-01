@@ -1,4 +1,4 @@
-import {makeLD02Weather} from './three_ld02_weather.js?v=cb3-ld02c';
+import {makeLD02Weather} from './three_ld02_weather.js?v=cb3-ld02d';
 import {createFieldEnemyModel} from './three_y3_enemy_models.js?v=z2c4';
 import {createRecovery,sharedThree,visibleHost} from './three_y6a_recovery.js?v=y6a';
 import {makeLandscapeY5d,landscapeSeed} from './three_y5d_landscape.js?v=y5d';
@@ -141,7 +141,7 @@ function createForest(T){
   const rw=Math.max(1,Math.round(w*Math.min(devicePixelRatio||1,1.35))),rh=Math.max(1,Math.round(h*Math.min(devicePixelRatio||1,1.35)));if(rw!==lastW||rh!==lastH){renderer.setSize(rw,rh,false);lastW=rw;lastH=rh;}
   const key=[f.worldW,f.worldH,f.biome?.zoneId,f.biome?.encounterSeed,f.segmentIndex,(f.obstacles||[]).map(o=>o.x+','+o.y).join(';')].join('|');if(key!==mapKey)rebuild(f,key);
   const v=y3CameraFrame(cam,w,h,sx,sy),center=y3Ground(v.x,v.y);camera.left=-v.halfW;camera.right=v.halfW;camera.top=v.halfH;camera.bottom=-v.halfH;camera.position.set(center.x,SINE*20,center.z+COS*20);camera.lookAt(center.x,0,center.z);camera.updateProjectionMatrix();
-  const wet=weatherId==='rain',fog=weatherId==='mist',breeze=weatherId==='breeze';sun.intensity=wet?1.2:fog?1.5:2.6;hemi.intensity=wet?1.7:2.1;sun.color.set(theme.light);if(wet)sun.color.lerp(new T.Color('#aac9df'),.62);scene.background.set(theme.sky);if(fog){if(!scene.fog)scene.fog=new T.Fog('#9eb9ac',12,30);}else scene.fog=null;weatherFx.update(weatherId,t,{x:0,z:0,w:f.worldW||9,d:(f.worldH||11)/SINE},{reduced:globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches||false});element.dataset.ldWeather=weatherId||'';element.dataset.ldWeatherFx=weatherId?'world-'+weatherId:'';
+  const wet=weatherId==='rain',fog=weatherId==='mist',breeze=weatherId==='breeze';sun.intensity=wet?1.2:fog?1.5:2.6;hemi.intensity=wet?1.7:2.1;sun.color.set(theme.light);if(wet)sun.color.lerp(new T.Color('#aac9df'),.62);scene.background.set(theme.sky);if(fog){if(!scene.fog)scene.fog=new T.Fog('#9eb9ac',12,30);}else scene.fog=null;weatherFx.update(weatherId,t,{x:0,z:0,w:f.worldW||9,d:(f.worldH||11)/SINE},{reduced:globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches||false});element.dataset.ldSplashCount=String(weatherFx.splashes.count);element.dataset.ldWeather=weatherId||'';element.dataset.ldWeatherFx=weatherId?'world-'+weatherId:'';
   for(const [i,q] of treeCrowns.entries()){q.crown.visible=!(f.pos.y<q.y&&q.y-f.pos.y<(q.h||1.2)*.92&&Math.abs(f.pos.x-q.x)<.86);q.crown.rotation.z=style==='roots'?0:Math.sin(t*.65+i*.73)*(breeze?.07:.025);}
   landscape?.update(t);
   for(const [i,v] of vents.entries()){const p=springVentVisual(v.hz,f.elapsed,f.biome);v.jet.visible=true;

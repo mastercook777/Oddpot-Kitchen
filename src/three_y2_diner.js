@@ -1,10 +1,10 @@
-import {makeLD02Weather} from './three_ld02_weather.js?v=cb3-ld02c';
+import {makeLD02Weather} from './three_ld02_weather.js?v=cb3-ld02d';
 import {disposeSceneRenderer} from './ui_foundation_z2ed0.js?v=z2ed0';
 import {z2a2LiveSpeech,z2a2DrawSpeech} from './diner_speech_z2a2.js?v=cb3-r33';
 import {z2aOrderMark,z2aDrawMark} from './scene_hud_z2a.js?v=z2a3';
 import {createRecovery,sharedThree,visibleHost} from './three_y6a_recovery.js?v=y6a';
 // Y2a read-only 3D renderer. Original game remains the only simulation.
-import {dinerFloor,dinerQueueGuests,dinerGuide,ldWeatherId,ldRainNightFill} from './restaurant_scene_v075.js?v=y4d-ld02c';
+import {dinerFloor,dinerQueueGuests,dinerGuide,ldWeatherId,ldRainNightFill} from './restaurant_scene_v075.js?v=y4d-ld02d';
 import {RECIPES,CUSTOMERS} from './data.js';
 import {selectDiningSpeech,selectStaffSpeech} from './diner_ambience_v077.js';
 import {homeKitchenChatter} from './home_kitchen_v013j.js?v=ld01c';
@@ -126,6 +126,7 @@ function createDiner(T){
   const id=ldWeatherId(s),reduce=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches||false,wet=id==='rain',fog=id==='mist';
   front.visible=!!id;const closed=s.phase==='report'||s.phase==='upgrade';doors[0].rotation.y=closed?0:-Math.PI*.48;doors[1].rotation.y=closed?0:Math.PI*.48;
   weatherFx.update(id,t,{x:.25,z:frontZ+.24,w:9.5,d:Math.max(.3,porchZ+1.45-frontZ-.24)},{reduced:reduce,ground:()=>.055,density:2.8,allowed:(x,z)=>x>.15&&x<9.85&&z>frontZ+.14&&z<porchZ+1.55});
+  element.dataset.ldSplashCount=String(weatherFx.splashes.count);
   const nightFill=ldRainNightFill(id,s.phase);for(let i=0;i<tables.length;i++){const item=tables[i],lit=nightFill&&item.p.visible;item.wick.visible=!!lit;item.candle.position.set(item.p.position.x,1.44,item.p.position.z-.38);item.candle.intensity=lit?.70+.025*Math.sin(t*.9+i*2.1):0;}
   for(const l of diningFill)l.intensity=nightFill?.95:0;element.dataset.ldNightFill=nightFill?String(tables.filter(a=>a.wick.visible).length):'0';
   hemi.color.set(wet?'#b7cedb':fog?'#d3d9d1':'#e3e9cf');hemi.intensity=(v?1.65:1.9)*(wet?.83:fog?.94:1);sun.color.set(wet?'#c4d3de':fog?'#dddcd1':'#ffdfb1');sun.intensity=(v?2.2:3.1)*(wet?.53:fog?.65:1);

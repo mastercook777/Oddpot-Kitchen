@@ -214,3 +214,14 @@ export function ldFxDayView(previous,current,mode,hour){return mode==='dawn'&&pr
 
 /** LD02C: warm fill only during actual rainy night, never changes game time. */
 export function ldRainNightFill(id,phase){return id==='rain'&&['service','report','upgrade'].includes(phase)?1:0;}
+
+/** LD02D: display order only; persisted slot indices are left=0,right=1,centre=2. */
+export function kitchenDisplayOrder(slots){return [0,2,1].filter(i=>i<slots.length);}
+/** Three small upward droplets, not a circular ripple. Shared world-space impact model. */
+export function ldFxSplash(r,i,j){
+ if(!r.impact||r.q>=.58)return null;
+ const u=r.q/.58,angle=i*2.399+j*2.094+(ldFxRandom(i,j+40)-.5)*.8;
+ const radius=.024+u*(.09+.09*ldFxRandom(i,j+44)),height=.027+Math.sin(u*Math.PI)*(.085+.065*ldFxRandom(i,j+48));
+ const alpha=Math.min(1,.65+u*3)*(1-u)**.65;
+ return {x:r.impactX+Math.cos(angle)*radius,z:r.impactZ+Math.sin(angle)*radius,y:height,baseX:r.impactX+Math.cos(angle)*radius*.28,baseZ:r.impactZ+Math.sin(angle)*radius*.28,alpha,size:(.028+.015*ldFxRandom(i,j+52))*Math.sqrt(alpha)};
+}
