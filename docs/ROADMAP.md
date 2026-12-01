@@ -1,5 +1,8 @@
 # 《怪味食堂》ROADMAP · 当前经营与章节开发路线
 
+> **当前开发：Living Days LD-01** — [规格及实施记录](LD01_LIVING_DAYS_SPEC.md)。九种伙伴、人才市场、候补与专精成长已进入候选分支，待完整 CI/发布；T3c 玩家验收已完成。下一阶段 LD-02 天气与生态/客群/供应联动，其后熟客、日常事件与餐馆成长痕迹。
+
+
 ## 当前活跃队列（2026-12-01）
 
 - **当前 T3c 候选**：[Hearthcraft 可读性收尾](CB3_T3C_HEARTHCRAFT_READABILITY.md)，仅修文字对比，正式验收后冻结 UI 并进入 Living Days。

@@ -16,7 +16,7 @@ import {generateBiomeMap,getFieldBiome} from './field_biomes_v081.js?v=0.13.0-al
 import {makeFieldEncounterPlan,insertPlannedFieldEncounter} from './field_encounter_plan_v011b.js?v=0.13.0-alpha.9';
 import {expandFieldMap} from './field_world_v011b1.js';
 import {newServiceHero,heroZone} from './walkable_restaurant_v07.js?v=y4d';
-import {CAMPAIGNS,CREW_GROWTH,CREW_XP_THRESHOLDS,ensureManagement,selectedCampaign,chooseCampaign,crewWage,ensureStaffProgress,setCrewDuty,crewPromotion,applyCrewPromotion,payroll,settleCrewExperience} from './restaurant_management_v012c.js?v=0.15.0-alpha.7';
+import {CAMPAIGNS,CREW_GROWTH,CREW_XP_THRESHOLDS,ensureManagement,selectedCampaign,chooseCampaign,crewWage,ensureStaffProgress,setCrewDuty,crewPromotion,applyCrewPromotion,payroll,settleCrewExperience} from './restaurant_management_v012c.js?v=ld01';
 export {CAMPAIGNS,CREW_GROWTH,CREW_XP_THRESHOLDS,ensureManagement,selectedCampaign,chooseCampaign,crewWage,setCrewDuty,crewPromotion};
 import {naturalStarAttendance,serviceArrivalWave,serviceArrivalSecond,outdoorQueueCount,outdoorQueueExpired,queueServiceReport} from './restaurant_demand_v012e.js';
 export {QUEUE_PATIENCE_SECONDS,NATURAL_STAR_GUEST_CAP,starWordOfMouthBoost,naturalStarAttendance,serviceArrivalWave,serviceArrivalSecond,queueServiceReport} from './restaurant_demand_v012e.js';
@@ -66,7 +66,7 @@ export function recipeResearchAccess(s,id){
  if(s.cook)return {ready:false,region,type,reason:'当前料理完成后再研发'};
  return {ready:true,region,type,reason:'可立即研发'};
 }
-export function crewRoleName(s,role){return activeWorld(s)==='cloud'?({helper:'阿岚',waiter:'小羽',helper2:'小栖',waiter2:'小澜'}[role]||CREW_ROLES[role]?.name):CREW_ROLES[role]?.name}
+export function crewRoleName(s,role){return activeWorld(s)==='cloud'?({helper:'阿岚',waiter:'小羽',helper2:'小栖',waiter2:'小澜'}[role]||CREW_ROLES[role]?.name):ldCrewProfile(s,role)?.name||CREW_ROLES[role]?.name}
 // v0.15-H: a Hearth commission delivers EIGHT ordinary border ingredients.
 // Cloud-native products must still come from local exploration/market; importing
 // makes curated cross-world dishes, not old-world recipes, available.
@@ -416,7 +416,7 @@ export function buyThirdKitchenBundle(s){
  if(!thirdKitchenBundleAvailable(s))return false;
  if(!transact(s,'third-kitchen-crew-bundle','room_staff_upgrade',{},-THIRD_KITCHEN_BUNDLE_COST))return false;
  const k=ensureKitchen(s);k.thirdUnlocked=true;k.slots.push({type:'WOK',level:k.mastery.WOK});
- const p=ensureCrew(s).helper2;p.hired=true;p.onDuty=true;p.station=2;
+ const p=ensureCrew(s).helper2;p.hired=true;p.onDuty=true;p.station=2;if(ldCrewEnabled(s)){p.ldId=ldCrewId(s,'helper2');p.ldJoinedDay=(s.cycle-1)*3+s.day;p.ldMastery??={};}
  return true;
 }
 export function ensureKitchen(s){
@@ -527,12 +527,68 @@ export function stationDuration(s,position,recipe,v,order=null){
  const role=shiftHelperAt(v?.crew,i),staff=role?v.crew[role]:null;
  const bonus=(slot.level-1)*2,delta=order?.craft?.timeDelta||0;
  const rush=staff?.level>=3&&v?.time>=30&&v?.time<=70?1:0;
- return Math.max(1,base+delta-bonus-Math.min(4,(staff?.seconds||0)+rush)-(v?.eventEffects?.[slot.type]||0));
+ return Math.max(1,base+delta-bonus-Math.min(4,(staff?.seconds||0)+rush+(staff?.ldSpecialty===slot.type?1:0)+(staff?.ldMastery?.[slot.type]>=12?1:0))-(v?.eventEffects?.[slot.type]||0));
 }
 
 // A two-person restaurant team. Feed uses real standard-recipe ingredients;
 // meals grant one service-day buff plus a tiny, capped long-term familiarity.
 export const CREW_ROLES={helper:{name:'阿火',job:'帮厨',hireCost:40},waiter:{name:'小芽',job:'跑堂',hireCost:35},waiter2:{name:'小澜',job:'云港跑堂',hireCost:55},helper2:{name:'小炭',job:'后厨帮手',hireCost:0}};
+
+// LD-01 identities are separate from the legacy operational role keys.
+export const LD_CREW=Object.freeze({
+ raccoon:{personality:'贪吃但勤快',name:'阿火',species:'raccoon',title:'灰耳浣熊',group:'cook',tier:'普通',price:40,trait:'手脚麻利',specialty:'WOK'},
+ rabbit:{personality:'紧张又热心',name:'小芽',species:'rabbit',title:'兔耳跑堂',group:'service',tier:'普通',price:35,trait:'轻快脚步',specialty:'SERVICE'},
+ boar:{personality:'豪爽直率',name:'小炭',species:'boar',title:'赤鬃野猪',group:'cook',tier:'普通',price:0,trait:'炭火熟手',specialty:'GRILL'},
+ otter:{personality:'慢条斯理',name:'泡泡',species:'otter',title:'圆脸水獭',group:'cook',tier:'普通',price:45,trait:'慢火浓汤',specialty:'POT'},
+ mushroom:{personality:'安静古怪',name:'伞伞',species:'mushroom',title:'菌帽小人',group:'cook',tier:'普通',price:48,trait:'细火耐心',specialty:'POT'},
+ owl:{personality:'沉着细心',name:'咕咕',species:'owl',title:'猫头鹰侍者',group:'service',tier:'普通',price:45,trait:'察言观色',specialty:'SERVICE'},
+ red_panda:{personality:'平时慵懒，掌锅专注',name:'栗栗',species:'red_panda',title:'栗尾料理师',group:'cook',tier:'优秀',price:80,trait:'灵巧小爪',specialty:'WOK'},
+ dwarf:{personality:'固执可靠',name:'铁栗',species:'dwarf',title:'炭纹矮人',group:'cook',tier:'优秀',price:85,trait:'炉火亲和',specialty:'GRILL'},
+ deer:{personality:'认真温柔',name:'苔芽',species:'deer',title:'苔角鹿学徒',group:'cook',tier:'优秀',price:75,trait:'细致入味',specialty:'POT'}
+});
+const LD_DEFAULT_CREW={helper:'raccoon',helper2:'boar',waiter:'rabbit'};
+export function ldCrewEnabled(s){return !!s?.cb3Trial&&s.activeWorld!=='cloud';}
+export function ldCrewId(s,role){if(!ldCrewEnabled(s))return null;const id=s.crew?.[role]?.ldId;return Object.hasOwn(LD_CREW,id)?id:LD_DEFAULT_CREW[role]||null;}
+export function ldCrewProfile(s,role){const id=ldCrewId(s,role);return id?LD_CREW[id]:null;}
+export function ldCrewBench(s){return ldCrewEnabled(s)&&Array.isArray(s.ldBench)?s.ldBench:[];}
+export function ldCrewAlumni(s){return ldCrewEnabled(s)&&Array.isArray(s.ldAlumni)?s.ldAlumni:[];}
+export function ldCrewSendHome(s,id){if(!ldCrewEnabled(s)||!['forecast','prep','upgrade'].includes(s.phase)||s.phase!=='upgrade'&&s.service)return false;const bench=ldCrewBench(s).slice(),i=bench.findIndex(p=>p.ldId===id);if(i<0)return false;const p=bench.splice(i,1)[0];s.ldBench=bench;s.ldAlumni=[...ldCrewAlumni(s),{...p,onDuty:false,feed:null}];return true;}
+export function ldCrewMarket(s){
+ if(!ldCrewEnabled(s))return [];
+ const day=(Math.max(1,s.cycle||1)-1)*3+Math.max(1,s.day||1),period=Math.floor((day-1)/2);
+ const owned=new Set([...Object.keys(LD_DEFAULT_CREW).map(role=>ldCrewId(s,role)),...ldCrewBench(s).map(p=>p.ldId)]);
+ const hash=id=>{let n=((Number(s.seed)||0)^Math.imul(period+1,0x9e3779b1))>>>0;for(const c of id)n=Math.imul(n^c.charCodeAt(0),16777619)>>>0;return n;};
+ const alumniIds=new Set(ldCrewAlumni(s).map(p=>p.ldId));
+ const candidates=Object.keys(LD_CREW).filter(id=>!Object.values(LD_DEFAULT_CREW).includes(id)||alumniIds.has(id));
+ const sort=(a,b)=>hash(a)-hash(b)||a.localeCompare(b),normal=candidates.filter(id=>LD_CREW[id].tier==='普通').sort(sort);
+ const elite=candidates.filter(id=>LD_CREW[id].tier==='优秀').sort();
+ const selected=localStars(s)>=1?[...normal.slice(0,2),elite[(((Number(s.seed)||0)>>>0)+period)%elite.length]]:normal.slice(0,3);
+ return selected.filter(id=>!owned.has(id));
+}
+export function ldCrewCanPlace(s,role,id){
+ if(!ldCrewEnabled(s)||!['forecast','prep','upgrade'].includes(s.phase)||s.phase!=='upgrade'&&s.service||!Object.hasOwn(LD_DEFAULT_CREW,role)||!Object.hasOwn(LD_CREW,id))return false;
+ const p=s.crew?.[role];if(role==='helper2'&&!p?.hired)return false;
+ if(LD_CREW[id].group!==(role==='waiter'?'service':'cook'))return false;
+ const bench=ldCrewBench(s),returning=bench.some(x=>x.ldId===id);
+ if(!returning&&!ldCrewMarket(s).includes(id))return false;
+ if(Object.keys(LD_DEFAULT_CREW).some(r=>s.crew?.[r]?.hired&&ldCrewId(s,r)===id))return false;
+ if(p?.hired&&bench.length>=2&&!returning)return false;
+ return returning||s.coins>=LD_CREW[id].price;
+}
+export function ldCrewPlace(s,role,id){
+ if(!ldCrewCanPlace(s,role,id))return false;
+ const crew=ensureCrew(s),old=crew[role],bench=ldCrewBench(s).slice(),index=bench.findIndex(p=>p.ldId===id);
+ const returning=index>=0;
+ const alumni=ldCrewAlumni(s).slice(),former=alumni.findIndex(p=>p.ldId===id),price=LD_CREW[id].price,hireCount=Math.max(0,Math.floor(Number(s.ldHireCount)||0));
+ if(!returning&&!transact(s,'ld-hire-'+id+'-'+hireCount,'crew_hire',{},-price))return false;
+ if(!returning)s.ldHireCount=hireCount+1;
+ const person=returning?bench.splice(index,1)[0]:former>=0?alumni.splice(former,1)[0]:{ldId:id,hired:true,onDuty:true,meals:0,feed:null,xp:0,level:1,ldJoinedDay:(s.cycle-1)*3+s.day,ldMastery:{}};
+ s.ldAlumni=alumni;
+ if(old.hired)bench.push({...old,ldId:ldCrewId(s,role),onDuty:false});
+ crew[role]={...person,hired:true,onDuty:true,station:old.station};
+ s.ldBench=bench;return true;
+}
+
 export function ensureCrew(s){
  ensureStaffProgress(s);
  for(const role of Object.keys(CREW_ROLES)){
@@ -545,10 +601,10 @@ export function ensureCrew(s){
  return s.crew;
 }
 export function hireCrew(s,role){
- if(!['prep','upgrade'].includes(s.phase)||!CREW_ROLES[role]||role==='helper2'||role==='waiter2'&&(activeWorld(s)!=='cloud'||localStars(s)<1))return false;
+ if(!(['prep','upgrade'].includes(s.phase)||ldCrewEnabled(s)&&s.phase==='forecast')||!CREW_ROLES[role]||role==='helper2'||role==='waiter2'&&(activeWorld(s)!=='cloud'||localStars(s)<1))return false;
  const c=ensureCrew(s)[role],price=CREW_ROLES[role].hireCost;
  if(c.hired||s.coins<price||!transact(s,`crew-hire-${role}`,'crew_hire',{},-price))return false;
- c.hired=true;c.onDuty=true;return true;
+ c.hired=true;c.onDuty=true;if(ldCrewEnabled(s)){c.ldId=ldCrewId(s,role);c.ldJoinedDay=(s.cycle-1)*3+s.day;c.ldMastery??={};}return true;
 }
 export function assignCrew(s,position,role='helper'){
  if(s.phase!=='prep'||!['helper','helper2'].includes(role))return false;
@@ -574,7 +630,7 @@ export function crewEffects(s){
  const waiter2Active=activeWorld(s)==='cloud'&&waiter2.hired&&waiter2.onDuty;
  const waiterBase=waiterActive?3+(waiter.meals>=3?1:0)+(waiter.level>=2?2:0)+(waiter.level>=3?1:0):0;
  const waiterMeal=waiterActive&&wr?(wr.tags.includes('温和')?6:wr.tags.includes('菌香')?4:2)+(w.quality>=85?2:0)+(w.craftBonus?.role==='waiter'?Math.min(1,w.craftBonus.bonus):0):0;
- return {helper:{hired:helperActive,station:helper.station,seconds:Math.min(4,helperBase+helperMeal),fed:helperActive&&!!f,recipeId:f?.recipeId||null,meals:helper.meals,level:helper.level,salary:helperActive?crewWage('helper',helper.level):0},helper2:{hired:helper2Active,station:helper2.station,seconds:Math.min(4,helper2Base+helper2Meal),fed:helper2Active&&!!f2,recipeId:f2?.recipeId||null,meals:helper2.meals,level:helper2.level,salary:helper2Active?crewWage('helper2',helper2.level):0},waiter:{hired:waiterActive,patience:Math.min(12,waiterBase+waiterMeal),fed:waiterActive&&!!w,recipeId:w?.recipeId||null,meals:waiter.meals,level:waiter.level,salary:waiterActive?crewWage('waiter',waiter.level):0},waiter2:{hired:waiter2Active,patience:waiter2Active?Math.min(3,2+(waiter2.level>=2?1:0)):0,level:waiter2.level,salary:waiter2Active?crewWage('waiter2',waiter2.level):0,fed:waiter2Active&&!!activeCrewMeal(s,'waiter2')}};
+ return {helper:{hired:helperActive,station:helper.station,seconds:Math.min(4,helperBase+helperMeal),fed:helperActive&&!!f,recipeId:f?.recipeId||null,meals:helper.meals,level:helper.level,...(ldCrewEnabled(s)?{ldSpecialty:ldCrewProfile(s,'helper')?.specialty||null,ldMastery:{...helper.ldMastery}}:{}),salary:helperActive?crewWage('helper',helper.level):0},helper2:{hired:helper2Active,station:helper2.station,seconds:Math.min(4,helper2Base+helper2Meal),fed:helper2Active&&!!f2,recipeId:f2?.recipeId||null,meals:helper2.meals,level:helper2.level,...(ldCrewEnabled(s)?{ldSpecialty:ldCrewProfile(s,'helper2')?.specialty||null,ldMastery:{...helper2.ldMastery}}:{}),salary:helper2Active?crewWage('helper2',helper2.level):0},waiter:{hired:waiterActive,patience:Math.min(12,waiterBase+waiterMeal+(waiterActive&&ldCrewProfile(s,'waiter')?.specialty==='SERVICE'?1:0)+(waiterActive&&ldCrewEnabled(s)&&waiter.ldMastery?.SERVICE>=12?1:0)),fed:waiterActive&&!!w,recipeId:w?.recipeId||null,meals:waiter.meals,level:waiter.level,salary:waiterActive?crewWage('waiter',waiter.level):0},waiter2:{hired:waiter2Active,patience:waiter2Active?Math.min(3,2+(waiter2.level>=2?1:0)):0,level:waiter2.level,salary:waiter2Active?crewWage('waiter2',waiter2.level):0,fed:waiter2Active&&!!activeCrewMeal(s,'waiter2')}};
 }
 export function feedCrew(s,role,recipeId){
  if(s.phase!=='prep'||!CREW_ROLES[role]||!s.recipes[recipeId]||!chapterRecipeAvailable(s,recipeId))return false;

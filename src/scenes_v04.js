@@ -17,8 +17,9 @@ import {drawExpandedLandscape,drawExpandedObstacle} from './field_world_render_v
 import {isHerbPixelSlice,drawHerbPixelGround,drawHerbPixelObstacle,drawHerbPixelNode,drawHerbPixelHazard,drawHerbPixelEnemy,drawHerbPixelProjectile} from './field_pixel_herb_v011c.js?v=0.13.0-alpha.9';
 import {isHybridMeadow,drawHybridMeadowGround,drawHybridMeadowObstacle,drawHybridMeadowHazard} from './field_hybrid_meadow_v011e.js?v=0.12.0-alpha.1';
 import {meleeProfile,meleeWindupProgress} from './field_combat_feedback_v084.js?v=0.8.4';
-import {pixelActor,pixelEnemy,pixelImpact} from './pixels_v041.js?v=0.15.0-alpha.7';
-import {homeKitchenActors,homeKitchenChatter} from './home_kitchen_v013j.js?v=0.15.0-alpha.7';
+import {pixelActor,pixelEnemy,pixelImpact} from './pixels_v041.js?v=ld01';
+import {ldCrewId} from './engine.js?v=ld01';
+import {homeKitchenActors,homeKitchenChatter} from './home_kitchen_v013j.js?v=ld01';
 // Lightweight procedural game graphics: original Canvas shapes, no art pack.
 import {ING,RECIPES,CUSTOMERS} from './data.js?v=0.14.0-alpha.5';
 import {heroZone,waiterDeliveryPose,HERO_PASS} from './walkable_restaurant_v07.js?v=y4d';
@@ -1003,7 +1004,7 @@ function a21DrawRange(c,X,Y,rw,type){
 }
 
 export function restaurantActorsV075(s,t){
- const g=dinerFloor(s),v=s.service,pending=v?.orders?.filter(o=>o.status==='pickup')||[];
+ const g=dinerFloor(s),v=s.cb3Trial&&['report','upgrade'].includes(s.phase)&&s.service?.reportBuilt?null:s.service,pending=v?.orders?.filter(o=>o.status==='pickup')||[];
  // Actors are sorted by floor position. Same real sprite scale for everyone.
  const actors=[];
  if(v){
@@ -1239,8 +1240,10 @@ function drawRestaurantV075(c,s,t,w,h){
  for(const a of actors){
   const X=x(a.x),Y=y(a.y)+(a.order?.status==='eating'?Math.sin(t*5+Number(a.order.seatId||0))*.9:0);
   // No permanent player-foot overlay; interaction progress is on the action guide.
-  pixelActor(c,a.kind,X,Y,DINER_ACTOR_SCALE,{walk:a.walk?t*2:0,
-    face:a.direction==='left'?-1:1,attack:!!a.working,level:a.level||1});
+  const ldId=ldCrewId(s,a.kind),pose={walk:a.walk?t*2:0,
+    face:a.direction==='left'?-1:1,attack:!!a.working,level:a.level||1};
+  if(ldId)pixelActor(c,'ld_'+ldId,X,Y,DINER_ACTOR_SCALE,pose);
+  else pixelActor(c,a.kind,X,Y,DINER_ACTOR_SCALE,pose);
   // Feet overlap the chair, not the floor next to it. The cushion lip
   // masks the lower legs, producing a seated read without a sprite sheet.
   if(a.seat&&a.order){
