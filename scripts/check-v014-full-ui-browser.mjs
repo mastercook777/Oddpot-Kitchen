@@ -325,7 +325,7 @@ try{
     await page.screenshot({path:output+'/cb3-t3c-menu-'+width+'.png'});
     await page.locator('[data-edit-slot]').first().click();
     await auditHearthText(page,['.r44-filter-row button','.r44-picker-count','.cb3-card-name','.cb3-card-ribbon b','.cb3-card-stats span','.r44-craft-status span','.r3-effective'],'CB3 picker '+width);
-    await page.screenshot({path:output+'/cb3-t3c-picker-'+width+'.png'});await page.keyboard.press('Escape');
+    await page.screenshot({path:output+'/cb3-t3c-picker-'+width+'.png'});await page.keyboard.press('Escape');assert.equal(await page.locator('.sheet').getAttribute('data-sheet-kind'),'ui2-menu');await page.keyboard.press('Escape');assert.equal(await page.locator('.sheet').count(),0);
    }
    await hud.locator('[data-act="settings"]').click();assert.ok(await page.locator('.sheet').isVisible());await page.close();
   }
