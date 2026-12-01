@@ -16,7 +16,7 @@ let browser;
 try{
  assert.ok(sha&&/^[a-f0-9]{40}$/.test(sha),'expected deployed commit');
  assert.ok(report.pagesRunId,'matching successful Pages deployment is required');
- for(const path of ['index.html','src/app.js','standalone.html','src/three_t1_exterior.js','src/celestial_clock.js','src/engine.js']){
+ for(const path of ['index.html','src/app.js','src/formal_ui_v2.css','standalone.html','src/three_t1_exterior.js','src/celestial_clock.js','src/engine.js']){
   const expected=hash(await readFile(path));let actual,status;
   for(let attempt=0;attempt<6;attempt++){
    const u=new URL(path,origin);u.searchParams.set('verify',sha+'-'+attempt);
@@ -45,6 +45,10 @@ try{
    await page.waitForFunction(()=>document.documentElement.dataset.oddpot3d==='active',null,{timeout:45000});
    const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('oddpot-cb3-trial-v1')));assert.ok(saved?.cb3Trial);assert.equal(await page.evaluate(()=>localStorage.getItem('oddpot-prototype-v04')),null);
    await page.screenshot({path:out+'/restaurant-'+width+'.png'});
+   assert.equal(await page.locator('.dock .t3a-prop').count(),5);
+   assert.ok(await page.locator('.dock .t3-utility').evaluateAll(es=>es.length>=3&&es.every(e=>getComputedStyle(e).backgroundColor==='rgba(0, 0, 0, 0)'&&!!e.querySelector('svg'))));
+   assert.ok(await page.locator('.r45-hud .ui2-hud-chip').evaluateAll(es=>es.length===3&&es.every(e=>getComputedStyle(e).backgroundColor==='rgba(0, 0, 0, 0)')));
+
    await boot(page,url.href);assert.ok(await page.locator('[data-t1="continue"]').isEnabled());await page.locator('[data-t1="continue"]').click();await page.locator('.stage.forecast').waitFor();
    const resumed=await page.evaluate(()=>JSON.parse(localStorage.getItem('oddpot-cb3-trial-v1')));assert.equal(resumed.day,saved.day);assert.equal(resumed.coins,saved.coins);assert.deepEqual(errors,[]);
    report.scenes.push({width,height,title3d:true,restaurant3d:true,continue:true,isolatedSave:true,celestial,errors});

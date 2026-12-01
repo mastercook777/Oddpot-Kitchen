@@ -6,3 +6,12 @@ const hour=new Function('oddpotPhaseHour',app.slice(app.indexOf('function t3Work
 test('T3 display clock preserves T2.3d workstation times',()=>{for(const p of ['forecast','field'])assert.equal(hour(p),'07:12');for(const p of ['research','menu'])assert.equal(hour(p),'12:00');assert.equal(hour('prep'),'16:30');});
 test('T3 semantics distinguish free navigation, research, and time boundary',()=>{for(const [act,kind] of [['ui2-depart','navigate'],['back-from-departure','navigate'],['start-research','core'],['to-menu','navigate'],['back-to-research','navigate'],['to-prep','advance'],['skip-field','alternate'],['t3-depart','advance']])assert.match(app,new RegExp("t3Tool\\('"+act+"',[^\\n]*?'"+kind+"'"));assert.ok(css.includes('.t3-advance'));assert.ok(css.includes('.t3-core'));assert.ok(app.includes('!canMenu(game)'));});
 test('T3 route card selects before explicit departure; old entry retains direct route',()=>{const click=app.slice(app.indexOf("const route=e.target.closest('[data-route]')"),app.indexOf("const item=e.target.closest('[data-ingredient]')"));assert.match(click,/t3RouteDraft=route.dataset.route;render\(\)\}return\}const entered=enterField/);assert.ok(app.includes("if(act==='t3-depart'){if(formalCBChapter(game))t3EnterRoute(t3RouteDraft)"));assert.ok(app.includes("if(selectedRegion!==region.dataset.region)t3RouteDraft=''"));});
+
+test('T3a preparation uses the same semantic component and existing opening guard',()=>{
+ const prep=app.slice(app.indexOf('function prep(){'),app.indexOf('function prep(){')+2000);
+ assert.match(prep,/t3Tool\('ui2-prep','cook','备餐','core'\)/);
+ assert.match(prep,/t3Tool\('open','play','开始营业','advance',!preview.valid/);
+ assert.match(app,/function t3Workstation\(\).*?\['forecast','menu','prep'\]/);
+ assert.ok(css.includes('.stage:is(.forecast,.menu,.prep) .ui2-spot'));
+ assert.ok(css.includes('.t3a-prop'));assert.ok(css.includes('.t3-utility'));
+});
