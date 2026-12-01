@@ -1,3 +1,4 @@
+import {oddpotCelestialAt} from './celestial_clock.js?v=cb3-t23d';
 import {sharedThree,createRecovery,visibleHost} from './three_y6a_recovery.js?v=y6a';
 import {roundedFactory} from './three_y1_models.js?v=y1';
 import {makeChefY2} from './three_y2b_chef.js?v=z2c12';
@@ -314,23 +315,18 @@ export function makeT1World(T){
   trees.forEach(({crown,kind,seed})=>{if(kind!=='pine'){crown.rotation.z=Math.sin(time*.85+seed*.73)*.018;crown.rotation.x=Math.sin(time*.72+seed)*.012;}});
 
   sign.rotation.z=Math.sin(time*1.7)*.055;flags.forEach((g,i)=>{g.rotation.x=Math.sin(time*2.4+i*.73)*.26;g.rotation.z=Math.sin(time*1.7+i)*.09;});flora.forEach((g,i)=>{g.rotation.z=Math.sin(time*1.35+i*.8)*.12;});
-  const solar=(hour-6)/12*Math.PI,alt=Math.sin(solar),day=smooth((alt+.12)/.32),evening=(1-smooth(Math.abs(alt)/.48))*day;
-  sun.position.set(-Math.cos(solar)*12,Math.max(.9,alt*12),5+Math.sin(time*.12)*.45);sun.intensity=day*(1.6+Math.max(0,alt)*1.0)*(reduced?1:.93+.07*Math.sin(time*.48));sun.color.copy(colorA.set('#fff1cb').lerp(colorB.set('#ffb16a'),evening));
+  const clock=oddpotCelestialAt(hour),{day,evening}=clock,alt=clock.sun.altitude;
+  sun.position.set(clock.sun.x/.84*12,Math.max(.9,alt*12),5);sun.intensity=day*(1.6+Math.max(0,alt)*1.0);moonlight.position.set(clock.moon.x/.84*12,Math.max(.9,clock.moon.altitude*12),-2);sun.color.copy(colorA.set('#fff1cb').lerp(colorB.set('#ffb16a'),evening));
   sky.color.copy(colorA.set('#9bb6f2').lerp(colorB.set('#fff0d0'),day));sky.intensity=.50+day*1.05;moonlight.intensity=(1-day)*.64;glass.emissiveIntensity=.08+(1-day)*1.8;warm.intensity=(1-day)*(3.7+Math.sin(time*3.6)*.18);
   moteMat.opacity=.16+(1-day)*.65;motes.forEach((o,i)=>{o.position.set(Math.sin(i*38.6+time*.19)*4.0,.6+(Math.sin(time*.7+i*1.9)+1)*.8,2.2+Math.cos(i*12.5+time*.22)*2.2);o.visible=!reduced;});
-  // Celestial discs placed in a high sky layer in camera space, independent orbits.
+  // One orbit for every scene and time. Preserve the authored sky layer,
+  // texture, apparent size and camera composition; only move/fade the discs.
   const right=new T.Vector3(1,0,0).applyQuaternion(camera.quaternion),up=new T.Vector3(0,1,0).applyQuaternion(camera.quaternion),back=new T.Vector3(0,0,-1).applyQuaternion(camera.quaternion),center=camera.position.clone().addScaledVector(back,85);
-  const h=camera.top,w=camera.right,moonPhase=((hour+6)%24)/24*Math.PI*2;
-  // Put both bodies below the wordmark and above the scenery in a
-  // screen-safe sky belt. Low noon/dawn camera elevation is a stylized shot,
-  // not an astronomical simulator. Move from horizon to arc and back.
-  const titleShot=mode==='title'||mode==='enter';
-  const solarX=titleShot?-.84:mode==='dusk'?.57+.23*(1-Math.max(0,alt)):-.80+.22*Math.max(0,alt);
-  const solarY=titleShot?.53:.51+.17*Math.max(0,alt);
-  const lunarX=titleShot?.84:.64+.15*Math.max(0,-alt);
-  const lunarY=titleShot?.53:.52+.15*Math.max(0,-alt);
-  sunOrb.position.copy(center).addScaledVector(right,solarX*w).addScaledVector(up,h*solarY);sunOrb.quaternion.copy(camera.quaternion);sunOrb.scale.setScalar(w*.145);sunOrb.visible=alt>-.055;
-  moonOrb.position.copy(center).addScaledVector(right,lunarX*w).addScaledVector(up,h*lunarY);moonOrb.quaternion.copy(camera.quaternion);moonOrb.scale.setScalar(w*.13);moonOrb.visible=alt<.055;
+  const h=camera.top,w=camera.right;
+  for(const [orb,body,size] of [[sunOrb,clock.sun,.145],[moonOrb,clock.moon,.13]]){
+   orb.position.copy(center).addScaledVector(right,body.x*w).addScaledVector(up,h*body.y);
+   orb.quaternion.copy(camera.quaternion);orb.scale.setScalar(w*size);orb.material.opacity=body.opacity;orb.visible=body.opacity>0;
+  }
   bg.copy(bgNight).lerp(bgDay,day).lerp(bgDusk,evening*.75);
   scene.background=null;if(!scene.fog)scene.fog=new T.Fog(bg,67,113);else scene.fog.color.copy(bg);scene.userData.sky='linear-gradient(180deg,#'+bg.clone().multiplyScalar(.72).getHexString()+' 0%,#'+bg.getHexString()+' 45%,#'+bg.clone().lerp(new T.Color('#e8d7a4'),day*.28).getHexString()+' 100%)';
  }
@@ -373,7 +369,7 @@ export function enableT1(){
   if(!state){if(!recovery.canTry())return;const T=sharedThree.value;if(!T){if(!pending){pending=true;sharedThree.tryLoad().finally(()=>{pending=false});}return;}
    let renderer;try{renderer=new T.WebGLRenderer({alpha:true,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.6));renderer.setClearColor(0,0);renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;renderer.domElement.dataset.oddpotTitle='3d';renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();if(state?.renderer===renderer){leave();recovery.fail();}});const world=makeT1World(T),batch=world.compactStatic();renderer.domElement.dataset.staticBatches=String(batch.before-batch.after);host.append(renderer.domElement);state={renderer,world,host,w:0,h:0,start:now};}catch(e){renderer?.dispose();recovery.fail();console.warn('T1 exterior fallback',e);return;}
   }
-  try{const {renderer,world}=state,w=host.clientWidth,h=host.clientHeight;if(w!==state.w||h!==state.h){renderer.setSize(w,h,false);world.resize(w,h);state.w=w;state.h=h;}world.update((now-state.start)/1000,night,reduced,presentation);host.style.background=world.scene.userData.sky||'';renderer.render(world.scene,world.camera);host.dataset.t1Renderer='3d';const orb=world.sunOrb.visible?world.sunOrb:world.moonOrb.visible?world.moonOrb:null;if(orb){const p=orb.position.clone().project(world.camera);renderer.domElement.dataset.celestial=JSON.stringify({kind:orb===world.sunOrb?'sun':'moon',x:(p.x+1)/2,y:(1-p.y)/2});}else delete renderer.domElement.dataset.celestial;recovery.success();}catch(e){leave();recovery.fail();console.warn('T1 exterior fallback',e);}
+  try{const {renderer,world}=state,w=host.clientWidth,h=host.clientHeight;if(w!==state.w||h!==state.h){renderer.setSize(w,h,false);world.resize(w,h);state.w=w;state.h=h;}world.update((now-state.start)/1000,night,reduced,presentation);host.style.background=world.scene.userData.sky||'';renderer.render(world.scene,world.camera);host.dataset.t1Renderer='3d';const orb=world.sunOrb.visible?world.sunOrb:world.moonOrb.visible?world.moonOrb:null;if(orb){const p=orb.position.clone().project(world.camera);renderer.domElement.dataset.celestial=JSON.stringify({kind:orb===world.sunOrb?'sun':'moon',x:(p.x+1)/2,y:(1-p.y)/2,opacity:orb.material.opacity});}else delete renderer.domElement.dataset.celestial;recovery.success();}catch(e){leave();recovery.fail();console.warn('T1 exterior fallback',e);}
  }
  globalThis.__oddpotTitleRenderer={draw,leave,retry(){recovery.reset();sharedThree.reset();}};
 }

@@ -616,6 +616,15 @@ export function canUse(s,ids,forPremium=false){const held=forPremium?{}:premiumR
 export function countIds(ids){const o={};for(const id of ids)o[id]=(o[id]||0)+1;return o}
 export function consume(s,ids,txn,forPremium=false){if(!canUse(s,ids,forPremium))return false;return transact(s,txn,'consume',Object.fromEntries(Object.entries(countIds(ids)).map(([id,n])=>[id,-n]))) }
 export function nextPhase(s,phase){s.phase=phase;s.step++;return s}
+// Navigate within a work period, not across a gameplay boundary. Do not
+// advance the transaction sequence or clear any chosen/crafted resources.
+export function switchWorkstation(s,target){
+ const morning=!s.field&&!s.cook&&((s.phase==='forecast'&&target==='field')||(s.phase==='field'&&target==='forecast'));
+ const midday=!s.cook&&!s.researchReceipt&&((s.phase==='research'&&target==='menu')||(s.phase==='menu'&&target==='research'));
+ if(!morning&&!midday)return false;
+ s.phase=target;return true;
+}
+
 export function availableBento(s){
  if(formalCBChapter(s))return s.cbBuild.collection.filter(v=>RECIPE_PROFILES[v.recipeId]?.bentoSpecific&&chapterRecipeAvailable(s,v.recipeId)).map(v=>{const craft=compileCBDeck([v])[v.recipeId],profile=RECIPE_PROFILES[v.recipeId].bentoSpecific;return {recipeId:v.recipeId,variantId:v.variantId,name:RECIPES[v.recipeId].name,craft,description:profile.base,enhanced:craft.style===profile.preferredStyle,canPrepare:canUse(s,craft.ingredientIds)};});
  ensureRecipeVariants(s);
