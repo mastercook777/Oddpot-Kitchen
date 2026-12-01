@@ -141,9 +141,47 @@ export function dinerWaiterRoute(s,simTime,role='waiter'){
 }
 export function dinerPickupTarget(table,s=null){const g=dinerFloor(s);return g.tableWork[table]||g.pass}
 
+// LD02: one calendar-day weather profile, independent of reputation and UI clocks.
+export const LD_WEATHER=Object.freeze({
+ clear:{id:'clear',name:'晴天',icon:'☀',ingredient:'cabbage',flavor:'清爽蔬食',hint:'晴日蔬菜丰收，清爽菜更受欢迎。'},
+ rain:{id:'rain',name:'雨天',icon:'☂',ingredient:'mushroom',flavor:'暖汤炖煮',hint:'雨后菌菇丰收，热汤炖菜更受欢迎。'},
+ mist:{id:'mist',name:'薄雾',icon:'≋',ingredient:'potato',flavor:'菌香鲜味',hint:'雾中根茎肥厚，菌香料理更受欢迎。'},
+ breeze:{id:'breeze',name:'微风',icon:'🍃',ingredient:'onion',flavor:'香烤料理',hint:'微风吹干洋葱，香烤料理更受欢迎。'}
+});
+export function ldWeatherEnabled(s){return !!s?.cb3Trial&&s.activeWorld!=='cloud';}
+export function ldWeatherId(s){
+ if(!ldWeatherEnabled(s))return null;
+ // Old in-flight runs retain neutral mechanics until next day.
+ if(s.service)return Object.hasOwn(LD_WEATHER,s.service.weatherId)?s.service.weatherId:'clear';
+ if(s.field)return Object.hasOwn(LD_WEATHER,s.field.weatherId)?s.field.weatherId:'clear';
+ const day=(Math.max(1,s.cycle||1)-1)*3+Math.max(1,s.day||1);
+ if(day===1)return 'clear';
+ // Four-day permutation: guarantees variation without rerolls or streaks.
+ const n=((Number(s.seed)||0)>>>0)%4;
+ return ['clear','rain','mist','breeze'][(day-1+n)%4];
+}
+export function ldWeatherActive(s){
+ return ldWeatherEnabled(s)&&((s.cycle||1)>1||(s.day||1)>1)&&
+ (!s.service||Object.hasOwn(LD_WEATHER,s.service.weatherId)&&s.service.weatherActive===true)&&
+ (!s.field||Object.hasOwn(LD_WEATHER,s.field.weatherId)&&s.field.weatherActive===true);
+}
+export function ldWeatherProfile(s){const id=ldWeatherId(s);return id?LD_WEATHER[id]:null;}
+export function ldWeatherHint(s){const p=ldWeatherProfile(s);return p?(ldWeatherActive(s)?p.hint:'今日天气平稳，原有经营与采集规则不变。'):'';}
+export function ldWeatherStock(s,id,n){return ldWeatherActive(s)&&ldWeatherProfile(s).ingredient===id?Math.min(10,n+1):n;}
+export function ldWeatherNodes(map,id,active){
+ if(!active||!Object.hasOwn(LD_WEATHER,id))return map;
+ return {...map,nodes:map.nodes.map(n=>n.type==='gather'&&n.id===LD_WEATHER[id].ingredient&&!n.claimed&&n.n<3?{...n,n:Math.min(3,n.n+1),weatherBonus:1}:n)};
+}
+export function ldWeatherFit(id,recipe,craft){
+ const tags=craft?.recipeTags||recipe?.tags||[];
+ const station=craft?.station||recipe?.station;
+ return (id==='rain'&&station==='POT'||id==='mist'&&tags.includes('菌香')||id==='breeze'&&station==='GRILL'||id==='clear'&&tags.includes('清爽'))?8:0;
+}
+
 // A deterministic *in-game* weather vignette. This is decorative only and
 // never claims to represent real-world weather or change game difficulty.
 export function dinerWeather(s){
+ if(ldWeatherEnabled(s))return ldWeatherId(s);
  const scenario=s?.service?.scenario||'';
  if(scenario==='雨夜暖汤')return 'rain';
  const day=(s?.cycle||1)*11+(s?.day||1)*19,seed=Number(s?.seed)||0;
