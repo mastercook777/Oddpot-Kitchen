@@ -19,7 +19,7 @@ import {isHybridMeadow,drawHybridMeadowGround,drawHybridMeadowObstacle,drawHybri
 import {meleeProfile,meleeWindupProgress} from './field_combat_feedback_v084.js?v=0.8.4';
 import {pixelActor,pixelEnemy,pixelImpact} from './pixels_v041.js?v=ld01a2';
 import {ldCrewId} from './engine.js?v=ld01';
-import {homeKitchenActors,homeKitchenChatter} from './home_kitchen_v013j.js?v=ld01a2';
+import {homeKitchenActors,homeKitchenChatter} from './home_kitchen_v013j.js?v=ld01c';
 // Lightweight procedural game graphics: original Canvas shapes, no art pack.
 import {ING,RECIPES,CUSTOMERS} from './data.js?v=0.14.0-alpha.5';
 import {heroZone,waiterDeliveryPose,HERO_PASS} from './walkable_restaurant_v07.js?v=y4d-ld01a2';
@@ -1241,7 +1241,7 @@ function drawRestaurantV075(c,s,t,w,h){
   const X=x(a.x),Y=y(a.y)+(a.order?.status==='eating'?Math.sin(t*5+Number(a.order.seatId||0))*.9:0);
   // No permanent player-foot overlay; interaction progress is on the action guide.
   const ldId=ldCrewId(s,a.kind),pose={walk:a.walk?t*2:0,
-    face:a.direction==='left'?-1:1,attack:!!a.working,level:a.level||1};
+    face:a.direction==='left'?-1:1,attack:!!a.working||['wipe','arrange','prep','greet','chat'].includes(a.activity)&&Math.sin((a.activityTime||0)*4)>.4,level:a.level||1};
   if(ldId)pixelActor(c,'ld_'+ldId,X,Y,DINER_ACTOR_SCALE,pose);
   else pixelActor(c,a.kind,X,Y,DINER_ACTOR_SCALE,pose);
   // Feet overlap the chair, not the floor next to it. The cushion lip
