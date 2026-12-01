@@ -6,12 +6,14 @@
 - **正式基线 v0.16-CB3-T2.3c**：T2.3c PR193，main 894452f，PR CI 46553295345/main CI 46554057048 21/21，Pages 46554055187、公网 46554057058 success；玩家明确远景验收成立，冻结外景资产。
 - **工程基线已交付**：DEVOPS-02 PR #188 head 0ed92e6，squash main 802b982，候选树与合并树 1f42d6f 一致；PR CI 46524440130 attempt 1 21/21，Pages 46525446691、独立公网 46525449671、main CI 46525449453 均 success。实测 job 起止跨度 399→342 秒（节省57秒，14.3%，单次对照，非长期均值）。 [DEVOPS-02 记录](DEVOPS_02_CI_LATENCY.md)。工程优化阶段结束；不另起 DEVOPS-03 或定时任务。
 - **上一轮 T2.3d（玩家验收通过）**：T2.3d 日月时钟及同工作时段导航：统一世界时刻左升右落、日月相差12小时，清晨食堂↔整装、研发↔菜单无经济/事务步进；保留真实出发、结算、备餐和营业边界、时长及既有美术。完整发布待核；下一步 Living Days。 [风格规范](ODDPOT_3D_STYLE_STANDARD.md)。
-- **当前 T3b 候选**：[全日 Hearthcraft UI 规格](CB3_T3B_HEARTHCRAFT_FULL_CYCLE_SPEC.md)，完整发布/玩家验收待核。
+- **当前 T3c 候选**：[可读性收尾](CB3_T3C_HEARTHCRAFT_READABILITY.md)，完整发布/玩家验收待核；下一轮 Living Days。
+- **正式基线 T3b**：T3b 正式上线：PR197，main 9fd39de8，PR CI 46589972898/main CI 46590771726 21/21，Node 733/733，Pages 46590769395、公网 46590771550 success；玩家反馈菜单、员工、打烊文字颜色残留。
+- **T3b 历史实施**：[全日 Hearthcraft UI 规格](CB3_T3B_HEARTHCRAFT_FULL_CYCLE_SPEC.md)，完整发布/玩家验收待核。
 - **正式基线 T3a**：T3a 已正式上线：PR196，main 5961c140，PR CI 46584367802/main CI 46585209183 21/21，Node 732/732，Pages 46585207306、公网 46585208884 success；用户确认五准备场景美术成立，反馈营业与升级遗漏。 [规格](CB3_T3A_HEARTHCRAFT_UI_SPEC.md)。
 - **T3a 历史实施**：[Hearthcraft UI 规格](CB3_T3A_HEARTHCRAFT_UI_SPEC.md)，以游戏化材质取代网页卡片，覆盖五准备场景。完整发布及玩家验收待核。
 - **正式基线 T3**：T3 已正式上线：PR195，main 888732db，PR CI 46578907275/main CI 46579714502 均21/21；Pages 46579713663、公网 46579714358 success；玩家反馈时间语义成立但视觉网页感、prep遗漏，未通过主观美术验收。 [时间语义规范](CB3_T3_TEMPORAL_UI_SPEC.md)。
 - **T3 历史实施**：[时间语义 UI 规格及实现记录](CB3_T3_TEMPORAL_UI_SPEC.md)，完整 CI/上线待验证；不修改玩家存档。验收后 Living Days。
-- **试玩**：[新版首章](https://mastercook777.github.io/Oddpot-Kitchen/?render=3d&cb3=1&build=cb3-t3a)；[旧入口](https://mastercook777.github.io/Oddpot-Kitchen/?render=3d)。保持存档隔离，不清空用户数据。package.json 的历史包版本与正式界面 build 标识分开核对。
+- **试玩**：[新版首章](https://mastercook777.github.io/Oddpot-Kitchen/?render=3d&cb3=1&build=cb3-t3b)；[旧入口](https://mastercook777.github.io/Oddpot-Kitchen/?render=3d)。保持存档隔离，不清空用户数据。package.json 的历史包版本与正式界面 build 标识分开核对。
 
 ## 阅读顺序
 

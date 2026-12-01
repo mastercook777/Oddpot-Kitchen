@@ -26,3 +26,11 @@ test('T3b full cycle visual scope is separate from the workstation clock',()=>{
  assert.ok(css.includes('.t3b-hearthcraft[data-ui2-mode=service] .r3-service-band'));
  assert.ok(css.includes('.t3b-hearthcraft .z2ed1-growth-hotspot'));
 });
+
+test('T3c pairs dark and paper text tokens without changing time semantics',()=>{
+ const tail=css.slice(css.indexOf('/* T3c'));
+ const lum=h=>h.match(/../g).map(x=>parseInt(x,16)/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4).reduce((n,v,i)=>n+v*[.2126,.7152,.0722][i],0);
+ const ratio=(a,b)=>(Math.max(lum(a),lum(b))+.05)/(Math.min(lum(a),lum(b))+.05);
+ for(const [fg,bg] of [['fff1d2','3f5038'],['e4d5b5','3f5038'],['fff1d2','526a48'],['493321','ead5a8'],['654a30','e1c99b'],['594831','e0cda6'],['fff1d2','3a4b39'],['e4d5b5','3a4b39']])assert.ok(ratio(fg,bg)>=4.5,fg+' on '+bg);
+ assert.ok(tail.includes('color:var(--hc-text-dark)!important'));assert.ok(tail.includes('.v075-finish'));assert.ok(tail.includes('[data-sheet-kind="crew"]'));assert.ok(tail.includes('[data-sheet-kind="ui2-menu"]'));
+});
