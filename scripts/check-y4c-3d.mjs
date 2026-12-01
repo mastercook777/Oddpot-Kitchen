@@ -213,18 +213,26 @@ browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_P
  crewPage.on('pageerror',e=>crewErrors.push(e.message));
  try{
   await crewPage.route('https://cdn.jsdelivr.net/npm/three@0.170.0/build/**',async route=>{const name=new URL(route.request().url()).pathname.split('/').at(-1);if(!/^three[.a-z]+\.js$/.test(name))return route.abort();await route.fulfill({status:200,contentType:'text/javascript',headers:{'access-control-allow-origin':'*'},body:await readFile('node_modules/three/build/'+name,'utf8')});});
+  // Force the actual title fallback -> native handoff; no stale canvas may survive.
+  let releaseTitle;const titleGate=new Promise(resolve=>releaseTitle=resolve);
+  await crewPage.route('**/src/three_t1_exterior.js?*',async route=>{await titleGate;await route.continue();});
   const ld=newCB3Trial(15740);ld.onboarding.enabled=false;ld.phase='forecast';ld.day=2;ld.dining.tableCount=4;
   Object.assign(ld.crew.helper,{hired:true,onDuty:true,ldId:'otter',station:0});
   Object.assign(ld.crew.waiter,{hired:true,onDuty:true,ldId:'rabbit'});
   await crewPage.addInitScript(s=>localStorage.setItem('oddpot-cb3-trial-v1',JSON.stringify(s)),ld);
   await crewPage.goto(url+'?render=3d&cb3=1',{waitUntil:'domcontentloaded'});
   await crewPage.waitForFunction(()=>globalThis.__oddpotBuild?.boot==='ready',null,{timeout:25000});
+  try{await crewPage.waitForFunction(()=>document.querySelector('.t1-world[data-t1-renderer="2d"] > .ld02b-title-weather'),null,{timeout:15000});}finally{releaseTitle();}
   await crewPage.waitForFunction(()=>document.querySelector('.t1-world')?.dataset.ldWeather==='rain'&&document.querySelector('.t1-world')?.dataset.t1Renderer==='3d',null,{timeout:25000});
+  assert.equal(await crewPage.locator('.ld02b-title-weather').count(),0,'fallback weather canvas removed after real native takeover');
+  const sample=await crewPage.locator('canvas[data-oddpot-title="3d"]').getAttribute('data-ld-rain-sample');assert.ok(sample,'native rain geometry exists');
+  await crewPage.waitForFunction(before=>{const c=document.querySelector('canvas[data-oddpot-title="3d"]');return c?.dataset.ldRainSample&&c.dataset.ldRainSample!==before;},sample,{timeout:10000});
   await crewPage.screenshot({path:out+'/ld02b-rain-title.png'});
   await crewPage.locator('[data-t1="continue"]').click();
   await crewPage.locator('.stage.forecast').waitFor({timeout:20000});
   await crewPage.waitForFunction(()=>[...document.querySelectorAll('canvas[data-ld-crew]')].some(c=>c.dataset.ldCrew.includes('rabbit')&&c.dataset.ldCrew.includes('otter')&&c.dataset.tableCount==='4'),null,{timeout:25000});
   await crewPage.waitForFunction(()=>[...document.querySelectorAll('canvas[data-ld-weather]')].some(c=>c.dataset.ldWeather==='rain'&&c.dataset.ldWeatherFx==='rain-porch'&&c.dataset.ldFrontage==='cutaway-door'),null,{timeout:15000});
+  assert.equal(await crewPage.locator('canvas[data-ld-night-fill]').getAttribute('data-ld-night-fill'),'0','rain morning candle fill remains off');
   await crewPage.screenshot({path:out+'/ld02-rain-four-table.png'});
   await crewPage.locator('[data-act="ui2-forecast"]').click();
   await crewPage.locator('.ld-weather-note[data-ld-weather="rain"]').waitFor({timeout:10000});
