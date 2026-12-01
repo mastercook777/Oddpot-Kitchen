@@ -299,6 +299,8 @@ export function diningSpeechCue(o,t){
  }
  if(o.status==='eating'&&speechWhen(t,o.landedAt,1.8))
   return mk(v.eat,'eat','eating',7,o.landedAt,1.8);
+ if(o.status==='ordering'&&speechWhen(t,o.seatedAt,1.7)&&o.regularRequest)
+  return speechCue(o,t,o.regularRequest.arrival,'choice',5,o.seatedAt,1.7);
  if(o.status==='ordering'&&speechWhen(t,o.seatedAt,1.7))
   return mk(v.choose,'choose','choice',3,o.seatedAt,1.7);
  if(speechWaiting.has(o.status)){
