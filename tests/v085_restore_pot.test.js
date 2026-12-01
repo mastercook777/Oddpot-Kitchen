@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {newGame,nextPhase,ensureKitchen,fieldWeaponChoices,fieldWeaponSnapshot,
  selectedFieldWeaponType,selectFieldWeapon,enterField,configureKitchenSlot} from '../src/engine.js';
+import {kitchenDisplayOrder} from '../src/restaurant_scene_v075.js';
 import {fieldPotPose} from '../src/field_pose_v083.js';
 import {startActionField,stepActionField,useFieldSkill} from '../src/field_v04.js';
 
@@ -107,10 +108,10 @@ test('kitchen POT station rendering and refit controls are preserved independent
  const app=readFileSync(new URL('../src/app.js',import.meta.url),'utf8');
  // Z2b builds all refit buttons from the same cookware list. Test the actual
  // emitted action/label/selection rather than requiring a literal template.
- const line=app.split('\n').find(l=>l.includes('const slotCards=k.slots.map('));
+ const line=app.split('\n').find(l=>l.includes('const order=kitchenDisplayOrder(k.slots),slotCards=order.map('));
  assert.ok(line);
  const cookName=t=>({WOK:'炒锅',POT:'炖锅',STEAM:'蒸笼',GRILL:'烤架'})[t];
- const markup=new Function('k','z2bCookIcon','cookName','ui2PrepSlot',line+';return slotCards;')(s.kitchen,t=>'<i>'+t+'</i>',cookName,-1);
+ const markup=new Function('k','z2bCookIcon','cookName','ui2PrepSlot','kitchenDisplayOrder',line+';return slotCards;')(s.kitchen,t=>'<i>'+t+'</i>',cookName,-1,kitchenDisplayOrder);
  assert.match(markup,/<button data-act="kitchen:0:POT" class="" aria-pressed="false" aria-label="左厨位：炖锅">/);
  assert.match(markup,/<button data-act="kitchen:1:POT" class="active" aria-pressed="true" aria-label="右厨位：炖锅">/);
  assert.match(markup,/<button data-act="kitchen:1:WOK" class="" aria-pressed="false"/);
