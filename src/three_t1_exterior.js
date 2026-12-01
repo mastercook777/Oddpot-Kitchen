@@ -9,12 +9,29 @@ export function makeT1World(T){
  const box=(m,x,y,z,w,h,d,p=scene)=>mesh(rounded(w,h,d,.045),m,x,y,z,p);
  const sphere=new T.SphereGeometry(1,18,12),ell=(m,x,y,z,a,b,c,p=scene)=>{const o=mesh(sphere,m,x,y,z,p);o.scale.set(a,b,c);return o;};
  const grass=material('#819f60'),darkGrass=material('#577a4a'),leaf=material('#6e985b'),leaf2=material('#93ad62'),bark=material('#78583d'),stone=material('#a69b80'),plaster=material('#e0c59b'),wood=material('#795038'),roof=material('#a85b40'),roofDark=material('#764332'),path=material('#cbb083'),glass=material('#c9c9a2',{emissive:'#ffb34c',emissiveIntensity:.06}),metal=material('#4d4b3e');
- // One continuous, softly undulating terrain; the central shop and walking
- // area stay flat. Vertex colors use the same grass material, never a CSS strip.
- const terrainHeight=(x,z)=>{const near=Math.max(0,Math.min(1,(Math.hypot(x*.85,z*.78)-5)/4));return -.018+near*(.22*Math.sin(x*.31+z*.15)+.16*Math.cos(z*.35-x*.17)+.12*Math.sin(z*.51+x*.2));};
- const terrainGeo=new T.PlaneGeometry(160,160,120,120);terrainGeo.rotateX(-Math.PI/2);
- const gp=terrainGeo.attributes.position,gcolors=[],grassTint=new T.Color(),grassLight=new T.Color('#a5ba75');
- for(let i=0;i<gp.count;i++){const x=gp.getX(i),z=gp.getZ(i);gp.setY(i,terrainHeight(x,z));const q=.5+.22*Math.sin(x*.43+z*.37)+.16*Math.cos(z*.77-x*.32);grassTint.set('#718d50').lerp(grassLight,Math.max(0,Math.min(1,q)));gcolors.push(grassTint.r,grassTint.g,grassTint.b);}
+ // One continuous terrain surface. Camera-relative coordinates are used
+ // for chapter landmarks, never a second slab over the underlying grass.
+ const axisLength=Math.hypot(6.25,12.05),rx=12.05/axisLength,rz=-6.25/axisLength;
+ const landPoint=(u,d)=>[.35+rx*u+rz*d,.25+rz*u-rx*d];
+ const landAcross=(x,z)=>(x-.35)*rx+(z-.25)*rz;
+ const landDepth=(x,z)=>(x-.35)*rz-(z-.25)*rx;
+ const sat=v=>Math.max(0,Math.min(1,v)),ease=v=>{v=sat(v);return v*v*(3-2*v);};
+ const valleyCenter=d=>3.15+.47*Math.sin((d-16)*.38);
+ const canyonEnvelope=d=>ease((d-12)/4)*(1-ease((d-25)/8));
+ const canyonSlope=(u,d)=>{const delta=u-valleyCenter(d),a=Math.abs(delta),bank=ease((a-.63)/.88)*(1-ease((a-2.2)/2.2));
+  return canyonEnvelope(d)*ease((u-.12)/.9)*(bank*(1.1+.32*Math.sin(d*.73+Math.sign(delta)*.9))-.26*(1-ease(a/.77)));};
+ const terrainHeight=(x,z)=>{const u=landAcross(x,z),d=landDepth(x,z),near=sat((Math.hypot(x*.85,z*.78)-5)/4);
+  const base=-.018+near*(.22*Math.sin(x*.31+z*.15)+.16*Math.cos(z*.35-x*.17)+.12*Math.sin(z*.51+x*.2));
+  const hills=ease((d-7)/7)*(1-ease((d-27)/12))*(.45+.22*Math.sin(u*.48+d*.17)+.17*Math.cos(u*.29-d*.33));
+  return base+hills+canyonSlope(u,d);};
+ const ridgeHeight=(x,z,_layer)=>terrainHeight(x,z);
+ const terrainGeo=new T.PlaneGeometry(160,160,320,320);terrainGeo.rotateX(-Math.PI/2);
+ const gp=terrainGeo.attributes.position,gcolors=[],grassTint=new T.Color(),grassLight=new T.Color('#a5ba75'),distanceTint=new T.Color('#849d79'),cliffTint=new T.Color('#a59b7b');
+ for(let i=0;i<gp.count;i++){const u=gp.getX(i),d=-gp.getZ(i),[x,z]=landPoint(u,d);gp.setXYZ(i,x,terrainHeight(x,z),z);
+  const q=.5+.22*Math.sin(x*.43+z*.37)+.16*Math.cos(z*.77-x*.32),fade=ease((d-8)/24);
+  grassTint.set('#718d50').lerp(grassLight,sat(q)).lerp(distanceTint,fade*.83);
+  const bank=sat(canyonSlope(u,d)/1.45)*ease((d-14)/3);grassTint.lerp(cliffTint,bank*.76);
+  gcolors.push(grassTint.r,grassTint.g,grassTint.b);}
  terrainGeo.setAttribute('color',new T.Float32BufferAttribute(gcolors,3));terrainGeo.computeVertexNormals();
  const ground=mesh(terrainGeo,material('#ffffff',{vertexColors:true}),0,0,0);ground.castShadow=false;ground.name='t21-continuous-ground';box(stone,0,.17,-.6,4.9,.34,3.8);
 
@@ -36,14 +53,14 @@ export function makeT1World(T){
 
  for(const x of [-2.05,2.05]){rod(wood,[x,.43,1.31],[x>0?.75:-.75,2.36,1.31],.075);}
  for(let i=0;i<8;i++){const x=-2.24+i*.29;const slab=box(i%2?cream:teal,x,1.91,1.88,.29,.09,1.15);slab.rotation.x=.25;box(i%2?cream:teal,x,1.77,2.42,.28,.17,.07);}
- for(const x of [-2.32,-.12])rod(wood,[x,.1,2.39],[x,1.88,2.39],.05);
+ for(const x of [-2.32,-.79]){const post=rod(wood,[x,.1,2.39],[x,1.88,2.39],.05);post.name='t23b-awning-post';}box(wood,-1.55,1.88,2.39,1.78,.10,.10);
  box(wood,-1.18,.82,2.13,1.70,.16,.64);for(const x of [-1.85,-.51])box(wood,x,.42,2.13,.11,.82,.12);
  for(let j=0;j<3;j++){const x=-1.75+j*.53;box(wood,x,1.00,2.13,.48,.24,.40);for(let k=0;k<4;k++){ell(j===0?red:j===1?violet:leaf2,x+(k%2-.5)*.17,1.18+Math.floor(k/2)*.03,2.13+(Math.floor(k/2)-.5)*.16,.09,.11,.08);}}
  const stew=pot(3.55,.43,1.52,.52);for(let i=0;i<6;i++)box(stone,3.55+Math.cos(i*Math.PI/3)*.46,.19,1.52+Math.sin(i*Math.PI/3)*.46,.34,.38,.32);
 
  // Timber framing, deep pitched roof and individual overlapping clay tiles.
  const front=1.21,back=-2.41;
- for(const x of [-2.25,0,2.25])for(const z of [front,back])box(wood,x,1.35,z,.17,2.38,.18);
+ for(const x of [-2.25,0,2.25])for(const z of [front,back]){if(x===0&&z===front){box(wood,0,2.24,z,.17,.59,.18);continue;}const post=box(wood,x,1.35,z,.17,2.38,.18);post.name='t23b-frame-post';}
  for(const y of [.42,2.38])for(const z of [front,back])box(wood,0,y,z,4.8,.17,.16);
  for(const x of [-2.36,2.36]){box(wood,x,.43,-.6,.15,.16,3.65);box(wood,x,2.37,-.6,.15,.16,3.65);}
  const shape=new T.Shape();shape.moveTo(-2.5,0);shape.lineTo(2.5,0);shape.lineTo(0,1.55);shape.closePath();
@@ -125,25 +142,25 @@ export function makeT1World(T){
  for(const x of [-3.2,3.2])for(let i=0;i<3;i++){box(wood,x,.36,1.9+i*.75,.13,.75,.13);box(wood,x,.44,2.25+i*.75,.10,.14,.78);}
  // Three distinct tree silhouettes, articulated branches and asymmetrical
  // overlapping leaf clusters. Shared meshes keep the near grove affordable.
- const canopyGeo=new T.IcosahedronGeometry(1,2),farCanopyGeo=new T.IcosahedronGeometry(1,1);
+ const canopyGeo=new T.IcosahedronGeometry(1,2),farCanopyGeo=canopyGeo;
  const pos=canopyGeo.attributes.position;for(let i=0;i<pos.count;i++){const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i),n=1+.045*Math.sin(x*13+y*21+z*17)+.025*Math.cos(x*31-z*19);pos.setXYZ(i,x*n,y*n,z*n);}canopyGeo.computeVertexNormals();
  const leaves=[material('#53754b'),material('#6a8d50'),material('#87a55b'),material('#a0b768'),material('#476e52')];
- const trunks=[material('#826045'),material('#967052'),material('#6f5039')],pineGeo=new T.ConeGeometry(1,1,10),trees=[];const farLeaves=['#77927a','#809b80','#8aa28a','#718c79','#92a88d'].map(c=>material(c));
+ const trunks=[material('#826045'),material('#967052'),material('#6f5039')],pineGeo=new T.ConeGeometry(1,1,10),trees=[];const farLeaves=leaves.map(m=>material(m.color.clone().lerp(new T.Color('#819b80'),.32),{roughness:m.roughness}));
  const canopy=(g,m,x,y,z,a,b,c,far=false)=>{const o=mesh(far?farCanopyGeo:canopyGeo,m,x,y,z,g);o.scale.set(a,b,c);return o;};
  function tree(x,z,h,kind,seed,far=false){
   const root=group(x,terrainHeight(x,z),z);root.name='t21-tree-'+kind+'-'+seed;root.userData.kind=kind;
   const crown=group(0,h*.48,0,root);const a=(seed%3-1)*.10,palette=far?farLeaves:leaves;
   rod(trunks[seed%3],[0,0,0],[a,h*.72,.03],h*.055,root);
   if(kind==='pine'){
-   for(let j=0;j<(far?3:4);j++){const q=mesh(pineGeo,palette[(j+seed)%palette.length],a+Math.sin(seed+j*2)*h*.024,h*(.40+.16*j),0,root);q.scale.set(h*(.27-.048*j),h*.35,h*(.24-.04*j));q.rotation.y=j*.37;q.rotation.z=Math.sin(seed+j)*.045;}
+   for(let j=0;j<4;j++){const q=mesh(pineGeo,palette[(j+seed)%palette.length],a+Math.sin(seed+j*2)*h*.024,h*(.40+.16*j),0,root);q.scale.set(h*(.27-.048*j),h*.35,h*(.24-.04*j));q.rotation.y=j*.37;q.rotation.z=Math.sin(seed+j)*.045;}
   }else{
    const wide=kind==='spreading'?1.13:.76;
-   for(let j=0;j<(far?3:5);j++){const angle=j*2.399+seed*.67,rx=Math.cos(angle)*h*.18*wide,rz=Math.sin(angle)*h*.14;
+   for(let j=0;j<5;j++){const angle=j*2.399+seed*.67,rx=Math.cos(angle)*h*.18*wide,rz=Math.sin(angle)*h*.14;
     rod(trunks[(seed+j)%3],[a,h*.39,0],[rx,h*(.61+.035*(j%3)),rz],h*.025,root);
     canopy(crown,palette[(seed+j)%palette.length],rx,h*(.18+.025*(j%3)),rz,h*(.19+.023*(j%2))*wide,h*(kind==='spreading'?.20:.27),h*.19,far);
    }
    canopy(crown,palette[(seed+2)%5],a,h*.38,0,h*.23*wide,h*.25,h*.22,far);
-   if(!far){for(let j=0;j<3;j++){const angle=j*2.094+seed,rx=Math.cos(angle)*h*.20*wide,rz=Math.sin(angle)*h*.17;canopy(crown,leaves[(j+2)%5],rx,h*.32,rz,h*.125,h*.135,h*.13);}}
+   for(let j=0;j<3;j++){const angle=j*2.094+seed,rx=Math.cos(angle)*h*.20*wide,rz=Math.sin(angle)*h*.17;canopy(crown,palette[(j+2)%5],rx,h*.32,rz,h*.125,h*.135,h*.13,far);}
   }
   if(far)root.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false;}});
   else {for(let j=0;j<3;j++){const ang=j*2.094+seed;rod(trunks[seed%3],[0,.13,0],[Math.cos(ang)*h*.12,.018,Math.sin(ang)*h*.12],h*.025,root);}trees.push({crown,root,seed,kind});}
@@ -162,51 +179,35 @@ export function makeT1World(T){
  const landscape=group(0,0,0);landscape.name='t21-layered-landscape';
  const mid=group(0,0,0,landscape);mid.name='t21-midground';
  const distant=group(0,0,0,landscape);distant.name='t21-distant-ridges';
- // T2.3a: author the geography in the camera's *horizontal* ground
- // coordinates, not raw world Z. This keeps distant landmarks in the
- // horizon belt below the wordmark at every mobile aspect ratio.
- const axisLength=Math.hypot(6.25,12.05),rx=12.05/axisLength,rz=-6.25/axisLength;
- const landPoint=(u,d)=>[.35+rx*u+rz*d,.25+rz*u-rx*d];
- const landAcross=(x,z)=>(x-.35)*rx+(z-.25)*rz;
- const landDepth=(x,z)=>(x-.35)*rz-(z-.25)*rx;
- const ridgeColors=['#71925f','#7e9b80','#9eafa4'],ridgeLayers=[];
- const ridgeHeight=(x,z,_layer)=>{const u=landAcross(x,z),d=landDepth(x,z),v=(d-8)/23;
-  if(v<0||v>1)return terrainHeight(x,z);
-  const envelope=Math.sin(Math.PI*v);
-  return terrainHeight(x,z)+.035+envelope*(.77+.21*Math.sin(u*.58)+.14*Math.cos(u*.29+d*.31)+.12*Math.sin(d*.6-u*.3));};
- // Three adjoining strips share exact boundary coordinates/heights. Their
- // vertex colors interpolate continuously; no isolated floating ridge slabs.
- const ranges=[[8,16],[16,23],[23,31]],landColors=ridgeColors.map(c=>new T.Color(c)),landColor=new T.Color();
- for(let layer=0;layer<3;layer++){
-  const [lo,hi]=ranges[layer],middle=(lo+hi)/2,geo=new T.PlaneGeometry(36,hi-lo,72,20);geo.rotateX(-Math.PI/2);
-  const p=geo.attributes.position,colors=[],base=landColors[layer];
-  for(let i=0;i<p.count;i++){const u=p.getX(i),d=middle-p.getZ(i),[x,z]=landPoint(u,d);p.setXYZ(i,x,ridgeHeight(x,z,layer),z);
-   const k=Math.max(0,Math.min(2,(d-10)/9)),a=Math.min(1,Math.floor(k));landColor.copy(landColors[a]).lerp(landColors[a+1],k-a);colors.push(landColor.r/base.r,landColor.g/base.g,landColor.b/base.b);}
-  geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));geo.computeVertexNormals();
-  const ridge=mesh(geo,material(ridgeColors[layer],{roughness:1,vertexColors:true}),0,0,0,distant);ridge.name='t22-ridge-layer-'+layer;ridge.castShadow=false;ridge.receiveShadow=false;ridgeLayers.push(ridge);
- }
+ // Forest and thermal canyon sit on the SAME undulating grass mesh.
+ // Reuse the exact tree geometry and branching grammar at all distances.
+ const ridgeLayers=[ground];
  const forest=group(0,0,0,distant);forest.name='t23-forest-horizon';
  const groves=[];
  for(let cluster=0;cluster<3;cluster++){
   const g=group(0,0,0,forest);g.name='t22-distant-grove-'+cluster;groves.push(g);
-  const cu=[-4.0,-2.65,-1.35][cluster],cd=[17.5,18.3,19.0][cluster];
-  for(let i=0;i<6;i++){const u=cu+(i%3-1)*.64+Math.sin(i*4+cluster)*.11,d=cd+Math.floor(i/3)*.65+Math.cos(i*3)*.10,[x,z]=landPoint(u,d);const t=tree(x,z,1.10+(i%3)*.15,(i+cluster)%4===0?'pine':(i%2?'spreading':'upright'),30+cluster*10+i,true);t.position.y=ridgeHeight(x,z,1)-.04;t.userData.ridgeLayer=1;g.add(t);}
+  const cu=[-4.6,-3.0,-1.35][cluster],cd=[17.3,19.1,21.0][cluster];
+  for(let i=0;i<6;i++){const u=cu+(i%3-1)*.76+Math.sin(i*4+cluster)*.14,d=cd+Math.floor(i/3)*1.16+Math.cos(i*3)*.15,[x,z]=landPoint(u,d);const t=tree(x,z,1.32+(i%3)*.18,(i+cluster)%4===0?'pine':(i%2?'spreading':'upright'),30+cluster*10+i,true);t.position.y=terrainHeight(x,z)-.06;t.userData.ridgeLayer=0;g.add(t);}
  }
- const massMat=material('#688975',{flatShading:true,roughness:1});
- for(let i=0;i<8;i++){const [x,z]=landPoint(-4.65+i*.54,19.5+Math.sin(i*.7)*.28),y=ridgeHeight(x,z,1);const o=mesh(farCanopyGeo,massMat,x,y+.35,z,forest);o.scale.set(.70,.51+(i%3)*.10,.66);o.castShadow=false;o.receiveShadow=false;}
+ // Transition trees connect the edge of the grove to the farther hillside.
+ for(let i=0;i<5;i++){const [x,z]=landPoint(-5.9+i*.79,13.2+i*.56);const t=tree(x,z,1.65+(i%3)*.19,i%3===0?'pine':'spreading',91+i,true);t.position.y=terrainHeight(x,z)-.06;mid.add(t);}
  const canyon=group(0,0,0,distant);canyon.name='t23-thermal-canyon';
- const rockMaterials=['#a69d83','#baaa88','#929287','#cab795'].map(c=>material(c,{flatShading:true,roughness:1}));
- function mesa(u,d,w,depth,h,seed){
-  const [x,z]=landPoint(u,d),base=ridgeHeight(x,z,1)-.22,levels=[0,.27,.64,1],sides=9,verts=[],indices=[],geom=new T.BufferGeometry();
-  for(let k=0;k<levels.length;k++){const v=levels[k];for(let i=0;i<sides;i++){const a=i*Math.PI*2/sides,variation=.86+.18*random(seed+i*3),taper=[1,.91,.78,.67][k];verts.push(Math.cos(a)*w*.5*taper*variation,h*v+(k?Math.sin(i*2.13+seed)*.085:0),Math.sin(a)*depth*.5*taper*variation);}}
-  for(let k=0;k<3;k++){const begin=indices.length;for(let i=0;i<sides;i++){const a=k*sides+i,b=k*sides+(i+1)%sides,c=a+sides,e=b+sides;indices.push(a,c,b,b,c,e);}geom.addGroup(begin,indices.length-begin,k%3);}
-  const top=indices.length;for(let i=1;i<sides-1;i++)indices.push(3*sides,3*sides+i+1,3*sides+i);geom.addGroup(top,indices.length-top,3);
-  geom.setAttribute('position',new T.Float32BufferAttribute(verts,3));geom.setIndex(indices);geom.computeVertexNormals();
-  const o=mesh(geom,rockMaterials,x,base,z,canyon);o.name='t23-canyon-wall-'+seed;o.castShadow=false;o.receiveShadow=false;return o;
+ const rockMaterials=['#938a72','#a99c80','#9c927c','#b2a687'].map(c=>material(c,{flatShading:true,roughness:1,side:T.DoubleSide}));
+ // Rock strata follow the steep valley banks and meet the actual terrain.
+ // Each connected bank spans the depth of the valley; no isolated mesas.
+ const canyonWalls=[];
+ for(const side of [-1,1]){
+  const verts=[],indices=[],geom=new T.BufferGeometry(),steps=13,rows=4;
+  for(let i=0;i<steps;i++){const d=15.4+i*.72;
+   for(let j=0;j<rows;j++){const u=valleyCenter(d)+side*(.64+j*.34+.08*Math.sin(i*1.7+j)),[x,z]=landPoint(u,d);verts.push(x,terrainHeight(x,z)+.025+(j===0?-.055:0),z);}}
+  for(let j=0;j<rows-1;j++){const start=indices.length;for(let i=0;i<steps-1;i++){const a=i*rows+j,b=a+1,c=a+rows,e=c+1;indices.push(a,b,c,b,e,c);}geom.addGroup(start,indices.length-start,j%rockMaterials.length);}
+  geom.setAttribute('position',new T.Float32BufferAttribute(verts,3));geom.setIndex(indices);geom.computeVertexNormals();const o=mesh(geom,rockMaterials,0,0,0,canyon);o.name='t23b-canyon-bank-'+side;o.castShadow=false;o.receiveShadow=false;canyonWalls.push(o);
  }
- const canyonWalls=[mesa(1.65,17.25,1.75,2.6,1.53,61),mesa(4.08,17.7,1.85,2.55,1.72,63),mesa(2.9,19.5,2.65,2.0,1.23,69)];
- const [poolX,poolZ]=landPoint(2.87,16.65);
- const pool=ell(material('#91bbb0',{roughness:1}),poolX,ridgeHeight(poolX,poolZ,1)+.07,poolZ,.68,.07,.98,canyon);pool.name='t23-mineral-pool';pool.castShadow=false;pool.receiveShadow=false;
+ // A narrow ribbon follows the valley floor; banks naturally frame it.
+ const waterVerts=[],waterIndices=[];
+ for(let i=0;i<16;i++){const d=15.55+i*.55;for(const side of [-1,1]){const u=valleyCenter(d)+side*(.26+.09*Math.sin(i*.7)),[x,z]=landPoint(u,d);waterVerts.push(x,terrainHeight(x,z)+.035,z);}if(i<15){const a=i*2;waterIndices.push(a,a+1,a+2,a+1,a+3,a+2);}}
+ const waterGeo=new T.BufferGeometry();waterGeo.setAttribute('position',new T.Float32BufferAttribute(waterVerts,3));waterGeo.setIndex(waterIndices);waterGeo.computeVertexNormals();
+ const pool=mesh(waterGeo,material('#87b6a7',{roughness:.72,side:T.DoubleSide}),0,0,0,canyon);pool.name='t23-mineral-pool';pool.castShadow=false;pool.receiveShadow=false;
 
  // The road winds behind the right wing into the woods, not to a platform edge.
  const trailMat=material('#b9a37a'),edgeMat=material('#998d67');
@@ -256,7 +257,7 @@ export function makeT1World(T){
   const tex=new T.DataTexture(data,n,n,T.RGBAFormat);tex.colorSpace=T.SRGBColorSpace;tex.needsUpdate=true;tex.minFilter=T.LinearFilter;tex.magFilter=T.LinearFilter;return tex;
  }
  const skyDiscGeo=new T.PlaneGeometry(2,2);
- const skyDisc=(lunar)=>{const o=mesh(skyDiscGeo,new T.MeshBasicMaterial({map:celestialTexture(lunar),transparent:true,alphaTest:.005,depthTest:true,depthWrite:false,fog:false,toneMapped:false}),0,0,0);o.name=lunar?'t2-lunar-disc':'t2-solar-disc';o.castShadow=false;o.receiveShadow=false;o.renderOrder=0;return o;};
+ const skyDisc=(lunar)=>{const o=mesh(skyDiscGeo,new T.MeshBasicMaterial({map:celestialTexture(lunar),transparent:true,alphaTest:.005,depthTest:false,depthWrite:false,fog:false,toneMapped:false}),0,0,0);o.name=lunar?'t2-lunar-disc':'t2-solar-disc';o.castShadow=false;o.receiveShadow=false;o.renderOrder=10;return o;};
  const sunOrb=skyDisc(false),moonOrb=skyDisc(true);
  const bgDay=new T.Color('#97c6cc'),bgDusk=new T.Color('#d8a583'),bgNight=new T.Color('#283a59'),bg=new T.Color();
  const colorA=new T.Color(),colorB=new T.Color();let modeBefore='',entryX=0,entryZ=2.95;
@@ -293,8 +294,15 @@ export function makeT1World(T){
   // Celestial discs placed in a high sky layer in camera space, independent orbits.
   const right=new T.Vector3(1,0,0).applyQuaternion(camera.quaternion),up=new T.Vector3(0,1,0).applyQuaternion(camera.quaternion),back=new T.Vector3(0,0,-1).applyQuaternion(camera.quaternion),center=camera.position.clone().addScaledVector(back,85);
   const h=camera.top,w=camera.right,moonPhase=((hour+6)%24)/24*Math.PI*2;
-  sunOrb.position.copy(center).addScaledVector(right,-Math.sign(Math.cos(solar))*Math.sqrt(Math.abs(Math.cos(solar)))*w*.91).addScaledVector(up,h*(.18+.82*Math.max(0,alt)));sunOrb.quaternion.copy(camera.quaternion);sunOrb.scale.setScalar(w*.13);sunOrb.visible=alt>-.07;
-  moonOrb.position.copy(center).addScaledVector(right,Math.sign(Math.cos(moonPhase))*Math.sqrt(Math.abs(Math.cos(moonPhase)))*w*.91).addScaledVector(up,h*(.26+.67*Math.max(0,-alt)));moonOrb.quaternion.copy(camera.quaternion);moonOrb.scale.setScalar(w*.11);moonOrb.visible=alt<.18;
+  // Put both bodies below the wordmark and above the scenery in a
+  // screen-safe sky belt. Low noon/dawn camera elevation is a stylized shot,
+  // not an astronomical simulator. Move from horizon to arc and back.
+  const side=hour<12?-1:1,solarX=mode==='title'||mode==='enter'?-0.84:Math.cos(solar)*-.76;
+  const solarY=(mode==='title'||mode==='enter')?.53:.45+.26*Math.max(0,alt);
+  const lunarX=(mode==='title'||mode==='enter')?.84:Math.cos(moonPhase)*.76;
+  const lunarY=(mode==='title'||mode==='enter')?.53:.45+.24*Math.max(0,-alt);
+  sunOrb.position.copy(center).addScaledVector(right,solarX*w).addScaledVector(up,h*solarY);sunOrb.quaternion.copy(camera.quaternion);sunOrb.scale.setScalar(w*.145);sunOrb.visible=alt>-.055;
+  moonOrb.position.copy(center).addScaledVector(right,lunarX*w).addScaledVector(up,h*lunarY);moonOrb.quaternion.copy(camera.quaternion);moonOrb.scale.setScalar(w*.13);moonOrb.visible=alt<.055;
   bg.copy(bgNight).lerp(bgDay,day).lerp(bgDusk,evening*.75);
   scene.background=null;if(!scene.fog)scene.fog=new T.Fog(bg,63,104);else scene.fog.color.copy(bg);scene.userData.sky='linear-gradient(180deg,#'+bg.clone().multiplyScalar(.72).getHexString()+' 0%,#'+bg.getHexString()+' 45%,#'+bg.clone().lerp(new T.Color('#e8d7a4'),day*.28).getHexString()+' 100%)';
  }
@@ -337,7 +345,7 @@ export function enableT1(){
   if(!state){if(!recovery.canTry())return;const T=sharedThree.value;if(!T){if(!pending){pending=true;sharedThree.tryLoad().finally(()=>{pending=false});}return;}
    let renderer;try{renderer=new T.WebGLRenderer({alpha:true,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.6));renderer.setClearColor(0,0);renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;renderer.domElement.dataset.oddpotTitle='3d';renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();if(state?.renderer===renderer){leave();recovery.fail();}});const world=makeT1World(T),batch=world.compactStatic();renderer.domElement.dataset.staticBatches=String(batch.before-batch.after);host.append(renderer.domElement);state={renderer,world,host,w:0,h:0,start:now};}catch(e){renderer?.dispose();recovery.fail();console.warn('T1 exterior fallback',e);return;}
   }
-  try{const {renderer,world}=state,w=host.clientWidth,h=host.clientHeight;if(w!==state.w||h!==state.h){renderer.setSize(w,h,false);world.resize(w,h);state.w=w;state.h=h;}world.update((now-state.start)/1000,night,reduced,presentation);host.style.background=world.scene.userData.sky||'';renderer.render(world.scene,world.camera);host.dataset.t1Renderer='3d';recovery.success();}catch(e){leave();recovery.fail();console.warn('T1 exterior fallback',e);}
+  try{const {renderer,world}=state,w=host.clientWidth,h=host.clientHeight;if(w!==state.w||h!==state.h){renderer.setSize(w,h,false);world.resize(w,h);state.w=w;state.h=h;}world.update((now-state.start)/1000,night,reduced,presentation);host.style.background=world.scene.userData.sky||'';renderer.render(world.scene,world.camera);host.dataset.t1Renderer='3d';const orb=world.sunOrb.visible?world.sunOrb:world.moonOrb.visible?world.moonOrb:null;if(orb){const p=orb.position.clone().project(world.camera);renderer.domElement.dataset.celestial=JSON.stringify({kind:orb===world.sunOrb?'sun':'moon',x:(p.x+1)/2,y:(1-p.y)/2});}else delete renderer.domElement.dataset.celestial;recovery.success();}catch(e){leave();recovery.fail();console.warn('T1 exterior fallback',e);}
  }
  globalThis.__oddpotTitleRenderer={draw,leave,retry(){recovery.reset();sharedThree.reset();}};
 }
