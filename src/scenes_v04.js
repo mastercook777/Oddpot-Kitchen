@@ -17,7 +17,7 @@ import {drawExpandedLandscape,drawExpandedObstacle} from './field_world_render_v
 import {isHerbPixelSlice,drawHerbPixelGround,drawHerbPixelObstacle,drawHerbPixelNode,drawHerbPixelHazard,drawHerbPixelEnemy,drawHerbPixelProjectile} from './field_pixel_herb_v011c.js?v=0.13.0-alpha.9';
 import {isHybridMeadow,drawHybridMeadowGround,drawHybridMeadowObstacle,drawHybridMeadowHazard} from './field_hybrid_meadow_v011e.js?v=0.12.0-alpha.1';
 import {meleeProfile,meleeWindupProgress} from './field_combat_feedback_v084.js?v=0.8.4';
-import {pixelActor,pixelEnemy,pixelImpact} from './pixels_v041.js?v=ld01';
+import {pixelActor,pixelEnemy,pixelImpact} from './pixels_v041.js?v=ld01a2';
 import {ldCrewId} from './engine.js?v=ld01';
 import {homeKitchenActors,homeKitchenChatter} from './home_kitchen_v013j.js?v=ld01a2';
 // Lightweight procedural game graphics: original Canvas shapes, no art pack.

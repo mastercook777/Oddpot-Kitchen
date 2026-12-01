@@ -7,7 +7,7 @@ export function homeKitchenActors(s,time,reducedMotion=false){
  if(s.cb3Trial&&s.activeWorld!=='cloud'){
   const evening=['report','upgrade'].includes(s.phase),prep=['menu','prep','research'].includes(s.phase),day=s.cycle*3+s.day;
   const wave=(phase)=>moving?Math.sin(time*.72+phase+day*.23):0;
-  const actors=[{id:'home-chef',kind:'chef',x:.50+wave(0)*.045,y:.333,walk:moving&&!evening,working:moving&&prep}];
+  const actors=[{id:'home-chef',kind:'chef',x:.38+wave(0)*.012,y:.333,walk:moving&&!evening,working:moving&&prep}];
   for(const [role,p] of [['helper',1.9],['helper2',3.5],['waiter',5.1]]){
    const person=crew[role];if(!person?.hired||role==='helper2'&&!s.kitchen?.thirdUnlocked)continue;
    const service=role==='waiter',slot=Math.min(2,person.station??(role==='helper2'?2:0));
