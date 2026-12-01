@@ -205,18 +205,26 @@ browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_P
   const fixture=newCB3Trial(15742);fixture.phase='upgrade';fixture.onboarding.enabled=false;await nightPage.addInitScript(s=>localStorage.setItem('oddpot-cb3-trial-v1',JSON.stringify(s)),fixture);
   await nightPage.goto(url+'?render=3d&cb3=1',{waitUntil:'domcontentloaded'});await nightPage.waitForFunction(()=>globalThis.__oddpotBuild?.boot==='ready',null,{timeout:25000});
   await assertCelestialPixels(nightPage,'moon',out+'/cb3-t23d-night-title.png');
-   // Real four-table save, the actual new resident meshes and walking route.
+ }finally{await nightPage.close();}
+}
+// LD01A2 isolated save: do not reuse the night title's persistent init script.
+{
+ const crewPage=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true});const crewErrors=[];
+ crewPage.on('pageerror',e=>crewErrors.push(e.message));
+ try{
+  await crewPage.route('https://cdn.jsdelivr.net/npm/three@0.170.0/build/**',async route=>{const name=new URL(route.request().url()).pathname.split('/').at(-1);if(!/^three[.a-z]+\.js$/.test(name))return route.abort();await route.fulfill({status:200,contentType:'text/javascript',headers:{'access-control-allow-origin':'*'},body:await readFile('node_modules/three/build/'+name,'utf8')});});
   const ld=newCB3Trial(15742);ld.onboarding.enabled=false;ld.phase='forecast';ld.day=2;ld.dining.tableCount=4;
   Object.assign(ld.crew.helper,{hired:true,onDuty:true,ldId:'otter',station:0});
   Object.assign(ld.crew.waiter,{hired:true,onDuty:true,ldId:'rabbit'});
-  await nightPage.evaluate(s=>localStorage.setItem('oddpot-cb3-trial-v1',JSON.stringify(s)),ld);
-  await nightPage.reload({waitUntil:'domcontentloaded'});
-  await nightPage.waitForFunction(()=>globalThis.__oddpotBuild?.boot==='ready',null,{timeout:25000});
-  await nightPage.locator('[data-t1="continue"]').click();
-  await nightPage.locator('.stage.forecast').waitFor({timeout:20000});
-  await nightPage.waitForFunction(()=>[...document.querySelectorAll('canvas[data-ld-crew]')].some(c=>c.dataset.ldCrew.includes('rabbit')&&c.dataset.ldCrew.includes('otter')&&c.dataset.tableCount==='4'),null,{timeout:25000});
-  await nightPage.screenshot({path:out+'/ld01a2-four-table-partners.png'});
- }finally{await nightPage.close();}
+  await crewPage.addInitScript(s=>localStorage.setItem('oddpot-cb3-trial-v1',JSON.stringify(s)),ld);
+  await crewPage.goto(url+'?render=3d&cb3=1',{waitUntil:'domcontentloaded'});
+  await crewPage.waitForFunction(()=>globalThis.__oddpotBuild?.boot==='ready',null,{timeout:25000});
+  await crewPage.locator('[data-t1="continue"]').click();
+  await crewPage.locator('.stage.forecast').waitFor({timeout:20000});
+  await crewPage.waitForFunction(()=>[...document.querySelectorAll('canvas[data-ld-crew]')].some(c=>c.dataset.ldCrew.includes('rabbit')&&c.dataset.ldCrew.includes('otter')&&c.dataset.tableCount==='4'),null,{timeout:25000});
+  await crewPage.screenshot({path:out+'/ld01a2-four-table-partners.png'});
+  assert.deepEqual(crewErrors,[]);
+ }catch(e){console.log('LD01A2 fixture diagnostics',await crewPage.locator('canvas').evaluateAll(cs=>cs.map(c=>({...c.dataset}))),await crewPage.locator('main').innerText().catch(()=>''),crewErrors);throw e;}finally{await crewPage.close();}
 }
 // Actual authored path parsing and canvas color coverage, independent of game save.
 const atelier=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:2,isMobile:true,hasTouch:true});const artErrors=[];atelier.on('pageerror',e=>artErrors.push(e.message));await atelier.goto(url+'icon-atelier.html');await atelier.waitForFunction(()=>document.documentElement.dataset.artReady==='hearthcraft');
