@@ -297,10 +297,11 @@ export function makeT1World(T){
   // Put both bodies below the wordmark and above the scenery in a
   // screen-safe sky belt. Low noon/dawn camera elevation is a stylized shot,
   // not an astronomical simulator. Move from horizon to arc and back.
-  const solarX=mode==='title'||mode==='enter'?-0.84:Math.cos(solar)*-.76;
-  const solarY=(mode==='title'||mode==='enter')?.53:.41+.28*Math.max(0,alt);
-  const lunarX=(mode==='title'||mode==='enter')?.84:Math.cos(moonPhase)*.76;
-  const lunarY=(mode==='title'||mode==='enter')?.53:.41+.25*Math.max(0,-alt);
+  const titleShot=mode==='title'||mode==='enter';
+  const solarX=titleShot?-.84:mode==='dusk'?.57+.23*(1-Math.max(0,alt)):-.80+.22*Math.max(0,alt);
+  const solarY=titleShot?.53:.51+.17*Math.max(0,alt);
+  const lunarX=titleShot?.84:.64+.15*Math.max(0,-alt);
+  const lunarY=titleShot?.53:.52+.15*Math.max(0,-alt);
   sunOrb.position.copy(center).addScaledVector(right,solarX*w).addScaledVector(up,h*solarY);sunOrb.quaternion.copy(camera.quaternion);sunOrb.scale.setScalar(w*.145);sunOrb.visible=alt>-.055;
   moonOrb.position.copy(center).addScaledVector(right,lunarX*w).addScaledVector(up,h*lunarY);moonOrb.quaternion.copy(camera.quaternion);moonOrb.scale.setScalar(w*.13);moonOrb.visible=alt<.055;
   bg.copy(bgNight).lerp(bgDay,day).lerp(bgDusk,evening*.75);
