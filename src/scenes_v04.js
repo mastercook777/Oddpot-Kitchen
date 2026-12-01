@@ -1240,8 +1240,10 @@ function drawRestaurantV075(c,s,t,w,h){
  for(const a of actors){
   const X=x(a.x),Y=y(a.y)+(a.order?.status==='eating'?Math.sin(t*5+Number(a.order.seatId||0))*.9:0);
   // No permanent player-foot overlay; interaction progress is on the action guide.
-  const ldId=ldCrewId(s,a.kind);pixelActor(c,ldId?'ld_'+ldId:a.kind,X,Y,DINER_ACTOR_SCALE,{walk:a.walk?t*2:0,
-    face:a.direction==='left'?-1:1,attack:!!a.working,level:a.level||1});
+  const ldId=ldCrewId(s,a.kind),pose={walk:a.walk?t*2:0,
+    face:a.direction==='left'?-1:1,attack:!!a.working,level:a.level||1};
+  if(ldId)pixelActor(c,'ld_'+ldId,X,Y,DINER_ACTOR_SCALE,pose);
+  else pixelActor(c,a.kind,X,Y,DINER_ACTOR_SCALE,pose);
   // Feet overlap the chair, not the floor next to it. The cushion lip
   // masks the lower legs, producing a seated read without a sprite sheet.
   if(a.seat&&a.order){
