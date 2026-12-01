@@ -7,3 +7,6 @@
 - 旧入口、云港、经济与存档不变。不新增季节、天气伤害等规则。
 ## 验收
 固定落点、不同相位、落地关联、日期与天气同步、低动态、2D/3D、旧档、离线、完整 CI 与公网。逐客推门、屋檐雨帘、真实积水反射后置。真机主观效果待玩家验收。
+
+## 实际实施及测试记录
+候选 v0.16-CB3-LD02B。修改 restaurant_scene_v075、scenes_v04、app、three_y2_diner、three_y3_forest、three_t1_exterior，新建 three_ld02_weather、tests/ld02b_weather_space.test.js；index、离线包生成器及成品、发布指纹同步。保留既有 6 秒镜头（不额外缩短）；未做逐客推门、屋檐雨帘、真实积水反射及2D正门，晴天保留既有光影，待真机确认。容器 git ls-remote 明确 Could not resolve host: github.com，不能本地 clone/npm；连接器执行 V8 语法与固定落点验证（100样本中34个连续水纹落点一致）通过，完整离线脚本语法通过；Node全量、真实Chrome、Pages、公网待核，不冒称通过。下一步完整原生CI及玩家视觉验收，成立后 LD03。
