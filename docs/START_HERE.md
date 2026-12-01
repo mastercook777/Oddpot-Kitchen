@@ -35,6 +35,10 @@
 - **T3 历史实施**：[时间语义 UI 规格及实现记录](CB3_T3_TEMPORAL_UI_SPEC.md)，完整 CI/上线待验证；不修改玩家存档。验收后 Living Days。
 - **试玩**：[新版首章](https://mastercook777.github.io/Oddpot-Kitchen/?render=3d&cb3=1&build=cb3-ld03a)；[旧入口](https://mastercook777.github.io/Oddpot-Kitchen/?render=3d)。保持存档隔离，不清空用户数据。package.json 的历史包版本与正式界面 build 标识分开核对。
 
+## 叙事设计权威入口（2026-12-02）
+
+[《怪味厨房》Narrative Bible v0.1](NARRATIVE_BIBLE.md) 为当前世界观、人物、NPC 知识边界及双重章节毕业的权威设计稿。旧 Google Drive GDD 及 Bible 副本只作历史参考；实际功能以 main 与 PROJECT_STATE 为准。近期路线：LD03B → Living Days 收尾 → Narrative Foundation → 第一章经营／迷宫／剧情整合 → FTUE → Alpha → 云港。具体顺序见 ROADMAP；本次仅设计文档迁移，未实装新功能。
+
 ## 阅读顺序
 
 1. [AGENTS.md](../AGENTS.md) — 唯一工作流和文档交付规则；本页只作入口，不复制另一套流程。
