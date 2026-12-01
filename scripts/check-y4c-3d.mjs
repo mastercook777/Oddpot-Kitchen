@@ -219,10 +219,12 @@ browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_P
   await crewPage.addInitScript(s=>localStorage.setItem('oddpot-cb3-trial-v1',JSON.stringify(s)),ld);
   await crewPage.goto(url+'?render=3d&cb3=1',{waitUntil:'domcontentloaded'});
   await crewPage.waitForFunction(()=>globalThis.__oddpotBuild?.boot==='ready',null,{timeout:25000});
+  await crewPage.waitForFunction(()=>document.querySelector('.t1-world')?.dataset.ldWeather==='rain'&&document.querySelector('.t1-world')?.dataset.t1Renderer==='3d',null,{timeout:25000});
+  await crewPage.screenshot({path:out+'/ld02b-rain-title.png'});
   await crewPage.locator('[data-t1="continue"]').click();
   await crewPage.locator('.stage.forecast').waitFor({timeout:20000});
   await crewPage.waitForFunction(()=>[...document.querySelectorAll('canvas[data-ld-crew]')].some(c=>c.dataset.ldCrew.includes('rabbit')&&c.dataset.ldCrew.includes('otter')&&c.dataset.tableCount==='4'),null,{timeout:25000});
-  await crewPage.waitForFunction(()=>[...document.querySelectorAll('canvas[data-ld-weather]')].some(c=>c.dataset.ldWeather==='rain'&&c.dataset.ldWeatherFx==='rain-porch'),null,{timeout:15000});
+  await crewPage.waitForFunction(()=>[...document.querySelectorAll('canvas[data-ld-weather]')].some(c=>c.dataset.ldWeather==='rain'&&c.dataset.ldWeatherFx==='rain-porch'&&c.dataset.ldFrontage==='cutaway-door'),null,{timeout:15000});
   await crewPage.screenshot({path:out+'/ld02-rain-four-table.png'});
   await crewPage.locator('[data-act="ui2-forecast"]').click();
   await crewPage.locator('.ld-weather-note[data-ld-weather="rain"]').waitFor({timeout:10000});

@@ -195,3 +195,19 @@ export function dinerQueueGuests(s,at=s?.service?.time||0){
 
 // Presentation of the one authoritative pickup/delivery interaction; no state writes.
 export function dinerGuide(s){const v=s?.service,h=v?.hero,g=dinerFloor(s);if(!v?.walkable||!h||v.done)return null;const carry=v.orders.find(o=>o.id===h.carryOrderId&&o.status==='carried'),ready=v.orders.find(o=>o.status==='pickup'),o=carry||ready;if(o){const mode=carry?'serve':'pickup',target=carry?g.tableWork[o.tableId]:g.pass;if(!target)return null;const focus=mode+':'+o.id,required=carry?.48:.36;return {mode,target,table:o.tableId,recipeId:o.recipeId,progress:h.dwellZone===focus?clamp075(h.dwell/required,0,1):0,near:carry?dinerSpot(h,s)==='TABLE'+o.tableId:dinerSpot(h,s)==='PASS'};}return {mode:'cook',target:null,progress:0,near:false};}
+
+/** LD02B visual-only particle motion; no camera or gameplay RNG input. */
+export function ldFxRandom(i,k=0){let n=Math.imul((i+1)^Math.imul(k+17,0x9e3779b9),0x85ebca6b);n=Math.imul(n^(n>>>13),0xc2b2ae35);return ((n^(n>>>16))>>>0)/4294967296;}
+export function ldFxRain(i,t,b){
+ const speed=4+ldFxRandom(i,1)*3,height=2.5+ldFxRandom(i,2)*1.6,fall=height/speed,after=.34+ldFxRandom(i,3)*.28,period=fall+after+.12+ldFxRandom(i,4)*.45;
+ const phase=t+ldFxRandom(i,5)*4,cycle=Math.floor(phase/period),age=phase-cycle*period,seed=i+cycle*131;
+ const x=b.x+ldFxRandom(seed,6)*b.w,z=b.z+ldFxRandom(seed,7)*b.d,dx=.55+ldFxRandom(i,8)*.35,dz=.14+ldFxRandom(i,9)*.22;
+ const h=Math.max(0,height-speed*age),q=(age-fall)/after;
+ return {x:x-dx*h,z:z-dz*h,y:h,impactX:x,impactZ:z,dx,dz,length:.16+ldFxRandom(i,10)*.22,alpha:.32+ldFxRandom(i,11)*.45,falling:age<fall,impact:q>=0&&q<1,q};
+}
+export function ldFxLeaf(i,t,b){
+ const life=4+ldFxRandom(i,14)*5,phase=t+ldFxRandom(i,15)*life,cycle=Math.floor(phase/life),q=phase/life-cycle,seed=i+cycle*113;
+ const spin=1.2+ldFxRandom(i,16)*3.1,angle=q*life*spin+ldFxRandom(i,17)*6.28;
+ return {x:b.x+ldFxRandom(seed,18)*b.w+(q-.5)*(1.1+ldFxRandom(i,19)*3),z:b.z+ldFxRandom(seed,20)*b.d+Math.sin(angle*.6)*.36,y:.16+(1-q)*(.2+ldFxRandom(i,21)*1.2)+Math.sin(angle)*.13,angle,tilt:Math.sin(angle*1.3),size:.07+ldFxRandom(i,22)*.09,alpha:Math.min(1,q*8,(1-q)*8)};
+}
+export function ldFxDayView(previous,current,mode,hour){return mode==='dawn'&&previous&&hour<6?previous:current;}

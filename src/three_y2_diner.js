@@ -1,9 +1,10 @@
+import {makeLD02Weather} from './three_ld02_weather.js?v=cb3-ld02b';
 import {disposeSceneRenderer} from './ui_foundation_z2ed0.js?v=z2ed0';
 import {z2a2LiveSpeech,z2a2DrawSpeech} from './diner_speech_z2a2.js?v=cb3-r33';
 import {z2aOrderMark,z2aDrawMark} from './scene_hud_z2a.js?v=z2a3';
 import {createRecovery,sharedThree,visibleHost} from './three_y6a_recovery.js?v=y6a';
 // Y2a read-only 3D renderer. Original game remains the only simulation.
-import {dinerFloor,dinerQueueGuests,dinerGuide,ldWeatherId} from './restaurant_scene_v075.js?v=y4d-ld02';
+import {dinerFloor,dinerQueueGuests,dinerGuide,ldWeatherId} from './restaurant_scene_v075.js?v=y4d-ld02b';
 import {RECIPES,CUSTOMERS} from './data.js';
 import {selectDiningSpeech,selectStaffSpeech} from './diner_ambience_v077.js';
 import {homeKitchenChatter} from './home_kitchen_v013j.js?v=ld01c';
@@ -112,25 +113,19 @@ function createDiner(T){
   const centerpiece=group(p,0,.88,-.38);cyl(centerpiece,0,.035,0,.082,.075,.07,brass,12);cyl(centerpiece,0,.13,0,.045,.050,.15,cream,12);
   for(const k of [-1,1]){const cup=group(p,k*.40,.875,.38);cyl(cup,0,.06,0,.077,.065,.12,teal,16);cyl(cup,0,.123,0,.072,.072,.009,dark,16);const handle=mesh(cup,new T.TorusGeometry(.042,.013,6,16),teal,k*.079,.067,0);handle.rotation.y=Math.PI/2;box(p,k*.40,.87,-.17,.27,.018,.11,cream,.004);}
   const meals=[plate(p,-.40,.88,.04),plate(p,.40,.88,.04)];tables.push({p,meals});}
- // Weather is outside the doorway: particles and puddles never enter the dining floor.
- const weatherGroup=group(scene),rainGroup=group(weatherGroup),mistGroup=group(weatherGroup),breezeGroup=group(weatherGroup);
- const rainMat=new T.LineBasicMaterial({color:'#b5d9e6',transparent:true,opacity:.65,depthWrite:false});
- const rainPositions=new Float32Array(64*6),rainGeo=new T.BufferGeometry();rainGeo.setAttribute('position',new T.BufferAttribute(rainPositions,3));const rainLines=new T.LineSegments(rainGeo,rainMat);rainLines.frustumCulled=false;rainGroup.add(rainLines);
- const puddleMat=new T.MeshBasicMaterial({color:'#a2c2ca',transparent:true,opacity:.24,depthWrite:false,side:T.DoubleSide});
- const rings=[];for(let i=0;i<13;i++){const geo=new T.RingGeometry(.90,1,24);geo.rotateX(-Math.PI/2);const m=new T.Mesh(geo,puddleMat);m.position.set(.8+(i*2.31)%8.4,.065,porchZ-.95+(i*.73)%2.1);rainGroup.add(m);rings.push(m);}
- const mistMat=new T.MeshBasicMaterial({color:'#d0dbd1',transparent:true,opacity:.09,depthWrite:false});
- const clouds=[];for(let i=0;i<5;i++){const m=new T.Mesh(new T.SphereGeometry(1,16,8),mistMat);m.scale.set(2.1,.13,.48);m.position.set(1+i*2,.25,porchZ);mistGroup.add(m);clouds.push(m);}
- const leafMat=new T.MeshStandardMaterial({color:'#8cac61',roughness:1,side:T.DoubleSide});
- const leaves=[];for(let i=0;i<12;i++){const m=new T.Mesh(new T.PlaneGeometry(.15,.075),leafMat);breezeGroup.add(m);leaves.push(m);}
+ // LD02B cutaway frontage: low walls keep tables readable; central doorway stays clear.
+ const front=group(scene),frontZ=wz(.985);
+ for(const x of [2.02,7.98]){box(front,x,.25,frontZ,4.04,.50,.26,stone,.035);box(front,x,.53,frontZ,4.04,.10,.34,wood,.025);}
+ for(const x of [4.02,5.98]){box(front,x,.67,frontZ,.19,1.34,.28,dark,.025);box(front,x,1.36,frontZ,.30,.10,.38,brass,.025);}
+ const doors=[group(front,4.13,.04,frontZ),group(front,5.87,.04,frontZ)];
+ for(let i=0;i<2;i++){const sign=i===0?1:-1,p=doors[i];box(p,sign*.39,.45,0,.78,.90,.10,wood,.035);box(p,sign*.39,.57,.062,.59,.46,.025,teal,.018);box(p,sign*.39,.19,.062,.59,.18,.025,dark,.018);ball(p,sign*.66,.45,.092,.045,.045,.045,brass);}
+ const weatherFx=makeLD02Weather(T,scene);
  function updateWeather(s,t,v){
-  const id=ldWeatherId(s),reduce=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches||false;
-  const clock=reduce?0:t,wet=id==='rain',fog=id==='mist';
-  rainGroup.visible=wet;mistGroup.visible=fog;breezeGroup.visible=id==='breeze';rainLines.visible=!reduce;
-  if(wet){for(let i=0;i<64;i++){const q=(clock*2.9+i*.173)%1,x=.35+(i*1.79+clock*.35)%9.3,z=porchZ-1.13+(i*.61)%2.34,y=.15+(1-q)*2.85,k=i*6;rainPositions.set([x,y,z,x+.10,y-.36,z+.055],k);}rainGeo.attributes.position.needsUpdate=true;for(let i=0;i<rings.length;i++){const q=(clock*1.6+i*.21)%1;rings[i].scale.setScalar(.06+q*.32);}}
-  if(fog)for(let i=0;i<clouds.length;i++)clouds[i].position.x=1+i*2+Math.sin(clock*.42+i)*.5;
-  if(id==='breeze')for(let i=0;i<leaves.length;i++){const q=(clock*.18+i*.137)%1;leaves[i].position.set(.2+q*9.6,.2+Math.sin(q*6+i)*.16,porchZ-.95+(i*.41)%2);leaves[i].rotation.set(-.8,q*9+i,q*5);}
+  const id=ldWeatherId(s),reduce=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches||false,wet=id==='rain',fog=id==='mist';
+  front.visible=!!id;const closed=s.phase==='report'||s.phase==='upgrade';doors[0].rotation.y=closed?0:-Math.PI*.48;doors[1].rotation.y=closed?0:Math.PI*.48;
+  weatherFx.update(id,t,{x:.25,z:frontZ+.24,w:9.5,d:Math.max(.3,porchZ+1.45-frontZ-.24)},{reduced:reduce,ground:()=>.055,density:2.8,allowed:(x,z)=>x>.15&&x<9.85&&z>frontZ+.14&&z<porchZ+1.55});
   hemi.color.set(wet?'#b7cedb':fog?'#d3d9d1':'#e3e9cf');hemi.intensity=(v?1.65:1.9)*(wet?.83:fog?.94:1);sun.color.set(wet?'#c4d3de':fog?'#dddcd1':'#ffdfb1');sun.intensity=(v?2.2:3.1)*(wet?.53:fog?.65:1);
-  element.dataset.ldWeather=id||'';element.dataset.ldWeatherFx=wet?'rain-porch':fog?'mist-porch':id==='breeze'?'leaves-porch':id==='clear'?'clear':'legacy';
+  element.dataset.ldWeather=id||'';element.dataset.ldWeatherFx=wet?'rain-porch':fog?'mist-porch':id==='breeze'?'leaves-porch':id==='clear'?'clear':'legacy';element.dataset.ldFrontage=id?'cutaway-door':'';
  }
  const flameMat=mat('#f2a052');flameMat.emissive.set('#ff842d');flameMat.emissiveIntensity=1.6;
  const steamGeo=new T.PlaneGeometry(1,1),steamMats=Array.from({length:4},(_,i)=>new T.ShaderMaterial({uniforms:{time:{value:0},opacity:{value:0},seed:{value:i*1.7}},vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',fragmentShader:'varying vec2 vUv;uniform float time;uniform float opacity;uniform float seed;void main(){vec2 p=vUv*2.0-1.0;float n=sin(p.x*8.0+p.y*6.0-time*2.2+seed)*sin(p.y*10.0-p.x*5.0+seed);float a=pow(max(0.0,1.0-length(p)),1.5)*(.72+.28*n);gl_FragColor=vec4(.95,.90,.79,a*opacity);}',transparent:true,depthWrite:false,side:T.DoubleSide}));

@@ -22,8 +22,8 @@ import {ldCrewId} from './engine.js?v=ld02';
 import {homeKitchenActors,homeKitchenChatter} from './home_kitchen_v013j.js?v=ld01c';
 // Lightweight procedural game graphics: original Canvas shapes, no art pack.
 import {ING,RECIPES,CUSTOMERS} from './data.js?v=0.14.0-alpha.5';
-import {heroZone,waiterDeliveryPose,HERO_PASS} from './walkable_restaurant_v07.js?v=y4d-ld02';
-import {DINER_FLOOR,dinerFloor,dinerGuestRoute,dinerWeather,dinerQueueGuests,ldDinerEnabled,ldRoutePoint,ldStationPoint,ldWeatherId} from './restaurant_scene_v075.js?v=y4d-ld02';
+import {heroZone,waiterDeliveryPose,HERO_PASS} from './walkable_restaurant_v07.js?v=y4d-ld02b';
+import {DINER_FLOOR,dinerFloor,dinerGuestRoute,dinerWeather,dinerQueueGuests,ldDinerEnabled,ldRoutePoint,ldStationPoint,ldWeatherId,ldFxRain,ldFxLeaf,ldFxRandom} from './restaurant_scene_v075.js?v=y4d-ld02b';
 import {selectDiningSpeech,selectStaffSpeech,diningBubbleLines,speechOpacity} from './diner_ambience_v077.js?v=0.15.0-alpha.3';
 import {selectOutdoorQueueSpeech} from './outdoor_queue_speech_v012f.js';
 const color={ink:'#24382a',leaf:'#386b43',soil:'#806044',stone:'#a6b392',cream:'#f4dfb0',gold:'#dfb873'};
@@ -209,26 +209,30 @@ function drawMeleeWarnings(c,f){
   }
  }
 }
-// Non-pixel weather layer in screen coordinates. Keep order/HP indicators readable.
-export function drawLDWeather(c,w,h,id,t,porchOnly=false,reduced=false){
+// LD02B: fixed world particle bounds; Canvas fallback shares the native event model.
+export function drawLDWeather(c,w,h,id,t,porchOnly=false,reduced=false,view=null){
  if(!id)return;
  const top=porchOnly?h*.86:0,span=h-top,clock=reduced?0:t;
+ const sc=view?.scale||Math.min(w/9,span/3),bounds=view?.bounds||{x:0,z:0,w:w/sc,d:span/sc};
+ const ox=view?.x||0,oy=view?.y??top,px=x=>ox+x*sc,py=z=>oy+z*sc;
  c.save();c.beginPath();c.rect(0,top,w,span);c.clip();
  if(id==='rain'){
-  c.fillStyle='rgba(60,99,125,.075)';c.fillRect(0,top,w,span);
-  for(let i=0;i<(reduced?12:porchOnly?24:64);i++){
-   const x=(i*73.13+clock*35)%w,y=top+(i*43.17+clock*360)%span;
-   line(c,x,y,x-5,y+13,'rgba(196,227,240,.48)',1.15);
-   const q=(clock*1.7+i*.23)%1,rx=(i*91.3)%w,ry=top+(i*61.7)%span;
-   if(q<.65){c.strokeStyle='rgba(184,218,231,'+(.24*(1-q/.65))+')';c.lineWidth=1;c.beginPath();c.ellipse(rx,ry,2+q*7,1+q*2,0,0,Math.PI*2);c.stroke();}
+  c.fillStyle='rgba(60,99,125,.065)';c.fillRect(0,top,w,span);
+  const count=reduced?16:porchOnly?42:Math.min(280,Math.ceil(bounds.w*bounds.d*1.25));
+  for(let i=0;i<count;i++){
+   const r=ldFxRain(i,clock,bounds),x=px(r.x),y=py(r.z)-r.y*sc*.65;
+   if(r.falling&&!reduced)line(c,x,y,x+r.dx*r.length*sc,y+r.length*sc*.65,'rgba(206,232,244,'+r.alpha+')',.65+ldFxRandom(i,29)*.85);
+   if(r.impact){const q=r.q,rx=px(r.impactX),ry=py(r.impactZ),radius=sc*(.018+q*.13);
+    c.strokeStyle='rgba(207,235,240,'+(.64*(1-q))+')';c.lineWidth=1.1;c.beginPath();c.ellipse(rx,ry,radius,radius*.48,0,0,Math.PI*2);c.stroke();
+    if(q<.32){for(let j=0;j<3;j++){const angle=j*2.094+i,rad=sc*(.015+q*.16);line(c,rx+Math.cos(angle)*rad,ry+Math.sin(angle)*rad*.5,rx+Math.cos(angle)*rad*1.7,ry+Math.sin(angle)*rad*.8-sc*.045*Math.sin(q/.32*Math.PI),'rgba(230,246,246,'+(.8*(1-q/.32))+')',1);}}
+   }
   }
  }else if(id==='mist'){
-  for(let i=0;i<4;i++){const y=top+span*(i+.5)/4,x=w*.5+Math.sin(clock*.18+i)*w*.22;
-   const g=c.createRadialGradient(x,y,2,x,y,w*.63);g.addColorStop(0,'rgba(219,231,218,.13)');g.addColorStop(1,'rgba(219,231,218,0)');c.fillStyle=g;c.fillRect(0,top,w,span);}
+  for(let i=0;i<16;i++){const x=px(bounds.x+ldFxRandom(i,33)*bounds.w+Math.sin(clock*.13+i)*.5),y=py(bounds.z+ldFxRandom(i,34)*bounds.d),g=c.createRadialGradient(x,y,0,x,y,sc*2.3);g.addColorStop(0,'rgba(219,231,218,.13)');g.addColorStop(1,'rgba(219,231,218,0)');c.fillStyle=g;c.fillRect(x-sc*2.3,y-sc*2.3,sc*4.6,sc*4.6);}
  }else if(id==='breeze'){
-  for(let i=0;i<(reduced?4:14);i++){const x=(i*71+clock*32)%w,y=top+(i*49+Math.sin(clock*1.8+i)*14+span)%span;c.save();c.translate(x,y);c.rotate(clock*1.4+i);c.fillStyle='rgba(207,221,137,.65)';c.beginPath();c.ellipse(0,0,4,1.7,0,0,Math.PI*2);c.fill();c.restore();}
+  for(let i=0;i<(reduced?5:porchOnly?14:Math.min(75,Math.ceil(bounds.w*bounds.d*.32)));i++){const p=ldFxLeaf(i,clock,bounds);c.save();c.translate(px(p.x),py(p.z)-p.y*sc*.65);c.rotate(p.angle);c.fillStyle='rgba(208,220,143,'+(.76*p.alpha)+')';c.beginPath();c.ellipse(0,0,p.size*sc,Math.max(.6,p.size*sc*.46*Math.abs(p.tilt)),0,0,Math.PI*2);c.fill();c.restore();}
  }else if(id==='clear'&&!porchOnly){
-  const g=c.createLinearGradient(0,0,w,h);g.addColorStop(0,'rgba(255,222,149,.10)');g.addColorStop(.58,'rgba(255,222,149,0)');c.fillStyle=g;c.fillRect(0,0,w,h);
+  const g=c.createLinearGradient(0,0,w,h);g.addColorStop(0,'rgba(255,222,149,.07)');g.addColorStop(.58,'rgba(255,222,149,0)');c.fillStyle=g;c.fillRect(0,0,w,h);
  }
  c.restore();
 }
@@ -386,7 +390,7 @@ export function drawField(canvas,s,clock){const size=setCanvas(canvas);if(!size|
  if(smoothFx)for(const n of f.nodes)drawFieldNodeMarkers(c,n,clock,sc);
  if(f.harvestNode){const n=f.nodes.find(n=>n.key===f.harvestNode);if(n){capsule(c,n.x-.40,n.y-.49,.8,.10,'#304d39');capsule(c,n.x-.40,n.y-.49,.8*(f.harvestProgress/.82),.10,'#f3dd7e')}}
  c.restore();
- drawLDWeather(c,w,h,ldWeatherId(s),clock,false,globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches||false);
+ if(!three)drawLDWeather(c,w,h,ldWeatherId(s),clock,false,globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches||false,{scale:sc,x:left+shakeX,y:top+shakeY,bounds:{x:0,z:0,w:f.worldW||9,d:f.worldH||11}});
  // Real HP loss briefly lights the screen edges without adding UI controls.
  if((f.hitFlash||0)>0){
   const intensity=Math.min(1,f.hitFlash/.52);

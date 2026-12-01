@@ -1,3 +1,4 @@
+import {makeLD02Weather} from './three_ld02_weather.js?v=cb3-ld02b';
 import {createFieldEnemyModel} from './three_y3_enemy_models.js?v=z2c4';
 import {createRecovery,sharedThree,visibleHost} from './three_y6a_recovery.js?v=y6a';
 import {makeLandscapeY5d,landscapeSeed} from './three_y5d_landscape.js?v=y5d';
@@ -33,7 +34,7 @@ export function enableY3(){
   if(!y3Eligible(s)){leave();return false;}entered=true;
   if(!visibleHost(canvas)||!recovery.canTry())return false;
   const lib=sharedThree.value;if(!lib){sharedThree.tryLoad();state(sharedThree.exhausted?'fallback':'loading');return false;}
-  try{if(!instance)instance=createForest(lib);instance.draw(canvas,s.field,t,w,h,camera,sx,sy);recovery.success();return true;}catch(e){fail(e);return false;}
+  try{if(!instance)instance=createForest(lib);instance.draw(canvas,s.field,t,w,h,camera,sx,sy,s.cb3Trial&&s.activeWorld!=='cloud'?(s.field.weatherId||'clear'):null);recovery.success();return true;}catch(e){fail(e);return false;}
  }};
 }
 function createForest(T){
@@ -50,6 +51,7 @@ function createForest(T){
  const grasses=['#7e9b5a','#96ab6a','#607e4e'].map(c=>material(c));
  const sphere=new T.SphereGeometry(1,12,10),rock=new T.IcosahedronGeometry(1,1),boxCache=new Map(),cylinderCache=new Map();
  const hemi=new T.HemisphereLight('#f0ead1','#5b7756',2.1);scene.add(hemi);
+ const weatherFx=makeLD02Weather(T,scene);
  const sun=new T.DirectionalLight('#ffe3ab',2.6);sun.position.set(-4,13,3);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-12,right:12,top:12,bottom:-12,near:.1,far:40});sun.shadow.normalBias=.045;sun.target.position.set(6,0,10);scene.add(sun,sun.target);
  function group(p,x=0,y=0,z=0){const g=new T.Group();g.position.set(x,y,z);p.add(g);return g;}
  function mesh(p,g,m,x,y,z,shadow=true){const o=new T.Mesh(g,m);o.position.set(x,y,z);o.castShadow=shadow;o.receiveShadow=true;p.add(o);return o;}
@@ -134,12 +136,13 @@ function createForest(T){
  function enemy(e){return createFieldEnemyModel(T,actors,e,{group,ball,cyl,box,branch},{basalt,basaltLight,red,ember,sulfur,ink,purple,cream,barkLight,gold,bark,stone2,moss,copper,green,blue});}
  function sync(pool,items,build,fn){const live=new Set();for(const v of items){const k=v.key??v.id;live.add(k);let p=pool.get(k);if(!p){p=build(v);pool.set(k,p);}p.visible=true;fn(p,v);}for(const [k,p] of pool)if(!live.has(k))p.visible=false;}
  const ambientDummy=new T.Object3D();let lastW=0,lastH=0;
- return {element,draw(canvas,f,t,w,h,cam,sx,sy){
+ return {element,draw(canvas,f,t,w,h,cam,sx,sy,weatherId=null){
   if(element.parentElement!==canvas.parentElement)canvas.parentElement.insertBefore(element,canvas);
   const rw=Math.max(1,Math.round(w*Math.min(devicePixelRatio||1,1.35))),rh=Math.max(1,Math.round(h*Math.min(devicePixelRatio||1,1.35)));if(rw!==lastW||rh!==lastH){renderer.setSize(rw,rh,false);lastW=rw;lastH=rh;}
   const key=[f.worldW,f.worldH,f.biome?.zoneId,f.biome?.encounterSeed,f.segmentIndex,(f.obstacles||[]).map(o=>o.x+','+o.y).join(';')].join('|');if(key!==mapKey)rebuild(f,key);
   const v=y3CameraFrame(cam,w,h,sx,sy),center=y3Ground(v.x,v.y);camera.left=-v.halfW;camera.right=v.halfW;camera.top=v.halfH;camera.bottom=-v.halfH;camera.position.set(center.x,SINE*20,center.z+COS*20);camera.lookAt(center.x,0,center.z);camera.updateProjectionMatrix();
-  for(const [i,q] of treeCrowns.entries()){q.crown.visible=!(f.pos.y<q.y&&q.y-f.pos.y<(q.h||1.2)*.92&&Math.abs(f.pos.x-q.x)<.86);q.crown.rotation.z=style==='roots'?0:Math.sin(t*.65+i*.73)*.025;}
+  const wet=weatherId==='rain',fog=weatherId==='mist',breeze=weatherId==='breeze';sun.intensity=wet?1.2:fog?1.5:2.6;hemi.intensity=wet?1.7:2.1;sun.color.set(theme.light);if(wet)sun.color.lerp(new T.Color('#aac9df'),.62);scene.background.set(theme.sky);if(fog){if(!scene.fog)scene.fog=new T.Fog('#9eb9ac',12,30);}else scene.fog=null;weatherFx.update(weatherId,t,{x:0,z:0,w:f.worldW||9,d:(f.worldH||11)/SINE},{reduced:globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches||false});element.dataset.ldWeather=weatherId||'';element.dataset.ldWeatherFx=weatherId?'world-'+weatherId:'';
+  for(const [i,q] of treeCrowns.entries()){q.crown.visible=!(f.pos.y<q.y&&q.y-f.pos.y<(q.h||1.2)*.92&&Math.abs(f.pos.x-q.x)<.86);q.crown.rotation.z=style==='roots'?0:Math.sin(t*.65+i*.73)*(breeze?.07:.025);}
   landscape?.update(t);
   for(const [i,v] of vents.entries()){const p=springVentVisual(v.hz,f.elapsed,f.biome);v.jet.visible=true;
    for(const [j,o] of v.bubbles.entries()){const q=ventParticlePose(p,j,f.elapsed+i*.19);o.position.set(q.x,q.y,q.z);o.quaternion.copy(camera.quaternion);o.scale.set(q.scale*2.5,q.scale*3.2,1);o.material.uniforms.opacity.value=q.opacity;o.material.uniforms.time.value=f.elapsed;}

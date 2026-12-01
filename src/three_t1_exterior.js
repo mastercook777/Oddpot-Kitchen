@@ -1,3 +1,4 @@
+import {makeLD02Weather} from './three_ld02_weather.js?v=cb3-ld02b';
 import {oddpotCelestialAt} from './celestial_clock.js?v=cb3-t23d';
 import {sharedThree,createRecovery,visibleHost} from './three_y6a_recovery.js?v=y6a';
 import {roundedFactory} from './three_y1_models.js?v=y1';
@@ -285,6 +286,7 @@ export function makeT1World(T){
  const skyDiscGeo=new T.PlaneGeometry(2,2);
  const skyDisc=(lunar)=>{const o=mesh(skyDiscGeo,new T.MeshBasicMaterial({map:celestialTexture(lunar),transparent:true,alphaTest:.005,depthTest:false,depthWrite:false,fog:false,toneMapped:false}),0,0,0);o.name=lunar?'t2-lunar-disc':'t2-solar-disc';o.castShadow=false;o.receiveShadow=false;o.renderOrder=10;return o;};
  const sunOrb=skyDisc(false),moonOrb=skyDisc(true);
+ const weatherFx=makeLD02Weather(T,scene);
  const bgDay=new T.Color('#97c6cc'),bgDusk=new T.Color('#d8a583'),bgNight=new T.Color('#283a59'),bg=new T.Color();
  const colorA=new T.Color(),colorB=new T.Color();let modeBefore='',entryX=0,entryZ=2.95;
  const clamp=x=>Math.max(0,Math.min(1,x)),smooth=x=>{x=clamp(x);return x*x*(3-2*x);};
@@ -327,8 +329,11 @@ export function makeT1World(T){
    orb.position.copy(center).addScaledVector(right,body.x*w).addScaledVector(up,h*body.y);
    orb.quaternion.copy(camera.quaternion);orb.scale.setScalar(w*size);orb.material.opacity=body.opacity;orb.visible=body.opacity>0;
   }
-  bg.copy(bgNight).lerp(bgDay,day).lerp(bgDusk,evening*.75);
-  scene.background=null;if(!scene.fog)scene.fog=new T.Fog(bg,67,113);else scene.fog.color.copy(bg);scene.userData.sky='linear-gradient(180deg,#'+bg.clone().multiplyScalar(.72).getHexString()+' 0%,#'+bg.getHexString()+' 45%,#'+bg.clone().lerp(new T.Color('#e8d7a4'),day*.28).getHexString()+' 100%)';
+  const weatherId=presentation.weatherId,weatherStrength=presentation.weatherStrength??1,wet=weatherId==='rain',fog=weatherId==='mist';
+  weatherFx.update(weatherId,time,{x:-8,z:-5,w:16,d:15},{reduced,ground:(x,z)=>terrainHeight(x,z),allowed:(x,z)=>Math.abs(x)>3.8||z>2.8||z<-2.9,strength:weatherStrength});
+  if(wet||fog){const k=weatherStrength;sun.intensity*=1-(wet?.60:.48)*k;sky.intensity*=1-.18*k;sunOrb.material.opacity*=1-(wet?.72:.48)*k;moonOrb.material.opacity*=1-(wet?.45:.28)*k;}
+  bg.copy(bgNight).lerp(bgDay,day).lerp(bgDusk,evening*.75);if(wet||fog)bg.lerp(colorA.set(wet?'#758e9c':'#a7b7ad'),(.22+.28*day)*weatherStrength);
+  scene.background=null;if(!scene.fog)scene.fog=new T.Fog(bg,67,113);else scene.fog.color.copy(bg);scene.fog.near=fog?56:67;scene.fog.far=fog?92:113;scene.userData.sky='linear-gradient(180deg,#'+bg.clone().multiplyScalar(.72).getHexString()+' 0%,#'+bg.getHexString()+' 45%,#'+bg.clone().lerp(new T.Color('#e8d7a4'),day*.28).getHexString()+' 100%)';
  }
  function resize(w,h){const aspect=w/Math.max(1,h),v=Math.max(9.4,10.0/aspect);camera.left=-v*aspect/2;camera.right=v*aspect/2;camera.top=v/2;camera.bottom=-v/2;const aim=new T.Vector3(.35,2.65,.25),original=new T.Vector3(6.6,5.9,12.3);camera.position.copy(original).addScaledVector(original.clone().sub(aim).normalize(),42);camera.lookAt(aim);camera.updateProjectionMatrix();camera.updateMatrixWorld(true);}
 
@@ -337,7 +342,7 @@ export function makeT1World(T){
  let compacted=false;
  function compactStatic(){
   if(compacted)return {before:0,after:0};compacted=true;
-  const dynamic=new Set([door,sign,chef.root,slime,mushroom,sunOrb,moonOrb,...clouds,...smoke,...canyonSteam,...motes,...flora,...flags,...trees.map(t=>t.crown)]);
+  const dynamic=new Set([weatherFx.lines,weatherFx.leaves,weatherFx.mist,door,sign,chef.root,slime,mushroom,sunOrb,moonOrb,...clouds,...smoke,...canyonSteam,...motes,...flora,...flags,...trees.map(t=>t.crown)]);
   const batches=new Map();let before=0;
   scene.updateMatrixWorld(true);
   function walk(o){

@@ -1,0 +1,7 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {ldFxRain,ldFxLeaf,ldFxDayView} from '../src/restaurant_scene_v075.js';
+const b={x:0,z:0,w:12,d:18};
+test('LD02B fixed world rain impact, varied lifetimes and repeatability',()=>{const poses=Array.from({length:100},(_,i)=>ldFxRain(i,5,b));assert.deepEqual(poses,Array.from({length:100},(_,i)=>ldFxRain(i,5,b)));assert.ok(new Set(poses.map(p=>p.length)).size>90);assert.ok(poses.some(p=>p.falling)&&poses.some(p=>p.impact));for(const p of poses){assert.ok(p.impactX>=0&&p.impactX<=12&&p.impactZ>=0&&p.impactZ<=18);if(p.falling){assert.ok(Math.abs(p.x+p.dx*p.y-p.impactX)<1e-9);assert.ok(Math.abs(p.z+p.dz*p.y-p.impactZ)<1e-9);}}});
+test('LD02B impact remains fixed while water spreads; no camera dependency',()=>{let checked=0;for(let i=0;i<100;i++){const a=ldFxRain(i,5,b),c=ldFxRain(i,5.02,b);if(a.impact&&c.impact&&c.q>a.q){assert.equal(a.impactX,c.impactX);assert.equal(a.impactZ,c.impactZ);checked++;}}assert.ok(checked>10);});
+test('LD02B leaves differ in position and tumble and dawn switches both labels at sunrise',()=>{const p=Array.from({length:30},(_,i)=>ldFxLeaf(i,5,b));assert.ok(new Set(p.map(a=>a.angle)).size===30);assert.ok(p.every(a=>a.alpha>=0&&a.alpha<=1));const a={day:2,id:'clear'},c={day:3,id:'rain'};assert.equal(ldFxDayView(a,c,'dawn',5.99),a);assert.equal(ldFxDayView(a,c,'dawn',6),c);assert.equal(ldFxDayView(a,c,'title',2),c);assert.equal(ldFxDayView(null,c,'dawn',2),c);});
