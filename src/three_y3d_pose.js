@@ -83,11 +83,11 @@ export function otherToolPose(f,t=0){
  return {right:[-.25,.52+g.rightY*.35+u*.13,.20+u*.05],left:[.25,.52+g.rightY*.35+u*.13,.20+u*.05],lean:g.lean+u*.04,yaw:g.yaw*.4};
 }
 export function applyArm(T,rig,i,target,pole,toolDirection=null){
- const arm=rig.arms[i],elbow=rig.elbows[i],wrist=rig.grips[i],s=arm.position.toArray(),p=solveArm(s,target,pole);
+ const arm=rig.arms[i],elbow=rig.elbows[i],wrist=rig.grips[i],s=arm.position.toArray(),p=solveArm(s,target,pole,rig.ldProfile?.arm??.15,rig.ldProfile?Math.hypot(rig.ldProfile.fore,.015):Math.hypot(.125,.015));
  const v=a=>new T.Vector3(...a);
  arm.quaternion.setFromUnitVectors(new T.Vector3(0,-1,0),v(sub(p.elbow,s)).normalize());
  const relative=v(sub(p.hand,p.elbow)).normalize().applyQuaternion(arm.quaternion.clone().invert());
- elbow.quaternion.setFromUnitVectors(new T.Vector3(0,-.125,.015).normalize(),relative);
+ elbow.quaternion.setFromUnitVectors(new T.Vector3(0,-(rig.ldProfile?.fore??.125),.015).normalize(),relative);
  const inverse=arm.quaternion.clone().multiply(elbow.quaternion).invert();
  if(toolDirection){const dir=v(toolDirection).normalize(),up=new T.Vector3(0,1,0);const q=new T.Quaternion().setFromUnitVectors(new T.Vector3(0,-1,0),dir);wrist.quaternion.copy(inverse.multiply(q));}
  else wrist.quaternion.copy(inverse);
