@@ -143,14 +143,15 @@ export function dinerPickupTarget(table,s=null){const g=dinerFloor(s);return g.t
 
 // LD02: one calendar-day weather profile, independent of reputation and UI clocks.
 export const LD_WEATHER=Object.freeze({
- clear:{id:'clear',name:'晴天',icon:'☀',ingredient:'cabbage',flavor:'清爽蔬食',hint:'晴日蔬菜丰收，清爽菜更受欢迎。'},
+ clear:{id:'clear',name:'晴天',icon:'☀',ingredient:'cabbage',flavor:'清爽蔬食',hint:'晴日卷卷魔菜丰收，清爽菜更受欢迎。'},
  rain:{id:'rain',name:'雨天',icon:'☂',ingredient:'mushroom',flavor:'暖汤炖煮',hint:'雨后菌菇丰收，热汤炖菜更受欢迎。'},
- mist:{id:'mist',name:'薄雾',icon:'≋',ingredient:'potato',flavor:'菌香鲜味',hint:'雾中根茎肥厚，菌香料理更受欢迎。'},
- breeze:{id:'breeze',name:'微风',icon:'🍃',ingredient:'onion',flavor:'香烤料理',hint:'微风吹干洋葱，香烤料理更受欢迎。'}
+ mist:{id:'mist',name:'薄雾',icon:'≋',ingredient:'potato',flavor:'菌香鲜味',hint:'薄雾中土豆易于采集，菌香料理更受欢迎。'},
+ breeze:{id:'breeze',name:'微风',icon:'🍃',ingredient:'onion',flavor:'香烤料理',hint:'微风日洋葱供应充足，香烤料理更受欢迎。'}
 });
 export function ldWeatherEnabled(s){return !!s?.cb3Trial&&s.activeWorld!=='cloud';}
 export function ldWeatherId(s){
  if(!ldWeatherEnabled(s))return null;
+ if(Object.hasOwn(LD_WEATHER,s.ldWeatherView))return s.ldWeatherView;
  // Old in-flight runs retain neutral mechanics until next day.
  if(s.service)return Object.hasOwn(LD_WEATHER,s.service.weatherId)?s.service.weatherId:'clear';
  if(s.field)return Object.hasOwn(LD_WEATHER,s.field.weatherId)?s.field.weatherId:'clear';
@@ -170,7 +171,7 @@ export function ldWeatherHint(s){const p=ldWeatherProfile(s);return p?(ldWeather
 export function ldWeatherStock(s,id,n){return ldWeatherActive(s)&&ldWeatherProfile(s).ingredient===id?Math.min(10,n+1):n;}
 export function ldWeatherNodes(map,id,active){
  if(!active||!Object.hasOwn(LD_WEATHER,id))return map;
- return {...map,nodes:map.nodes.map(n=>n.type==='gather'&&n.id===LD_WEATHER[id].ingredient&&!n.claimed&&n.n<3?{...n,n:Math.min(3,n.n+1),weatherBonus:1}:n)};
+ return {...map,nodes:map.nodes.map(n=>n.type==='gather'&&n.id===LD_WEATHER[id].ingredient&&!n.claimed&&!n.weatherBonus&&n.n<3?{...n,n:Math.min(3,n.n+1),weatherBonus:1}:n)};
 }
 export function ldWeatherFit(id,recipe,craft){
  const tags=craft?.recipeTags||recipe?.tags||[];
