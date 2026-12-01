@@ -11,6 +11,11 @@ import {chromium} from 'playwright';import assert from 'node:assert/strict';impo
 }
 // Actual Three.js transforms, all eight equipment/level pairs on the new hero.
 import * as T from 'three';
+import {makeLD02Weather} from '../src/three_ld02_weather.js';
+import {ldFxRain,ldFxRipple,ldFxSplash} from '../src/restaurant_scene_v075.js';
+{
+ const scene=new T.Scene(),fx=makeLD02Weather(T,scene),bounds={x:0,z:0,w:12,d:18};fx.update('rain',5,bounds);assert.ok(fx.splashes.visible&&fx.splashes.count>50,'actual splash mesh has visible geometry');const m=new T.Matrix4(),p=new T.Vector3(),q=new T.Quaternion(),scale=new T.Vector3();fx.splashes.getMatrixAt(0,m);m.decompose(p,q,scale);assert.ok(p.y>.025&&scale.y>.01,'upward droplet is above ground and not zero-size');const geo=fx.lines.geometry;let count=0,rings=0;for(let i=0;i<280;i++){const r=ldFxRain(i,5,bounds);if(r.falling)count+=2;if(ldFxRipple(r,i)){rings++;count+=20;}for(let j=0;j<3;j++)if(ldFxSplash(r,i,j))count+=2;}assert.ok(rings>30);assert.equal(geo.drawRange.count,count,'actual open splash and miniature ring geometry');assert.ok(count<=geo.attributes.position.count,'bounded line buffer');fx.update('clear',5,bounds);assert.equal(fx.splashes.count,0);assert.equal(fx.splashes.visible,false);fx.update('rain',5,bounds,{reduced:true});assert.equal(fx.splashes.count,0);console.log('LD02D real Three.js splash and miniature ripple geometry');
+}
 import {makeT1World} from '../src/three_t1_exterior.js';
 import {oddpotCelestialAt} from '../src/celestial_clock.js';
 {
@@ -216,7 +221,8 @@ browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_P
   await page.goto(url+'?render=3d&cb3=1',{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>globalThis.__oddpotBuild?.boot==='ready',null,{timeout:25000});
   await page.locator('[data-t1="continue"]').click();
   await page.waitForFunction(()=>[...document.querySelectorAll('canvas[data-ld-night-fill]')].some(c=>c.dataset.ldWeather==='rain'&&c.dataset.ldNightFill==='4'),null,{timeout:30000});
-  await page.screenshot({path:out+'/ld02c-rain-night-candles.png'});assert.deepEqual(errors,[]);console.log('LD02C real rainy night: four subtle tabletop light sources enabled');
+  await page.waitForFunction(()=>[...document.querySelectorAll('canvas[data-ld-splash-count]')].some(c=>Number(c.dataset.ldSplashCount)>0),null,{timeout:10000});
+  await page.screenshot({path:out+'/ld02d-rain-night-splashes.png'});assert.deepEqual(errors,[]);console.log('LD02C real rainy night: four subtle tabletop light sources enabled');
  }finally{await page.close();}
 }
 // LD01A2 isolated save: do not reuse the night title's persistent init script.
@@ -239,7 +245,8 @@ browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_P
   assert.equal(await crewPage.locator('.ld02b-title-weather').count(),0,'fallback weather canvas removed after real native takeover');
   const sample=await crewPage.locator('canvas[data-oddpot-title="3d"]').getAttribute('data-ld-rain-sample');assert.ok(sample,'native rain geometry exists');
   await crewPage.waitForFunction(before=>{const c=document.querySelector('canvas[data-oddpot-title="3d"]');return c?.dataset.ldRainSample&&c.dataset.ldRainSample!==before;},sample,{timeout:10000});
-  await crewPage.screenshot({path:out+'/ld02b-rain-title.png'});
+  await crewPage.waitForFunction(()=>Number(document.querySelector('canvas[data-oddpot-title="3d"]')?.dataset.ldSplashCount)>0,null,{timeout:10000});
+  await crewPage.screenshot({path:out+'/ld02d-rain-title.png'});
   await crewPage.locator('[data-t1="continue"]').click();
   await crewPage.locator('.stage.forecast').waitFor({timeout:20000});
   await crewPage.waitForFunction(()=>[...document.querySelectorAll('canvas[data-ld-crew]')].some(c=>c.dataset.ldCrew.includes('rabbit')&&c.dataset.ldCrew.includes('otter')&&c.dataset.tableCount==='4'),null,{timeout:25000});
@@ -348,6 +355,8 @@ for(const [width,height] of [[320,568],[375,667],[390,844]]){
  assert.equal(await page.locator('.ui2-room-host canvas[data-view="restaurant"]').getAttribute('data-phase'),'menu');
  await page.screenshot({path:out+'/ui2-menu-3d-'+width+'.png'});
  const prep=newGame(15742);prep.onboarding.enabled=false;prep.phase='prep';await load(prep);await page.waitForFunction(()=>document.querySelector('.ui2-room-host canvas[data-view="restaurant"]')?.dataset.phase==='prep',null,{timeout:20000});const prepLayout=await page.locator('.ui2-room-host').boundingBox();assert.ok(prepLayout.height>=height*.95);await page.locator('.ui2-room-dock [data-act="ui2-prep"]').click();assert.ok(await page.locator('.sheet .kitchen-config-slot').count()>0);await page.screenshot({path:out+'/ui2-prep-'+width+'.png'});
+ const displayed=()=>page.locator('.ui2-kitchen-slots button[data-act^="ui2-prep:"]').evaluateAll(es=>es.map(e=>e.dataset.act));assert.deepEqual(await displayed(),['ui2-prep:0','ui2-prep:1']);
+ if(width===390){const expanded=newGame(15742);expanded.onboarding.enabled=false;expanded.phase='prep';expanded.dining.tableCount=4;Object.assign(expanded.kitchen,{thirdUnlocked:true,grillOwned:true,slots:[{type:'WOK',level:1},{type:'POT',level:1},{type:'GRILL',level:1}]});await load(expanded);await page.locator('.ui2-room-dock [data-act="ui2-prep"]').click();assert.deepEqual(await displayed(),['ui2-prep:0','ui2-prep:2','ui2-prep:1']);assert.deepEqual(await page.locator('.sheet .kitchen-config-slot .z2b-station-identity b').allTextContents(),['左厨位','中厨位','右厨位']);await page.locator('.ui2-kitchen-slots [data-act="ui2-prep:2"]').click();assert.equal(await page.locator('.sheet .kitchen-config-slot:visible').count(),1);assert.equal(await page.locator('.sheet .kitchen-config-slot:visible .z2b-station-identity b').textContent(),'中厨位');await page.locator('.sheet [data-act="kitchen:2:WOK"]').click();assert.equal(await page.locator('.sheet [data-act="kitchen:2:WOK"]').getAttribute('aria-pressed'),'true');assert.equal(await page.locator('.sheet [data-act="kitchen:1:POT"]').getAttribute('aria-pressed'),'true');console.log('LD02D actual prep three station order and original slot action IDs');}
  const closing=newGame(15742);closing.onboarding.enabled=false;closing.phase='service';assert.ok(createService(closing,{walkable:true}));setServicePaused(closing,false);
  for(let t=0;t<160&&!closing.service.done;t++){if(closing.service.breakAt)resumeBreak(closing);tick(closing,1);}assert.ok(closing.service.done);
  await load(closing);
