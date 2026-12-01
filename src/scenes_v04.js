@@ -22,7 +22,7 @@ import {ldCrewId} from './engine.js?v=ld02';
 import {homeKitchenActors,homeKitchenChatter} from './home_kitchen_v013j.js?v=ld01c';
 // Lightweight procedural game graphics: original Canvas shapes, no art pack.
 import {ING,RECIPES,CUSTOMERS} from './data.js?v=0.14.0-alpha.5';
-import {heroZone,waiterDeliveryPose,HERO_PASS} from './walkable_restaurant_v07.js?v=y4d-ld01a2';
+import {heroZone,waiterDeliveryPose,HERO_PASS} from './walkable_restaurant_v07.js?v=y4d-ld02';
 import {DINER_FLOOR,dinerFloor,dinerGuestRoute,dinerWeather,dinerQueueGuests,ldDinerEnabled,ldRoutePoint,ldStationPoint,ldWeatherId} from './restaurant_scene_v075.js?v=y4d-ld02';
 import {selectDiningSpeech,selectStaffSpeech,diningBubbleLines,speechOpacity} from './diner_ambience_v077.js?v=0.15.0-alpha.3';
 import {selectOutdoorQueueSpeech} from './outdoor_queue_speech_v012f.js';
@@ -1316,8 +1316,7 @@ function drawRestaurantV075(c,s,t,w,h){
 
 export function drawDiner(canvas,s,clock,simTime=s.service?.time??clock){
  // Growth is a read-only current restaurant, not yesterday's frozen service snapshot.
- if(s.phase==='upgrade')s={...s,service:null};
- if(s.phase==='report')s={...s,service:null};
+ if(s.phase==='upgrade'||s.phase==='report')s={...s,ldWeatherView:ldWeatherId(s),service:null};
  const size=setCanvas(canvas);if(!size)return;
  const {c,w,h}=size,v=s.service,t=v?simTime:clock;
  if(v?.walkable||!v){
