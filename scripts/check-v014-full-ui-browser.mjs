@@ -317,7 +317,9 @@ try{
   report.on('pageerror',e=>errors.push(e.message));
   await report.addInitScript(v=>localStorage.setItem('oddpot-cb3-trial-v1',JSON.stringify(v)),state);
   await report.goto(url+'?cb3=1&title=skip',{waitUntil:'networkidle'});await report.waitForFunction(()=>globalThis.__oddpotBuild?.boot==='ready');
-  assert.match(await report.locator('.r45-phase small').innerText(),/02:00/);
+  assert.match(await report.locator('.r45-phase small').textContent(),/02:00/);
+  assert.ok(await report.locator('.z2ed1-result-heading small').isVisible());
+  assert.match(await report.locator('.z2ed1-result-heading small').innerText(),/02:00/);
   assert.equal(await report.locator('[data-act="to-upgrade"]').getAttribute('data-time-action'),'navigate');
   assert.equal(await report.locator('[data-act="details"]').getAttribute('data-time-action'),'utility');
   assert.equal(await report.locator('.report-stats>div').count(),4);
