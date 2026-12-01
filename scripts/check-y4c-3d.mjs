@@ -1,4 +1,5 @@
-import {chromium} from 'playwright';import assert from 'node:assert/strict';import {spawn} from 'node:child_process';import {mkdir,readFile,writeFile} from 'node:fs/promises';import {stageCB3Migration,activateCB3,newGame,createService,setServicePaused,tick,beginLiveResearch,dropLiveIngredient,enterField,buildFieldMap,resumeBreak,closeService} from '../src/engine.js';import {startActionField} from '../src/field_v04.js';
+import {assertCelestialPixels} from './check-celestial-pixels.mjs';
+import {chromium} from 'playwright';import assert from 'node:assert/strict';import {spawn} from 'node:child_process';import {mkdir,readFile,writeFile} from 'node:fs/promises';import {stageCB3Migration,activateCB3,newCB3Trial,newGame,createService,setServicePaused,tick,beginLiveResearch,dropLiveIngredient,enterField,buildFieldMap,resumeBreak,closeService} from '../src/engine.js';import {startActionField} from '../src/field_v04.js';
 // Exercise the production clock expression with low-frame-rate timestamps.
 {
  const source=await readFile(new URL('../src/app.js',import.meta.url),'utf8');
@@ -53,31 +54,40 @@ import {makeT1World} from '../src/three_t1_exterior.js';
   assert.ok(visible>=28);
  }
  assert.ok(colors.size>=5,'natural clay color variation');
- assert.equal(world.ridgeLayers.length,3);assert.equal(new Set(world.ridgeLayers.map(o=>o.material.color.getHexString())).size,3);
- assert.equal(world.groves.length,3);assert.equal(world.trees.length,6);assert.equal(world.canopyGeo.parameters.detail,2);assert.equal(world.farCanopyGeo.parameters.detail,1);for(const g of world.groves){assert.equal(g.children.length,6);for(const t of g.children){assert.ok(world.landDepth(t.position.x,t.position.z)>16);assert.equal(t.userData.ridgeLayer,1);assert.ok(Math.abs(t.position.y-world.ridgeHeight(t.position.x,t.position.z,1))<.1);}}
+ assert.deepEqual(world.ridgeLayers,[world.ground]);assert.ok(world.ground.geometry.attributes.color.count===world.ground.geometry.attributes.position.count,'continuous terrain vertex color');
+ assert.equal(world.groves.length,3);assert.equal(world.trees.length,6);assert.equal(world.canopyGeo.parameters.detail,2);assert.equal(world.farCanopyGeo,world.canopyGeo,'identical near/far canopy geometry');for(const g of world.groves){assert.equal(g.children.length,6);for(const t of g.children){assert.ok(world.landDepth(t.position.x,t.position.z)>16);assert.equal(t.userData.ridgeLayer,0);assert.ok(Math.abs(t.position.y-world.ridgeHeight(t.position.x,t.position.z,1))<.1);}}
  // T2.3 chapter geography, real sky discs and door choreography.
- assert.ok(world.forest.children.length>3&&world.canyonWalls.length===3&&world.pool.parent===world.canyon);assert.ok(world.canyonWalls.every(o=>o.geometry.groups.length===4&&world.landDepth(o.position.x,o.position.z)>16&&!o.castShadow));
- const pos2=o=>o.position.clone().project(world.camera);assert.ok(pos2(world.canyonWalls[0]).x<pos2(world.canyonWalls[1]).x);
- assert.ok(world.sunOrb.material.map.image.data[3]===0&&world.moonOrb.material.map.image.data[3]===0);assert.ok(world.sunOrb.material.depthTest===true&&world.sunOrb.material.transparent&&!world.sunOrb.material.depthWrite);assert.ok(world.sunOrb.material.map.image.data[(64*128+64)*4+3]===255);
+ assert.ok(world.forest.children.length===3&&world.canyonWalls.length===2&&world.pool.parent===world.canyon);assert.ok(world.canyonWalls.every(o=>o.geometry.groups.length===3&&!o.castShadow));
+ const nearCanopies=world.trees.find(t=>t.kind==='spreading').crown.children.filter(o=>o.geometry===world.canopyGeo);assert.equal(nearCanopies.length,9);for(const tree of world.groves.flatMap(g=>g.children)){let count=0;tree.traverse(o=>{if(o.geometry===world.canopyGeo)count++});if(tree.userData.kind!=='pine')assert.equal(count,9,'same crown clusters '+tree.name);}
+ const pos2=o=>new T.Box3().setFromObject(o).getCenter(new T.Vector3()).project(world.camera);assert.ok(pos2(world.canyonWalls[0]).x<pos2(world.canyonWalls[1]).x);
+ assert.ok(world.sunOrb.material.map.image.data[3]===0&&world.moonOrb.material.map.image.data[3]===0);assert.ok(world.sunOrb.material.depthTest===false&&world.sunOrb.material.transparent&&!world.sunOrb.material.depthWrite&&world.sunOrb.renderOrder>0);assert.ok(world.sunOrb.material.map.image.data[(64*128+64)*4+3]===255);
  world.update(2,0,false,{mode:'depart',hour:8.5,progress:.35});assert.ok(world.chef.root.visible&&world.door.rotation.y>.5&&world.chef.root.position.z>1.0);const leaveZ=world.chef.root.position.z;world.update(3,0,false,{mode:'depart',hour:8.5,progress:.88});assert.ok(world.chef.root.position.z>leaveZ+3&&world.door.rotation.y===0);
  world.update(4,0,false,{mode:'noon',hour:12,progress:.12,returning:true});const returnZ=world.chef.root.position.z;world.update(5,0,false,{mode:'noon',hour:12,progress:.64,returning:true});assert.ok(world.chef.root.position.z<returnZ&&world.door.rotation.y>.5);world.update(6,0,false,{mode:'noon',hour:12,progress:.97,returning:true});assert.ok(!world.chef.root.visible&&world.chef.root.position.z<1&&world.door.rotation.y===0);
  for(const mode of ['dusk','dawn','noon']){world.update(7,0,false,{mode,hour:7.2,progress:.5,returning:false});assert.ok(!world.chef.root.visible&&world.door.rotation.y===0);}
- // T2.3a: the actual land surfaces support every distant root and wall;
- // inspect their projected bounds, not just raw Z, on all three phone sizes.
+ // T2.3b: one actual land surface, no overlaid ridge slabs. Every
+ // distant tree and cliff/stream vertex must meet that surface.
  const landRay=new T.Raycaster();
  world.scene.updateMatrixWorld(true);
- for(const g of world.groves)for(const tree of g.children){landRay.set(new T.Vector3(tree.position.x,12,tree.position.z),new T.Vector3(0,-1,0));const hit=landRay.intersectObject(world.ridgeLayers[1],false)[0];assert.ok(hit&&Math.abs(hit.point.y-tree.position.y)<.12,'grounded distant tree');}
- for(const wall of world.canyonWalls){landRay.set(new T.Vector3(wall.position.x,12,wall.position.z),new T.Vector3(0,-1,0));const hit=landRay.intersectObject(world.ridgeLayers[1],false)[0];assert.ok(hit&&hit.point.y>=wall.position.y&&hit.point.y-wall.position.y<.35,'grounded canyon wall');}
+ for(const g of world.groves)for(const tree of g.children){landRay.set(new T.Vector3(tree.position.x,12,tree.position.z),new T.Vector3(0,-1,0));const hit=landRay.intersectObject(world.ground,false)[0];assert.ok(hit&&Math.abs(hit.point.y-tree.position.y)<.17,'grounded distant tree '+tree.name);}
+ for(const rock of [...world.canyonWalls,world.pool]){const p=rock.geometry.attributes.position;for(let i=0;i<p.count;i+=4){landRay.set(new T.Vector3(p.getX(i),12,p.getZ(i)),new T.Vector3(0,-1,0));const hit=landRay.intersectObject(world.ground,false)[0];assert.ok(hit&&Math.abs(hit.point.y-p.getY(i))<.24,'grounded canyon '+rock.name+' '+i+' '+hit?.point.y+' '+p.getY(i));}}
+ // Door panel must actually obstruct the closed opening and rotate clear;
+ // no static facade beam or awning post may cross the open passage.
+ world.update(0,0,false,{mode:'title',hour:8.5,progress:0});world.scene.updateMatrixWorld(true);
+ landRay.set(new T.Vector3(0,1.10,2.70),new T.Vector3(0,0,-1));assert.ok(landRay.intersectObject(world.door,true).some(h=>h.distance<1.6),'closed door covers entry');
+ world.update(1,0,false,{mode:'enter',hour:8.5,progress:.62});world.scene.updateMatrixWorld(true);
+ for(const x of [-.25,0,.25])for(const y of [.66,1.12]){
+  landRay.set(new T.Vector3(x,y,2.70),new T.Vector3(0,0,-1));const hits=landRay.intersectObjects(world.scene.children,true).filter(h=>{let o=h.object;while(o){if(o===world.chef.root)return false;o=o.parent;}return h.distance<1.5;});assert.equal(hits.length,0,'clear open doorway '+x+','+y+' '+hits.map(h=>h.object.name||h.object.material?.color?.getHexString()));
+ }
  for(const [w,h] of [[320,568],[375,667],[390,844]]){
   world.resize(w,h);world.update(0,0,false,{mode:'title',hour:8.5,progress:0});world.scene.updateMatrixWorld(true);
   for(const item of [...world.groves.flatMap(g=>g.children),...world.canyonWalls]){
    const bb=new T.Box3().setFromObject(item),top=bb.getCenter(new T.Vector3());top.y=bb.max.y;const p=top.project(world.camera);
-   assert.ok(p.y>.05&&p.y<.61&&Math.abs(p.x)<1.18,'chapter landmark in horizon belt '+item.name+' '+p.toArray());
+   assert.ok(p.y>.05&&p.y<.68&&Math.abs(p.x)<1.18,'chapter landmark in horizon belt '+item.name+' '+p.toArray());
   }
-  for(const [orb,hour] of [[world.sunOrb,8.5],[world.moonOrb,20.5]]){
-   world.update(0,hour>18?1:0,false,{mode:'title',hour,progress:0});world.scene.updateMatrixWorld(true);
-   const p=orb.position.clone().project(world.camera);assert.ok(orb.visible&&Math.abs(p.x)>.74&&Math.abs(p.x)<.94&&p.y>.55&&p.y<.86,'clear side sky orbit '+p.toArray());
-   landRay.setFromCamera(new T.Vector2(p.x,p.y),world.camera);const distance=orb.position.clone().sub(landRay.ray.origin).dot(landRay.ray.direction);const hit=landRay.intersectObjects([world.ground,...world.ridgeLayers],false)[0];assert.ok(!hit||hit.distance>distance-.02,'celestial disc not occluded by terrain at title '+w+' '+hour+' '+hit?.distance+' '+distance);
+  for(const [mode,hour,kind] of [['title',8.5,'sun'],['title',20.5,'moon'],['enter',8.5,'sun'],['enter',20.5,'moon'],['depart',8.5,'sun'],['noon',12,'sun'],['dusk',16.5,'sun'],['dusk',20.5,'moon'],['dawn',2,'moon'],['dawn',7.2,'sun']]){
+   world.update(0,hour>18||hour<6?1:0,false,{mode,hour,progress:.5});world.scene.updateMatrixWorld(true);
+   const orb=kind==='sun'?world.sunOrb:world.moonOrb,p=orb.position.clone().project(world.camera),radius=orb.scale.x/world.camera.right;
+   assert.ok(orb.visible&&Math.abs(p.x)>.50&&Math.abs(p.x)+radius<.999&&p.y>.48&&p.y<.70,'safe sky orbit '+mode+' '+hour+' '+p.toArray());
   }
  }
  // Original ground size-only check was insufficient: actual camera rays must
@@ -135,6 +145,16 @@ const url='http://127.0.0.1:5189/',out='docs/screenshots/y4c-3d';await mkdir(out
 const server=spawn(process.execPath,['node_modules/vite/bin/vite.js','--host','127.0.0.1','--port','5189','--strictPort'],{stdio:'ignore'});const wait=ms=>new Promise(r=>setTimeout(r,ms));let browser;
 try{for(let i=0;i<60;i++){try{if((await fetch(url)).ok)break;}catch{}await wait(250);}
 browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH||'/usr/bin/google-chrome',args:['--no-sandbox','--disable-dev-shm-usage','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+// Actual 3D night title through production entry and a real engine fixture.
+{
+ const nightPage=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true});
+ try{
+  await nightPage.route('https://cdn.jsdelivr.net/npm/three@0.170.0/build/**',async route=>{const name=new URL(route.request().url()).pathname.split('/').at(-1);if(!/^three[.a-z]+\\.js$/.test(name))return route.abort();await route.fulfill({status:200,contentType:'text/javascript',headers:{'access-control-allow-origin':'*'},body:await readFile('node_modules/three/build/'+name,'utf8')});});
+  const fixture=newCB3Trial(15742);fixture.phase='upgrade';fixture.onboarding.enabled=false;await nightPage.addInitScript(s=>localStorage.setItem('oddpot-cb3-trial-v1',JSON.stringify(s)),fixture);
+  await nightPage.goto(url+'?render=3d&cb3=1',{waitUntil:'domcontentloaded'});await nightPage.waitForFunction(()=>globalThis.__oddpotBuild?.boot==='ready',null,{timeout:25000});
+  await assertCelestialPixels(nightPage,'moon',out+'/cb3-t23b-night-title.png');
+ }finally{await nightPage.close();}
+}
 // Actual authored path parsing and canvas color coverage, independent of game save.
 const atelier=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:2,isMobile:true,hasTouch:true});const artErrors=[];atelier.on('pageerror',e=>artErrors.push(e.message));await atelier.goto(url+'icon-atelier.html');await atelier.waitForFunction(()=>document.documentElement.dataset.artReady==='hearthcraft');
 assert.equal(await atelier.locator('.sample').count(),31);assert.equal(await atelier.locator('svg[data-icon-art="hearthcraft"]').count(),93);
@@ -269,7 +289,7 @@ for(const [width,height] of [[320,568],[375,667],[390,844]]){
   await trial.route('https://cdn.jsdelivr.net/npm/three@0.170.0/build/**',async route=>{const name=new URL(route.request().url()).pathname.split('/').at(-1);if(!/^three[.a-z]+\\.js$/.test(name))return route.abort();await route.fulfill({status:200,contentType:'text/javascript',headers:{'access-control-allow-origin':'*'},body:await readFile('node_modules/three/build/'+name,'utf8')});});
   await trial.addInitScript(()=>localStorage.setItem('oddpot-prototype-v04','legacy-sentinel'));
   await trial.goto(url+'?render=3d&cb3=1',{waitUntil:'domcontentloaded'});await trial.waitForFunction(()=>globalThis.__oddpotBuild?.boot==='ready',null,{timeout:22000});
-  await trial.locator('canvas[data-oddpot-title="3d"]').waitFor({state:'visible',timeout:25000});assert.equal(await trial.evaluate(()=>localStorage.getItem('oddpot-cb3-trial-v1')),null);assert.ok(await trial.locator('[data-t1="continue"]').isDisabled());await trial.screenshot({path:out+'/cb3-t23a-title.png'});await trial.locator('[data-t1="new"]').click();await trial.locator('.t1-screen[data-mode="enter"]').waitFor();assert.ok(await trial.locator('canvas[data-oddpot-title="3d"]').count());await trial.locator('.stage.forecast').waitFor({timeout:20000});
+  await trial.locator('canvas[data-oddpot-title="3d"]').waitFor({state:'visible',timeout:25000});assert.equal(await trial.evaluate(()=>localStorage.getItem('oddpot-cb3-trial-v1')),null);assert.ok(await trial.locator('[data-t1="continue"]').isDisabled());await assertCelestialPixels(trial,'sun',out+'/cb3-t23b-title.png');await trial.locator('[data-t1="new"]').click();await trial.locator('.t1-screen[data-mode="enter"]').waitFor();assert.ok(await trial.locator('canvas[data-oddpot-title="3d"]').count());await trial.locator('.stage.forecast').waitFor({timeout:20000});
   await trial.waitForFunction(()=>document.documentElement.dataset.oddpot3d==='active',null,{timeout:20000});
   const read=()=>trial.evaluate(()=>JSON.parse(localStorage.getItem('oddpot-cb3-trial-v1')));
   const fresh=await read();assert.ok(fresh.cb3Trial&&fresh.cbBuild.chapters.hearth.active);assert.equal(fresh.coins,120);assert.equal(fresh.cbExperiment,undefined);assert.equal(await trial.evaluate(()=>localStorage.getItem('oddpot-prototype-v04')),'legacy-sentinel');
@@ -297,7 +317,7 @@ for(const [width,height] of [[320,568],[375,667],[390,844]]){
    const observer=new MutationObserver(observe);observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['data-t1-renderer']});
    const skipField=document.querySelector('[data-act="skip-field"]');if(!skipField){observer.disconnect();clearTimeout(deadline);reject(Error('missing exploration skip button'));return;}skipField.click();observe();
   }));
-  await writeFile(out+'/cb3-t23a-noon.png',Buffer.from(entry.png.split(',')[1],'base64'));delete entry.png;
+  await writeFile(out+'/cb3-t23b-noon.png',Buffer.from(entry.png.split(',')[1],'base64'));delete entry.png;
   assert.ok(!entry.hidden&&entry.display!=='none','entry notice appears '+JSON.stringify(entry));assert.match(entry.message,/跳过探索/);assert.equal(entry.position,'absolute');assert.equal(entry.rootToasts,0);
   const prepToast=trial.locator('.r42a-world>.game-toast');
   await trial.waitForFunction(()=>document.querySelector('.r42a-world>.game-toast')?.hidden===true,null,{timeout:15000});

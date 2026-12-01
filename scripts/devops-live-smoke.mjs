@@ -1,3 +1,4 @@
+import {assertCelestialPixels} from './check-celestial-pixels.mjs';
 // No route interception, test server, player save or credentials. Actual public Pages only.
 import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
@@ -35,18 +36,18 @@ try{
   const ctx=await browser.newContext({viewport:{width,height},isMobile:true,hasTouch:true,locale:'zh-CN'});
   const page=await ctx.newPage(),errors=[];page.on('pageerror',e=>errors.push(String(e)));
   try{
-   await boot(page,url.href);
+   const entry=new URL(url);if(width===320)entry.searchParams.set('build','cb3-t23');await boot(page,entry.href);assert.equal(new URL(page.url()).searchParams.get('build'),build);
    await page.locator('canvas[data-oddpot-title="3d"]').waitFor({state:'visible',timeout:45000});
    assert.equal(await page.evaluate(()=>localStorage.getItem('oddpot-cb3-trial-v1')),null);
    assert.ok(await page.locator('[data-t1="continue"]').isDisabled());
-   await page.screenshot({path:out+'/title-'+width+'.png'});
+   const celestial=await assertCelestialPixels(page,'sun',out+'/title-'+width+'.png');
    await page.locator('[data-t1="new"]').click();
    await page.waitForFunction(()=>document.documentElement.dataset.oddpot3d==='active',null,{timeout:45000});
    const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('oddpot-cb3-trial-v1')));assert.ok(saved?.cb3Trial);assert.equal(await page.evaluate(()=>localStorage.getItem('oddpot-prototype-v04')),null);
    await page.screenshot({path:out+'/restaurant-'+width+'.png'});
    await boot(page,url.href);assert.ok(await page.locator('[data-t1="continue"]').isEnabled());await page.locator('[data-t1="continue"]').click();await page.locator('.stage.forecast').waitFor();
    const resumed=await page.evaluate(()=>JSON.parse(localStorage.getItem('oddpot-cb3-trial-v1')));assert.equal(resumed.day,saved.day);assert.equal(resumed.coins,saved.coins);assert.deepEqual(errors,[]);
-   report.scenes.push({width,height,title3d:true,restaurant3d:true,continue:true,isolatedSave:true,errors});
+   report.scenes.push({width,height,title3d:true,restaurant3d:true,continue:true,isolatedSave:true,celestial,errors});
   }catch(e){await page.screenshot({path:out+'/failure-'+width+'.png'}).catch(()=>{});throw e;}finally{await ctx.close();}
  }
  const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});const page=await ctx.newPage();
