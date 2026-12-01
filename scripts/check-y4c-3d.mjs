@@ -226,7 +226,7 @@ browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_P
   await crewPage.screenshot({path:out+'/ld02-rain-four-table.png'});
   await crewPage.locator('[data-act="ui2-forecast"]').click();
   await crewPage.locator('.ld-weather-note[data-ld-weather="rain"]').waitFor({timeout:10000});
-  await crewPage.locator('[data-act="close-sheet"]').first().click();
+  await crewPage.locator('.sheet-close[data-act="close-sheet"]').click();
   console.log('LD02 real rainy porch and matching weather forecast verified');
   await crewPage.screenshot({path:out+'/ld01c-four-table-partners.png'});
   // Observe the production canvas, not just the schedule helper.
