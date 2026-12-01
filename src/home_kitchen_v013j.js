@@ -27,7 +27,8 @@ const ldHomeDistance=(a,b)=>Math.hypot((a.x-b.x)*10,(a.y-b.y)*16);
 const ldHomeFacing=(a,b)=>Math.abs((a.x-b.x)*10)>Math.abs((a.y-b.y)*16)?b.x<a.x?'left':'right':b.y<a.y?'up':'down';
 export function ldHomeRoutine(points,time,speed=1.2,reduced=false){
  const dwell=p=>({x:p.x,y:p.y,activity:p.activity,direction:p.direction,walk:false,working:p.activity==='practice',activityTime:0});
- if(reduced||points.length<2)return dwell(points[0]);
+ if(reduced)return {...dwell(points[0]),activity:'rest',working:false};
+ if(points.length<2)return dwell(points[0]);
  const segments=points.map((p,i)=>{const next=points[(i+1)%points.length],distance=ldHomeDistance(p,next);return {p,next,duration:distance/speed};});
  const period=segments.reduce((n,{p,duration})=>n+p.seconds+duration,0);
  let t=((time%period)+period)%period;
@@ -47,7 +48,7 @@ export function ldHomeActors(s,time,reduced=false){
  const seed=((Number(s.seed)||0)>>>0)%31,offset=(seed*.17+day*.83),P=ldHomePoint;
  // Hero's inspection is now a full counter-length walk with actual stops.
  // Hall and kitchen have separate walking lanes, not overlapping sine waves.
- const left=P(.225,.474,evening?'wipe':'inspect','up',3.4),right=P(.775,.474,evening?'wipe':'inspect','up',3.8),middle=P(.50,.474,prep?'inspect':'chat','up',2.7);
+ const left=P(.225,.474,evening?'wipe':'inspect','up',3.4),right=P(.775,.474,evening?'wipe':'inspect','up',3.8),middle=P(.50,.474,'inspect','up',2.7);
  const heroRoute=[left,middle,right,P(.50,.474,'walk','left',0),P(.50,.515,evening?'rest':'inspect','down',4.2),P(.50,.474,'walk','up',0)];
  // Last segment must stay horizontal (middle to left); no corner cutting.
  const hero=ldHomeRoutine(heroRoute,time+offset,1.25,reduced);
@@ -75,6 +76,11 @@ export function ldHomeActors(s,time,reduced=false){
   route.push(P(.50,.895,evening?'rest':'greet','down',4.8));
   actors.push({id:'home-waiter',kind:'waiter',level:crew.waiter.level||1,...ldHomeRoutine(route,time+offset+3.1,1.4,reduced)});
  }
+ // A face-to-face conversation is driven by real nearby dwell states.
+ if(!reduced&&!hero.walk&&hero.direction==='up'&&hero.activityTime>.65&&hero.activityTime<2.3){
+  const partner=actors.find(a=>!a.walk&&a.kind.startsWith('helper')&&Math.abs(a.x-hero.x)<.105&&a.direction==='down'&&a.activityTime>.35);
+  if(partner){actors[0].activity='chat';partner.activity='chat';partner.activityTime=hero.activityTime;}
+ }
  return actors;
 }
 
@@ -82,8 +88,8 @@ export function homeKitchenChatter(s,time,reducedMotion=false){
  if(reducedMotion)return null;
  if(s.cb3Trial&&s.activeWorld!=='cloud'){
   // Bubbles derive from visible activity, never from an unrelated clock.
-  const actors=ldHomeActors(s,time,false),chef=actors[0],partner=actors.find(a=>!a.walk&&a.kind.startsWith('helper')&&Math.abs(a.x-chef.x)<.08&&chef.direction==='up'&&a.direction==='down');
-  if(partner&&!chef.walk&&chef.activityTime>.65&&chef.activityTime<2.3&&partner.activityTime>.35)return {actor:partner.id,text:s.phase==='report'?'今天辛苦啦！':'这边都准备好了。'};
+  const actors=ldHomeActors(s,time,false),partner=actors.find(a=>a.kind.startsWith('helper')&&a.activity==='chat');
+  if(partner&&actors[0].activity==='chat')return {actor:partner.id,text:s.phase==='report'?'今天辛苦啦！':'这边都准备好了。'};
   const waiter=actors.find(a=>a.kind==='waiter'&&a.activity==='greet'&&a.activityTime>.8&&a.activityTime<2.2);
   if(waiter)return {actor:waiter.id,text:'欢迎光临！'};
   return null;
