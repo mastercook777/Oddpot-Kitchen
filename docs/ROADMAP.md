@@ -1,5 +1,7 @@
 # 《怪味食堂》ROADMAP · 当前经营与章节开发路线
 
+> **2026-12-02 · LD03B 候选（已实装，正式发布待核）**：[熟客愿望与回礼](LD03B_WISHES_GIFTS.md)。三人两幕、真实履约回礼/保底、图鉴和收工；V8 8组通过、离线语法通过。Bible PR207/main d406a4e 已合并，LD03A 已通过正式公网与 main CI（46679869040/46679867702）。下一步 Living Days 日常事件和成长痕迹收尾，再 Narrative Foundation；维持第一章双重毕业、FTUE 后置。
+
 > **2026-12-02 · 叙事与章节路线决策（纯设计，未实装）**：[Narrative Bible v0.1](NARRATIVE_BIBLE.md) 是世界观、角色、NPC 知识边界与双重毕业的现行权威设计稿，旧 Google Drive GDD/Bible 仅历史参考。LD03A 先复核，下一步 LD03B 熟客愿望与赠礼，Living Days 日常事件及成长痕迹收尾；随后 Narrative Foundation（对话、立绘、事件），Chapter 1A 三星经营毕业、1B 专属迷宫/Boss/稳定通路、1C 章节整合；前期系统冻结后 FTUE，再第一章 Alpha，最后云港。三星不能替代 Boss，Boss 不能替代三星；跨界客流和贸易按实际接触阶段开放。此顺序覆盖下方历史候选的后续安排，不改变实装、版本或存档。
 
 > **2026-12-01 · LD03A 候选 `v0.16-CB3-LD03A`：真实熟客料理记忆、每日来信、点单偏好、评价与图鉴/结算；天气 LD02D 保持不变，玩家明确并行验收。** [规格及实施](LD03A_REGULAR_MEMORIES.md)。LD02D PR205/main 4131a5a 已上线，PR CI 46670060420、main CI 46671746543 21/21，Pages 46671741540、独立公网 46671746576 success，762 Node。LD03A 实际两日模拟通过，完整 CI/Pages/公网待核。下一步 LD03B 多样日常事件。
