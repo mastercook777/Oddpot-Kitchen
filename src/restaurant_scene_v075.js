@@ -199,7 +199,7 @@ export function dinerGuide(s){const v=s?.service,h=v?.hero,g=dinerFloor(s);if(!v
 /** LD02B visual-only particle motion; no camera or gameplay RNG input. */
 export function ldFxRandom(i,k=0){let n=Math.imul((i+1)^Math.imul(k+17,0x9e3779b9),0x85ebca6b);n=Math.imul(n^(n>>>13),0xc2b2ae35);return ((n^(n>>>16))>>>0)/4294967296;}
 export function ldFxRain(i,t,b){
- const speed=4+ldFxRandom(i,1)*3,height=2.5+ldFxRandom(i,2)*1.6,fall=height/speed,after=.34+ldFxRandom(i,3)*.28,period=fall+after+.12+ldFxRandom(i,4)*.45;
+ const speed=4+ldFxRandom(i,1)*3,height=(b.height||2.5)+ldFxRandom(i,2)*1.6,fall=height/speed,after=.34+ldFxRandom(i,3)*.28,period=fall+after+.12+ldFxRandom(i,4)*.45;
  const phase=t+ldFxRandom(i,5)*4,cycle=Math.floor(phase/period),age=phase-cycle*period,seed=i+cycle*131;
  const x=b.x+ldFxRandom(seed,6)*b.w,z=b.z+ldFxRandom(seed,7)*b.d,dx=.55+ldFxRandom(i,8)*.35,dz=.14+ldFxRandom(i,9)*.22;
  const h=Math.max(0,height-speed*age),q=(age-fall)/after;
@@ -211,3 +211,6 @@ export function ldFxLeaf(i,t,b){
  return {x:b.x+ldFxRandom(seed,18)*b.w+(q-.5)*(1.1+ldFxRandom(i,19)*3),z:b.z+ldFxRandom(seed,20)*b.d+Math.sin(angle*.6)*.36,y:.16+(1-q)*(.2+ldFxRandom(i,21)*1.2)+Math.sin(angle)*.13,angle,tilt:Math.sin(angle*1.3),size:.07+ldFxRandom(i,22)*.09,alpha:Math.min(1,q*8,(1-q)*8)};
 }
 export function ldFxDayView(previous,current,mode,hour){return mode==='dawn'&&previous&&hour<6?previous:current;}
+
+/** LD02C: warm fill only during actual rainy night, never changes game time. */
+export function ldRainNightFill(id,phase){return id==='rain'&&['service','report','upgrade'].includes(phase)?1:0;}
