@@ -66,7 +66,7 @@ import {makeT1World} from '../src/three_t1_exterior.js';
  for(const mode of ['dusk','dawn','noon']){world.update(7,0,false,{mode,hour:7.2,progress:.5,returning:false});assert.ok(!world.chef.root.visible&&world.door.rotation.y===0);}
  // T2.3b: one actual land surface, no overlaid ridge slabs. Every
  // distant tree and cliff/stream vertex must meet that surface.
- const landRay=new T.Raycaster();
+ const landRay=new T.Raycaster();landRay.camera=world.camera;
  world.scene.updateMatrixWorld(true);
  for(const g of world.groves)for(const tree of g.children){landRay.set(new T.Vector3(tree.position.x,12,tree.position.z),new T.Vector3(0,-1,0));const hit=landRay.intersectObject(world.ground,false)[0];assert.ok(hit&&Math.abs(hit.point.y-tree.position.y)<.17,'grounded distant tree '+tree.name);}
  for(const rock of [...world.canyonWalls,world.pool]){const p=rock.geometry.attributes.position;for(let i=0;i<p.count;i+=4){landRay.set(new T.Vector3(p.getX(i),12,p.getZ(i)),new T.Vector3(0,-1,0));const hit=landRay.intersectObject(world.ground,false)[0];assert.ok(hit&&Math.abs(hit.point.y-p.getY(i))<.24,'grounded canyon '+rock.name+' '+i+' '+hit?.point.y+' '+p.getY(i));}}
