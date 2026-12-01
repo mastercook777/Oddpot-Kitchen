@@ -207,6 +207,18 @@ browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_P
   await assertCelestialPixels(nightPage,'moon',out+'/cb3-t23d-night-title.png');
  }finally{await nightPage.close();}
 }
+// LD02C actual rainy night: light only the existing four tabletops.
+{
+ const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true});const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ try{
+  await page.route('https://cdn.jsdelivr.net/npm/three@0.170.0/build/**',async route=>{const name=new URL(route.request().url()).pathname.split('/').at(-1);if(!/^three[.a-z]+\.js$/.test(name))return route.abort();await route.fulfill({status:200,contentType:'text/javascript',headers:{'access-control-allow-origin':'*'},body:await readFile('node_modules/three/build/'+name,'utf8')});});
+  const fixture=newCB3Trial(15740);fixture.day=2;fixture.phase='upgrade';fixture.onboarding.enabled=false;fixture.dining.tableCount=4;await page.addInitScript(s=>localStorage.setItem('oddpot-cb3-trial-v1',JSON.stringify(s)),fixture);
+  await page.goto(url+'?render=3d&cb3=1',{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>globalThis.__oddpotBuild?.boot==='ready',null,{timeout:25000});
+  await page.locator('[data-t1="continue"]').click();
+  await page.waitForFunction(()=>[...document.querySelectorAll('canvas[data-ld-night-fill]')].some(c=>c.dataset.ldWeather==='rain'&&c.dataset.ldNightFill==='4'),null,{timeout:30000});
+  await page.screenshot({path:out+'/ld02c-rain-night-candles.png'});assert.deepEqual(errors,[]);console.log('LD02C real rainy night: four subtle tabletop light sources enabled');
+ }finally{await page.close();}
+}
 // LD01A2 isolated save: do not reuse the night title's persistent init script.
 {
  const crewPage=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true});const crewErrors=[];

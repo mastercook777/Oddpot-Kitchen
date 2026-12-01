@@ -1,5 +1,7 @@
 # 《怪味食堂》START_HERE · 新对话 / Codex / 开发接续入口
 
+> **2026-12-01 · LD02C 候选 `v0.16-CB3-LD02C`：修复 title/转场残留静态雨层、移除雨天地面圆环、雨夜桌面低强度暖光及室内柔和补光。** [LD02C 修复记录](LD02C_RAIN_CANDLE_POLISH.md)。LD02B PR203 / main d18f19f，757/757 Node；PR 46653146257、main 46654481455 均21/21；Pages 46654475065、公网 46654479974 success。玩家认可基础改动，反馈静止雨层、灰圈、雨夜室内偏暗。 本轮直接 V8 运动/离线语法通过，完整 CI/Pages/公网待核，真机美术待验收；之后推进 LD03。
+
 > **2026-12-01 · LD02B 候选 `v0.16-CB3-LD02B`：世界空间天气、真实落点水花、标题/跨日天气、06:00 同步日期与天气、食堂低墙及正门；原经济/存档不变。** [实施与验收记录](LD02B_WEATHER_SPACE.md)。V8 固定落点及离线语法通过，完整 CI、Pages、公网及真机待核；通过后推进 LD03。
 
 > **2026-12-01 · LD02 候选 `v0.16-CB3-LD02`：同日统一天气、探索与营业快照、晴/雨/雾/风真实采集及市场供给、普通点单契合度、餐厅室外特效/自然光和森林天气层、清晨及出发/采购预报。五组新增规则测试直接在 V8 通过，离线脚本语法通过；完整 CI、Chrome、正式发布待核。** [LD02 实施规格](LD02_LIVING_WEATHER.md)。LD01C PR201/main 636ac517 已上线，PR CI 46630716272、main CI 46631995542、Pages 46631993227、公网 46631995473 均 success，749/749 Node，玩家明确与本轮一起验收。 下一步 LD03 熟客记忆与日常事件。
@@ -27,7 +29,7 @@
 - **T3a 历史实施**：[Hearthcraft UI 规格](CB3_T3A_HEARTHCRAFT_UI_SPEC.md)，以游戏化材质取代网页卡片，覆盖五准备场景。完整发布及玩家验收待核。
 - **正式基线 T3**：T3 已正式上线：PR195，main 888732db，PR CI 46578907275/main CI 46579714502 均21/21；Pages 46579713663、公网 46579714358 success；玩家反馈时间语义成立但视觉网页感、prep遗漏，未通过主观美术验收。 [时间语义规范](CB3_T3_TEMPORAL_UI_SPEC.md)。
 - **T3 历史实施**：[时间语义 UI 规格及实现记录](CB3_T3_TEMPORAL_UI_SPEC.md)，完整 CI/上线待验证；不修改玩家存档。验收后 Living Days。
-- **试玩**：[新版首章](https://mastercook777.github.io/Oddpot-Kitchen/?render=3d&cb3=1&build=cb3-ld02b)；[旧入口](https://mastercook777.github.io/Oddpot-Kitchen/?render=3d)。保持存档隔离，不清空用户数据。package.json 的历史包版本与正式界面 build 标识分开核对。
+- **试玩**：[新版首章](https://mastercook777.github.io/Oddpot-Kitchen/?render=3d&cb3=1&build=cb3-ld02c)；[旧入口](https://mastercook777.github.io/Oddpot-Kitchen/?render=3d)。保持存档隔离，不清空用户数据。package.json 的历史包版本与正式界面 build 标识分开核对。
 
 ## 阅读顺序
 
