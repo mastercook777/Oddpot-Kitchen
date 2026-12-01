@@ -317,7 +317,22 @@ for(const [width,height] of [[320,568],[375,667],[390,844]]){
   const read=()=>trial.evaluate(()=>JSON.parse(localStorage.getItem('oddpot-cb3-trial-v1')));
   const fresh=await read();assert.ok(fresh.cb3Trial&&fresh.cbBuild.chapters.hearth.active);assert.equal(fresh.coins,120);assert.equal(fresh.cbExperiment,undefined);assert.equal(await trial.evaluate(()=>localStorage.getItem('oddpot-prototype-v04')),'legacy-sentinel');
   if(await trial.locator('[data-act="guide-skip"]').isVisible())await trial.locator('[data-act="guide-skip"]').click();
+  assert.match(await trial.locator('.r45-phase').innerText(),/07:12/);
+  assert.equal(await trial.locator('.dock [data-act="ui2-depart"]').getAttribute('data-time-action'),'navigate');
+  const morning=await read();
   await trial.locator('[data-act="to-field"]').first().click();
+  assert.match(await trial.locator('.r45-phase').innerText(),/07:12/);
+  assert.ok(await trial.locator('[data-act="t3-depart"]').isDisabled());
+  await trial.locator('[data-route]').first().click();
+  assert.equal(await trial.locator('[data-route]').first().getAttribute('aria-pressed'),'true');
+  assert.ok(await trial.locator('[data-act="t3-depart"]').isEnabled());
+  assert.equal((await read()).field,morning.field);
+  await trial.locator('[data-act="back-from-departure"]').click();
+  assert.deepEqual(await read(),morning);
+  await trial.locator('[data-act="to-field"]').first().click();
+  const t3Dock=await trial.locator('.t3-dock').evaluate(el=>[...el.querySelectorAll('button')].map(b=>{const r=b.getBoundingClientRect();return {x:r.x,right:r.right,bottom:r.bottom,w:r.width,h:r.height}}));
+  assert.ok(t3Dock.every(r=>r.x>=0&&r.right<=width+1&&r.w>=44&&r.h>=44&&r.bottom<=height+1),'T3 dock bounds '+JSON.stringify(t3Dock));
+  await trial.screenshot({path:out+'/cb3-t3-departure-'+width+'.png'});
   // Capture the actual entry transition within the same browser task. A remote
   // locator round trip may exceed the 1900ms notice lifetime under software GL.
   // Observe the first rendered noon frame, capture it and use the real skip
@@ -347,6 +362,14 @@ for(const [width,height] of [[320,568],[375,667],[390,844]]){
   const afterExpiry=await trial.evaluate(()=>Object.fromEntries(['.stage','.r42a-world','.r4-prep-scene','.r42a-tray','.r42a-shelf','.r42a-actions'].map(s=>{const r=document.querySelector(s).getBoundingClientRect();return [s,[r.x,r.y,r.width,r.height]];})));
   for(const [selector,values] of Object.entries(entry.geometry))assert.ok(values.every((v,i)=>Math.abs(v-afterExpiry[selector][i])<=1),'prep notice expiry shifts '+selector+' '+JSON.stringify({before:values,after:afterExpiry[selector]}));
   const prep=trial.locator('.r4-prep-scene canvas[data-research-stage="prep"]');await prep.waitFor({state:'visible',timeout:20000});assert.equal(await prep.getAttribute('data-cookware'),'WOK');
+  assert.match(await trial.locator('.r45-research-title').innerText(),/12:00/);
+  assert.equal(await trial.locator('[data-act="start-research"]').getAttribute('data-time-action'),'core');
+  assert.equal(await trial.locator('[data-act="to-menu"]').getAttribute('data-time-action'),'navigate');
+  const noon=await read();await trial.locator('[data-act="to-menu"]').click();
+  assert.match(await trial.locator('.r45-phase').innerText(),/12:00/);
+  assert.equal(await trial.locator('[data-act="to-prep"]').getAttribute('data-time-action'),'advance');
+  await trial.locator('[data-act="back-to-research"]').click();
+  assert.deepEqual(await read(),noon);await trial.waitForSelector('.r4-prep-scene canvas[data-research-stage="prep"]',{timeout:20000});
   const beforePrep=await read();await prep.evaluate(el=>window.__r4PrepCanvas=el);
   const layout=await trial.evaluate(()=>{const r=s=>document.querySelector(s).getBoundingClientRect(),stage=r('.stage'),world=r('.r42a-world'),tray=r('.r42a-tray'),shelf=r('.r42a-shelf'),dock=r('.r42a-actions');return {ratio:world.height/stage.height,worldBottom:world.bottom,trayTop:tray.top,trayBottom:tray.bottom,shelfTop:shelf.top,shelfBottom:shelf.bottom,dockTop:dock.top,dockBottom:dock.bottom,h:innerHeight};});assert.ok(layout.ratio>=.45,'scene majority '+JSON.stringify(layout));assert.ok(layout.worldBottom<=layout.trayTop+1&&layout.trayBottom<=layout.shelfTop+1&&layout.shelfBottom<=layout.dockTop+1&&layout.dockBottom<=layout.h+1,'non-overlapping layout '+JSON.stringify(layout));
   await trial.locator('.z2b-selected-tray [data-ingredient="chili"]').click();assert.match(await trial.locator('.r42a-clue').innerText(),/请选择食材/);assert.ok(await trial.locator('[data-act="start-research"]').isDisabled());await trial.locator('.r42a-shelf [data-ingredient="chili"]').click();

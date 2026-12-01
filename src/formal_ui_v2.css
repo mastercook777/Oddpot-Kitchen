@@ -361,3 +361,28 @@
 #app .ui2-shell[data-ui2-mode=service] .r32-skill-float#diner-special[data-skill-state=idle]{opacity:.72!important}
 #app .ui2-shell:has(.v075-event-shade,.v075-pause-screen,.v075-finish,>.sheet-backdrop) .r32-skill-float#diner-special{visibility:hidden!important;pointer-events:none!important}
 @media(max-height:620px){#app .ui2-shell[data-ui2-mode=service]{--r3-band-height:70px}#app .ui2-shell[data-ui2-mode=service] .r3-service-band{grid-template-rows:19px minmax(0,1fr) 12px!important;padding:3px 5px!important}}
+
+/* CB3 T3: temporal semantics; no new simulation state. Keep legacy entry untouched. */
+#app .ui2-shell.t3-temporal .t3-tool{box-sizing:border-box;display:grid;grid-auto-flow:row;place-content:center;justify-items:center;gap:2px;min-width:44px;min-height:54px;height:54px;max-width:none;flex:1 1 0;padding:3px 2px;border-radius:9px;font-size:11px;font-weight:750;line-height:1.1;white-space:normal;text-align:center;color:#f3e4c4;background:#2b4034;border:1px solid #73836d;box-shadow:none}
+#app .ui2-shell.t3-temporal .t3-tool>.z2a3-art{width:22px;height:22px}
+#app .ui2-shell.t3-temporal .t3-tool span{display:block;min-width:0}
+#app .ui2-shell.t3-temporal .t3-tool small{display:block;font-size:10px;font-weight:500;line-height:1.15;margin-top:3px;color:inherit;opacity:.86;white-space:nowrap}
+#app .ui2-shell.t3-temporal .t3-navigate{background:#31483a;border-color:#a1aa86}
+#app .ui2-shell.t3-temporal .t3-core{background:linear-gradient(#607c5d,#3c5b45);border-color:#b4bd91;box-shadow:0 2px #253e30;font-size:14px}
+#app .ui2-shell.t3-temporal .t3-advance{background:linear-gradient(#ffe2a3,#d9a45c);color:#473321;border:2px solid #ffe7b3;box-shadow:0 3px #805a32;font-size:13px}
+#app .ui2-shell.t3-temporal .t3-alternate{color:#f2d297;border-color:#c6a36c;background:#3e3c2c}
+#app .ui2-shell.t3-temporal .t3-tool:disabled{opacity:.48;filter:saturate(.45);box-shadow:none}
+#app .ui2-shell.t3-temporal .t3-tool:focus-visible,#app .ui2-shell.t3-temporal .z2c4-route-card:focus-visible{outline:2px solid #fff1c7;outline-offset:2px}
+#app .ui2-shell.t3-temporal .ui2-room-dock{gap:5px;align-items:stretch}
+#app .ui2-shell.t3-temporal .ui2-room-dock>.t3-tool:is([data-act=ui2-depart],.t3-advance){flex:1.85 1 0;grid-auto-flow:column;align-items:center;gap:3px;padding:4px 3px;font-size:12px}
+#app .ui2-shell.t3-temporal .t3-dock>.t3-alternate{font-size:10px;min-width:48px}
+#app .ui2-shell.t3-temporal .t3-dock>.t3-alternate>.z2a3-art{display:none}
+#app .ui2-shell.t3-temporal .t3-research-dock{display:grid;grid-template-columns:2fr 1fr;gap:5px}
+#app .ui2-shell.t3-temporal .t3-research-dock>.t3-tool{width:100%;grid-auto-flow:column;align-items:center;gap:6px;max-width:none;font-size:14px}
+#app .ui2-shell.t3-temporal .stage:is(.forecast,.menu) .ui2-spot{width:44px;height:44px;min-width:44px;min-height:44px;padding:7px;border-radius:50%;border:1px solid #c4c39a;background:#2e493be8;box-shadow:0 2px 5px #17291b99;color:#f1e0bc}
+#app .ui2-shell.t3-temporal .stage:is(.forecast,.menu) .ui2-spot .z2a3-art{width:25px;height:25px}
+#app .ui2-shell.t3-temporal .z2c4-route-card[aria-pressed=false]{box-shadow:none;border-color:#8c9278}
+#app .ui2-shell.t3-temporal .z2c4-route-card[aria-pressed=true]{outline:2px solid #d8e5bc;outline-offset:-3px;box-shadow:0 0 0 1px #b3c497}
+#app .ui2-shell.t3-temporal .z2c4-route-head i{font-style:normal}
+#app .ui2-shell.t3-temporal .r45-phase small,#app .ui2-shell.t3-temporal .r45-research-title small{font-variant-numeric:tabular-nums;white-space:nowrap;font-size:10px}
+@media(max-width:350px){#app .ui2-shell.t3-temporal .ui2-room-dock{gap:4px}#app .ui2-shell.t3-temporal .t3-tool{font-size:10px}#app .ui2-shell.t3-temporal .ui2-room-dock>.t3-tool:is([data-act=ui2-depart],.t3-advance){font-size:11px;gap:2px}#app .ui2-shell.t3-temporal .t3-tool>.z2a3-art{width:19px;height:19px}}
