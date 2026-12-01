@@ -12,3 +12,6 @@
 候选 v0.16-CB3-LD02B。修改 restaurant_scene_v075、scenes_v04、app、three_y2_diner、three_y3_forest、three_t1_exterior，新建 three_ld02_weather、tests/ld02b_weather_space.test.js；index、离线包生成器及成品、发布指纹同步。保留既有 6 秒镜头（不额外缩短）；未做逐客推门、屋檐雨帘、真实积水反射及2D正门，晴天保留既有光影，待真机确认。容器 git ls-remote 明确 Could not resolve host: github.com，不能本地 clone/npm；连接器执行 V8 语法与固定落点验证（100样本中34个连续水纹落点一致）通过，完整离线脚本语法通过；Node全量、真实Chrome、Pages、公网待核，不冒称通过。下一步完整原生CI及玩家视觉验收，成立后 LD03。
 
 首轮 PR203 head 9437099 CI 46652820763 Core 756/757；旧 T2.3 转场参数源码契约断言失败。保留原 presentation 结构并扩展天气字段，不修改原断言；离线同步，增加实际雨天 title 与正门标志浏览器检查。新 head 全量复测待核。
+
+## 正式发布及反馈
+LD02B PR203 / main d18f19f，757/757 Node；PR 46653146257、main 46654481455 均21/21；Pages 46654475065、公网 46654479974 success。玩家认可基础改动，反馈静止雨层、灰圈、雨夜室内偏暗。 后续修复 [LD02C](LD02C_RAIN_CANDLE_POLISH.md)。

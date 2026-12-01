@@ -1,4 +1,4 @@
-import {makeLD02Weather} from './three_ld02_weather.js?v=cb3-ld02b';
+import {makeLD02Weather} from './three_ld02_weather.js?v=cb3-ld02c';
 import {createFieldEnemyModel} from './three_y3_enemy_models.js?v=z2c4';
 import {createRecovery,sharedThree,visibleHost} from './three_y6a_recovery.js?v=y6a';
 import {makeLandscapeY5d,landscapeSeed} from './three_y5d_landscape.js?v=y5d';

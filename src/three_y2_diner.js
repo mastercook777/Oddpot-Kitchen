@@ -1,10 +1,10 @@
-import {makeLD02Weather} from './three_ld02_weather.js?v=cb3-ld02b';
+import {makeLD02Weather} from './three_ld02_weather.js?v=cb3-ld02c';
 import {disposeSceneRenderer} from './ui_foundation_z2ed0.js?v=z2ed0';
 import {z2a2LiveSpeech,z2a2DrawSpeech} from './diner_speech_z2a2.js?v=cb3-r33';
 import {z2aOrderMark,z2aDrawMark} from './scene_hud_z2a.js?v=z2a3';
 import {createRecovery,sharedThree,visibleHost} from './three_y6a_recovery.js?v=y6a';
 // Y2a read-only 3D renderer. Original game remains the only simulation.
-import {dinerFloor,dinerQueueGuests,dinerGuide,ldWeatherId} from './restaurant_scene_v075.js?v=y4d-ld02b';
+import {dinerFloor,dinerQueueGuests,dinerGuide,ldWeatherId,ldRainNightFill} from './restaurant_scene_v075.js?v=y4d-ld02c';
 import {RECIPES,CUSTOMERS} from './data.js';
 import {selectDiningSpeech,selectStaffSpeech} from './diner_ambience_v077.js';
 import {homeKitchenChatter} from './home_kitchen_v013j.js?v=ld01c';
@@ -106,13 +106,15 @@ function createDiner(T){
  box(porch,5,.075,wz(.975),2.1,.11,.50,top,.03);
  for(const x of [.85,9.15]){cyl(scene,x,.26,wz(.885),.22,.16,.48,wood);for(let i=0;i<5;i++)ball(scene,x+Math.cos(i*2.4)*.15,.62+Math.sin(i)*.07,wz(.885)+Math.sin(i*2.4)*.12,.15,.25,.13,green);}
  const alcoves=[.255,.745].map(x=>{const p=group(scene,wx(x),0,wz(.555));box(p,0,.04,0,2.65,.045,1.72,teal,.04);for(const dx of [-1.25,1.25])box(p,dx,.055,0,.035,.025,1.70,brass,.008);return p;});
- const tables=[];
+ const tables=[],candleMat=new T.MeshStandardMaterial({color:'#fff0c9',emissive:'#ffbc72',emissiveIntensity:.45,roughness:.92});
  for(let i=0;i<4;i++){const p=group(scene);for(const x of [-.57,.57])for(const z of [-.37,.37])box(p,x,.34,z,.14,.68,.14,dark,.025);box(p,0,.76,0,1.65,.16,1.12,top,.045);box(p,0,.85,0,.36,.025,1.14,teal,.009);
   for(const x of [-1.02,1.02]){for(const dx of [-.16,.16])for(const dz of [-.16,.16])box(p,x+dx,.18,dz,.075,.36,.075,dark,.015);box(p,x,.39,0,.49,.12,.49,wood,.035);box(p,x,.465,0,.44,.08,.43,teal,.025);}
   // Tableware lies entirely on existing furniture; no new floor blockers.
-  const centerpiece=group(p,0,.88,-.38);cyl(centerpiece,0,.035,0,.082,.075,.07,brass,12);cyl(centerpiece,0,.13,0,.045,.050,.15,cream,12);
+  const centerpiece=group(p,0,.88,-.38);cyl(centerpiece,0,.035,0,.082,.075,.07,brass,12);cyl(centerpiece,0,.13,0,.045,.050,.15,cream,12);const wick=ball(centerpiece,0,.235,0,.023,.044,.023,candleMat);wick.castShadow=false;wick.visible=false;
+  // Lights stay in scene even with fewer tables; zero intensity for unused seats.
+  const candle=new T.PointLight('#ffd3a2',0,2.9,2);candle.castShadow=false;scene.add(candle);
   for(const k of [-1,1]){const cup=group(p,k*.40,.875,.38);cyl(cup,0,.06,0,.077,.065,.12,teal,16);cyl(cup,0,.123,0,.072,.072,.009,dark,16);const handle=mesh(cup,new T.TorusGeometry(.042,.013,6,16),teal,k*.079,.067,0);handle.rotation.y=Math.PI/2;box(p,k*.40,.87,-.17,.27,.018,.11,cream,.004);}
-  const meals=[plate(p,-.40,.88,.04),plate(p,.40,.88,.04)];tables.push({p,meals});}
+  const meals=[plate(p,-.40,.88,.04),plate(p,.40,.88,.04)];tables.push({p,meals,candle,wick});}
  // LD02B cutaway frontage: low walls keep tables readable; central doorway stays clear.
  const front=group(scene),frontZ=wz(.985);
  for(const x of [2.02,7.98]){box(front,x,.25,frontZ,4.04,.50,.26,stone,.035);box(front,x,.53,frontZ,4.04,.10,.34,wood,.025);}
@@ -124,6 +126,8 @@ function createDiner(T){
   const id=ldWeatherId(s),reduce=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches||false,wet=id==='rain',fog=id==='mist';
   front.visible=!!id;const closed=s.phase==='report'||s.phase==='upgrade';doors[0].rotation.y=closed?0:-Math.PI*.48;doors[1].rotation.y=closed?0:Math.PI*.48;
   weatherFx.update(id,t,{x:.25,z:frontZ+.24,w:9.5,d:Math.max(.3,porchZ+1.45-frontZ-.24)},{reduced:reduce,ground:()=>.055,density:2.8,allowed:(x,z)=>x>.15&&x<9.85&&z>frontZ+.14&&z<porchZ+1.55});
+  const nightFill=ldRainNightFill(id,s.phase);for(let i=0;i<tables.length;i++){const item=tables[i],lit=nightFill&&item.p.visible;item.wick.visible=!!lit;item.candle.position.set(item.p.position.x,1.44,item.p.position.z-.38);item.candle.intensity=lit?.70+.025*Math.sin(t*.9+i*2.1):0;}
+  for(const l of diningFill)l.intensity=nightFill?.95:0;element.dataset.ldNightFill=nightFill?String(tables.filter(a=>a.wick.visible).length):'0';
   hemi.color.set(wet?'#b7cedb':fog?'#d3d9d1':'#e3e9cf');hemi.intensity=(v?1.65:1.9)*(wet?.83:fog?.94:1);sun.color.set(wet?'#c4d3de':fog?'#dddcd1':'#ffdfb1');sun.intensity=(v?2.2:3.1)*(wet?.53:fog?.65:1);
   element.dataset.ldWeather=id||'';element.dataset.ldWeatherFx=wet?'rain-porch':fog?'mist-porch':id==='breeze'?'leaves-porch':id==='clear'?'clear':'legacy';element.dataset.ldFrontage=id?'cutaway-door':'';
  }
@@ -144,6 +148,8 @@ function createDiner(T){
  }
  for(const x of [2.45,7.55]){cyl(scene,x,2.15,2.46,.36,.70,.35,iron,32);cyl(scene,x,2.67,2.46,.14,.14,.85,iron);cyl(scene,x,1.96,2.46,.72,.72,.06,brass,32);}
  const hemi=new T.HemisphereLight('#e3e9cf','#76634d',1.9);scene.add(hemi);const sun=new T.DirectionalLight('#ffdfb1',3.1);sun.position.set(-3,10,4);sun.target.position.set(5,0,6);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-9,right:9,top:9,bottom:-9,near:.5,far:35});sun.shadow.normalBias=.03;scene.add(sun,sun.target);
+ // Gentle indirect warm bounce across the dining room, with no new visible lamp or halo.
+ const diningFill=[.52,.74].map(z=>{const l=new T.PointLight('#ffe0ba',0,4.25,2);l.position.set(5,2.65,wz(z));l.castShadow=false;scene.add(l);return l;});
  const lanterns=[];for(const x of [2.2,7.8]){box(scene,x,2.25,1.59,.19,.34,.19,brass,.04);ball(scene,x,2.25,1.72,.11,.14,.11,flameMat);const l=new T.PointLight('#ffbf79',3,5,1.8);l.position.set(x,2.25,1.95);scene.add(l);lanterns.push(l);for(const k of [-1,1])box(scene,x+k*.15,2.25,1.76,.035,.36,.035,brass,.009);box(scene,x,2.44,1.72,.36,.065,.28,brass,.018);box(scene,x,2.06,1.72,.36,.065,.28,brass,.018);}
  // Guest models are independent of staff and selected by the actual segment.
  // Real roles have different silhouettes, not simply a recolored chef.

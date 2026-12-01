@@ -1,4 +1,4 @@
-import {makeLD02Weather} from './three_ld02_weather.js?v=cb3-ld02b';
+import {makeLD02Weather} from './three_ld02_weather.js?v=cb3-ld02c';
 import {oddpotCelestialAt} from './celestial_clock.js?v=cb3-t23d';
 import {sharedThree,createRecovery,visibleHost} from './three_y6a_recovery.js?v=y6a';
 import {roundedFactory} from './three_y1_models.js?v=y1';
@@ -330,7 +330,7 @@ export function makeT1World(T){
    orb.quaternion.copy(camera.quaternion);orb.scale.setScalar(w*size);orb.material.opacity=body.opacity;orb.visible=body.opacity>0;
   }
   const weatherId=presentation.weatherId,weatherStrength=presentation.weatherStrength??1,wet=weatherId==='rain',fog=weatherId==='mist';
-  weatherFx.update(weatherId,time,{x:-8,z:-5,w:16,d:15},{reduced,ground:(x,z)=>terrainHeight(x,z),allowed:(x,z)=>Math.abs(x)>3.8||z>2.8||z<-2.9,strength:weatherStrength});
+  weatherFx.update(weatherId,time,wet?{x:-13,z:-13,w:26,d:24,height:6.8}:{x:-8,z:-5,w:16,d:15},{reduced,ground:(x,z)=>surfaceY(landAcross(x,z),landDepth(x,z)),allowed:(x,z)=>Math.abs(x)>3.8||z>2.8||z<-2.9,strength:weatherStrength,maxDrops:360});
   if(wet||fog){const k=weatherStrength;sun.intensity*=1-(wet?.60:.48)*k;sky.intensity*=1-.18*k;sunOrb.material.opacity*=1-(wet?.72:.48)*k;moonOrb.material.opacity*=1-(wet?.45:.28)*k;}
   bg.copy(bgNight).lerp(bgDay,day).lerp(bgDusk,evening*.75);if(wet||fog)bg.lerp(colorA.set(wet?'#758e9c':'#a7b7ad'),(.22+.28*day)*weatherStrength);
   scene.background=null;if(!scene.fog)scene.fog=new T.Fog(bg,67,113);else scene.fog.color.copy(bg);scene.fog.near=fog?56:67;scene.fog.far=fog?92:113;scene.userData.sky='linear-gradient(180deg,#'+bg.clone().multiplyScalar(.72).getHexString()+' 0%,#'+bg.getHexString()+' 45%,#'+bg.clone().lerp(new T.Color('#e8d7a4'),day*.28).getHexString()+' 100%)';
@@ -364,7 +364,7 @@ export function makeT1World(T){
   }
   return {before,after};
  }
- return {scene,camera,update,resize,door,chef,sun,sunOrb,moonOrb,crown,chimney,smoke,smokeOrigin,trees,roofPlanes,ridgeLayers,groves,forest,canyon,canyonWalls,pool,waterSections,rockDetails,canyonSteam,ventOrigins,surfaceY,canopyGeo,farCanopyGeo,ground,terrainHeight,ridgeHeight,landDepth,landAcross,compactStatic};
+ return {scene,camera,update,resize,weatherFx,door,chef,sun,sunOrb,moonOrb,crown,chimney,smoke,smokeOrigin,trees,roofPlanes,ridgeLayers,groves,forest,canyon,canyonWalls,pool,waterSections,rockDetails,canyonSteam,ventOrigins,surfaceY,canopyGeo,farCanopyGeo,ground,terrainHeight,ridgeHeight,landDepth,landAcross,compactStatic};
 }
 export function enableT1(){
  let state=null,pending=false;const recovery=createRecovery();
@@ -374,7 +374,7 @@ export function enableT1(){
   if(!state){if(!recovery.canTry())return;const T=sharedThree.value;if(!T){if(!pending){pending=true;sharedThree.tryLoad().finally(()=>{pending=false});}return;}
    let renderer;try{renderer=new T.WebGLRenderer({alpha:true,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.6));renderer.setClearColor(0,0);renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;renderer.domElement.dataset.oddpotTitle='3d';renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();if(state?.renderer===renderer){leave();recovery.fail();}});const world=makeT1World(T),batch=world.compactStatic();renderer.domElement.dataset.staticBatches=String(batch.before-batch.after);host.append(renderer.domElement);state={renderer,world,host,w:0,h:0,start:now};}catch(e){renderer?.dispose();recovery.fail();console.warn('T1 exterior fallback',e);return;}
   }
-  try{const {renderer,world}=state,w=host.clientWidth,h=host.clientHeight;if(w!==state.w||h!==state.h){renderer.setSize(w,h,false);world.resize(w,h);state.w=w;state.h=h;}world.update((now-state.start)/1000,night,reduced,presentation);host.style.background=world.scene.userData.sky||'';renderer.render(world.scene,world.camera);host.dataset.t1Renderer='3d';const orb=world.sunOrb.visible?world.sunOrb:world.moonOrb.visible?world.moonOrb:null;if(orb){const p=orb.position.clone().project(world.camera);renderer.domElement.dataset.celestial=JSON.stringify({kind:orb===world.sunOrb?'sun':'moon',x:(p.x+1)/2,y:(1-p.y)/2,opacity:orb.material.opacity});}else delete renderer.domElement.dataset.celestial;recovery.success();}catch(e){leave();recovery.fail();console.warn('T1 exterior fallback',e);}
+  try{const {renderer,world}=state,w=host.clientWidth,h=host.clientHeight;if(w!==state.w||h!==state.h){renderer.setSize(w,h,false);world.resize(w,h);state.w=w;state.h=h;}world.update((now-state.start)/1000,night,reduced,presentation);host.style.background=world.scene.userData.sky||'';renderer.render(world.scene,world.camera);host.dataset.t1Renderer='3d';const rainGeo=world.weatherFx.lines.geometry;renderer.domElement.dataset.ldRainSample=world.weatherFx.lines.visible&&rainGeo.drawRange.count>0?Array.from(rainGeo.attributes.position.array.slice(0,6)).map(x=>x.toFixed(3)).join(','):'';const orb=world.sunOrb.visible?world.sunOrb:world.moonOrb.visible?world.moonOrb:null;if(orb){const p=orb.position.clone().project(world.camera);renderer.domElement.dataset.celestial=JSON.stringify({kind:orb===world.sunOrb?'sun':'moon',x:(p.x+1)/2,y:(1-p.y)/2,opacity:orb.material.opacity});}else delete renderer.domElement.dataset.celestial;recovery.success();}catch(e){leave();recovery.fail();console.warn('T1 exterior fallback',e);}
  }
  globalThis.__oddpotTitleRenderer={draw,leave,retry(){recovery.reset();sharedThree.reset();}};
 }

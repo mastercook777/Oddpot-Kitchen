@@ -22,8 +22,8 @@ import {ldCrewId} from './engine.js?v=ld02';
 import {homeKitchenActors,homeKitchenChatter} from './home_kitchen_v013j.js?v=ld01c';
 // Lightweight procedural game graphics: original Canvas shapes, no art pack.
 import {ING,RECIPES,CUSTOMERS} from './data.js?v=0.14.0-alpha.5';
-import {heroZone,waiterDeliveryPose,HERO_PASS} from './walkable_restaurant_v07.js?v=y4d-ld02b';
-import {DINER_FLOOR,dinerFloor,dinerGuestRoute,dinerWeather,dinerQueueGuests,ldDinerEnabled,ldRoutePoint,ldStationPoint,ldWeatherId,ldFxRain,ldFxLeaf,ldFxRandom} from './restaurant_scene_v075.js?v=y4d-ld02b';
+import {heroZone,waiterDeliveryPose,HERO_PASS} from './walkable_restaurant_v07.js?v=y4d-ld02c';
+import {DINER_FLOOR,dinerFloor,dinerGuestRoute,dinerWeather,dinerQueueGuests,ldDinerEnabled,ldRoutePoint,ldStationPoint,ldWeatherId,ldFxRain,ldFxLeaf,ldFxRandom} from './restaurant_scene_v075.js?v=y4d-ld02c';
 import {selectDiningSpeech,selectStaffSpeech,diningBubbleLines,speechOpacity} from './diner_ambience_v077.js?v=0.15.0-alpha.3';
 import {selectOutdoorQueueSpeech} from './outdoor_queue_speech_v012f.js';
 const color={ink:'#24382a',leaf:'#386b43',soil:'#806044',stone:'#a6b392',cream:'#f4dfb0',gold:'#dfb873'};
@@ -222,10 +222,7 @@ export function drawLDWeather(c,w,h,id,t,porchOnly=false,reduced=false,view=null
   for(let i=0;i<count;i++){
    const r=ldFxRain(i,clock,bounds),x=px(r.x),y=py(r.z)-r.y*sc*.65;
    if(r.falling&&!reduced)line(c,x,y,x+r.dx*r.length*sc,y+r.length*sc*.65,'rgba(206,232,244,'+r.alpha+')',.65+ldFxRandom(i,29)*.85);
-   if(r.impact){const q=r.q,rx=px(r.impactX),ry=py(r.impactZ),radius=sc*(.018+q*.13);
-    c.strokeStyle='rgba(207,235,240,'+(.64*(1-q))+')';c.lineWidth=1.1;c.beginPath();c.ellipse(rx,ry,radius,radius*.48,0,0,Math.PI*2);c.stroke();
-    if(q<.32){for(let j=0;j<3;j++){const angle=j*2.094+i,rad=sc*(.015+q*.16);line(c,rx+Math.cos(angle)*rad,ry+Math.sin(angle)*rad*.5,rx+Math.cos(angle)*rad*1.7,ry+Math.sin(angle)*rad*.8-sc*.045*Math.sin(q/.32*Math.PI),'rgba(230,246,246,'+(.8*(1-q/.32))+')',1);}}
-   }
+   if(!reduced&&r.impact&&r.q<.22){const q=r.q,rx=px(r.impactX),ry=py(r.impactZ);for(let j=0;j<2;j++){const angle=j*2.399+i,rad=sc*(.015+q*.13);line(c,rx,ry,rx+Math.cos(angle)*rad,ry+Math.sin(angle)*rad*.5-sc*.035*Math.sin(q/.22*Math.PI),'rgba(230,246,246,'+(.37*(1-q/.22))+')',.8);}}
   }
  }else if(id==='mist'){
   for(let i=0;i<16;i++){const x=px(bounds.x+ldFxRandom(i,33)*bounds.w+Math.sin(clock*.13+i)*.5),y=py(bounds.z+ldFxRandom(i,34)*bounds.d),g=c.createRadialGradient(x,y,0,x,y,sc*2.3);g.addColorStop(0,'rgba(219,231,218,.13)');g.addColorStop(1,'rgba(219,231,218,0)');c.fillStyle=g;c.fillRect(x-sc*2.3,y-sc*2.3,sc*4.6,sc*4.6);}
