@@ -2,6 +2,10 @@
 import {applyArm} from './three_y3d_pose.js?v=ld01a2';
 export function dinerAction(a,layout,service){
  if(a.plate)return {mode:'carry'};
+ if(!service&&a.activity&&!a.walk){
+  if(a.activity==='practice'){const station=layout.stoves[a.homeStation];if(station?.unlocked)return {mode:'cook',type:station.type,station,ambient:true};}
+  return {mode:'ambient',activity:a.activity,elapsed:a.activityTime||0};
+ }
  if(!a.working||!service)return {mode:'idle'};
  const candidates=layout.stoves.filter(p=>p.unlocked&&service.stations?.[p.id]);
  if(!candidates.length)return {mode:'idle'};
@@ -33,6 +37,10 @@ export function createServiceRig(T,model,rounded){
  function box(p,m,x,y,z,w,h,d){const o=new T.Mesh(rounded(w,h,d,.018),m);o.position.set(x,y,z);o.castShadow=true;p.add(o);return o;}
  function bowl(p,m,x,y,z){const o=new T.Mesh(new T.SphereGeometry(1,16,10),m);o.position.set(x,y,z);o.scale.set(.095,.045,.13);p.add(o);return o;}
  const tools={};for(const k of ['WOK','POT','GRILL','STEAM'])tools[k]=group(grips[0]);
+ // These props are purely theatrical and never represent inventory.
+ const cloth=group(grips[0]),paper=group(grips[0]),ragMat=new T.MeshStandardMaterial({color:'#d3c7a4',roughness:1}),paperMat=new T.MeshStandardMaterial({color:'#eadab6',roughness:.92});
+ box(cloth,ragMat,0,-.018,.015,.16,.047,.13);box(cloth,paperMat,.025,-.045,.02,.12,.026,.09);
+ box(paper,wood,0,-.055,.04,.18,.035,.24);box(paper,paperMat,0,-.034,.04,.16,.012,.21);
  for(const k of ['WOK','POT']){const g=tools[k];box(g,wood,0,-.26,0,.045,.60,.045);if(k==='WOK')box(g,steel,0,-.62,0,.15,.19,.04);else bowl(g,steel,0,-.62,0);}
  for(const x of [-.038,.038])box(tools.GRILL,steel,x,-.26,0,.035,.60,.035).rotation.z=x*.65;
  box(tools.GRILL,wood,0,-.07,0,.12,.20,.055);
@@ -41,7 +49,20 @@ export function createServiceRig(T,model,rounded){
   // Reset before every state, so reused actors never retain a previous IK pose.
   for(const g of [...elbows,...grips])g.rotation.set(0,0,0);
   for(const g of Object.values(tools)){g.visible=false;g.scale.set(1,1,1);}
-  body.rotation.y=0;const offset=role==='helper'?1.13:role==='helper2'?2.31:role==='waiter'?.73:0;const phase=t+offset;const pose=servicePose(action,phase,moving);if(!pose){if(!moving&&role!=='chef'){const q=Math.max(0,Math.sin(phase*1.8));head.rotation.y=Math.sin(phase*.95)*.16;applyArm(T,model.rig,0,ldProfile?handTarget(0,[-.27,.49,.05+.035*q]):[-.31,.46,.07+.055*q],[-1,-.3,0]);applyArm(T,model.rig,1,ldProfile?handTarget(1,[.27,.49,.04]):[.30,.46,.04], [1,-.3,0]);}else head.rotation.y=0;return;}head.rotation.y=0;
+  cloth.visible=false;paper.visible=false;
+  body.rotation.y=0;
+  if(action.mode==='ambient'){
+   const e=action.elapsed||0,q=Math.sin(e*4),k=action.activity;
+   head.rotation.y=0;head.rotation.x=0;body.rotation.z=0;body.rotation.x=0;
+   const arm=(i,v)=>applyArm(T,model.rig,i,handTarget(i,v),[i?1:-1,-.3,0]);
+   if(k==='wipe'||k==='arrange'){cloth.visible=true;body.rotation.x=.16;head.rotation.x=.18;arm(0,[-.20+q*.075,.54,.25]);arm(1,[.24,.51,.15]);}
+   else if(k==='prep'){body.rotation.x=.10;head.rotation.x=.14;arm(0,[-.19+q*.035,.55+Math.abs(q)*.035,.19]);arm(1,[.19,.56,.22]);}
+   else if(k==='inspect'){paper.visible=true;head.rotation.x=.24;arm(0,[-.16,.57,.22]);arm(1,[.18,.53,.19]);}
+   else if(k==='greet'||k==='chat'){const wave=Math.sin(e*5)*.035;head.rotation.x=.04+Math.sin(e*3)*.07;arm(0,[-.29,.67+wave,.12]);arm(1,[.26,.45,.05]);}
+   else {head.rotation.x=.07+Math.sin(e*1.3)*.025;arm(0,[-.25,.47,.09]);arm(1,[.25,.47,.09]);}
+   return;
+  }
+  const offset=role==='helper'?1.13:role==='helper2'?2.31:role==='waiter'?.73:0;const phase=t+offset;const pose=servicePose(action,phase,moving);if(!pose){if(!moving&&role!=='chef'){const q=Math.max(0,Math.sin(phase*1.8));head.rotation.y=Math.sin(phase*.95)*.16;applyArm(T,model.rig,0,ldProfile?handTarget(0,[-.27,.49,.05+.035*q]):[-.31,.46,.07+.055*q],[-1,-.3,0]);applyArm(T,model.rig,1,ldProfile?handTarget(1,[.27,.49,.04]):[.30,.46,.04], [1,-.3,0]);}else head.rotation.y=0;return;}head.rotation.y=0;
   body.rotation.x=pose.lean;body.rotation.z=0;
   applyArm(T,model.rig,0,handTarget(0,pose.right),[-1,-.3,0],pose.direction||null);applyArm(T,model.rig,1,handTarget(1,pose.left),[1,-.3,0]);
   if(action.mode==='carry'){tray.position.set(...(ldProfile?[0,pose.tray[1]+ldProfile.shoulderY-.685,pose.tray[2]*.80]:pose.tray));if(ldProfile)tray.scale.setScalar(Math.max(.68,Math.min(1,ldProfile.shoulder/.23)));tray.quaternion.copy(body.quaternion).invert();head.rotation.x=.06;}

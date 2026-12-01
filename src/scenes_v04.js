@@ -19,7 +19,7 @@ import {isHybridMeadow,drawHybridMeadowGround,drawHybridMeadowObstacle,drawHybri
 import {meleeProfile,meleeWindupProgress} from './field_combat_feedback_v084.js?v=0.8.4';
 import {pixelActor,pixelEnemy,pixelImpact} from './pixels_v041.js?v=ld01a2';
 import {ldCrewId} from './engine.js?v=ld01';
-import {homeKitchenActors,homeKitchenChatter} from './home_kitchen_v013j.js?v=ld01a2';
+import {homeKitchenActors,homeKitchenChatter} from './home_kitchen_v013j.js?v=ld01c';
 // Lightweight procedural game graphics: original Canvas shapes, no art pack.
 import {ING,RECIPES,CUSTOMERS} from './data.js?v=0.14.0-alpha.5';
 import {heroZone,waiterDeliveryPose,HERO_PASS} from './walkable_restaurant_v07.js?v=y4d-ld01a2';
@@ -1244,6 +1244,7 @@ function drawRestaurantV075(c,s,t,w,h){
     face:a.direction==='left'?-1:1,attack:!!a.working,level:a.level||1};
   if(ldId)pixelActor(c,'ld_'+ldId,X,Y,DINER_ACTOR_SCALE,pose);
   else pixelActor(c,a.kind,X,Y,DINER_ACTOR_SCALE,pose);
+  if(['wipe','arrange','inspect','prep'].includes(a.activity)){const ox=a.activity==='inspect'?8:8+Math.sin((a.activityTime||0)*4)*3;rr(X+ox-3,Y-13,7,5,1,a.activity==='inspect'?'#d5bf91':'#e4ddc2','#837a67');}
   // Feet overlap the chair, not the floor next to it. The cushion lip
   // masks the lower legs, producing a seated read without a sprite sheet.
   if(a.seat&&a.order){

@@ -176,8 +176,8 @@ import {createServiceRig as ldServiceRig} from '../src/three_y4a_service.js';
   assert.equal(Math.abs(m.rig.arms[0].position.x),profile.shoulder);
   assert.equal(m.rig.elbows[0].position.y,-profile.arm);
   assert.equal(m.rig.grips[0].position.y,-profile.fore);
-  for(const type of ['WOK','POT','GRILL','STEAM','carry','idle'])for(let i=0;i<12;i++){
-   const t=i*.14,action={mode:type==='carry'||type==='idle'?type:'cook',type};
+  for(const type of ['WOK','POT','GRILL','STEAM','carry','idle','wipe','arrange','inspect','prep','greet','chat','rest'])for(let i=0;i<12;i++){
+   const t=i*.14,action=['WOK','POT','GRILL','STEAM'].includes(type)?{mode:'cook',type}:['carry','idle'].includes(type)?{mode:type}:{mode:'ambient',activity:type,elapsed:t};
    m.update(t,{facing:'front',moving:type==='carry',working:action.mode==='cook'});
    rig.update(action,t,type==='carry',tray,new T.Vector3(0,.97,.72),'helper',1);
    m.root.updateMatrixWorld(true);
@@ -190,7 +190,7 @@ import {createServiceRig as ldServiceRig} from '../src/three_y4a_service.js';
   }
   m.root.traverse(o=>{o.geometry?.dispose();o.material?.dispose();});
  }
- console.log('LD01A2 all nine actual Three rigs and six motion modes verified');
+ console.log('LD01A2 all nine actual Three rigs and thirteen motion modes verified');
 }
 
 const url='http://127.0.0.1:5189/',out='docs/screenshots/y4c-3d';await mkdir(out,{recursive:true});
@@ -222,7 +222,15 @@ browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_P
   await crewPage.locator('[data-t1="continue"]').click();
   await crewPage.locator('.stage.forecast').waitFor({timeout:20000});
   await crewPage.waitForFunction(()=>[...document.querySelectorAll('canvas[data-ld-crew]')].some(c=>c.dataset.ldCrew.includes('rabbit')&&c.dataset.ldCrew.includes('otter')&&c.dataset.tableCount==='4'),null,{timeout:25000});
-  await crewPage.screenshot({path:out+'/ld01a2-four-table-partners.png'});
+  await crewPage.screenshot({path:out+'/ld01c-four-table-partners.png'});
+  // Observe the production canvas, not just the schedule helper.
+  const readHero=()=>[...document.querySelectorAll('canvas[data-ld-home-positions]')].flatMap(c=>JSON.parse(c.dataset.ldHomePositions||'[]')).find(a=>a[0]==='chef');
+  const startHero=await crewPage.evaluate(readHero);assert.ok(startHero);
+  await crewPage.waitForFunction(start=>{const a=[...document.querySelectorAll('canvas[data-ld-home-positions]')].flatMap(c=>JSON.parse(c.dataset.ldHomePositions||'[]')).find(x=>x[0]==='chef');return a&&a[3]&&Math.hypot(a[1]-start[1],a[2]-start[2])>.06;},startHero,{timeout:30000});
+  await crewPage.screenshot({path:out+'/ld01c-hero-walk.png'});
+  await crewPage.waitForFunction(()=>[...document.querySelectorAll('canvas[data-ld-home-positions]')].some(c=>JSON.parse(c.dataset.ldHomePositions||'[]').some(a=>a[0]==='chef'&&!a[3])&&/chef:(inspect|chat|rest|wipe)/.test(c.dataset.ldActivities)),null,{timeout:30000});
+  await crewPage.screenshot({path:out+'/ld01c-hero-task.png'});
+  console.log('LD01C live four-table canvas observed real hero movement then task dwell');
   assert.deepEqual(crewErrors,[]);
  }catch(e){console.log('LD01A2 fixture diagnostics',await crewPage.locator('canvas').evaluateAll(cs=>cs.map(c=>({...c.dataset}))),await crewPage.locator('main').innerText().catch(()=>''),crewErrors);throw e;}finally{await crewPage.close();}
 }

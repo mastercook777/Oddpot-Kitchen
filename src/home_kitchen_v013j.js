@@ -4,21 +4,7 @@ export function homeKitchenActors(s,time,reducedMotion=false){
  const crew=s.crew||{};
  const moving=!reducedMotion;
  const sway=(phase,span)=>moving?Math.sin(time*.68+phase)*span:0;
- if(s.cb3Trial&&s.activeWorld!=='cloud'){
-  const evening=['report','upgrade'].includes(s.phase),prep=['menu','prep','research'].includes(s.phase),day=s.cycle*3+s.day;
-  const wave=(phase)=>moving?Math.sin(time*.72+phase+day*.23):0;
-  const actors=[{id:'home-chef',kind:'chef',x:.38+wave(0)*.012,y:.333,walk:moving&&!evening,working:moving&&prep}];
-  for(const [role,p] of [['helper',1.9],['helper2',3.5],['waiter',5.1]]){
-   const person=crew[role];if(!person?.hired||role==='helper2'&&!s.kitchen?.thirdUnlocked)continue;
-   const service=role==='waiter',slot=Math.min(2,person.station??(role==='helper2'?2:0));
-   const base=[.245,.755,.50][slot],q=wave(p),stroll=moving&&Math.abs(q)<.95;
-   // Counter opening and central hall stay free even with four tables.
-   const x=service?.5+q*.022:evening?base+q*.025:base+q*.034;
-   const y=service?(evening?.845:.48+(q+1)*.14):.332;
-   actors.push({id:'home-'+role,kind:role,level:person.level||1,x,y,walk:stroll,working:!service&&prep&&moving&&!stroll});
-  }
-  return actors;
- }
+ if(s.cb3Trial&&s.activeWorld!=='cloud')return ldHomeActors(s,time,reducedMotion);
  const actors=[{id:'home-chef',kind:'chef',x:.50+sway(0,.095),y:.314+sway(1,.018),walk:moving,working:moving&&Math.sin(time*.68)>0}];
  if(crew.helper?.hired){
   const station=Math.min(2,crew.helper.station||0),base=[.16,.84,.42][station];
@@ -33,8 +19,81 @@ export function homeKitchenActors(s,time,reducedMotion=false){
  return actors;
 }
 
+
+// A routine is a closed itinerary, with real travel time and purposeful dwell.
+// No simulation or save mutation. Coordinates use the padded LD01A2 floor.
+const ldHomePoint=(x,y,activity,direction,seconds)=>({x,y,activity,direction,seconds});
+const ldHomeDistance=(a,b)=>Math.hypot((a.x-b.x)*10,(a.y-b.y)*16);
+const ldHomeFacing=(a,b)=>Math.abs((a.x-b.x)*10)>Math.abs((a.y-b.y)*16)?b.x<a.x?'left':'right':b.y<a.y?'up':'down';
+export function ldHomeRoutine(points,time,speed=1.2,reduced=false){
+ const dwell=p=>({x:p.x,y:p.y,activity:p.activity,direction:p.direction,walk:false,working:p.activity==='practice',activityTime:0});
+ if(reduced)return {...dwell(points[0]),activity:'rest',working:false};
+ if(points.length<2)return dwell(points[0]);
+ const segments=points.map((p,i)=>{const next=points[(i+1)%points.length],distance=ldHomeDistance(p,next);return {p,next,duration:distance/speed};});
+ const period=segments.reduce((n,{p,duration})=>n+p.seconds+duration,0);
+ let t=((time%period)+period)%period;
+ for(const {p,next,duration} of segments){
+  if(t<p.seconds)return {...dwell(p),activityTime:t};
+  t-=p.seconds;
+  if(duration>0&&t<duration){
+   const q=t/duration;
+   return {x:p.x+(next.x-p.x)*q,y:p.y+(next.y-p.y)*q,direction:ldHomeFacing(p,next),walk:true,working:false,activity:'walk',activityTime:t};
+  }
+  t-=duration;
+ }
+ return dwell(points[0]);
+}
+export function ldHomeActors(s,time,reduced=false){
+ const crew=s.crew||{},evening=['report','upgrade'].includes(s.phase),prep=['menu','prep','research'].includes(s.phase),day=(s.cycle||1)*3+(s.day||1);
+ const seed=((Number(s.seed)||0)>>>0)%31,offset=(seed*.17+day*.83),P=ldHomePoint;
+ // Hero's inspection is now a full counter-length walk with actual stops.
+ // Hall and kitchen have separate walking lanes, not overlapping sine waves.
+ const left=P(.225,.474,evening?'wipe':'inspect','up',3.4),right=P(.775,.474,evening?'wipe':'inspect','up',3.8),middle=P(.50,.474,'inspect','up',2.7);
+ const heroRoute=[left,middle,right,P(.50,.474,'walk','left',0),P(.50,.515,evening?'rest':'inspect','down',4.2),P(.50,.474,'walk','up',0)];
+ // Last segment must stay horizontal (middle to left); no corner cutting.
+ const hero=ldHomeRoutine(heroRoute,time+offset,1.25,reduced);
+ const actors=[{id:'home-chef',kind:'chef',...hero}];
+ const used=new Set();
+ for(const [role,phase] of [['helper',1.7],['helper2',5.2]]){
+  const person=crew[role];if(!person?.hired||role==='helper2'&&!s.kitchen?.thirdUnlocked)continue;
+  const assigned=Math.max(0,Math.min(2,person.station??(role==='helper2'?2:0)));
+  // Duplicate assignments are possible in old saves. Reserve separate
+  // visual lanes for the second cook, while retaining the actual assignment.
+  const slot=used.has(assigned)?[0,1,2].find(i=>!used.has(i)&&(i!==2||s.kitchen?.thirdUnlocked)):assigned;used.add(slot);
+  const x=[.245,.755,.50][slot],side=slot===1?-1:1;
+  const work=P(x,.332,evening?'wipe':prep?'practice':'inspect','up',4.5+phase*.23);
+  const bench=P(x+side*.070,.332,evening?'rest':'prep','down',3.2+phase*.18);
+  const route=[work,bench];
+  const pose=ldHomeRoutine(route,time+offset+phase,1.05,reduced);
+  actors.push({id:'home-'+role,kind:role,level:person.level||1,...pose,homeStation:slot});
+ }
+ if(crew.waiter?.hired){
+  const front=evening?'wipe':'arrange',route=[],count=s.dining?.tableCount||2;
+  // Each table is visited from its clear lower edge, via the central aisle.
+  for(const [x,y] of [[.255,.813],[.745,.813],...(count>=3?[[.255,.623]]:[]),...(count>=4?[[.745,.623]]:[])]){
+   route.push(P(.50,y,'walk','down',0),P(x,y,front,'up',3.1+Math.abs(x-.5)),P(.50,y,'walk','right',0));
+  }
+  route.push(P(.50,.895,evening?'rest':'greet','down',4.8));
+  actors.push({id:'home-waiter',kind:'waiter',level:crew.waiter.level||1,...ldHomeRoutine(route,time+offset+3.1,1.4,reduced)});
+ }
+ // A face-to-face conversation is driven by real nearby dwell states.
+ if(!reduced&&!hero.walk&&hero.direction==='up'&&hero.activityTime>.65&&hero.activityTime<2.3){
+  const partner=actors.find(a=>!a.walk&&a.kind.startsWith('helper')&&Math.abs(a.x-hero.x)<.105&&a.direction==='down'&&a.activityTime>.35);
+  if(partner){actors[0].activity='chat';partner.activity='chat';partner.activityTime=hero.activityTime;}
+ }
+ return actors;
+}
+
 export function homeKitchenChatter(s,time,reducedMotion=false){
  if(reducedMotion)return null;
+ if(s.cb3Trial&&s.activeWorld!=='cloud'){
+  // Bubbles derive from visible activity, never from an unrelated clock.
+  const actors=ldHomeActors(s,time,false),partner=actors.find(a=>a.kind.startsWith('helper')&&a.activity==='chat');
+  if(partner&&actors[0].activity==='chat')return {actor:partner.id,text:s.phase==='report'?'今天辛苦啦！':'这边都准备好了。'};
+  const waiter=actors.find(a=>a.kind==='waiter'&&a.activity==='greet'&&a.activityTime>.8&&a.activityTime<2.2);
+  if(waiter)return {actor:waiter.id,text:'欢迎光临！'};
+  return null;
+ }
  const seconds=time%19;
  if(seconds>2.4)return null;
  if(seconds<1.2)return s.crew?.helper?.hired?
