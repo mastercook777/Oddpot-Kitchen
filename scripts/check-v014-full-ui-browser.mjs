@@ -281,6 +281,9 @@ try{
   await page.locator('.t1-screen[data-mode="enter"]').waitFor();await page.locator('.stage.upgrade').waitFor({timeout:12000});assert.equal(await page.locator('.stage.upgrade').count(),1);await page.locator('[data-act="next-day"]').first().click();await page.locator('.t1-screen[data-mode="dawn"]').waitFor();
   const committed=await page.evaluate(()=>JSON.parse(localStorage.getItem('oddpot-cb3-trial-v1')));assert.equal(committed.phase,'forecast');assert.equal(committed.day,2);assert.equal(committed.coins,321);
   await page.locator('[data-t1="skip"]').click();assert.equal(await page.locator('.stage.forecast').count(),1);assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('oddpot-cb3-trial-v1')).day),2);assert.equal(await page.evaluate(()=>localStorage.getItem('oddpot-prototype-v04')),'sentinel');
+  const checkT3Dock=async()=>{const boxes=await page.locator('.dock .t3-tool').evaluateAll(es=>es.map(b=>{const r=b.getBoundingClientRect();return {left:r.left,right:r.right,bottom:r.bottom,width:r.width,height:r.height}}));assert.ok(boxes.length>=5&&boxes.every(r=>r.left>=0&&r.right<=width+1&&r.bottom<=height+1&&r.width>=44&&r.height>=44),'T3 dock '+width+' '+JSON.stringify(boxes));};
+  await checkT3Dock();await page.locator('[data-act="to-field"]').first().click();await checkT3Dock();
+  await page.locator('[data-act="back-from-departure"]').click();
   if(width===375){
    const saved=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('oddpot-cb3-trial-v1')));
    const morning=await saved();for(let i=0;i<2;i++){
