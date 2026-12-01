@@ -16,7 +16,7 @@ let browser;
 try{
  assert.ok(sha&&/^[a-f0-9]{40}$/.test(sha),'expected deployed commit');
  assert.ok(report.pagesRunId,'matching successful Pages deployment is required');
- for(const path of ['index.html','src/app.js','src/formal_ui_v2.css','standalone.html','src/three_t1_exterior.js','src/celestial_clock.js','src/engine.js','src/three_ld01_crew.js','src/restaurant_scene_v075.js','src/home_kitchen_v013j.js','src/three_y2_diner.js','src/three_y4a_service.js','src/three_y3d_pose.js','src/pixels_v041.js','src/scenes_v04.js']){
+ for(const path of ['index.html','src/app.js','src/formal_ui_v2.css','standalone.html','src/three_t1_exterior.js','src/celestial_clock.js','src/engine.js','src/three_ld01_crew.js','src/restaurant_scene_v075.js','src/home_kitchen_v013j.js','src/three_y2_diner.js','src/three_y4a_service.js','src/three_y3d_pose.js','src/pixels_v041.js','src/scenes_v04.js','src/field_v04.js']){
   const expected=hash(await readFile(path));let actual,status;
   for(let attempt=0;attempt<6;attempt++){
    const u=new URL(path,origin);u.searchParams.set('verify',sha+'-'+attempt);
