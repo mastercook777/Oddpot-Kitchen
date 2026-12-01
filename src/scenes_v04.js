@@ -1004,7 +1004,7 @@ function a21DrawRange(c,X,Y,rw,type){
 }
 
 export function restaurantActorsV075(s,t){
- const g=dinerFloor(s),v=s.service,pending=v?.orders?.filter(o=>o.status==='pickup')||[];
+ const g=dinerFloor(s),v=s.cb3Trial&&['report','upgrade'].includes(s.phase)&&s.service?.reportBuilt?null:s.service,pending=v?.orders?.filter(o=>o.status==='pickup')||[];
  // Actors are sorted by floor position. Same real sprite scale for everyone.
  const actors=[];
  if(v){
