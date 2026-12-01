@@ -286,7 +286,11 @@ try{
    const morning=await saved();for(let i=0;i<2;i++){
     await page.locator('[data-act="to-field"]').first().click();assert.equal(await page.locator('.t1-screen').count(),0);await page.locator('[data-act="back-from-departure"]').click();assert.equal(await page.locator('.stage.forecast').count(),1);
    }const backHome=await saved();for(const k of ['step','day','cycle','coins','inventory','market','bento','menu','ledger','field','route'])assert.deepEqual(backHome[k],morning[k],'same morning retains '+k);
-   await page.locator('[data-act="to-field"]').first().click();await page.locator('[data-route]').first().click();await page.locator('.t1-screen[data-mode="depart"]').waitFor();
+   await page.locator('[data-act="to-field"]').first().click();
+   assert.match(await page.locator('.r45-phase').innerText(),/07:12/);assert.ok(await page.locator('[data-act="t3-depart"]').isDisabled());
+   await page.locator('[data-route]').first().click();assert.equal(await page.locator('[data-route]').first().getAttribute('aria-pressed'),'true');
+   assert.equal(await page.locator('.t1-screen').count(),0);assert.equal((await saved()).field,morning.field);assert.ok(await page.locator('[data-act="t3-depart"]').isEnabled());
+   await page.locator('[data-act="t3-depart"]').click();await page.locator('.t1-screen[data-mode="depart"]').waitFor();
    const field=await saved();assert.equal(field.phase,'field');assert.ok(field.field&&!field.field.settled);assert.equal(field.day,2);
    await page.locator('[data-t1="skip"]').click();await page.locator('.stage.field').waitFor();assert.equal((await saved()).day,2);
    // Fixture starts at the real completed-segment choice. Collection itself

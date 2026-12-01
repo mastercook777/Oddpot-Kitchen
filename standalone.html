@@ -12385,7 +12385,7 @@ function z2c2Departure(routes,lowStock){
 }
 
 function ui2Tool(act,glyph,label,primary=false,disabled=false){return '<button type="button" class="ui2-tool '+(primary?'ui2-gold':'')+'" data-act="'+act+'" '+(disabled?'disabled':'')+' aria-label="'+esc(label)+'">'+z2a2Icon(glyph)+'<span>'+esc(label)+'</span></button>'}
-function ui2Spot(act,glyph,label,at){return '<button type="button" class="ui2-spot" data-act="'+act+'" data-ui2-anchor="'+at.x+','+at.y+'" style="left:'+at.x*100+'%;top:'+at.y*100+'%" aria-label="'+esc(label)+'">' +z2a2Icon(glyph)+'</button>'}
+function ui2Spot(act,glyph,label,at){const top=act==='to-field'&&formalCBChapter(game)?'min('+at.y*100+'%, calc(100% - 120px))':at.y*100+'%';return '<button type="button" class="ui2-spot" data-act="'+act+'" data-ui2-anchor="'+at.x+','+at.y+'" style="left:'+at.x*100+'%;top:'+top+'" aria-label="'+esc(label)+'">' +z2a2Icon(glyph)+'</button>'}
 function ui2Room(mode,spots,tools,primary='',hint=''){return ['<div class="ui2-room-mode" data-room-mode="'+mode+'">'+restaurantView(false)+'<div class="ui2-hotspots">'+spots+'</div></div>','<div class="ui2-room-dock">'+tools+primary+'</div>'+ (hint?'<div class="ui2-hint" role="status">'+esc(performance.now()<flashUntil?message:hint)+'</div>':'')]}
 function forecastPanel(){
  const plan=serviceDayPlan(game),stock=Object.values(game.inventory).reduce((sum,n)=>sum+n,0);
