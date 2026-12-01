@@ -1,5 +1,8 @@
 # 《怪味食堂》START_HERE · 新对话 / Codex / 开发接续入口
 
+> **2026-12-01 · LD01A2 候选 `v0.16-CB3-LD01A2`：九种独立身体比例、物种步态、手臂可变长度 IK，炉前/中央通道安全站位、服务去回和入座路径，二维头像同步更新。保留旧档与实际经营。五组 V8 新断言（2/3/4桌逐帧采样）已通过，离线脚本语法通过；完整 CI、真实 WebGL、公网、玩家视觉验收待核。** [LD01A2 规格](LD01A2_CREW_BODY_AND_NAVIGATION.md)。上一版 #199 / b1ba4fe：PR 46615078332 与 main 46616246404 均全绿、Pages 46616244353、公网 46616246353 成功；玩家确认可爱方向，指出穿模与动物身体同质化。
+
+
 > **当前候选：LD01 / Living Days** — [员工重做、人才市场及成长规格与实施记录](LD01_LIVING_DAYS_SPEC.md)。T3c #198 已合并、玩家已验收；正式候选 `v0.16-CB3-LD01`，待 Actions 与 Pages 核实。后续开发优先 LD-02 天气。保持 Hearthcraft UI 与真实账本，先查本规格及实施边界。
 
 
@@ -16,7 +19,7 @@
 - **T3a 历史实施**：[Hearthcraft UI 规格](CB3_T3A_HEARTHCRAFT_UI_SPEC.md)，以游戏化材质取代网页卡片，覆盖五准备场景。完整发布及玩家验收待核。
 - **正式基线 T3**：T3 已正式上线：PR195，main 888732db，PR CI 46578907275/main CI 46579714502 均21/21；Pages 46579713663、公网 46579714358 success；玩家反馈时间语义成立但视觉网页感、prep遗漏，未通过主观美术验收。 [时间语义规范](CB3_T3_TEMPORAL_UI_SPEC.md)。
 - **T3 历史实施**：[时间语义 UI 规格及实现记录](CB3_T3_TEMPORAL_UI_SPEC.md)，完整 CI/上线待验证；不修改玩家存档。验收后 Living Days。
-- **试玩**：[新版首章](https://mastercook777.github.io/Oddpot-Kitchen/?render=3d&cb3=1&build=cb3-t3b)；[旧入口](https://mastercook777.github.io/Oddpot-Kitchen/?render=3d)。保持存档隔离，不清空用户数据。package.json 的历史包版本与正式界面 build 标识分开核对。
+- **试玩**：[新版首章](https://mastercook777.github.io/Oddpot-Kitchen/?render=3d&cb3=1&build=cb3-ld01a2)；[旧入口](https://mastercook777.github.io/Oddpot-Kitchen/?render=3d)。保持存档隔离，不清空用户数据。package.json 的历史包版本与正式界面 build 标识分开核对。
 
 ## 阅读顺序
 
