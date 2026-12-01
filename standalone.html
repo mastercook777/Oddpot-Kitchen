@@ -12386,17 +12386,20 @@ function drawRestaurantV075(c,s,t,w,h){
    text(c,cue.text,bx+wide/2,by+13,'#2e4b3b',10);c.restore();
   }
  }
+ drawLDWeather(c,w,h,ldWeatherId(s),t,true,globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches||false);
 }
 
 function drawDiner(canvas,s,clock,simTime=s.service?.time??clock){
  // Growth is a read-only current restaurant, not yesterday's frozen service snapshot.
- if(s.phase==='upgrade'||s.phase==='report')s={...s,ldWeatherView:ldWeatherId(s),service:null};
+ if(s.phase==='upgrade'||s.phase==='report')s={...s,ldWeatherView:ldWeatherId(s)};
+ if(s.phase==='upgrade')s={...s,service:null};
+ if(s.phase==='report')s={...s,service:null};
  const size=setCanvas(canvas);if(!size)return;
  const {c,w,h}=size,v=s.service,t=v?simTime:clock;
  if(v?.walkable||!v){
   const y2=globalThis.__oddpotY2Renderer;
   if(y2&&y2.draw(canvas,s,t,w,h,restaurantActorsV075))return;
-  drawRestaurantV075(c,s,t,w,h);drawLDWeather(c,w,h,ldWeatherId(s),clock,true,globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches||false);return;
+  drawRestaurantV075(c,s,t,w,h);return;
  }
  rect(c,0,0,w,h,'#66523e');
  for(let y=0;y<h;y+=24){rect(c,0,y,w,22,y%48===0?'#765d46':'#71563f');line(c,0,y,w,y,'#674b34',1)}
