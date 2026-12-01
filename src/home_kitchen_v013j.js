@@ -59,20 +59,20 @@ export function ldHomeActors(s,time,reduced=false){
   // Duplicate assignments are possible in old saves. Reserve separate
   // visual lanes for the second cook, while retaining the actual assignment.
   const slot=used.has(assigned)?[0,1,2].find(i=>!used.has(i)&&(i!==2||s.kitchen?.thirdUnlocked)):assigned;used.add(slot);
-  const x=[.245,.755,.50][slot],side=slot===0?1:slot===1?-1:0;
+  const x=[.245,.755,.50][slot],side=slot===1?-1:1;
   const work=P(x,.332,evening?'wipe':prep?'practice':'inspect','up',4.5+phase*.23);
-  const bench=P(x+side*.070,.342,evening?'rest':'prep','down',3.2+phase*.18);
-  const route=[work,P(x,.342,'walk','down',0),bench,P(x,.342,'walk','up',0)];
-  if(slot===2){route.splice(0,route.length,work,P(x,.342,evening?'rest':'prep','down',4));}
+  const bench=P(x+side*.070,.332,evening?'rest':'prep','down',3.2+phase*.18);
+  const route=[work,bench];
   const pose=ldHomeRoutine(route,time+offset+phase,1.05,reduced);
   actors.push({id:'home-'+role,kind:role,level:person.level||1,...pose,homeStation:slot});
  }
  if(crew.waiter?.hired){
-  const front=evening?'wipe':'arrange',route=[
-   P(.50,.655,'inspect','down',2.5),P(.50,.830,'walk','down',0),
-   P(.36,.830,front,'up',3.6),P(.50,.830,'walk','right',0),
-   P(.64,.830,front,'up',3.1),P(.50,.830,'walk','left',0),
-   P(.50,.895,evening?'rest':'greet','down',4.8),P(.50,.830,'walk','up',0)];
+  const front=evening?'wipe':'arrange',route=[],count=s.dining?.tableCount||2;
+  // Each table is visited from its clear lower edge, via the central aisle.
+  for(const [x,y] of [[.255,.813],[.745,.813],...(count>=3?[[.255,.623]]:[]),...(count>=4?[[.745,.623]]:[])]){
+   route.push(P(.50,y,'walk','down',0),P(x,y,front,'up',3.1+Math.abs(x-.5)),P(.50,y,'walk','right',0));
+  }
+  route.push(P(.50,.895,evening?'rest':'greet','down',4.8));
   actors.push({id:'home-waiter',kind:'waiter',level:crew.waiter.level||1,...ldHomeRoutine(route,time+offset+3.1,1.4,reduced)});
  }
  return actors;
