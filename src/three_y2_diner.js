@@ -6,7 +6,7 @@ import {createRecovery,sharedThree,visibleHost} from './three_y6a_recovery.js?v=
 // Y2a read-only 3D renderer. Original game remains the only simulation.
 import {dinerFloor,dinerQueueGuests,dinerGuide,ldWeatherId,ldRainNightFill} from './restaurant_scene_v075.js?v=y4d-ld02d';
 import {RECIPES,CUSTOMERS} from './data.js';
-import {selectDiningSpeech,selectStaffSpeech} from './diner_ambience_v077.js';
+import {selectDiningSpeech,selectStaffSpeech} from './diner_ambience_v077.js?v=ld03a';
 import {homeKitchenChatter} from './home_kitchen_v013j.js?v=ld01c';
 import {roundedFactory} from './three_y1_models.js?v=y1';
 import {makeChefY2} from './three_y2b_chef.js?v=z2c12';
