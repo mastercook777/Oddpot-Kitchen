@@ -16,7 +16,7 @@ import {RECIPE_PROFILES} from './recipe_profiles_v063.js?v=0.13.0-alpha.9';
 import {generateBiomeMap,getFieldBiome} from './field_biomes_v081.js?v=0.13.0-alpha.9';
 import {makeFieldEncounterPlan,insertPlannedFieldEncounter} from './field_encounter_plan_v011b.js?v=0.13.0-alpha.9';
 import {expandFieldMap} from './field_world_v011b1.js';
-import {newServiceHero,heroZone} from './walkable_restaurant_v07.js?v=y4d';
+import {newServiceHero,heroZone} from './walkable_restaurant_v07.js?v=y4d-ld02';
 import {CAMPAIGNS,CREW_GROWTH,CREW_XP_THRESHOLDS,ensureManagement,selectedCampaign,chooseCampaign,crewWage,ensureStaffProgress,setCrewDuty,crewPromotion,applyCrewPromotion,payroll,settleCrewExperience} from './restaurant_management_v012c.js?v=ld01';
 export {CAMPAIGNS,CREW_GROWTH,CREW_XP_THRESHOLDS,ensureManagement,selectedCampaign,chooseCampaign,crewWage,setCrewDuty,crewPromotion};
 import {naturalStarAttendance,serviceArrivalWave,serviceArrivalSecond,outdoorQueueCount,outdoorQueueExpired,queueServiceReport} from './restaurant_demand_v012e.js';
@@ -348,9 +348,10 @@ export function ensureDailyMarket(s){
  })).sort((a,b)=>a.roll-b.roll||a.id.localeCompare(b.id));
  const fresh=({id,roll:value})=>{
   const field=ING[id].acquisitionPolicy==='FIELD_ONLY';
-  const initialStock=ldWeatherStock(s,id,DAILY_STAPLE_MIN_PURCHASES+((value>>>16)%(DAILY_STAPLE_MAX_PURCHASES-DAILY_STAPLE_MIN_PURCHASES+1)));
+  const baseStock=DAILY_STAPLE_MIN_PURCHASES+((value>>>16)%(DAILY_STAPLE_MAX_PURCHASES-DAILY_STAPLE_MIN_PURCHASES+1));
+  const initialStock=ldWeatherStock(s,id,baseStock);
   const price=Math.max(1,Math.round(ING[id].cost*(field?160+((value>>>10)%31):85+((value>>>10)%51))/100));
-  return {stock:initialStock,initialStock,price};
+  return {stock:initialStock,initialStock,price,...(initialStock>baseStock?{weatherBonus:1}:{})};
  };
  const entries=Object.entries(current?.goods||{}).filter(([id,offer])=>marketPool.includes(id)&&offer&&Number.isFinite(offer.stock));
  const goods={};

@@ -213,7 +213,7 @@ browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_P
  crewPage.on('pageerror',e=>crewErrors.push(e.message));
  try{
   await crewPage.route('https://cdn.jsdelivr.net/npm/three@0.170.0/build/**',async route=>{const name=new URL(route.request().url()).pathname.split('/').at(-1);if(!/^three[.a-z]+\.js$/.test(name))return route.abort();await route.fulfill({status:200,contentType:'text/javascript',headers:{'access-control-allow-origin':'*'},body:await readFile('node_modules/three/build/'+name,'utf8')});});
-  const ld=newCB3Trial(15742);ld.onboarding.enabled=false;ld.phase='forecast';ld.day=2;ld.dining.tableCount=4;
+  const ld=newCB3Trial(15740);ld.onboarding.enabled=false;ld.phase='forecast';ld.day=2;ld.dining.tableCount=4;
   Object.assign(ld.crew.helper,{hired:true,onDuty:true,ldId:'otter',station:0});
   Object.assign(ld.crew.waiter,{hired:true,onDuty:true,ldId:'rabbit'});
   await crewPage.addInitScript(s=>localStorage.setItem('oddpot-cb3-trial-v1',JSON.stringify(s)),ld);
@@ -222,6 +222,12 @@ browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_P
   await crewPage.locator('[data-t1="continue"]').click();
   await crewPage.locator('.stage.forecast').waitFor({timeout:20000});
   await crewPage.waitForFunction(()=>[...document.querySelectorAll('canvas[data-ld-crew]')].some(c=>c.dataset.ldCrew.includes('rabbit')&&c.dataset.ldCrew.includes('otter')&&c.dataset.tableCount==='4'),null,{timeout:25000});
+  await crewPage.waitForFunction(()=>[...document.querySelectorAll('canvas[data-ld-weather]')].some(c=>c.dataset.ldWeather==='rain'&&c.dataset.ldWeatherFx==='rain-porch'),null,{timeout:15000});
+  await crewPage.screenshot({path:out+'/ld02-rain-four-table.png'});
+  await crewPage.locator('[data-act="ui2-forecast"]').click();
+  await crewPage.locator('.ld-weather-note[data-ld-weather="rain"]').waitFor({timeout:10000});
+  await crewPage.locator('[data-act="close-sheet"]').first().click();
+  console.log('LD02 real rainy porch and matching weather forecast verified');
   await crewPage.screenshot({path:out+'/ld01c-four-table-partners.png'});
   // Observe the production canvas, not just the schedule helper.
   const readHero=()=>[...document.querySelectorAll('canvas[data-ld-home-positions]')].flatMap(c=>JSON.parse(c.dataset.ldHomePositions||'[]')).find(a=>a[0]==='chef');
