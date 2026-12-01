@@ -15,3 +15,14 @@ test('T3a preparation uses the same semantic component and existing opening guar
  assert.ok(css.includes('.stage:is(.forecast,.menu,.prep) .ui2-spot'));
  assert.ok(css.includes('.t3a-prop'));assert.ok(css.includes('.t3-utility'));
 });
+
+test('T3b full cycle visual scope is separate from the workstation clock',()=>{
+ assert.equal(hour('report'),'02:00');assert.equal(hour('upgrade'),'02:00');
+ assert.match(app,/formalCBChapter\(game\)\?'t3b-hearthcraft'/);
+ assert.match(app,/t3Workstation\(\)\|\|\['report','upgrade'\]\.includes\(game.phase\)/);
+ assert.match(app,/t3Tool\('to-upgrade','home','食堂成长','navigate'/);
+ assert.match(app,/t3Tool\('next-day','next','迎接第 '\+\(totalBusinessDay\(game\)\+1\)\+' 天','advance'/);
+ assert.match(app,/t3Tool\('growth-buy:'\+o.id,'coin','确认购买','core',!o.affordable\)/);
+ assert.ok(css.includes('.t3b-hearthcraft[data-ui2-mode=service] .r3-service-band'));
+ assert.ok(css.includes('.t3b-hearthcraft .z2ed1-growth-hotspot'));
+});

@@ -2,7 +2,8 @@
 
 ## 当前活跃队列（2026-12-01）
 
-- **当前 T3a 候选**：[Hearthcraft UI](CB3_T3A_HEARTHCRAFT_UI_SPEC.md)，五准备场景完成材料语言统一与 prep 补漏，完整发布及玩家视觉验收待核；再推进 Living Days。
+- **当前 T3b 候选**：[全日 Hearthcraft UI](CB3_T3B_HEARTHCRAFT_FULL_CYCLE_SPEC.md)，补齐营业、收工、升级并审查实时研发、探索、弹窗；完整发布和玩家验收待核，再进入 Living Days。
+- **T3a 已交付**：T3a 已正式上线：PR196，main 5961c140，PR CI 46584367802/main CI 46585209183 21/21，Node 732/732，Pages 46585207306、公网 46585208884 success；用户确认五准备场景美术成立，反馈营业与升级遗漏。 历史实施：[Hearthcraft UI](CB3_T3A_HEARTHCRAFT_UI_SPEC.md)，五准备场景完成材料语言统一与 prep 补漏，完整发布及玩家视觉验收待核；再推进 Living Days。
 - **上一轮 T3 历史记录**：T3 已正式上线：PR195，main 888732db，PR CI 46578907275/main CI 46579714502 均21/21；Pages 46579713663、公网 46579714358 success；玩家反馈时间语义成立但视觉网页感、prep遗漏，未通过主观美术验收。 原候选说明：T2.3d 玩家验收通过；四场景时间语义 UI、底栏与 HUD 统一进入实现候选，完整CI/发布/玩家验收待核。[规格](CB3_T3_TEMPORAL_UI_SPEC.md)。T3验收后继续 Living Days。
 - **已完成：T2.2 与 DEVOPS-02 工程交付。** DEVOPS-02 PR #188 head 0ed92e6，squash main 802b982，候选树与合并树 1f42d6f 一致；PR CI 46524440130 attempt 1 21/21，Pages 46525446691、独立公网 46525449671、main CI 46525449453 均 success。实测 job 起止跨度 399→342 秒（节省57秒，14.3%，单次对照，非长期均值）。 T2.2 玩家确认大部分精修成立；树冠、远景、天体和转场有明确反馈。
 - **开发规范统一已合并**：PR189 main e6727cc，21/21 CI。以 [AGENTS.md](../AGENTS.md) 为唯一现行流程，不新增定时任务。

@@ -268,6 +268,17 @@ try{
     assert.ok(await hud.locator('.ui2-hud-chip').evaluateAll(es=>es.every(e=>getComputedStyle(e).backgroundColor==='rgba(0, 0, 0, 0)'&&getComputedStyle(e).boxShadow==='none')));
     await page.screenshot({path:output+'/cb3-t3a-'+phase+'-'+width+'.png'});
    }
+   if(phase==='upgrade'){
+    assert.match(await hud.locator('.r45-phase small').innerText(),/02:00/);
+    assert.ok(await hud.locator('.ui2-hud-chip').evaluateAll(es=>es.every(e=>getComputedStyle(e).backgroundColor==='rgba(0, 0, 0, 0)')));
+    assert.equal(await page.locator('.t3b-growth-dock [data-act="next-day"]').getAttribute('data-time-action'),'advance');
+    assert.ok(await page.locator('.t3b-growth-dock .t3-tool').evaluateAll(es=>es.every(e=>{const r=e.getBoundingClientRect();return r.width>=44&&r.height>=44&&r.left>=0&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1})));
+    assert.ok(await page.locator('.z2ed1-growth-hotspot').evaluateAll(es=>es.every(e=>getComputedStyle(e).borderRadius==='50%')));
+    await page.screenshot({path:output+'/cb3-t3b-upgrade-'+width+'.png'});
+    const before=await page.evaluate(()=>JSON.parse(localStorage.getItem('oddpot-cb3-trial-v1')));
+    await page.locator('[data-act="growth-overview"]').click();await auditSheet(page,'CB3 growth overview '+width);await page.keyboard.press('Escape');
+    const after=await page.evaluate(()=>JSON.parse(localStorage.getItem('oddpot-cb3-trial-v1')));for(const k of ['phase','day','step','coins','inventory','menu','ledger'])assert.deepEqual(after[k],before[k]);
+   }
    if(phase==='prep'){
     const before=await page.evaluate(()=>JSON.parse(localStorage.getItem('oddpot-cb3-trial-v1')));
     assert.equal(await page.locator('.dock [data-act="open"]').getAttribute('data-time-action'),'advance');
@@ -287,6 +298,39 @@ try{
   }
  }
 
+ // T3b actual CB3 evening UI and committed report -> growth boundary, three widths.
+ for(const [width,height] of [[320,568],[375,667],[390,844]]){
+  const state=newCB3Trial(15742);state.onboarding.enabled=false;state.phase='service';assert.ok(createService(state,{walkable:true}));setServicePaused(state,false);
+  const page=await browser.newPage({viewport:{width,height},isMobile:true,hasTouch:true,locale:'zh-CN'});
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.addInitScript(v=>localStorage.setItem('oddpot-cb3-trial-v1',JSON.stringify(v)),state);
+  await page.goto(url+'?cb3=1&title=skip',{waitUntil:'networkidle'});await page.waitForFunction(()=>globalThis.__oddpotBuild?.boot==='ready');
+  assert.ok(await page.locator('.game-shell.t3b-hearthcraft').count());assert.equal(await page.locator('.game-shell.t3-temporal').count(),0);
+  assert.ok(await page.locator('.z2a-service-hud').evaluate(e=>getComputedStyle(e).backgroundImage.includes('gradient')));
+  assert.ok(await page.locator('.r3-service-band').evaluate(e=>getComputedStyle(e).backgroundImage.includes('gradient')));
+  assert.equal(await page.locator('#diner-special').evaluate(e=>getComputedStyle(e).borderRadius),'50%');
+  assert.ok(await page.locator('.v075-status button').evaluateAll(es=>es.every(e=>{const r=e.getBoundingClientRect();return r.width>=44&&r.height>=44&&r.right<=innerWidth+1})));
+  await page.screenshot({path:output+'/cb3-t3b-service-'+width+'.png'});await page.close();
+  for(let i=0;i<180&&!state.service.done;i++){if(state.service.breakAt)resumeBreak(state);tick(state,1);}
+  assert.ok(state.service.done);assert.ok(closeService(state));
+  const report=await browser.newPage({viewport:{width,height},isMobile:true,hasTouch:true,locale:'zh-CN'});
+  report.on('pageerror',e=>errors.push(e.message));
+  await report.addInitScript(v=>localStorage.setItem('oddpot-cb3-trial-v1',JSON.stringify(v)),state);
+  await report.goto(url+'?cb3=1&title=skip',{waitUntil:'networkidle'});await report.waitForFunction(()=>globalThis.__oddpotBuild?.boot==='ready');
+  assert.match(await report.locator('.r45-phase small').textContent(),/02:00/);
+  assert.ok(await report.locator('.z2ed1-result-heading small').isVisible());
+  assert.match(await report.locator('.z2ed1-result-heading small').innerText(),/02:00/);
+  assert.equal(await report.locator('[data-act="to-upgrade"]').getAttribute('data-time-action'),'navigate');
+  assert.equal(await report.locator('[data-act="details"]').getAttribute('data-time-action'),'utility');
+  assert.equal(await report.locator('.report-stats>div').count(),4);
+  const saved=()=>report.evaluate(()=>JSON.parse(localStorage.getItem('oddpot-cb3-trial-v1'))),before=await saved();
+  await report.screenshot({path:output+'/cb3-t3b-report-'+width+'.png'});
+  await report.locator('[data-act="to-upgrade"]').click();assert.equal(await report.locator('.stage.upgrade').count(),1);
+  assert.match(await report.locator('.r45-phase small').innerText(),/02:00/);
+  const after=await saved();for(const k of ['day','cycle','coins','inventory','menu','ledger','report'])assert.deepEqual(after[k],before[k],'report to growth retains '+k);
+  assert.equal(await report.locator('[data-act="next-day"]').getAttribute('data-time-action'),'advance');
+  assert.deepEqual(errors,[]);await report.close();
+ }
  // T1 title and real committed dawn transition (2D fallback).
  for(const [width,height] of [[320,568],[375,667],[390,844]]){
   const s=newCB3Trial(15742);s.phase='upgrade';s.coins=321;s.onboarding.enabled=false;
