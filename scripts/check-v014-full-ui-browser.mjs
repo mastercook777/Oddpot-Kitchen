@@ -41,6 +41,29 @@ async function contrast(page,selector){
  });
 }
 
+ // T3c targeted text audit: inspect actual computed foreground and each opaque gradient stop.
+ // For transparent text wrappers walk upward; opaque backgrounds terminate the search.
+ async function auditHearthText(page,selectors,label){
+  for(const selector of selectors){
+   const results=await page.locator(selector).evaluateAll(es=>{
+    const rgb=s=>(s.match(/[\d.]+/g)||[]).map(Number);
+    const lum=a=>a.slice(0,3).map(v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4}).reduce((n,v,i)=>n+v*[.2126,.7152,.0722][i],0);
+    const ratio=(a,b)=>(Math.max(lum(a),lum(b))+.05)/(Math.min(lum(a),lum(b))+.05);
+    return es.filter(e=>e.getClientRects().length&&getComputedStyle(e).visibility==='visible'&&e.textContent.trim()).map(e=>{
+     const fg=rgb(getComputedStyle(e).color);let backgrounds=[];
+     for(let p=e;p;p=p.parentElement){
+      const s=getComputedStyle(p),base=rgb(s.backgroundColor);
+      const stops=(s.backgroundImage.match(/rgba?\([^)]*\)/g)||[]).map(rgb).filter(c=>c.length===3||c[3]>=.95);
+      if(stops.length){backgrounds=stops;if(base.length===3||base[3]>=.95)backgrounds.push(base);break}
+      if(base.length===3||base[3]>=.95){backgrounds=[base];break}
+     }
+     return {text:e.textContent.trim().slice(0,42),color:getComputedStyle(e).color,ratio:backgrounds.length?Math.min(...backgrounds.map(b=>ratio(fg,b))):0};
+    });
+   });
+   assert.ok(results.length>0,label+' missing '+selector);
+   assert.ok(results.every(r=>r.ratio>=4.5),label+' contrast '+selector+' '+JSON.stringify(results));
+  }
+ }
 let browser;
 try{
  let ready=false;
@@ -252,7 +275,7 @@ try{
  // R4.5 actual CB3 phase HUD, three widths.
  for(const [width,height] of [[320,568],[375,667],[390,844]]){
   for(const phase of ['forecast','menu','prep','upgrade']){
-   const s=newCB3Trial(15742);s.phase=phase;s.onboarding.enabled=false;
+   const s=newCB3Trial(15742);s.phase=phase;s.onboarding.enabled=false;if(phase==='prep'){s.crew.helper.hired=true;s.crew.helper.onDuty=true;s.crew.helper.xp=1;s.coins=0;}
    const page=await browser.newPage({viewport:{width,height},isMobile:true,hasTouch:true,locale:'zh-CN'});
    await page.addInitScript(v=>localStorage.setItem('oddpot-cb3-trial-v1',JSON.stringify(v)),s);
    await page.goto(url+'?cb3=1&title=skip',{waitUntil:'networkidle'});await page.waitForFunction(()=>globalThis.__oddpotBuild?.boot==='ready');
@@ -287,12 +310,22 @@ try{
     assert.ok(await page.locator('.stage.prep .ui2-spot').evaluateAll(es=>es.every(e=>{const r=e.getBoundingClientRect();return r.width>=44&&r.height>=44&&getComputedStyle(e).borderRadius==='50%'})));
     await page.locator('.dock [data-act="ui2-prep"]').click();assert.ok(await page.locator('.sheet .kitchen-config-slot').count()>0);await page.keyboard.press('Escape');
     const after=await page.evaluate(()=>JSON.parse(localStorage.getItem('oddpot-cb3-trial-v1')));for(const k of ['phase','day','step','coins','inventory','menu','ledger'])assert.deepEqual(after[k],before[k],'prep tool retains '+k);
+    await page.locator('.dock [data-act="crew"]').click();
+    await auditHearthText(page,['.staff-person-head b','.staff-person-head span','.staff-buff','.staff-person>p','.v12d-staff-profile strong','.v12d-staff-profile small','.v12d-tier','.v12c-progress span','.v12c-duty button','.staff-assign button','.v12c-promote:disabled'], 'CB3 crew '+width);
+    if(await page.locator('.staff-feed-list button').count())await auditHearthText(page,['.staff-feed-list button','.staff-feed-list button small'],'CB3 staff meal '+width);
+    await page.screenshot({path:output+'/cb3-t3c-crew-'+width+'.png'});await page.keyboard.press('Escape');
    }
    if(phase==='menu'){
     const back=page.locator('.ui2-room-dock [data-act="back-to-research"]');assert.ok(await back.isVisible());assert.equal(await page.locator('.ui2-room-dock .ui2-tool').first().getAttribute('data-act'),'back-to-research');const box=await back.boundingBox();assert.ok(box.x>=0&&box.x+box.width<=width&&box.width>=44);
     const saved=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('oddpot-cb3-trial-v1'))),baseline=await saved();
     for(let i=0;i<2;i++){await page.locator('.ui2-room-dock [data-act="back-to-research"]').click();assert.equal(await page.locator('.stage.research').count(),1);assert.equal(await page.locator('.t3-research-dock .t3a-prop').count(),2);assert.equal(await page.locator('.t3-research-dock [data-act="start-research"]').getAttribute('data-time-action'),'core');if(i===0)await page.screenshot({path:output+'/cb3-t3a-research-'+width+'.png'});await page.locator('[data-act="to-menu"]').click();assert.equal(await page.locator('.stage.menu').count(),1);assert.equal(await page.locator('.t1-screen').count(),0);}
     const after=await saved();for(const k of ['step','day','cycle','coins','inventory','cbBuild','menu','ledger','lastCook','researchReceipt','premiumMenu','prep'])assert.deepEqual(after[k],baseline[k],'same period retains '+k);
+    await page.locator('.dock [data-act="ui2-menu"]').click();
+    await auditHearthText(page,['.r31-cap-head strong','.r31-cap-head>b','.r31-cap-status','.r3-menu-hint','.cb3-card-name','.cb3-card-ribbon b','.cb3-cost','.cb3-card-stats span','.cb3-card-ingredients','.cb3-card-affixes small','.r3-effective','.r3-stock-count span','.r3-stock-count b','.v010-premium-entry span','.v010-premium-entry strong'],'CB3 menu '+width);
+    await page.screenshot({path:output+'/cb3-t3c-menu-'+width+'.png'});
+    await page.locator('[data-edit-slot]').first().click();
+    await auditHearthText(page,['.r44-filter-row button','.r44-picker-count','.cb3-card-name','.cb3-card-ribbon b','.cb3-card-stats span','.r44-craft-status span','.r3-effective'],'CB3 picker '+width);
+    await page.screenshot({path:output+'/cb3-t3c-picker-'+width+'.png'});await page.keyboard.press('Escape');assert.equal(await page.locator('.sheet').getAttribute('data-sheet-kind'),'ui2-menu');await page.keyboard.press('Escape');assert.equal(await page.locator('.sheet').count(),0);
    }
    await hud.locator('[data-act="settings"]').click();assert.ok(await page.locator('.sheet').isVisible());await page.close();
   }
@@ -312,7 +345,16 @@ try{
   assert.ok(await page.locator('.v075-status button').evaluateAll(es=>es.every(e=>{const r=e.getBoundingClientRect();return r.width>=44&&r.height>=44&&r.right<=innerWidth+1})));
   await page.screenshot({path:output+'/cb3-t3b-service-'+width+'.png'});await page.close();
   for(let i=0;i<180&&!state.service.done;i++){if(state.service.breakAt)resumeBreak(state);tick(state,1);}
-  assert.ok(state.service.done);assert.ok(closeService(state));
+  assert.ok(state.service.done);
+  const finish=await browser.newPage({viewport:{width,height},isMobile:true,hasTouch:true,locale:'zh-CN'});
+  finish.on('pageerror',e=>errors.push(e.message));
+  await finish.addInitScript(v=>localStorage.setItem('oddpot-cb3-trial-v1',JSON.stringify(v)),state);
+  await finish.goto(url+'?cb3=1&title=skip',{waitUntil:'networkidle'});await finish.waitForFunction(()=>globalThis.__oddpotBuild?.boot==='ready');
+  assert.ok(await finish.locator('.v075-finish').isVisible());
+  await auditHearthText(finish,['.v075-finish h2','.v075-finish p','.v075-finish strong','.v075-finish button'],'CB3 finish '+width);
+  await finish.screenshot({path:output+'/cb3-t3c-finish-'+width+'.png'});
+  await finish.locator('.v075-finish [data-act="close"]').click();assert.ok(await finish.locator('.z2ed1-result').isVisible());await finish.close();
+  assert.ok(closeService(state));
   const report=await browser.newPage({viewport:{width,height},isMobile:true,hasTouch:true,locale:'zh-CN'});
   report.on('pageerror',e=>errors.push(e.message));
   await report.addInitScript(v=>localStorage.setItem('oddpot-cb3-trial-v1',JSON.stringify(v)),state);

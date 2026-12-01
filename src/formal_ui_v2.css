@@ -553,3 +553,92 @@
 #app .ui2-shell.t3b-hearthcraft .cb3-result-actions .primary,#app .ui2-shell.t3b-hearthcraft .cb3-live-workbench .game-btn.primary,#app .ui2-shell.t3b-hearthcraft[data-ui2-mode=research]>.dock .game-btn.primary{
  background:linear-gradient(#6d865f,#3c573f)!important;color:#fff0cf!important;border-color:#c0a66d!important;box-shadow:inset 0 1px #d4d9a655,0 3px #2b3829!important;
 }
+
+/* T3c · Hearthcraft text pairing. Surface semantics, not a blanket white-text override.
+   The original material, action geometry, rarity border and game rules remain intact. */
+#app .ui2-shell.t3b-hearthcraft{
+ --hc-text-dark:#fff1d2;--hc-text-dark-muted:#e4d5b5;
+ --hc-text-paper:#493321;--hc-text-paper-muted:#654a30;
+ --hc-text-warn:#8b3829;--hc-text-warn-dark:#ffb69d;
+ --hc-text-disabled:#594831;--hc-disabled-paper:#e0cda6;
+}
+#app .ui2-shell.t3b-hearthcraft :is(.v075-finish,.v075-event-card,.v075-pause-screen){
+ color:var(--hc-text-dark)!important;
+ background-color:#26392e!important;background-image:linear-gradient(145deg,#3f5038,#26392e)!important;
+}
+#app .ui2-shell.t3b-hearthcraft :is(.v075-finish,.v075-event-card,.v075-pause-screen) :is(h2,h3,strong,b){
+ color:var(--hc-text-dark)!important;text-shadow:none;
+}
+#app .ui2-shell.t3b-hearthcraft :is(.v075-finish,.v075-event-card,.v075-pause-screen) :is(p,small){
+ color:var(--hc-text-dark-muted)!important;text-shadow:none;
+}
+#app .ui2-shell.t3b-hearthcraft :is(.v075-finish button,.v075-pause-screen button,.v075-event-choice){
+ background-color:#3b563e!important;background-image:linear-gradient(#526a48,#3b563e)!important;
+ color:var(--hc-text-dark)!important;
+}
+#app .ui2-shell.t3b-hearthcraft .v075-event-choice:disabled{
+ opacity:1;filter:none;background:#e0cda6!important;color:var(--hc-text-disabled)!important;
+}
+#app .ui2-shell.t3b-hearthcraft .v075-event-choice:disabled :is(strong,small,span){color:inherit!important}
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-sheet-kind]:is([data-sheet-kind="ui2-menu"],[data-sheet-kind="menu"],[data-sheet-kind="premium"],[data-sheet-kind="crew"]) .sheet-body{
+ color:var(--hc-text-paper);
+}
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet:is([data-sheet-kind="ui2-menu"],[data-sheet-kind="menu"]) .cb3-deck>.menu-line{
+ color:var(--hc-text-paper)!important;
+}
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet:is([data-sheet-kind="ui2-menu"],[data-sheet-kind="menu"]) .cb3-deck>.menu-line>small{
+ color:var(--hc-text-paper-muted)!important;
+}
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet:is([data-sheet-kind="ui2-menu"],[data-sheet-kind="menu"]) .cb3-deck>.menu-line:disabled>small{
+ color:var(--hc-text-disabled)!important;
+}
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet:is([data-sheet-kind="ui2-menu"],[data-sheet-kind="menu"]) .cb3-craft-card{
+ background-color:#182720!important;background-image:radial-gradient(ellipse at 50% 22%,#3a4b39,#182720 72%)!important;
+ color:var(--hc-text-dark)!important;
+}
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet:is([data-sheet-kind="ui2-menu"],[data-sheet-kind="menu"]) .cb3-craft-card :is(.cb3-card-name,.cb3-card-ribbon,.cb3-card-ribbon b,.cb3-card-affixes b,.cb3-card-stats,.cb3-card-stats span){
+ color:var(--hc-text-dark)!important;
+}
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet:is([data-sheet-kind="ui2-menu"],[data-sheet-kind="menu"]) .cb3-craft-card :is(.cb3-card-ingredients,.cb3-card-affixes small){
+ color:var(--hc-text-dark-muted)!important;
+}
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet:is([data-sheet-kind="ui2-menu"],[data-sheet-kind="menu"]) .cb3-cost{
+ background:#182720!important;color:var(--hc-text-dark)!important;
+}
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet:is([data-sheet-kind="ui2-menu"],[data-sheet-kind="menu"]) :is(.r3-menu-hint,.r44-picker-count,.r44-empty){
+ color:var(--hc-text-paper-muted)!important;
+}
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet .r3-menu-error{color:var(--hc-text-warn)!important}
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet .r31-capacity[data-over=true] .r31-cap-status{color:var(--hc-text-warn-dark)!important}
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet .v010-premium-entry:not(:disabled){
+ background:#304937!important;color:var(--hc-text-dark)!important;
+}
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet .v010-premium-entry :is(span,strong){color:inherit!important}
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-sheet-kind="crew"] .staff-person :is(.staff-person-head b){
+ color:var(--hc-text-paper)!important;
+}
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-sheet-kind="crew"] .staff-person :is(.staff-person-head span,.staff-buff,.staff-person>p){
+ color:var(--hc-text-paper-muted)!important;
+}
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-sheet-kind="crew"] :is(.v12d-staff-profile strong,.v12c-progress,.v12c-progress span,.v12d-tier){
+ color:var(--hc-text-dark)!important;
+}
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-sheet-kind="crew"] .v12d-staff-profile small{color:var(--hc-text-dark-muted)!important}
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-sheet-kind="crew"] .v12d-tier{background:#67482f!important}
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-sheet-kind="crew"] :is(.v12c-duty button:not(.active),.staff-feed-list button:not(:disabled),.v12c-promote:not(:disabled)){
+ background:#ead5a8!important;color:var(--hc-text-paper)!important;
+}
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-sheet-kind="crew"] .staff-feed-list button:not(:disabled) small{color:var(--hc-text-paper-muted)!important}
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-sheet-kind="crew"] :is(.v12c-duty button.active,.staff-assign button.active){
+ background:#e9c887!important;color:#38291c!important;
+}
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-sheet-kind="crew"] .staff-assign button:not(.active):not(:disabled){
+ background:#34513e!important;color:var(--hc-text-dark)!important;
+}
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-sheet-kind="crew"] button.primary:not(:disabled){
+ background-color:#39543d!important;background-image:linear-gradient(#526a48,#39543d)!important;color:var(--hc-text-dark)!important;
+}
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-sheet-kind="crew"] button:disabled{
+ opacity:1;filter:none;background:var(--hc-disabled-paper)!important;color:var(--hc-text-disabled)!important;
+}
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-sheet-kind="crew"] button:disabled :is(b,strong,small,span){color:inherit!important}
