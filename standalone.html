@@ -6100,8 +6100,11 @@ const LD_REQUEST_VOICES={
 };
 function ldMemoryEnabled(s){return !!s?.cb3Trial&&activeWorld(s)==='hearth'&&!!formalCBChapter(s);}
 function ldDailyRequest(s,naturalGuests){
- if(!ldMemoryEnabled(s)||firstChallenge(s)||firstStarRequested(s)||secondStarRequested(s)||thirdStarRequested(s))return null;
- const day=totalBusinessDay(s);
+ if(!ldMemoryEnabled(s)||firstChallenge(s))return null;
+ const day=totalBusinessDay(s),key=kitchenDayKey(s),stars=s.chapterProgress?.stars||0;
+ // The request must stay excluded across forecast, menu, prep and service, not just the UI phases where an appraisal can be booked.
+ const appraisal=stars===0&&day>=4&&s.chapterProgress?.requestDay===key||stars===1&&day>=7&&(s.dining?.tableCount||2)>=4&&ensureSecondAppraisal(s).requestDay===key||stars===2&&ensureThirdAppraisal(s).requestDay===key;
+ if(appraisal)return null;
  const candidates=Object.values(REGULAR_GUESTS).filter(g=>{
   const m=s.guestRelationships?.[g.id]?.favoriteMeal;
   return naturalGuests.includes(g.segment)&&m&&m.day<day&&m.sat>=80&&RECIPES[m.recipeId]&&s.recipes?.[m.recipeId]&&chapterRecipeAvailable(s,m.recipeId);

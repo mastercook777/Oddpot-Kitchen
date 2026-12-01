@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {newCB3Trial,newGame,serviceDayPlan,createService,setServicePaused,tick,resumeBreak,closeService,advanceDay,ldDailyRequest,ldRequestResult,selectArrivalDish,guestBookEntries,save,load,recipeCraftSnapshot} from '../src/engine.js';
+import {newCB3Trial,newGame,serviceDayPlan,createService,setServicePaused,tick,resumeBreak,closeService,advanceDay,ldDailyRequest,ldRequestResult,selectArrivalDish,guestBookEntries,save,load,recipeCraftSnapshot,ensureSecondAppraisal,ensureThirdAppraisal} from '../src/engine.js';
 import {diningSpeechCue} from '../src/diner_ambience_v077.js';
 const fresh=(seed=15741)=>{const s=newCB3Trial(seed);s.onboarding.enabled=false;s.dining.tableCount=4;for(const k of Object.keys(s.inventory))s.inventory[k]=100;return s;};
 function finish(s){setServicePaused(s,false);for(let i=0;i<160&&!s.service.done;i++){if(s.service.breakAt)resumeBreak(s);tick(s,1);}assert.ok(s.service.done);return closeService(s);}
@@ -24,7 +24,7 @@ test('LD03A real low rating remembers the last meal but keeps earlier favorite, 
 test('LD03A no fictional history on old or legacy saves; no request on challenge or appraisal',()=>{
  const legacy=newGame(15741);legacy.day=2;legacy.guestRelationships={mushroom_ami:{visits:4,happyMeals:4,segment:'family',name:'阿米'}};assert.equal(serviceDayPlan(legacy).dailyRequest,undefined);
  const s=fresh();s.day=2;s.guestRelationships=structuredClone(legacy.guestRelationships);assert.equal(serviceDayPlan(s).dailyRequest,undefined);
- const real=memoryDay().s;real.day=3;assert.equal(serviceDayPlan(real).dailyRequest,undefined);real.day=1;real.cycle=2;real.chapterProgress.requestDay='2-1';assert.equal(ldDailyRequest(real,['family','regular','adventurer']),null);
+ const real=memoryDay().s;real.day=3;assert.equal(serviceDayPlan(real).dailyRequest,undefined);real.day=1;real.cycle=2;real.chapterProgress.requestDay='2-1';for(const phase of ['forecast','menu','prep','service']){real.phase=phase;assert.equal(ldDailyRequest(real,['family','regular','adventurer']),null);}real.cycle=3;real.chapterProgress.stars=1;ensureSecondAppraisal(real).requestDay='3-1';for(const phase of ['forecast','menu','prep','service']){real.phase=phase;assert.equal(ldDailyRequest(real,['family','regular','adventurer']),null);}real.chapterProgress.stars=2;ensureThirdAppraisal(real).requestDay='3-1';for(const phase of ['forecast','menu','prep','service']){real.phase=phase;assert.equal(ldDailyRequest(real,['family','regular','adventurer']),null);}
 });
 test('LD03A frozen service request survives save/load, speech and repeated plan queries',()=>{
  const {s,q}=memoryDay();s.phase='service';assert.ok(createService(s));const storage=new Map();const before=globalThis.localStorage;globalThis.localStorage={setItem:(k,v)=>storage.set(k,v),getItem:k=>storage.get(k)||null};
