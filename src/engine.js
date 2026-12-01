@@ -243,14 +243,14 @@ export function ldDailyRequest(s,naturalGuests){
 export function ldRequestResult(request,orders){
  if(!request)return null;
  const o=orders.find(o=>o.guestId===request.guestId&&o.regularRequest?.id===request.id);
- const status=!o||o.tableId==null?'not_seated':o.status!=='served'?'not_served':o.recipeId!==request.recipeId?'other_dish':o.sat<80?'low_rating':'fulfilled';
+ const status=!o||o.tableId==null?'not_seated':!(o.status==='served'||Number.isFinite(o.reviewAt)&&Number.isFinite(o.sat))?'not_served':o.recipeId!==request.recipeId?'other_dish':!Number.isFinite(o.sat)||o.sat<80?'low_rating':'fulfilled';
  return {...request,status,actualRecipeId:o?.recipeId||null,sat:Number.isFinite(o?.sat)?o.sat:null};
 }
 export function ldRememberMeal(s,o,rel){
  if(!ldMemoryEnabled(s)||!RECIPES[o.recipeId]||!Number.isFinite(o.sat))return;
  const m={day:totalBusinessDay(s),recipeId:o.recipeId,sat:o.sat};
  rel.lastMeal=m;if(o.sat>=80)rel.favoriteMeal={...m};
- if(o.regularRequest?.guestId===o.guestId&&o.regularRequest.recipeId===o.recipeId&&o.sat>=80)rel.requestsFulfilled=(rel.requestsFulfilled||0)+1;
+ if(o.regularRequest&&o.regularRequest.guestId===o.guestId&&o.regularRequest.recipeId===o.recipeId&&o.sat>=80)rel.requestsFulfilled=(rel.requestsFulfilled||0)+1;
 }
 // Separate meeting a guest (real arrival) from gaining favor (real meal).
 export function ensureGuestDex(s){
@@ -1090,7 +1090,7 @@ export function selectArrivalDish(s,o){
   }
  }
  // A returning guest can ask for a remembered dish, but never overrides a real stocked premium order or an appraisal.
- const requested=!judged&&o.regularRequest?.guestId===o.guestId?stocked.find(x=>x.id===o.regularRequest.recipeId&&x.score>=45):null;
+ const requested=!judged&&o.regularRequest&&o.regularRequest.guestId===o.guestId?stocked.find(x=>x.id===o.regularRequest.recipeId&&x.score>=45&&(canUse(s,x.craft.ingredientIds)||(s.prep[x.id]||0)>0&&(!(s.prepVariants?.[x.id]||[]).length||(s.prepVariants[x.id]||[]).some(p=>p.variantId===x.craft.variantId)))):null;
  if(requested)chosen=requested;
  o.premium=false;o.recipeId=chosen?.id||null;o.fit=chosen?.score||0;o.craft=chosen?.craft?clone(chosen.craft):null;
  return chosen;
