@@ -22,7 +22,46 @@ export const CREW_APPEARANCES={
   {label:'资深侍者',uniform:'湖绿马甲 · 金色领结 · 帽徽',accent:'#7fc0a2'},
   {label:'明星管家',uniform:'松绿礼服 · 金色肩章 · 星纹帽徽',accent:'#e8cf7b'}]
 };
+
+// Living Days pixel fallback and staff cards use the same species silhouettes.
+const LD_PIXEL_PROFILES={
+ raccoon:['灰耳浣熊','环纹尾 · 备料围裙','#827c75','#403b3d','#f0dfc7','#4d7965'],
+ rabbit:['兔耳跑堂','长耳 · 草绿马甲','#c6aa8e','#805e53','#fff0d8','#557b64'],
+ boar:['赤鬃野猪','獠牙 · 炭火围裙','#986b50','#633d35','#e6b497','#9a6540'],
+ otter:['圆脸水獭','圆耳 · 防水围裙','#865b44','#513e36','#e7c5a0','#54818a'],
+ mushroom:['菌帽小人','红菌伞 · 苔绿围裙','#e6ccaa','#77494d','#fff2d2','#789260'],
+ owl:['猫头鹰侍者','羽毛 · 金扣马甲','#806b52','#4c4038','#eedbc0','#4d6882'],
+ red_panda:['栗尾料理师','白脸颊 · 环纹大尾','#b95c32','#332e2e','#fff0d6','#587c58'],
+ dwarf:['炭纹矮人','铜棕胡须 · 炉火围裙','#d9a77c','#7a432d','#e6c8a5','#965b39'],
+ deer:['苔角鹿学徒','枝角 · 森林披肩','#b98f63','#614d3c','#ebd6b2','#65835b']
+};
+function ldPixelPerson(c,species,walk,attack,level){
+ const [label,uniform,fur,dark,cream,coat]=LD_PIXEL_PROFILES[species];
+ const step=walk?Math.round(Math.sin(walk*13)*2):0,arm=attack?-6:Math.round(Math.sin(walk*13+2));
+ if(['raccoon','red_panda','otter'].includes(species)){
+  for(let i=0;i<6;i++)r(c,14+i*.8,16-i,5-i*.35,5,species==='otter'?fur:i%2?dark:fur);
+ }else if(species==='rabbit')r(c,14,17,4,4,cream);
+ else if(species==='boar')r(c,15,15,3,3,fur);
+ const wide=['boar','dwarf','otter'].includes(species)?2:0;
+ r(c,3-wide,10,13+wide*2,10,P.outline);r(c,4-wide,11,11+wide*2,8,coat);
+ r(c,1,12,4,7,coat);r(c,14,12+arm,4,7,coat);r(c,1,17,4,3,dark);r(c,14,17+arm,4,3,dark);
+ r(c,4,19+step,4,5,dark);r(c,11,19-step,4,5,dark);
+ r(c,6,12,7,7,cream);r(c,8,15,4,3,coat);if(level>=2)r(c,11,12,2,2,'#dfb768');if(level>=3)r(c,8,12,2,2,'#f2d98d');
+ r(c,2,1,15,10,P.outline);r(c,3,2,13,8,fur);
+ if(species==='rabbit'){r(c,3,-8,4,11,fur);r(c,4,-7,2,8,'#b77871');r(c,12,-8,4,11,fur);r(c,13,-7,2,8,'#b77871');}
+ else if(species==='mushroom'){r(c,0,0,19,4,'#a64f4f');r(c,2,-4,15,5,'#bc6359');r(c,4,-3,3,2,cream);r(c,12,-2,3,2,cream);}
+ else if(species==='deer'){for(const k of [3,13]){r(c,k,-8,2,9,dark);r(c,k-2,-6,6,2,dark);r(c,k+2,-9,3,2,coat);}r(c,0,2,4,3,fur);r(c,15,2,4,3,fur);}
+ else if(species==='owl'){r(c,2,-2,4,5,dark);r(c,13,-2,4,5,dark);r(c,3,3,6,6,cream);r(c,10,3,6,6,cream);}
+ else if(species==='dwarf'){r(c,2,-1,15,3,dark);r(c,5,8,9,5,dark);r(c,7,13,5,3,dark);}
+ else if(species==='boar'){r(c,1,-2,4,5,fur);r(c,14,-2,4,5,fur);r(c,7,7,5,4,'#b77871');r(c,5,8,2,3,cream);r(c,12,8,2,3,cream);}
+ else{r(c,2,-2,4,5,dark);r(c,13,-2,4,5,dark);r(c,3,-1,2,2,cream);r(c,14,-1,2,2,cream);r(c,3,7,5,3,cream);r(c,11,7,5,3,cream);if(species==='raccoon'){r(c,3,4,6,3,dark);r(c,10,4,6,3,dark);}else if(species==='red_panda'){r(c,4,3,4,2,cream);r(c,11,3,4,2,cream);}}
+ r(c,5,5,2,2,P.outline);r(c,12,5,2,2,P.outline);
+ if(species==='owl')r(c,8,7,3,3,'#c99c50');else if(species!=='boar')r(c,8,8,3,2,dark);
+ if(attack){r(c,17,-1,2,12,'#b7c4b8');r(c,14,-3,8,3,'#e2ddc3');}
+}
+
 export function crewAppearance(kind,rawLevel=1){
+ const species=kind?.startsWith('ld_')?kind.slice(3):null,profile=LD_PIXEL_PROFILES[species];if(profile){const level=Number.isInteger(rawLevel)&&rawLevel>=1&&rawLevel<=3?rawLevel:1;return {role:kind,level,label:profile[0],uniform:profile[1],accent:profile[5]};}
  const outfits=CREW_APPEARANCES[kind];
  if(!outfits)return null;
  const level=Number.isInteger(rawLevel)&&rawLevel>=1&&rawLevel<=3?rawLevel:1;
@@ -73,6 +112,7 @@ function paintCrewRank(c,kind,level,arm){
  }
 }
 function person(c,kind,walk,attack,level=1){
+ if(kind.startsWith('ld_')&&LD_PIXEL_PROFILES[kind.slice(3)]){ldPixelPerson(c,kind.slice(3),walk,attack,level);return;}
  const p={chef:['#477a91','#e7d4a7','#7e4f37'],helper:['#d27a46','#f2d69a','#654730'],helper2:['#517d85','#ead2ae','#36595b'],waiter:['#708d62','#dfc18e','#466251'],cloud_helper:['#629fbc','#eff0d6','#4b6d85'],cloud_waiter:['#91b9d2','#f2e2b9','#557a99'],cloud_waiter2:['#4baba5','#f4e7c5','#2b7780'],cloud_helper2:['#778fb6','#e7dfbd','#455d80'],adventurer:['#4d8a66','#c59d55','#5d4630'],family:['#d67872','#f0cf79','#8a5747'],regular:['#729aba','#9bc1ce','#6c5440'],critic:['#795777','#bb9abd','#362e48'],stargazer:['#41576e','#c3b67e','#7f5c91'],gardener:['#688947','#b6d27b','#465d37'],cloud_docker:['#66728b','#e1c27e','#46546c'],cloud_weaver:['#8c9cbb','#d7dbea','#5c728e']}[kind]||['#729aba','#9bc1ce','#6c5440'];
  const step=walk?Math.round(Math.sin(walk*13)*2):0,arm=attack? -7:Math.round(Math.sin(walk*13+2)*1);
  // Shoes, alternating leg pixels, outlined torso/arms, expressive large face.
