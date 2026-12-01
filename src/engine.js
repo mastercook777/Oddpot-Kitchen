@@ -16,7 +16,7 @@ import {generateBiomeMap,getFieldBiome} from './field_biomes_v081.js?v=0.13.0-al
 import {makeFieldEncounterPlan,insertPlannedFieldEncounter} from './field_encounter_plan_v011b.js?v=0.13.0-alpha.9';
 import {expandFieldMap} from './field_world_v011b1.js';
 import {newServiceHero,heroZone} from './walkable_restaurant_v07.js?v=y4d';
-import {CAMPAIGNS,CREW_GROWTH,CREW_XP_THRESHOLDS,ensureManagement,selectedCampaign,chooseCampaign,crewWage,ensureStaffProgress,setCrewDuty,crewPromotion,applyCrewPromotion,payroll,settleCrewExperience} from './restaurant_management_v012c.js?v=0.15.0-alpha.7';
+import {CAMPAIGNS,CREW_GROWTH,CREW_XP_THRESHOLDS,ensureManagement,selectedCampaign,chooseCampaign,crewWage,ensureStaffProgress,setCrewDuty,crewPromotion,applyCrewPromotion,payroll,settleCrewExperience} from './restaurant_management_v012c.js?v=ld01';
 export {CAMPAIGNS,CREW_GROWTH,CREW_XP_THRESHOLDS,ensureManagement,selectedCampaign,chooseCampaign,crewWage,setCrewDuty,crewPromotion};
 import {naturalStarAttendance,serviceArrivalWave,serviceArrivalSecond,outdoorQueueCount,outdoorQueueExpired,queueServiceReport} from './restaurant_demand_v012e.js';
 export {QUEUE_PATIENCE_SECONDS,NATURAL_STAR_GUEST_CAP,starWordOfMouthBoost,naturalStarAttendance,serviceArrivalWave,serviceArrivalSecond,queueServiceReport} from './restaurant_demand_v012e.js';
@@ -556,11 +556,14 @@ export function ldCrewMarket(s){
  const day=(Math.max(1,s.cycle||1)-1)*3+Math.max(1,s.day||1),period=Math.floor((day-1)/2);
  const owned=new Set([...Object.keys(LD_DEFAULT_CREW).map(role=>ldCrewId(s,role)),...ldCrewBench(s).map(p=>p.ldId),...Object.values(LD_DEFAULT_CREW)]);
  const hash=id=>{let n=((Number(s.seed)||0)^Math.imul(period+1,0x9e3779b1))>>>0;for(const c of id)n=Math.imul(n^c.charCodeAt(0),16777619)>>>0;return n;};
- return Object.keys(LD_CREW).filter(id=>!owned.has(id)&&(LD_CREW[id].tier==='普通'||localStars(s)>=1))
-  .sort((a,b)=>hash(a)-hash(b)||a.localeCompare(b)).slice(0,3);
+ const candidates=Object.keys(LD_CREW).filter(id=>!Object.values(LD_DEFAULT_CREW).includes(id));
+ const sort=(a,b)=>hash(a)-hash(b)||a.localeCompare(b),normal=candidates.filter(id=>LD_CREW[id].tier==='普通').sort(sort);
+ const elite=candidates.filter(id=>LD_CREW[id].tier==='优秀').sort();
+ const selected=localStars(s)>=1?[...normal.slice(0,2),elite[(((Number(s.seed)||0)>>>0)+period)%elite.length]]:normal.slice(0,3);
+ return selected.filter(id=>!owned.has(id));
 }
 export function ldCrewCanPlace(s,role,id){
- if(!ldCrewEnabled(s)||!['prep','upgrade'].includes(s.phase)||s.phase==='prep'&&s.service||!Object.hasOwn(LD_DEFAULT_CREW,role)||!Object.hasOwn(LD_CREW,id))return false;
+ if(!ldCrewEnabled(s)||!['forecast','prep','upgrade'].includes(s.phase)||s.phase!=='upgrade'&&s.service||!Object.hasOwn(LD_DEFAULT_CREW,role)||!Object.hasOwn(LD_CREW,id))return false;
  const p=s.crew?.[role];if(role==='helper2'&&!p?.hired)return false;
  if(LD_CREW[id].group!==(role==='waiter'?'service':'cook'))return false;
  const bench=ldCrewBench(s),returning=bench.some(x=>x.ldId===id);
@@ -592,10 +595,10 @@ export function ensureCrew(s){
  return s.crew;
 }
 export function hireCrew(s,role){
- if(!['prep','upgrade'].includes(s.phase)||!CREW_ROLES[role]||role==='helper2'||role==='waiter2'&&(activeWorld(s)!=='cloud'||localStars(s)<1))return false;
+ if(!(['prep','upgrade'].includes(s.phase)||ldCrewEnabled(s)&&s.phase==='forecast')||!CREW_ROLES[role]||role==='helper2'||role==='waiter2'&&(activeWorld(s)!=='cloud'||localStars(s)<1))return false;
  const c=ensureCrew(s)[role],price=CREW_ROLES[role].hireCost;
  if(c.hired||s.coins<price||!transact(s,`crew-hire-${role}`,'crew_hire',{},-price))return false;
- c.hired=true;c.onDuty=true;return true;
+ c.hired=true;c.onDuty=true;if(ldCrewEnabled(s)){c.ldId=ldCrewId(s,role);c.ldJoinedDay=(s.cycle-1)*3+s.day;c.ldMastery??={};}return true;
 }
 export function assignCrew(s,position,role='helper'){
  if(s.phase!=='prep'||!['helper','helper2'].includes(role))return false;
@@ -621,7 +624,7 @@ export function crewEffects(s){
  const waiter2Active=activeWorld(s)==='cloud'&&waiter2.hired&&waiter2.onDuty;
  const waiterBase=waiterActive?3+(waiter.meals>=3?1:0)+(waiter.level>=2?2:0)+(waiter.level>=3?1:0):0;
  const waiterMeal=waiterActive&&wr?(wr.tags.includes('温和')?6:wr.tags.includes('菌香')?4:2)+(w.quality>=85?2:0)+(w.craftBonus?.role==='waiter'?Math.min(1,w.craftBonus.bonus):0):0;
- return {helper:{hired:helperActive,station:helper.station,seconds:Math.min(4,helperBase+helperMeal),fed:helperActive&&!!f,recipeId:f?.recipeId||null,meals:helper.meals,level:helper.level,ldSpecialty:ldCrewProfile(s,'helper')?.specialty||null,salary:helperActive?crewWage('helper',helper.level):0},helper2:{hired:helper2Active,station:helper2.station,seconds:Math.min(4,helper2Base+helper2Meal),fed:helper2Active&&!!f2,recipeId:f2?.recipeId||null,meals:helper2.meals,level:helper2.level,ldSpecialty:ldCrewProfile(s,'helper2')?.specialty||null,salary:helper2Active?crewWage('helper2',helper2.level):0},waiter:{hired:waiterActive,patience:Math.min(12,waiterBase+waiterMeal+(waiterActive&&ldCrewProfile(s,'waiter')?.specialty==='SERVICE'?1:0)),fed:waiterActive&&!!w,recipeId:w?.recipeId||null,meals:waiter.meals,level:waiter.level,salary:waiterActive?crewWage('waiter',waiter.level):0},waiter2:{hired:waiter2Active,patience:waiter2Active?Math.min(3,2+(waiter2.level>=2?1:0)):0,level:waiter2.level,salary:waiter2Active?crewWage('waiter2',waiter2.level):0,fed:waiter2Active&&!!activeCrewMeal(s,'waiter2')}};
+ return {helper:{hired:helperActive,station:helper.station,seconds:Math.min(4,helperBase+helperMeal),fed:helperActive&&!!f,recipeId:f?.recipeId||null,meals:helper.meals,level:helper.level,...(ldCrewEnabled(s)?{ldSpecialty:ldCrewProfile(s,'helper')?.specialty||null}:{}),salary:helperActive?crewWage('helper',helper.level):0},helper2:{hired:helper2Active,station:helper2.station,seconds:Math.min(4,helper2Base+helper2Meal),fed:helper2Active&&!!f2,recipeId:f2?.recipeId||null,meals:helper2.meals,level:helper2.level,...(ldCrewEnabled(s)?{ldSpecialty:ldCrewProfile(s,'helper2')?.specialty||null}:{}),salary:helper2Active?crewWage('helper2',helper2.level):0},waiter:{hired:waiterActive,patience:Math.min(12,waiterBase+waiterMeal+(waiterActive&&ldCrewProfile(s,'waiter')?.specialty==='SERVICE'?1:0)),fed:waiterActive&&!!w,recipeId:w?.recipeId||null,meals:waiter.meals,level:waiter.level,salary:waiterActive?crewWage('waiter',waiter.level):0},waiter2:{hired:waiter2Active,patience:waiter2Active?Math.min(3,2+(waiter2.level>=2?1:0)):0,level:waiter2.level,salary:waiter2Active?crewWage('waiter2',waiter2.level):0,fed:waiter2Active&&!!activeCrewMeal(s,'waiter2')}};
 }
 export function feedCrew(s,role,recipeId){
  if(s.phase!=='prep'||!CREW_ROLES[role]||!s.recipes[recipeId]||!chapterRecipeAvailable(s,recipeId))return false;
