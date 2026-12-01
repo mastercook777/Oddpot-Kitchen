@@ -228,6 +228,28 @@ const LD_REQUEST_VOICES={
  mushroom_ami:{title:'菌帽家的来信',letter:'小菌帽们还记得上次的味道，今晚回林子前想再尝一份。',arrival:'小菌帽们还惦记那道菜呢。',thanks:'孩子们一定会记住这个味道。'},
  slime_popo:{title:'啵啵的小纸条',letter:'咕噜！上回吃得好开心，今天能不能再来一份呀？',arrival:'咕噜！还记得我的老样子吗？',thanks:'咕噜！果然还是最好吃的老样子！'}
 };
+// LD03B: locally sourced gifts and two-stage personal wishes. No cross-world knowledge.
+const LD_WISH_STORIES={
+ miner_boro:{tags:['肉','饱腹'],title:'矿道里的午饭',letter:'祖父以前总说，收工得吃点扎实的东西。能不能做一道有肉又管饱的菜？我想试着找回那种味道。',arrival:'今天想吃有肉又管饱的！',thanks:'真像祖父说的那顿饭。',common:'chili',rare:'tide_sour_pulp'},
+ mushroom_ami:{tags:['温和','菌香'],title:'小菌帽的家宴',letter:'孩子们想学做家里那种温和的菌香料理。老板，今天能不能让我们尝尝你的做法？',arrival:'孩子们想尝温和的菌香菜！',thanks:'下次我也试着做给孩子们。',common:'mushroom',rare:'starlit_nectar'},
+ slime_popo:{tags:['清爽','菌香'],title:'啵啵的野餐',letter:'咕噜！想带朋友去林边野餐，先来尝尝又清爽又有菌香的菜吧！',arrival:'咕噜！清爽的菌香菜！',thanks:'咕噜！野餐有灵感啦！',common:'potato',rare:'starlit_nectar'}
+};
+export function ldWishMatches(q,recipeId,craft){
+ if(!q||!RECIPES[recipeId])return false;
+ if(q.kind!=='flavor')return q.recipeId===recipeId;
+ const tags=craft?.recipeTags||RECIPES[recipeId].tags||[];
+ return Array.isArray(q.tags)&&q.tags.length>0&&q.tags.every(t=>tags.includes(t));
+}
+export function ldGiftDecision(s,q,rel,sat){
+ const story=LD_WISH_STORIES[q?.guestId];
+ if(!story||!q?.wishVersion||!Number.isFinite(sat)||sat<80)return null;
+ const stage=rel.wishStage||0;
+ if(q.storyStage===1&&stage===0)return {ingredientId:story.common,count:2};
+ if(q.storyStage===2&&stage===1)return {ingredientId:story.rare,count:1};
+ if(q.storyStage!==0||stage<2)return null;
+ const hash=[...q.id+'|gift'].reduce((h,c)=>rand((h^c.charCodeAt(0))>>>0),s.seed>>>0);
+ return (rel.giftMisses||0)>=3||rand(hash)/4294967296<(sat>=90?.5:.3)?{ingredientId:story.common,count:1}:null;
+}
 export function ldMemoryEnabled(s){return !!s?.cb3Trial&&activeWorld(s)==='hearth'&&!!formalCBChapter(s);}
 export function ldDailyRequest(s,naturalGuests){
  if(!ldMemoryEnabled(s)||firstChallenge(s))return null;
@@ -241,19 +263,31 @@ export function ldDailyRequest(s,naturalGuests){
  });
  if(!candidates.length)return null;
  const g=candidates[(rand((s.seed^Math.imul(day,0x9e3779b9))>>>0)>>>12)%candidates.length],m=s.guestRelationships[g.id].favoriteMeal;
- return {id:'ld03-'+day+'-'+g.id,day,guestId:g.id,segment:g.segment,name:g.name,recipeId:m.recipeId,rememberedDay:m.day,...LD_REQUEST_VOICES[g.id]};
+ const stage=s.guestRelationships[g.id].wishStage||0,story=LD_WISH_STORIES[g.id];
+ const base={id:'ld03-'+day+'-'+g.id,day,guestId:g.id,segment:g.segment,name:g.name,recipeId:m.recipeId,rememberedDay:m.day,...LD_REQUEST_VOICES[g.id],wishVersion:1,kind:'dish',storyStage:stage===0?1:stage===1?2:0};
+ return stage===1?{...base,recipeId:null,kind:'flavor',tags:[...story.tags],title:story.title,letter:story.letter,arrival:story.arrival,thanks:story.thanks}:base;
 }
 export function ldRequestResult(request,orders){
  if(!request)return null;
  const o=orders.find(o=>o.guestId===request.guestId&&o.regularRequest?.id===request.id);
- const status=!o||o.tableId==null?'not_seated':!(o.status==='served'||Number.isFinite(o.reviewAt)&&Number.isFinite(o.sat))?'not_served':o.recipeId!==request.recipeId?'other_dish':!Number.isFinite(o.sat)||o.sat<80?'low_rating':'fulfilled';
- return {...request,status,actualRecipeId:o?.recipeId||null,sat:Number.isFinite(o?.sat)?o.sat:null};
+ const status=!o||o.tableId==null?'not_seated':!(o.status==='served'||Number.isFinite(o.reviewAt)&&Number.isFinite(o.sat))?'not_served':!ldWishMatches(request,o.recipeId,o.craft)?'other_dish':!Number.isFinite(o.sat)||o.sat<80?'low_rating':'fulfilled';
+ return {...request,status,actualRecipeId:o?.recipeId||null,sat:Number.isFinite(o?.sat)?o.sat:null,...(o?.regularGift?{gift:clone(o.regularGift)}:{})};
 }
 export function ldRememberMeal(s,o,rel){
  if(!ldMemoryEnabled(s)||!RECIPES[o.recipeId]||!Number.isFinite(o.sat))return;
  const m={day:totalBusinessDay(s),recipeId:o.recipeId,sat:o.sat};
  rel.lastMeal=m;if(o.sat>=80)rel.favoriteMeal={...m};
- if(o.regularRequest&&o.regularRequest.guestId===o.guestId&&o.regularRequest.recipeId===o.recipeId&&o.sat>=80)rel.requestsFulfilled=(rel.requestsFulfilled||0)+1;
+ const q=o.regularRequest;
+ if(!q||q.guestId!==o.guestId||!ldWishMatches(q,o.recipeId,o.craft)||o.sat<80)return;
+ rel.requestsFulfilled=(rel.requestsFulfilled||0)+1;
+ // Legacy in-flight orders have no new wish snapshot; never award retroactively.
+ if(!q.wishVersion)return;
+ const stage=rel.wishStage||0,gift=ldGiftDecision(s,q,rel,o.sat);
+ if(gift&&ING[gift.ingredientId]&&transact(s,'ld03b-gift-'+q.id,'regular_gift',{[gift.ingredientId]:gift.count})){
+  o.regularGift={...gift};rel.lastGift={...gift,day:m.day};rel.giftsReceived=(rel.giftsReceived||0)+1;rel.giftMisses=0;
+  if(s.service)record(s,{type:'regular_gift',guestId:o.guestId,requestId:q.id,...gift});
+ }else if(q.storyStage===0&&stage>=2&&!gift){rel.giftMisses=(rel.giftMisses||0)+1;}
+ if(q.storyStage===1&&stage===0||q.storyStage===2&&stage===1)rel.wishStage=stage+1;
 }
 // Separate meeting a guest (real arrival) from gaining favor (real meal).
 export function ensureGuestDex(s){
@@ -277,7 +311,7 @@ export function guestBookEntries(s){
   const met=!!(guest&&dex.metGuests[guest.id])||!!(rel?.visits);
   return {segment,name:data.name,emoji:data.emoji,likes:[...data.likes],seen,
    guestId:guest?.id||null,guestName:guest?.name||null,met,
-   visits:Math.max(0,rel?.visits||0),happyMeals:Math.max(0,rel?.happyMeals||0),...(ldMemoryEnabled(s)&&rel?.lastMeal?{lastMeal:clone(rel.lastMeal),favoriteMeal:rel.favoriteMeal?clone(rel.favoriteMeal):null,requestsFulfilled:rel.requestsFulfilled||0}:{}),
+   visits:Math.max(0,rel?.visits||0),happyMeals:Math.max(0,rel?.happyMeals||0),...(ldMemoryEnabled(s)&&rel?.lastMeal?{lastMeal:clone(rel.lastMeal),favoriteMeal:rel.favoriteMeal?clone(rel.favoriteMeal):null,requestsFulfilled:rel.requestsFulfilled||0,wishStage:rel.wishStage||0,giftsReceived:rel.giftsReceived||0,lastGift:rel.lastGift?clone(rel.lastGift):null}:{}),
    premiumEligible:segment==='critic'||!!(guest&&rel?.happyMeals>=2)};
  });
 }
@@ -1093,7 +1127,7 @@ export function selectArrivalDish(s,o){
   }
  }
  // A returning guest can ask for a remembered dish, but never overrides a real stocked premium order or an appraisal.
- const requested=!judged&&o.regularRequest&&o.regularRequest.guestId===o.guestId?stocked.find(x=>x.id===o.regularRequest.recipeId&&x.score>=45&&(canUse(s,x.craft.ingredientIds)||(s.prep[x.id]||0)>0&&(!(s.prepVariants?.[x.id]||[]).length||(s.prepVariants[x.id]||[]).some(p=>p.variantId===x.craft.variantId)))):null;
+ const requested=!judged&&o.regularRequest&&o.regularRequest.guestId===o.guestId?stocked.find(x=>ldWishMatches(o.regularRequest,x.id,x.craft)&&x.score>=45&&(canUse(s,x.craft.ingredientIds)||(s.prep[x.id]||0)>0&&(!(s.prepVariants?.[x.id]||[]).length||(s.prepVariants[x.id]||[]).some(p=>p.variantId===x.craft.variantId)))):null;
  if(requested)chosen=requested;
  o.premium=false;o.recipeId=chosen?.id||null;o.fit=chosen?.score||0;o.craft=chosen?.craft?clone(chosen.craft):null;
  return chosen;
@@ -1526,13 +1560,14 @@ function advanceGuestMeals(s){
    const serviceScore=clamp(Math.round(100*(1-wait/o.patience)),0,100);
    o.sat=clamp(Math.round(.5*o.fit+.3*o.quality+.2*serviceScore+(v.guestMood||0)*(o.wave===v.eventMoodWave?1:0)),0,100);
    if((s.cbExperiment||formalCBChapter(s))&&o.craft?.cb?.sat){const old=o.sat;o.sat=clamp(o.sat+o.craft.cb.sat,0,100);record(s,{type:'cb_affix',affix:'aftertaste',order:o.id,recipeId:o.recipeId,value:o.sat-old});}
-   const review=guestReview(o);if(o.regularRequest?.recipeId===o.recipeId&&o.sat>=80)review.text=o.regularRequest.thanks;o.reviewText=review.text;o.reviewType=review.type;
+   const review=guestReview(o);if(ldWishMatches(o.regularRequest,o.recipeId,o.craft)&&o.sat>=80)review.text=o.regularRequest.thanks;o.reviewText=review.text;o.reviewType=review.type;
    o.status='review';o.reviewAt=v.time;
    s.reputation+=o.sat>=70?1:o.sat<50?-1:0;
    if(o.guestId&&uniqueAdd(s.ledger,`guest-visit-${o.id}`,'guest_relationship',{guestId:o.guestId,sat:o.sat})){
     const p=REGULAR_GUESTS[o.segment];
     const rel=s.guestRelationships[o.guestId]??={guestId:o.guestId,name:p?.name||'熟客',segment:o.segment,visits:0,happyMeals:0,lastDay:0};
     rel.visits++;if(o.sat>=80)rel.happyMeals++;rel.lastDay=totalBusinessDay(s);ldRememberMeal(s,o,rel);
+     if(o.regularGift){review.text='送你'+ING[o.regularGift.ingredientId].name+'×'+o.regularGift.count+'！';o.reviewText=review.text;}
     record(s,{type:'regular_visit',order:o.id,guestId:o.guestId,sat:o.sat,happyMeals:rel.happyMeals});
    }
    if(v.staffStats&&((v.crew?.waiter?.patience||0)+(v.crew?.waiter2?.patience||0))>0&&wait>(o.basePatience||o.patience))v.staffStats.waiterSaved++;
