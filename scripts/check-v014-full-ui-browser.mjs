@@ -259,10 +259,28 @@ try{
    const hud=page.locator('.r45-hud');assert.equal(await hud.count(),1);
    const g=await hud.evaluate(e=>{const r=x=>x.getBoundingClientRect();return {chips:[...e.querySelectorAll('.ui2-hud-chip')].map(x=>({left:r(x).left,right:r(x).right,top:r(x).top,bottom:r(x).bottom})),gear:{left:r(e.querySelector('.hud-gear')).left,right:r(e.querySelector('.hud-gear')).right,height:r(e.querySelector('.hud-gear')).height},title:e.querySelector('.r45-phase b').textContent}});
    assert.equal(g.title,({forecast:'开店前',menu:'今晚菜单',prep:'开店准备',upgrade:'扩建食堂'})[phase]);assert.equal(g.chips.length,3);assert.ok(g.chips.every((x,i)=>x.left>=0&&x.right<=width&&(i===0||x.left>=g.chips[i-1].right-1)&&Math.abs(x.top-g.chips[0].top)<2));assert.ok(g.gear.left>=g.chips[2].right-1&&g.gear.right<=width&&g.gear.height>=44);
+   if(phase!=='upgrade'){
+    assert.match(await hud.locator('.r45-phase small').innerText(),phase==='forecast'?/07:12/:phase==='menu'?/12:00/:/16:30/);
+    const look=await page.locator('.dock .t3a-prop').evaluateAll(es=>es.map(b=>{const r=b.getBoundingClientRect(),c=getComputedStyle(b),icon=b.querySelector('svg');return {kind:b.dataset.timeAction,act:b.dataset.act,left:r.left,right:r.right,bottom:r.bottom,w:r.width,h:r.height,bg:c.backgroundImage,fill:c.backgroundColor,shadow:c.boxShadow,icon:!!icon}}));
+    assert.equal(look.length,5);assert.ok(look.every(r=>r.left>=0&&r.right<=width+1&&r.bottom<=height+1&&r.w>=44&&r.h>=44&&r.icon));
+    assert.ok(look.filter(r=>r.kind==='utility').every(r=>r.fill==='rgba(0, 0, 0, 0)'&&r.bg==='none'&&r.shadow==='none'),'loose prop icons '+JSON.stringify(look));
+    assert.ok(look.filter(r=>['advance','core','navigate'].includes(r.kind)&&r.shadow!=='none').every(r=>r.bg.includes('gradient')));
+    assert.ok(await hud.locator('.ui2-hud-chip').evaluateAll(es=>es.every(e=>getComputedStyle(e).backgroundColor==='rgba(0, 0, 0, 0)'&&getComputedStyle(e).boxShadow==='none')));
+    await page.screenshot({path:output+'/cb3-t3a-'+phase+'-'+width+'.png'});
+   }
+   if(phase==='prep'){
+    const before=await page.evaluate(()=>JSON.parse(localStorage.getItem('oddpot-cb3-trial-v1')));
+    assert.equal(await page.locator('.dock [data-act="open"]').getAttribute('data-time-action'),'advance');
+    assert.equal(await page.locator('.dock [data-act="ui2-prep"]').getAttribute('data-time-action'),'core');
+    assert.equal(await page.locator('.stage.prep .ui2-spot').count(),2);
+    assert.ok(await page.locator('.stage.prep .ui2-spot').evaluateAll(es=>es.every(e=>{const r=e.getBoundingClientRect();return r.width>=44&&r.height>=44&&getComputedStyle(e).borderRadius==='50%'})));
+    await page.locator('.dock [data-act="ui2-prep"]').click();assert.ok(await page.locator('.sheet .kitchen-config-slot').count()>0);await page.keyboard.press('Escape');
+    const after=await page.evaluate(()=>JSON.parse(localStorage.getItem('oddpot-cb3-trial-v1')));for(const k of ['phase','day','step','coins','inventory','menu','ledger'])assert.deepEqual(after[k],before[k],'prep tool retains '+k);
+   }
    if(phase==='menu'){
     const back=page.locator('.ui2-room-dock [data-act="back-to-research"]');assert.ok(await back.isVisible());assert.equal(await page.locator('.ui2-room-dock .ui2-tool').first().getAttribute('data-act'),'back-to-research');const box=await back.boundingBox();assert.ok(box.x>=0&&box.x+box.width<=width&&box.width>=44);
     const saved=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('oddpot-cb3-trial-v1'))),baseline=await saved();
-    for(let i=0;i<2;i++){await page.locator('.ui2-room-dock [data-act="back-to-research"]').click();assert.equal(await page.locator('.stage.research').count(),1);await page.locator('[data-act="to-menu"]').click();assert.equal(await page.locator('.stage.menu').count(),1);assert.equal(await page.locator('.t1-screen').count(),0);}
+    for(let i=0;i<2;i++){await page.locator('.ui2-room-dock [data-act="back-to-research"]').click();assert.equal(await page.locator('.stage.research').count(),1);assert.equal(await page.locator('.t3-research-dock .t3a-prop').count(),2);assert.equal(await page.locator('.t3-research-dock [data-act="start-research"]').getAttribute('data-time-action'),'core');if(i===0)await page.screenshot({path:output+'/cb3-t3a-research-'+width+'.png'});await page.locator('[data-act="to-menu"]').click();assert.equal(await page.locator('.stage.menu').count(),1);assert.equal(await page.locator('.t1-screen').count(),0);}
     const after=await saved();for(const k of ['step','day','cycle','coins','inventory','cbBuild','menu','ledger','lastCook','researchReceipt','premiumMenu','prep'])assert.deepEqual(after[k],baseline[k],'same period retains '+k);
    }
    await hud.locator('[data-act="settings"]').click();assert.ok(await page.locator('.sheet').isVisible());await page.close();
@@ -282,7 +300,7 @@ try{
   const committed=await page.evaluate(()=>JSON.parse(localStorage.getItem('oddpot-cb3-trial-v1')));assert.equal(committed.phase,'forecast');assert.equal(committed.day,2);assert.equal(committed.coins,321);
   await page.locator('[data-t1="skip"]').click();assert.equal(await page.locator('.stage.forecast').count(),1);assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('oddpot-cb3-trial-v1')).day),2);assert.equal(await page.evaluate(()=>localStorage.getItem('oddpot-prototype-v04')),'sentinel');
   const checkT3Dock=async()=>{const boxes=await page.locator('.dock .t3-tool').evaluateAll(es=>es.map(b=>{const r=b.getBoundingClientRect();return {left:r.left,right:r.right,bottom:r.bottom,width:r.width,height:r.height}}));assert.ok(boxes.length>=5&&boxes.every(r=>r.left>=0&&r.right<=width+1&&r.bottom<=height+1&&r.width>=44&&r.height>=44),'T3 dock '+width+' '+JSON.stringify(boxes));};
-  await checkT3Dock();await page.locator('[data-act="to-field"]').first().click();await checkT3Dock();
+  await checkT3Dock();await page.locator('[data-act="to-field"]').first().click();await checkT3Dock();assert.equal(await page.locator('.t3-dock .t3a-prop').count(),5);await page.screenshot({path:output+'/cb3-t3a-departure-'+width+'.png'});
   await page.locator('[data-act="back-from-departure"]').click();
   if(width===375){
    const saved=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('oddpot-cb3-trial-v1')));

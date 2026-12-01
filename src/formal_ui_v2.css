@@ -379,10 +379,100 @@
 #app .ui2-shell.t3-temporal .t3-dock>.t3-alternate>.z2a3-art{display:none}
 #app .ui2-shell.t3-temporal .t3-research-dock{display:grid;grid-template-columns:2fr 1fr;gap:5px}
 #app .ui2-shell.t3-temporal .t3-research-dock>.t3-tool{width:100%;grid-auto-flow:column;align-items:center;gap:6px;max-width:none;font-size:14px}
-#app .ui2-shell.t3-temporal .stage:is(.forecast,.menu) .ui2-spot{width:44px;height:44px;min-width:44px;min-height:44px;padding:7px;border-radius:50%;border:1px solid #c4c39a;background:#2e493be8;box-shadow:0 2px 5px #17291b99;color:#f1e0bc}
-#app .ui2-shell.t3-temporal .stage:is(.forecast,.menu) .ui2-spot .z2a3-art{width:25px;height:25px}
+#app .ui2-shell.t3-temporal .stage:is(.forecast,.menu,.prep) .ui2-spot{width:44px;height:44px;min-width:44px;min-height:44px;padding:7px;border-radius:50%;border:1px solid #c4c39a;background:#2e493be8;box-shadow:0 2px 5px #17291b99;color:#f1e0bc}
+#app .ui2-shell.t3-temporal .stage:is(.forecast,.menu,.prep) .ui2-spot .z2a3-art{width:25px;height:25px}
 #app .ui2-shell.t3-temporal .z2c4-route-card[aria-pressed=false]{box-shadow:none;border-color:#8c9278}
 #app .ui2-shell.t3-temporal .z2c4-route-card[aria-pressed=true]{outline:2px solid #d8e5bc;outline-offset:-3px;box-shadow:0 0 0 1px #b3c497}
 #app .ui2-shell.t3-temporal .z2c4-route-head i{font-style:normal}
 #app .ui2-shell.t3-temporal .r45-phase small,#app .ui2-shell.t3-temporal .r45-research-title small{font-variant-numeric:tabular-nums;white-space:nowrap;font-size:10px}
 @media(max-width:350px){#app .ui2-shell.t3-temporal .ui2-room-dock{gap:4px}#app .ui2-shell.t3-temporal .t3-tool{font-size:10px}#app .ui2-shell.t3-temporal .ui2-room-dock>.t3-tool:is([data-act=ui2-depart],.t3-advance){font-size:11px;gap:2px}#app .ui2-shell.t3-temporal .t3-tool>.z2a3-art{width:19px;height:19px}}
+
+/* T3a · Hearthcraft: one furniture-like instrument rail, illustrated props, and tactile action plaques.
+   Geometry stays within T3's proven safe touch area. All temporal semantics remain in app.js. */
+#app .ui2-shell.t3-temporal{--hc-wood:#443126;--hc-brass:#b4935b;--hc-ink:#fff0cf;--hc-green:#486348}
+#app .ui2-shell.t3-temporal>.r45-hud,#app .ui2-shell.t3-temporal>.z2b-hud{
+ background:linear-gradient(180deg,#493a2c 0%,#342c24 13%,#29382b 16%,#263529 87%,#57402c 88%,#382a20 100%)!important;
+ border:0!important;border-bottom:2px solid #9f8052!important;box-shadow:0 2px 0 #1b221b,0 4px 6px #18251b55!important;
+}
+#app .ui2-shell.t3-temporal .r45-hud .ui2-hud-stack{gap:0!important;align-items:stretch!important}
+#app .ui2-shell.t3-temporal .r45-hud .ui2-hud-chip{
+ background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;
+ padding:3px 6px!important;min-height:44px;position:relative;color:var(--hc-ink);
+}
+#app .ui2-shell.t3-temporal .r45-hud .ui2-hud-chip+.ui2-hud-chip{border-left:1px solid #b79a6355!important}
+#app .ui2-shell.t3-temporal .r45-hud .r45-phase b{color:#f4d79b!important;text-shadow:0 1px #1a241b;font-weight:900}
+#app .ui2-shell.t3-temporal .r45-hud .r45-wallet .r45-resource-line>b{font-size:17px!important;letter-spacing:.15px}
+#app .ui2-shell.t3-temporal .r45-hud .r45-wallet .r45-resource-line svg{width:20px!important;height:20px!important;filter:drop-shadow(0 1px 0 #1c241b)}
+#app .ui2-shell.t3-temporal .r45-hud .ui2-hud-meta .r45-resource-line svg{width:16px!important;height:16px!important}
+#app .ui2-shell.t3-temporal .hud-gear{
+ background:radial-gradient(circle at 35% 25%,#79603d,#493a29 58%,#32271e)!important;border:1px solid #b69a68!important;
+ border-radius:50%!important;box-shadow:inset 0 1px 0 #e2c58b66,0 2px 0 #1c251b!important;color:#f5d9a0!important;
+}
+#app .ui2-shell.t3-temporal .r45-research-title b{color:#f4d79b;text-shadow:0 1px #19281e}
+#app .ui2-shell.t3-temporal .r42a-book{color:#f0d7a4!important;text-shadow:0 1px #1d2c22}
+#app .ui2-shell.t3-temporal .ui2-room-dock{isolation:isolate;position:relative;align-items:stretch;gap:5px}
+#app .ui2-shell.t3-temporal .ui2-room-dock:before{
+ content:"";position:absolute;z-index:-1;left:-3px;right:-3px;bottom:-4px;height:26px;pointer-events:none;
+ border-top:1px solid #a68a5b66;border-bottom:2px solid #211d17;border-radius:6px;
+ background:linear-gradient(180deg,#60492e 0%,#48392a 15%,#352e24 22%,#2d281f 76%,#463522 83%,#2b231b 100%);
+ box-shadow:0 2px 3px #111c1770;
+}
+#app .ui2-shell.t3-temporal .t3a-prop{
+ position:relative;isolation:isolate;min-width:44px;min-height:54px;height:54px;flex-shrink:1;
+ border-radius:7px;font-weight:850;letter-spacing:.05px;text-shadow:0 1px #222c20;transition:transform .09s ease,filter .09s ease;
+}
+#app .ui2-shell.t3-temporal .t3a-prop>.z2a3-art{width:26px;height:26px;filter:drop-shadow(0 2px 1px #151e19b0)}
+#app .ui2-shell.t3-temporal .t3a-prop>span{line-height:1.06}
+#app .ui2-shell.t3-temporal .t3a-prop small{margin-top:3px;font-size:9px;opacity:.95}
+#app .ui2-shell.t3-temporal .t3-utility{
+ background:transparent!important;border:1px solid transparent!important;box-shadow:none!important;
+ color:#f8e7c0!important;text-shadow:0 1px 2px #151b14,0 1px #151b14;
+}
+#app .ui2-shell.t3-temporal .t3-utility>.z2a3-art{width:30px;height:30px;filter:drop-shadow(0 2px 1px #101913dd)}
+#app .ui2-shell.t3-temporal .t3-navigate{
+ background:linear-gradient(155deg,#705d3e,#493c2b 44%,#3c3327 100%);
+ border:1px solid #b79a68;box-shadow:inset 0 1px 0 #ebd7a477,inset 0 -2px 0 #29251e,0 3px 0 #241e18;
+ color:#f6e8c4;
+}
+#app .ui2-shell.t3-temporal .t3-core{
+ background:linear-gradient(150deg,#75906b 0%,#526f50 35%,#304936 100%);
+ border:1px solid #c2ad77;box-shadow:inset 0 0 0 2px #263c2a88,inset 0 2px 0 #c5d4a14f,0 3px 0 #263121,0 4px 3px #15221955;
+ color:#fff2cb;
+}
+#app .ui2-shell.t3-temporal .t3-advance{
+ background:linear-gradient(155deg,#f8e6b0 0%,#e5bb76 34%,#c08b45 100%);
+ border:2px solid #f2d9a0;box-shadow:inset 0 0 0 2px #a16d3a70,inset 0 2px 0 #fff2c0,0 4px 0 #73502f,0 5px 3px #211d1777;
+ color:#4b321e;text-shadow:0 1px #fff0bd80;
+}
+#app .ui2-shell.t3-temporal .t3a-prop:is(.t3-advance,.t3-core):before{
+ content:"";position:absolute;inset:3px;border:1px solid #f5dba64d;border-radius:4px;pointer-events:none;z-index:-1;
+}
+#app .ui2-shell.t3-temporal .t3-alternate{
+ background:transparent;border:1px dashed #a78b5866;box-shadow:none;color:#e7bd79;
+}
+#app .ui2-shell.t3-temporal .t3-dock>.t3-alternate>.z2a3-art{display:block;width:17px;height:17px}
+#app .ui2-shell.t3-temporal .t3a-prop:active:not(:disabled){transform:translateY(2px);filter:brightness(1.08);box-shadow:none}
+#app .ui2-shell.t3-temporal .t3a-prop:disabled{opacity:.52;filter:saturate(.25);box-shadow:none}
+#app .ui2-shell.t3-temporal .t3-research-dock>.t3-tool{font-size:14px}
+#app .ui2-shell.t3-temporal .stage.prep~.dock .t3-core{font-size:11px}
+#app .ui2-shell.t3-temporal .ui2-hint{
+ background:linear-gradient(90deg,transparent,#28372de8 12%,#28372de8 88%,transparent);border-radius:0;
+ color:#eedcb6;text-shadow:0 1px 2px #16241b;
+}
+#app .ui2-shell.t3-temporal .stage:is(.forecast,.menu,.prep) .ui2-spot{
+ border:2px solid #b79a63;background:radial-gradient(circle at 35% 26%,#6f8056,#374c36 58%,#29392d 100%);
+ box-shadow:inset 0 0 0 2px #2f3d2c,0 3px 0 #463624,0 4px 5px #18231c80;
+ color:#f1e0bc;
+}
+#app .ui2-shell.t3-temporal .stage:is(.forecast,.menu,.prep) .ui2-spot .z2a3-art{width:25px;height:25px;filter:drop-shadow(0 1px 1px #222c20)}
+#app .ui2-shell.t3-temporal .z2c4-route-card{border-radius:7px;box-shadow:inset 0 1px #e6ca8a55,0 2px #302b21}
+#app .ui2-shell.t3-temporal .z2c4-route-card.gather{background:linear-gradient(150deg,#617554,#3b4d36);border-color:#ae9e76}
+#app .ui2-shell.t3-temporal .z2c4-route-card.danger{background:linear-gradient(150deg,#936d49,#57402d);border-color:#b79a72}
+#app .ui2-shell.t3-temporal .z2c4-route-card[aria-pressed=true]{outline:2px solid #e8d6a6;outline-offset:-3px}
+@media(max-width:350px){
+ #app .ui2-shell.t3-temporal .r45-hud .ui2-hud-chip{padding:3px 4px!important}
+ #app .ui2-shell.t3-temporal .t3a-prop>.z2a3-art{width:23px;height:23px}
+ #app .ui2-shell.t3-temporal .t3-utility>.z2a3-art{width:27px;height:27px}
+ #app .ui2-shell.t3-temporal .t3-dock>.t3-alternate>.z2a3-art{width:16px;height:16px}
+}
+@media(prefers-reduced-motion:reduce){#app .ui2-shell.t3-temporal .t3a-prop{transition:none}}

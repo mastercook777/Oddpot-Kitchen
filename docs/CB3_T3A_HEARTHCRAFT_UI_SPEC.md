@@ -11,3 +11,10 @@
 五场景在320/375/390实际浏览器中：动作语义、独立资源、可见触达尺寸、无重叠/溢出；实物按钮 computed style、图标/pressed/focus/禁用；备餐打开厨具抽屉不推进，开始营业原流程。真实3D与离线重建、731+ Node、21项门禁、自动squash同树、同SHA Pages/公网/main CI；玩家真机视觉另验收。已有测试不得删减或降低标准。版本 v0.16-CB3-T3a，缓存键 cb3-t3a。
 ## 实施
 规格先提交；代码和验证后补记。Living Days 仍等待玩家认可游戏化 UI，避免持续无目标精修。
+
+## 实施候选记录
+- src/app.js：沿用同源 t3Tool 加 t3a-prop，补全 prep 工作时段、备餐 core 与营业 advance，显式跳过探索使用沙漏原图标，保留原动作/禁用逻辑和旧入口；未修改 engine、存档或3D。
+- src/formal_ui_v2.css：共享材质 HUD 与刻边木质底托、裸露手绘道具、木/皮革导航牌、珐琅/黄铜实体按钮、按下反馈与圆章热点；研发布局/整装路线尺寸保持 T3，使用现有 SVG 图标，无新资源。保留版本标识用于线上发布核对。
+- index.html、scripts/build-standalone.py、standalone.html：同步 v0.16-CB3-T3a 与缓存键；V8 验证 app 和离线 bundle 语法成功。
+- tests/cb3_t3_temporal_ui.test.js：四组实际断言在 V8 执行 4/4；scripts/check-v014-full-ui-browser.mjs 增加五场景三宽截图、触达、去卡片 HUD/工具材质、备餐开抽屉不推进时间及资源断言；scripts/devops-live-smoke.mjs 增加真实公网 CSS 指纹和 HUD/图标验证。完整 Node、Chrome/WebGL、发布及真机视觉待核。
+- 三份主文档同步 T3 正式证据与 T3a 候选，Living Days 后置至玩家验收；旧存档无迁移，旧入口不应用新样式。未重做抽屉、营业实时控制和地图3D。
