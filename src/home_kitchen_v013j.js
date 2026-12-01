@@ -6,13 +6,17 @@ export function homeKitchenActors(s,time,reducedMotion=false){
  const sway=(phase,span)=>moving?Math.sin(time*.68+phase)*span:0;
  if(s.cb3Trial&&s.activeWorld!=='cloud'){
   const evening=['report','upgrade'].includes(s.phase),prep=['menu','prep','research'].includes(s.phase),day=s.cycle*3+s.day;
-  const actors=[{id:'home-chef',kind:'chef',x:.50+sway(0,.08),y:.31+sway(1,.014),walk:moving&&!evening,working:moving&&prep}];
-  const duty=[['helper',1.9],['helper2',3.5],['waiter',5.1]];
-  for(const [role,p] of duty){const person=crew[role];if(!person?.hired||role==='helper2'&&!s.kitchen?.thirdUnlocked)continue;
-   const service=role==='waiter',slot=Math.min(2,person.station??0),base=[.16,.84,.42][slot];
-   const stroll=moving&&Math.sin(time*.47+p+day*.37)>.1;
-   const x=evening?(service?.63:role==='helper2'?.43:.27):service?.50:base,y=evening?.56:service?.57:.33;
-   actors.push({id:'home-'+role,kind:role,level:person.level||1,x:x+(stroll?sway(p,service?.10:.032):0),y:y+(stroll?sway(p+1,.014):0),walk:stroll,working:!service&&prep&&moving&&!stroll});
+  // Central walkway and stove-front corridor remain clear in all table layouts.
+  // No switching between absolute and swaying positions (previously teleported).
+  const drift=(phase,amplitude)=>sway(phase+day*.37,amplitude);
+  const actors=[{id:'home-chef',kind:'chef',x:.5+drift(0,.025),y:.337,walk:moving&&!evening,working:moving&&prep}];
+  for(const [role,p] of [['helper',1.9],['helper2',3.5],['waiter',5.1]]){
+   const person=crew[role];if(!person?.hired||role==='helper2'&&!s.kitchen?.thirdUnlocked)continue;
+   const service=role==='waiter',slot=Math.min(2,person.station??(role==='helper2'?2:0)),base=[.245,.755,.50][slot];
+   const x=evening?(service?.50:role==='helper2'?.56:.44):service?.50:base;
+   const y=evening?(service?.805:.65):service?.51:.337;
+   const span=evening?.018:service?.022:.025;
+   actors.push({id:'home-'+role,kind:role,level:person.level||1,x:x+drift(p,span),y:y+(service&&!evening?drift(p+1,.035):0),walk:moving,working:!service&&prep&&!evening});
   }
   return actors;
  }

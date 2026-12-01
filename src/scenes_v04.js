@@ -19,11 +19,11 @@ import {isHybridMeadow,drawHybridMeadowGround,drawHybridMeadowObstacle,drawHybri
 import {meleeProfile,meleeWindupProgress} from './field_combat_feedback_v084.js?v=0.8.4';
 import {pixelActor,pixelEnemy,pixelImpact} from './pixels_v041.js?v=ld01';
 import {ldCrewId} from './engine.js?v=ld01';
-import {homeKitchenActors,homeKitchenChatter} from './home_kitchen_v013j.js?v=ld01';
+import {homeKitchenActors,homeKitchenChatter} from './home_kitchen_v013j.js?v=ld01a2';
 // Lightweight procedural game graphics: original Canvas shapes, no art pack.
 import {ING,RECIPES,CUSTOMERS} from './data.js?v=0.14.0-alpha.5';
 import {heroZone,waiterDeliveryPose,HERO_PASS} from './walkable_restaurant_v07.js?v=y4d';
-import {DINER_FLOOR,dinerFloor,dinerGuestRoute,dinerWeather,dinerQueueGuests} from './restaurant_scene_v075.js?v=y4d';
+import {DINER_FLOOR,dinerFloor,dinerGuestRoute,dinerWeather,dinerQueueGuests,ldSafeDiner,ldPathPoint} from './restaurant_scene_v075.js?v=y4d-ld01a2';
 import {selectDiningSpeech,selectStaffSpeech,diningBubbleLines,speechOpacity} from './diner_ambience_v077.js?v=0.15.0-alpha.3';
 import {selectOutdoorQueueSpeech} from './outdoor_queue_speech_v012f.js';
 const color={ink:'#24382a',leaf:'#386b43',soil:'#806044',stone:'#a6b392',cream:'#f4dfb0',gold:'#dfb873'};
@@ -1020,7 +1020,7 @@ export function restaurantActorsV075(s,t){
    const progress=leaving?Math.max(0,1-(t-(o.status==='served'?(o.reviewedAt??o.served??t)+.65:o.leftAt))/2.2):
        (o.status==='entering'?Math.max(0,Math.min(1,age/2.4)):1);
    if(leaving&&progress<=0)continue;
-   const loc=progress>=.999?route.at(-1):routePoint(route,progress);if(!Number.isFinite(loc?.x)||!Number.isFinite(loc?.y))continue;
+   const loc=progress>=.999?route.at(-1):ldSafeDiner(s)?ldPathPoint(route,progress):routePoint(route,progress);if(!Number.isFinite(loc?.x)||!Number.isFinite(loc?.y))continue;
    actors.push({id:o.id,x:loc.x,y:loc.y,kind:o.segment,walk:progress>0&&progress<1,seat:progress>=.999&&!leaving,order:o});
   }
   const crew=v.crew||s.crew;
@@ -1037,7 +1037,7 @@ export function restaurantActorsV075(s,t){
     const alpha=Math.max(0,Math.min(1,(t-start)/Math.max(.1,until-start)));
     pt={x:from.x+(to.x-from.x)*alpha,y:from.y+(to.y-from.y)*alpha};
    }
-   actors.push({id:role,x:pt.x,y:pt.y,kind:s.activeWorld==='cloud'?'cloud_'+role:role,level:person.level||1,
+   actors.push({id:role,x:pt.x,y:ldSafeDiner(s)?.337:pt.y,kind:s.activeWorld==='cloud'?'cloud_'+role:role,level:person.level||1,
     walk:moving?t*2:false,working:!moving&&!!v.stations[['WOK','POT','CENTER'][station]]});
   }
   for(const role of ['waiter',...(s.activeWorld==='cloud'?['waiter2']:[])]){
