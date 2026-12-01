@@ -12,6 +12,7 @@ import {chromium} from 'playwright';import assert from 'node:assert/strict';impo
 // Actual Three.js transforms, all eight equipment/level pairs on the new hero.
 import * as T from 'three';
 import {makeT1World} from '../src/three_t1_exterior.js';
+import {oddpotCelestialAt} from '../src/celestial_clock.js';
 {
  const world=makeT1World(T);world.resize(390,844);world.update(0,0,false,{mode:'title',hour:8.5,progress:0});
  assert.ok(world.scene.getObjectByName('t2-cauldron-crown'));assert.ok(world.scene.getObjectByName('t2-oddpot-hanging-sign'));assert.ok(world.sun.castShadow);assert.equal(world.door.rotation.y,0);
@@ -104,9 +105,14 @@ import {makeT1World} from '../src/three_t1_exterior.js';
   for(const [mode,hour,kind] of [['title',8.5,'sun'],['title',20.5,'moon'],['enter',8.5,'sun'],['enter',20.5,'moon'],['depart',8.5,'sun'],['noon',12,'sun'],['dusk',16.5,'sun'],['dusk',20.5,'moon'],['dawn',2,'moon'],['dawn',7.2,'sun']]){
    world.update(0,hour>18||hour<6?1:0,false,{mode,hour,progress:.5});world.scene.updateMatrixWorld(true);
    const orb=kind==='sun'?world.sunOrb:world.moonOrb,p=orb.position.clone().project(world.camera),radius=orb.scale.x/world.camera.right;
-   assert.ok(orb.visible&&Math.abs(p.x)>.50&&Math.abs(p.x)+radius<.999&&p.y>.48&&p.y<.70,'safe sky orbit '+mode+' '+hour+' '+p.toArray());
+   const expected=oddpotCelestialAt(hour)[kind];assert.ok(orb.visible&&Math.abs(p.x)+radius<.999&&p.y>=.40-1e-9&&p.y<=.56+1e-8,'safe sky orbit '+mode+' '+hour+' '+p.toArray());assert.ok(Math.abs(p.x-expected.x)<1e-9&&Math.abs(p.y-expected.y)<1e-9&&orb.material.opacity===expected.opacity);
+   for(const otherMode of ['title','enter','depart','noon','dusk','dawn']){world.update(1,0,false,{mode:otherMode,hour,progress:.5});world.scene.updateMatrixWorld(true);const actual=orb.position.clone().project(world.camera);assert.ok(actual.distanceTo(p)<1e-9,'same hour identical projection '+otherMode+' '+hour);}
+
   }
  }
+ // The actual renderer follows both complete arcs through the 24h wrap.
+ world.resize(390,844);
+ for(let i=0;i<=96;i++){const hour=i/4,c=oddpotCelestialAt(hour);world.update(0,1-c.day,false,{mode:'dawn',hour,progress:.5});world.scene.updateMatrixWorld(true);for(const [kind,orb] of [['sun',world.sunOrb],['moon',world.moonOrb]]){const expected=c[kind],p=orb.position.clone().project(world.camera);assert.ok(Math.abs(p.x-expected.x)<1e-9&&Math.abs(p.y-expected.y)<1e-9&&Math.abs(orb.material.opacity-expected.opacity)<1e-9);assert.equal(orb.visible,expected.opacity>0);}}
  // Original ground size-only check was insufficient: actual camera rays must
  // hit terrain in front of the near plane at the bottom, across real ratios.
  for(const [w,h] of [[320,568],[375,667],[390,844],[520,900],[375,900]]){world.resize(w,h);world.scene.updateMatrixWorld(true);for(const y of [-.98,-.82,-.65])for(const x of [-.94,0,.94]){ray.setFromCamera(new T.Vector2(x,y),world.camera);const hit=ray.intersectObject(world.ground,false)[0];assert.ok(hit&&hit.distance>world.camera.near&&hit.distance<world.camera.far,'terrain under bottom ray '+w+'x'+h+' '+x+','+y);}}
@@ -169,7 +175,7 @@ browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_P
   await nightPage.route('https://cdn.jsdelivr.net/npm/three@0.170.0/build/**',async route=>{const name=new URL(route.request().url()).pathname.split('/').at(-1);if(!/^three[.a-z]+\\.js$/.test(name))return route.abort();await route.fulfill({status:200,contentType:'text/javascript',headers:{'access-control-allow-origin':'*'},body:await readFile('node_modules/three/build/'+name,'utf8')});});
   const fixture=newCB3Trial(15742);fixture.phase='upgrade';fixture.onboarding.enabled=false;await nightPage.addInitScript(s=>localStorage.setItem('oddpot-cb3-trial-v1',JSON.stringify(s)),fixture);
   await nightPage.goto(url+'?render=3d&cb3=1',{waitUntil:'domcontentloaded'});await nightPage.waitForFunction(()=>globalThis.__oddpotBuild?.boot==='ready',null,{timeout:25000});
-  await assertCelestialPixels(nightPage,'moon',out+'/cb3-t23c-night-title.png');
+  await assertCelestialPixels(nightPage,'moon',out+'/cb3-t23d-night-title.png');
  }finally{await nightPage.close();}
 }
 // Actual authored path parsing and canvas color coverage, independent of game save.
@@ -306,7 +312,7 @@ for(const [width,height] of [[320,568],[375,667],[390,844]]){
   await trial.route('https://cdn.jsdelivr.net/npm/three@0.170.0/build/**',async route=>{const name=new URL(route.request().url()).pathname.split('/').at(-1);if(!/^three[.a-z]+\\.js$/.test(name))return route.abort();await route.fulfill({status:200,contentType:'text/javascript',headers:{'access-control-allow-origin':'*'},body:await readFile('node_modules/three/build/'+name,'utf8')});});
   await trial.addInitScript(()=>localStorage.setItem('oddpot-prototype-v04','legacy-sentinel'));
   await trial.goto(url+'?render=3d&cb3=1',{waitUntil:'domcontentloaded'});await trial.waitForFunction(()=>globalThis.__oddpotBuild?.boot==='ready',null,{timeout:22000});
-  await trial.locator('canvas[data-oddpot-title="3d"]').waitFor({state:'visible',timeout:25000});assert.equal(await trial.evaluate(()=>localStorage.getItem('oddpot-cb3-trial-v1')),null);assert.ok(await trial.locator('[data-t1="continue"]').isDisabled());await assertCelestialPixels(trial,'sun',out+'/cb3-t23c-title.png');await trial.locator('[data-t1="new"]').click();await trial.locator('.t1-screen[data-mode="enter"]').waitFor();assert.ok(await trial.locator('canvas[data-oddpot-title="3d"]').count());await trial.locator('.stage.forecast').waitFor({timeout:20000});
+  await trial.locator('canvas[data-oddpot-title="3d"]').waitFor({state:'visible',timeout:25000});assert.equal(await trial.evaluate(()=>localStorage.getItem('oddpot-cb3-trial-v1')),null);assert.ok(await trial.locator('[data-t1="continue"]').isDisabled());await assertCelestialPixels(trial,'sun',out+'/cb3-t23d-title.png');await trial.locator('[data-t1="new"]').click();await trial.locator('.t1-screen[data-mode="enter"]').waitFor();assert.ok(await trial.locator('canvas[data-oddpot-title="3d"]').count());await trial.locator('.stage.forecast').waitFor({timeout:20000});
   await trial.waitForFunction(()=>document.documentElement.dataset.oddpot3d==='active',null,{timeout:20000});
   const read=()=>trial.evaluate(()=>JSON.parse(localStorage.getItem('oddpot-cb3-trial-v1')));
   const fresh=await read();assert.ok(fresh.cb3Trial&&fresh.cbBuild.chapters.hearth.active);assert.equal(fresh.coins,120);assert.equal(fresh.cbExperiment,undefined);assert.equal(await trial.evaluate(()=>localStorage.getItem('oddpot-prototype-v04')),'legacy-sentinel');
@@ -334,7 +340,7 @@ for(const [width,height] of [[320,568],[375,667],[390,844]]){
    const observer=new MutationObserver(observe);observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['data-t1-renderer']});
    const skipField=document.querySelector('[data-act="skip-field"]');if(!skipField){observer.disconnect();clearTimeout(deadline);reject(Error('missing exploration skip button'));return;}skipField.click();observe();
   }));
-  await writeFile(out+'/cb3-t23c-noon.png',Buffer.from(entry.png.split(',')[1],'base64'));delete entry.png;
+  await writeFile(out+'/cb3-t23d-noon.png',Buffer.from(entry.png.split(',')[1],'base64'));delete entry.png;
   assert.ok(!entry.hidden&&entry.display!=='none','entry notice appears '+JSON.stringify(entry));assert.match(entry.message,/跳过探索/);assert.equal(entry.position,'absolute');assert.equal(entry.rootToasts,0);
   const prepToast=trial.locator('.r42a-world>.game-toast');
   await trial.waitForFunction(()=>document.querySelector('.r42a-world>.game-toast')?.hidden===true,null,{timeout:15000});

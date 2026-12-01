@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const publishedBuild=()=>{const index=readFileSync(new URL('../index.html',import.meta.url),'utf8');const m=index.match(/const build='(v0\.16-[A-Za-z0-9.-]+)'/);assert.ok(m,'published build must be declared');return m[1];};
 import {spawnSync} from 'node:child_process';
-import {newGame,serviceDayPlan,ensureKitchen,availableBento,nextPhase} from '../src/engine.js';
+import {newGame,serviceDayPlan,ensureKitchen,availableBento,switchWorkstation} from '../src/engine.js';
 
 const source=p=>readFileSync(new URL(p,import.meta.url),'utf8');
 const app=source('../src/app.js'),css=source('../src/forecast_home_v076.css');
@@ -36,10 +36,10 @@ test('home retains real door and each shortcut in both worlds with shared room',
  for(const action of ['stock','bento','book','crew'])assert.equal(screen.split("ui2Tool('"+action+"'").length-1,1);
  assert.match(screen,/ui2Spot\('to-field','route','整装出发',g.entrance\)/);
  assert.match(screen,/ui2Tool\('ui2-depart'/);
- assert.match(app,/if\(act==='to-field'\|\|act==='ui2-depart'\)\{[^}]*nextPhase\(game,'field'\)/);
+ assert.match(app,/if\(act==='to-field'\|\|act==='ui2-depart'\)\{if\(switchWorkstation\(game,'field'\)\)/);
  assert.match(app,/if\(act==='book'\)\{bookTab='recipes';overlay='book';render\(\);return\}/);
  assert.match(app,/if\(act==='stock'\|\|act==='premium'\|\|act==='settings'/);
- const s=newGame();assert.equal(s.phase,'forecast');assert.ok(serviceDayPlan(s).goal.label.length>0);assert.equal(ensureKitchen(s).slots.length,2);assert.ok(Array.isArray(availableBento(s)));nextPhase(s,'field');assert.equal(s.phase,'field');
+ const s=newGame();assert.equal(s.phase,'forecast');assert.ok(serviceDayPlan(s).goal.label.length>0);assert.equal(ensureKitchen(s).slots.length,2);assert.ok(Array.isArray(availableBento(s)));const before=structuredClone(s);assert.ok(switchWorkstation(s,'field'));assert.equal(s.phase,'field');assert.ok(switchWorkstation(s,'forecast'));assert.deepEqual(s,before);
 });
 test('the compact game HUD shows the current phase and a journey, with version in settings',()=>{
  const hud=app.slice(app.indexOf('function hud(){'),app.indexOf('\nfunction toast(){'));

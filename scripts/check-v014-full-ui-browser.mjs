@@ -259,6 +259,12 @@ try{
    const hud=page.locator('.r45-hud');assert.equal(await hud.count(),1);
    const g=await hud.evaluate(e=>{const r=x=>x.getBoundingClientRect();return {chips:[...e.querySelectorAll('.ui2-hud-chip')].map(x=>({left:r(x).left,right:r(x).right,top:r(x).top,bottom:r(x).bottom})),gear:{left:r(e.querySelector('.hud-gear')).left,right:r(e.querySelector('.hud-gear')).right,height:r(e.querySelector('.hud-gear')).height},title:e.querySelector('.r45-phase b').textContent}});
    assert.equal(g.title,({forecast:'开店前',menu:'今晚菜单',prep:'开店准备',upgrade:'扩建食堂'})[phase]);assert.equal(g.chips.length,3);assert.ok(g.chips.every((x,i)=>x.left>=0&&x.right<=width&&(i===0||x.left>=g.chips[i-1].right-1)&&Math.abs(x.top-g.chips[0].top)<2));assert.ok(g.gear.left>=g.chips[2].right-1&&g.gear.right<=width&&g.gear.height>=44);
+   if(phase==='menu'){
+    const back=page.locator('.ui2-room-dock [data-act="back-to-research"]');assert.ok(await back.isVisible());assert.equal(await page.locator('.ui2-room-dock .ui2-tool').first().getAttribute('data-act'),'back-to-research');const box=await back.boundingBox();assert.ok(box.x>=0&&box.x+box.width<=width&&box.width>=44);
+    const saved=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('oddpot-cb3-trial-v1'))),baseline=await saved();
+    for(let i=0;i<2;i++){await page.locator('.ui2-room-dock [data-act="back-to-research"]').click();assert.equal(await page.locator('.stage.research').count(),1);await page.locator('[data-act="to-menu"]').click();assert.equal(await page.locator('.stage.menu').count(),1);assert.equal(await page.locator('.t1-screen').count(),0);}
+    const after=await saved();for(const k of ['step','day','cycle','coins','inventory','cbBuild','menu','ledger','lastCook','researchReceipt','premiumMenu','prep'])assert.deepEqual(after[k],baseline[k],'same period retains '+k);
+   }
    await hud.locator('[data-act="settings"]').click();assert.ok(await page.locator('.sheet').isVisible());await page.close();
   }
  }
@@ -277,8 +283,9 @@ try{
   await page.locator('[data-t1="skip"]').click();assert.equal(await page.locator('.stage.forecast').count(),1);assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('oddpot-cb3-trial-v1')).day),2);assert.equal(await page.evaluate(()=>localStorage.getItem('oddpot-prototype-v04')),'sentinel');
   if(width===375){
    const saved=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('oddpot-cb3-trial-v1')));
-   await page.locator('[data-act="to-field"]').first().click();assert.equal(await page.locator('.t1-screen').count(),0);
-   await page.locator('[data-act="back-from-departure"]').click();assert.equal(await page.locator('.stage.forecast').count(),1);
+   const morning=await saved();for(let i=0;i<2;i++){
+    await page.locator('[data-act="to-field"]').first().click();assert.equal(await page.locator('.t1-screen').count(),0);await page.locator('[data-act="back-from-departure"]').click();assert.equal(await page.locator('.stage.forecast').count(),1);
+   }const backHome=await saved();for(const k of ['step','day','cycle','coins','inventory','market','bento','menu','ledger','field','route'])assert.deepEqual(backHome[k],morning[k],'same morning retains '+k);
    await page.locator('[data-act="to-field"]').first().click();await page.locator('[data-route]').first().click();await page.locator('.t1-screen[data-mode="depart"]').waitFor();
    const field=await saved();assert.equal(field.phase,'field');assert.ok(field.field&&!field.field.settled);assert.equal(field.day,2);
    await page.locator('[data-t1="skip"]').click();await page.locator('.stage.field').waitFor();assert.equal((await saved()).day,2);
@@ -293,6 +300,7 @@ try{
     await returning.locator('[data-act="retreat"]').click();await returning.locator('.t1-screen[data-mode="noon"]').waitFor();
     const returned=await returning.evaluate(()=>JSON.parse(localStorage.getItem('oddpot-cb3-trial-v1')));assert.equal(returned.phase,'research');assert.ok(returned.field?.settled);assert.equal(returned.day,2);
     await returning.locator('[data-t1="skip"]').click();await returning.locator('.stage.research').waitFor();const after=await returning.evaluate(()=>JSON.parse(localStorage.getItem('oddpot-cb3-trial-v1')));assert.equal(after.day,2);assert.deepEqual(after.inventory,returned.inventory);
+    await returning.locator('[data-act="harvest-confirm"]').click();assert.equal(await returning.locator('.sheet').count(),0);await returning.locator('[data-act="to-menu"]').click();await returning.locator('.stage.menu').waitFor();await returning.locator('[data-act="back-to-research"]').click();await returning.locator('.stage.research').waitFor();const again=await returning.evaluate(()=>JSON.parse(localStorage.getItem('oddpot-cb3-trial-v1')));assert.equal(again.step,after.step);assert.deepEqual(again.inventory,after.inventory);assert.deepEqual(again.ledger,after.ledger);assert.deepEqual(again.field,after.field);assert.equal(await returning.locator('.t1-screen').count(),0);
    }finally{await returning.close();}
   }
   await page.close();
