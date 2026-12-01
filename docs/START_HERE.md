@@ -1,5 +1,8 @@
 # 《怪味食堂》START_HERE · 新对话 / Codex / 开发接续入口
 
+> **当前候选：LD01 / Living Days** — [员工重做、人才市场及成长规格与实施记录](LD01_LIVING_DAYS_SPEC.md)。T3c #198 已合并、玩家已验收；正式候选 `v0.16-CB3-LD01`，待 Actions 与 Pages 核实。后续开发优先 LD-02 天气。保持 Hearthcraft UI 与真实账本，先查本规格及实施边界。
+
+
 ## 30 秒接手（2026-12-01）
 
 - **现行工作规范唯一入口：[AGENTS.md](../AGENTS.md)。** 先读页首完整交付规则；当前会话持续执行到实际发布，禁止 ChatGPT 定时轮询接力；已授权 PR 原生 squash Auto-merge，完整21项 CI、同 SHA Pages/公网及 main CI 均需核对。纯文档也走 PR，不直推 main；不要求用户重复授权。
