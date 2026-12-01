@@ -69,7 +69,7 @@ export function applyCrewPromotion(s,role,transact){
  if(!['prep','upgrade','report'].includes(s.phase))return false;
  const next=crewPromotion(s,role);
  if(!next?.ready||s.coins<next.cost)return false;
- if(!transact(s,'crew-promote-'+role+'-lv'+next.level,'crew_promotion',{},-next.cost))return false;
+ if(!transact(s,'crew-promote-'+(s.cb3Trial&&s.crew?.[role]?.ldId?s.crew[role].ldId:role)+'-lv'+next.level,'crew_promotion',{},-next.cost))return false;
  ensureStaffProgress(s)[role].level=next.level;return true;
 }
 export function payroll(s,shift,transact){
@@ -91,6 +91,15 @@ export function settleCrewExperience(s,shift){
  const waiterOrders=new Set(shift.events.filter(x=>x.type==='waiter_pickup'&&(!x.role||x.role==='waiter')&&served.has(x.order)).map(x=>x.order));
  const waiter2Orders=new Set(shift.events.filter(x=>x.type==='waiter_pickup'&&x.role==='waiter2'&&served.has(x.order)).map(x=>x.order));
  const earned={helper:shift.crew?.helper?.hired?helperOrders.size:0,waiter:shift.crew?.waiter?.hired?waiterOrders.size:0,helper2:shift.crew?.helper2?.hired?helper2Orders.size:0,waiter2:shift.crew?.waiter2?.hired?waiter2Orders.size:0};
- for(const role of Object.keys(earned))crew[role].xp+=earned[role];
+ for(const role of Object.keys(earned)){
+  const p=crew[role];p.xp+=earned[role];
+  if(!s.cb3Trial||!shift.crew?.[role]?.hired||!earned[role])continue;
+  p.ldMastery??={};
+  if(role==='helper'||role==='helper2'){
+   const seen=new Set();
+   for(const e of shift.events){if(e.type!=='helper_finished'||(e.role||'helper')!==role||seen.has(e.order))continue;seen.add(e.order);
+    const index=['WOK','POT','CENTER'].indexOf(e.station),type=shift.kitchenSnapshot?.[index]?.type;if(type)p.ldMastery[type]=(p.ldMastery[type]||0)+1;}
+  }else p.ldMastery.SERVICE=(p.ldMastery.SERVICE||0)+earned[role];
+ }
  return {earned,after:Object.fromEntries(Object.keys(earned).map(role=>[role,{xp:crew[role].xp,level:crew[role].level}]))};
 }
