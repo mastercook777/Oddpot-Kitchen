@@ -40,7 +40,8 @@ try{
   await page.addInitScript(([k,v])=>localStorage.setItem(k,JSON.stringify(v)),[key,prep]);
   await page.reload({waitUntil:'networkidle'});
   await page.locator('.ui2-room-dock [data-act="ui2-prep"]').click();assert.equal(await page.locator('.kitchen-config-slot').count(),3);
-  assert.match(await page.locator('.kitchen-config-slot').last().innerText(),/中厨位/);
+  assert.deepEqual(await page.locator('.kitchen-config-slot .z2b-station-identity b').allTextContents(),['左厨位','中厨位','右厨位']);
+  assert.deepEqual(await page.locator('.ui2-kitchen-slots button[data-act^="ui2-prep:"]').evaluateAll(es=>es.map(e=>e.dataset.act)),['ui2-prep:0','ui2-prep:2','ui2-prep:1']);
   await page.keyboard.press('Escape');await page.locator('.ui2-room-dock [data-act="crew"]').click();
   assert.equal(await page.locator('canvas[data-crew-portrait="helper2"]').count(),1,'different third employee portrait');
   const third=page.locator('.ui2-crew-slots').getByRole('button',{name:/小炭/});
