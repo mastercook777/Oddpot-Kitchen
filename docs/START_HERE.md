@@ -3,10 +3,10 @@
 ## 30 秒接手（2026-12-01）
 
 - **现行工作规范唯一入口：[AGENTS.md](../AGENTS.md)。** 先读页首完整交付规则；当前会话持续执行到实际发布，禁止 ChatGPT 定时轮询接力；已授权 PR 原生 squash Auto-merge，完整21项 CI、同 SHA Pages/公网及 main CI 均需核对。纯文档也走 PR，不直推 main；不要求用户重复授权。
-- **正式基线 v0.16-CB3-T2.3a**：T2.3a PR191，main 77eecd0，PR CI 46535197055、main CI 46536344275 均21/21，Pages 46536343154、公网 46536344104 success；候选/合并树 e41871b 一致。 玩家截图标识 T2.3，认可过渡动画；反馈门洞竖木、远景割裂/异源树冠及日月不可见。T2.3b 统一地表/树冠、连续峡谷、清门洞、日月实际像素与显式旧 build 规范化；保留原动作、经济/存档/屋顶/Logo，正式验收待核。
+- **正式基线 v0.16-CB3-T2.3b**：T2.3b PR192 head 6f31e06、main 079cca4、同树 05de06f；PR CI 46542315489、main CI 46543233255 21/21，Pages 46543231669、公网 46543233328 success；玩家确认大方向成立。
 - **工程基线已交付**：DEVOPS-02 PR #188 head 0ed92e6，squash main 802b982，候选树与合并树 1f42d6f 一致；PR CI 46524440130 attempt 1 21/21，Pages 46525446691、独立公网 46525449671、main CI 46525449453 均 success。实测 job 起止跨度 399→342 秒（节省57秒，14.3%，单次对照，非长期均值）。 [DEVOPS-02 记录](DEVOPS_02_CI_LATENCY.md)。工程优化阶段结束；不另起 DEVOPS-03 或定时任务。
-- **当前 T2.3b 候选**：按 [Oddpot 3D Style Standard](ODDPOT_3D_STYLE_STANDARD.md) 执行，完整发布及玩家验收待核。之后评估 Living Days、人才市场/Traits。
-- **试玩**：[新版首章](https://mastercook777.github.io/Oddpot-Kitchen/?render=3d&cb3=1&build=cb3-t23b)；[旧入口](https://mastercook777.github.io/Oddpot-Kitchen/?render=3d)。保持存档隔离，不清空用户数据。package.json 的历史包版本与正式界面 build 标识分开核对。
+- **当前 T2.3c 候选**：T2.3c 最后一轮远景精修：同源树冠分级/体积梯度、岩层与热泉蒸汽、河道弯曲并两端自然没入地形。保留餐厅、门洞、天体、转场、UI、经济和存档。发布与玩家验收待核；通过后冻结 title 非关键打磨，下一步 Living Days。 [风格规范](ODDPOT_3D_STYLE_STANDARD.md)。
+- **试玩**：[新版首章](https://mastercook777.github.io/Oddpot-Kitchen/?render=3d&cb3=1&build=cb3-t23c)；[旧入口](https://mastercook777.github.io/Oddpot-Kitchen/?render=3d)。保持存档隔离，不清空用户数据。package.json 的历史包版本与正式界面 build 标识分开核对。
 
 ## 阅读顺序
 
