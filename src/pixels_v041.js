@@ -42,13 +42,18 @@ function ldPixelPerson(c,species,walk,attack,level){
   for(let i=0;i<6;i++)r(c,14+i*.8,16-i,5-i*.35,5,species==='otter'?fur:i%2?dark:fur);
  }else if(species==='rabbit')r(c,14,17,4,4,cream);
  else if(species==='boar')r(c,15,15,3,3,fur);
- const wide=['boar','dwarf','otter'].includes(species)?2:0;
- r(c,3-wide,10,13+wide*2,10,P.outline);r(c,4-wide,11,11+wide*2,8,coat);
- r(c,1,12,4,7,coat);r(c,14,12+arm,4,7,coat);r(c,1,17,4,3,dark);r(c,14,17+arm,4,3,dark);
- r(c,4,19+step,4,5,dark);r(c,11,19-step,4,5,dark);
- r(c,6,12,7,7,cream);r(c,8,15,4,3,coat);if(level>=2)r(c,11,12,2,2,'#dfb768');if(level>=3)r(c,8,12,2,2,'#f2d98d');
- r(c,2,1,15,10,P.outline);r(c,3,2,13,8,fur);
- if(species==='rabbit'){r(c,3,-8,4,11,fur);r(c,4,-7,2,8,'#b77871');r(c,12,-8,4,11,fur);r(c,13,-7,2,8,'#b77871');}
+ // Width, height, hands and feet read as different species even in silhouette.
+ const shapes={rabbit:[7,10,2,4,3,13],otter:[11,12,2,3,3,13],raccoon:[9,10,3,4,3,15],red_panda:[15,9,3,3,5,17],boar:[17,10,4,3,4,17],dwarf:[15,10,4,4,4,13],owl:[15,12,3,2,2,17],mushroom:[7,11,2,2,3,11],deer:[7,10,2,6,2,11]};
+ const [bw,bh,aw,lh,fw,hw]=shapes[species],bx=Math.floor((19-bw)/2),by=24-lh-bh,hx=Math.floor((19-hw)/2),sy=by+2;
+ r(c,bx,by,bw,bh,P.outline);r(c,bx+1,by+1,bw-2,bh-2,fur);
+ if(species==='rabbit')r(c,bx-2,by+bh-5,bw+4,4,fur);
+ r(c,bx-aw,sy,aw,bh-3,fur);r(c,bx+bw,sy+arm,aw,bh-3,fur);
+ r(c,bx-aw,by+bh-2,aw,2,dark);r(c,bx+bw,by+bh-2+arm,aw,2,dark);
+ r(c,bx,24-lh+step,fw,lh,dark);r(c,bx+bw-fw,24-lh-step,fw,lh,dark);
+ r(c,bx+1,by+2,bw-2,bh-3,coat);r(c,8,by+4,3,3,cream);if(level>=2)r(c,11,by+2,2,2,'#dfb768');if(level>=3)r(c,8,by+2,2,2,'#f2d98d');
+ r(c,hx,1,hw,10,P.outline);r(c,hx+1,2,hw-2,8,fur);
+ if(species==='rabbit'){r(c,5,-12,3,15,fur);r(c,6,-11,1,11,'#b77871');r(c,11,-12,3,15,fur);r(c,12,-11,1,11,'#b77871');r(c,6,7,7,3,cream);r(c,9,9,1,2,cream);}
+ else if(species==='otter'){r(c,3,1,2,3,fur);r(c,14,1,2,3,fur);r(c,5,6,9,4,cream);r(c,6,7,1,1,dark);r(c,12,7,1,1,dark);r(c,8,7,3,2,dark);}
  else if(species==='mushroom'){r(c,0,0,19,4,'#a64f4f');r(c,2,-4,15,5,'#bc6359');r(c,4,-3,3,2,cream);r(c,12,-2,3,2,cream);}
  else if(species==='deer'){for(const k of [3,13]){r(c,k,-8,2,9,dark);r(c,k-2,-6,6,2,dark);r(c,k+2,-9,3,2,coat);}r(c,0,2,4,3,fur);r(c,15,2,4,3,fur);}
  else if(species==='owl'){r(c,2,-2,4,5,dark);r(c,13,-2,4,5,dark);r(c,3,3,6,6,cream);r(c,10,3,6,6,cream);}
