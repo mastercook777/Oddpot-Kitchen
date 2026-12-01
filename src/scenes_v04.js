@@ -18,12 +18,12 @@ import {isHerbPixelSlice,drawHerbPixelGround,drawHerbPixelObstacle,drawHerbPixel
 import {isHybridMeadow,drawHybridMeadowGround,drawHybridMeadowObstacle,drawHybridMeadowHazard} from './field_hybrid_meadow_v011e.js?v=0.12.0-alpha.1';
 import {meleeProfile,meleeWindupProgress} from './field_combat_feedback_v084.js?v=0.8.4';
 import {pixelActor,pixelEnemy,pixelImpact} from './pixels_v041.js?v=ld01a2';
-import {ldCrewId} from './engine.js?v=ld01';
+import {ldCrewId} from './engine.js?v=ld02';
 import {homeKitchenActors,homeKitchenChatter} from './home_kitchen_v013j.js?v=ld01c';
 // Lightweight procedural game graphics: original Canvas shapes, no art pack.
 import {ING,RECIPES,CUSTOMERS} from './data.js?v=0.14.0-alpha.5';
-import {heroZone,waiterDeliveryPose,HERO_PASS} from './walkable_restaurant_v07.js?v=y4d-ld01a2';
-import {DINER_FLOOR,dinerFloor,dinerGuestRoute,dinerWeather,dinerQueueGuests,ldDinerEnabled,ldRoutePoint,ldStationPoint} from './restaurant_scene_v075.js?v=y4d-ld01a2';
+import {heroZone,waiterDeliveryPose,HERO_PASS} from './walkable_restaurant_v07.js?v=y4d-ld02';
+import {DINER_FLOOR,dinerFloor,dinerGuestRoute,dinerWeather,dinerQueueGuests,ldDinerEnabled,ldRoutePoint,ldStationPoint,ldWeatherId} from './restaurant_scene_v075.js?v=y4d-ld02';
 import {selectDiningSpeech,selectStaffSpeech,diningBubbleLines,speechOpacity} from './diner_ambience_v077.js?v=0.15.0-alpha.3';
 import {selectOutdoorQueueSpeech} from './outdoor_queue_speech_v012f.js';
 const color={ink:'#24382a',leaf:'#386b43',soil:'#806044',stone:'#a6b392',cream:'#f4dfb0',gold:'#dfb873'};
@@ -209,6 +209,29 @@ function drawMeleeWarnings(c,f){
   }
  }
 }
+// Non-pixel weather layer in screen coordinates. Keep order/HP indicators readable.
+export function drawLDWeather(c,w,h,id,t,porchOnly=false,reduced=false){
+ if(!id)return;
+ const top=porchOnly?h*.86:0,span=h-top,clock=reduced?0:t;
+ c.save();c.beginPath();c.rect(0,top,w,span);c.clip();
+ if(id==='rain'){
+  c.fillStyle='rgba(60,99,125,.075)';c.fillRect(0,top,w,span);
+  for(let i=0;i<(reduced?12:porchOnly?24:64);i++){
+   const x=(i*73.13+clock*35)%w,y=top+(i*43.17+clock*360)%span;
+   line(c,x,y,x-5,y+13,'rgba(196,227,240,.48)',1.15);
+   const q=(clock*1.7+i*.23)%1,rx=(i*91.3)%w,ry=top+(i*61.7)%span;
+   if(q<.65){c.strokeStyle='rgba(184,218,231,'+(.24*(1-q/.65))+')';c.lineWidth=1;c.beginPath();c.ellipse(rx,ry,2+q*7,1+q*2,0,0,Math.PI*2);c.stroke();}
+  }
+ }else if(id==='mist'){
+  for(let i=0;i<4;i++){const y=top+span*(i+.5)/4,x=w*.5+Math.sin(clock*.18+i)*w*.22;
+   const g=c.createRadialGradient(x,y,2,x,y,w*.63);g.addColorStop(0,'rgba(219,231,218,.13)');g.addColorStop(1,'rgba(219,231,218,0)');c.fillStyle=g;c.fillRect(0,top,w,span);}
+ }else if(id==='breeze'){
+  for(let i=0;i<(reduced?4:14);i++){const x=(i*71+clock*32)%w,y=top+(i*49+Math.sin(clock*1.8+i)*14+span)%span;c.save();c.translate(x,y);c.rotate(clock*1.4+i);c.fillStyle='rgba(207,221,137,.65)';c.beginPath();c.ellipse(0,0,4,1.7,0,0,Math.PI*2);c.fill();c.restore();}
+ }else if(id==='clear'&&!porchOnly){
+  const g=c.createLinearGradient(0,0,w,h);g.addColorStop(0,'rgba(255,222,149,.10)');g.addColorStop(.58,'rgba(255,222,149,0)');c.fillStyle=g;c.fillRect(0,0,w,h);
+ }
+ c.restore();
+}
 export function drawField(canvas,s,clock){const size=setCanvas(canvas);if(!size||!s.field?.action)return;const {c,w,h}=size,f=s.field;const springs=f.region==='spring';const camera=fieldCamera(f,w,h),sc=camera.scale,left=camera.offsetX,top=camera.offsetY;
  const jolt=(f.combatJolt||0)/.09;
  const shake=(f.hitShake||0)/.24,shakeX=(shake?Math.sin(f.elapsed*151)*4*shake:0)+Math.sin(f.elapsed*137)*1.6*jolt;
@@ -363,6 +386,7 @@ export function drawField(canvas,s,clock){const size=setCanvas(canvas);if(!size|
  if(smoothFx)for(const n of f.nodes)drawFieldNodeMarkers(c,n,clock,sc);
  if(f.harvestNode){const n=f.nodes.find(n=>n.key===f.harvestNode);if(n){capsule(c,n.x-.40,n.y-.49,.8,.10,'#304d39');capsule(c,n.x-.40,n.y-.49,.8*(f.harvestProgress/.82),.10,'#f3dd7e')}}
  c.restore();
+ drawLDWeather(c,w,h,ldWeatherId(s),clock,false,globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches||false);
  // Real HP loss briefly lights the screen edges without adding UI controls.
  if((f.hitFlash||0)>0){
   const intensity=Math.min(1,f.hitFlash/.52);
@@ -1288,10 +1312,12 @@ function drawRestaurantV075(c,s,t,w,h){
    text(c,cue.text,bx+wide/2,by+13,'#2e4b3b',10);c.restore();
   }
  }
+ drawLDWeather(c,w,h,ldWeatherId(s),t,true,globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches||false);
 }
 
 export function drawDiner(canvas,s,clock,simTime=s.service?.time??clock){
  // Growth is a read-only current restaurant, not yesterday's frozen service snapshot.
+ if(s.phase==='upgrade'||s.phase==='report')s={...s,ldWeatherView:ldWeatherId(s)};
  if(s.phase==='upgrade')s={...s,service:null};
  if(s.phase==='report')s={...s,service:null};
  const size=setCanvas(canvas);if(!size)return;

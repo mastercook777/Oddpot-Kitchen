@@ -1,3 +1,4 @@
+import {ldWeatherId,ldWeatherActive,ldWeatherStock,ldWeatherNodes,ldWeatherFit} from './restaurant_scene_v075.js?v=y4d-ld02';
 import {identify,evaluateCBDeck,compileCBDeck} from './cb_build_rules.js?v=cb3a3a';
 import {cb3SafeBoundary} from './cb3_migration_a1.js?v=cb3a1';
 import {createCB3Staging,cb3MigrationCurrent,discardCB3Migration} from './cb3_formal_data.js?v=cb3a2';
@@ -15,7 +16,7 @@ import {RECIPE_PROFILES} from './recipe_profiles_v063.js?v=0.13.0-alpha.9';
 import {generateBiomeMap,getFieldBiome} from './field_biomes_v081.js?v=0.13.0-alpha.9';
 import {makeFieldEncounterPlan,insertPlannedFieldEncounter} from './field_encounter_plan_v011b.js?v=0.13.0-alpha.9';
 import {expandFieldMap} from './field_world_v011b1.js';
-import {newServiceHero,heroZone} from './walkable_restaurant_v07.js?v=y4d';
+import {newServiceHero,heroZone} from './walkable_restaurant_v07.js?v=y4d-ld02';
 import {CAMPAIGNS,CREW_GROWTH,CREW_XP_THRESHOLDS,ensureManagement,selectedCampaign,chooseCampaign,crewWage,ensureStaffProgress,setCrewDuty,crewPromotion,applyCrewPromotion,payroll,settleCrewExperience} from './restaurant_management_v012c.js?v=ld01';
 export {CAMPAIGNS,CREW_GROWTH,CREW_XP_THRESHOLDS,ensureManagement,selectedCampaign,chooseCampaign,crewWage,setCrewDuty,crewPromotion};
 import {naturalStarAttendance,serviceArrivalWave,serviceArrivalSecond,outdoorQueueCount,outdoorQueueExpired,queueServiceReport} from './restaurant_demand_v012e.js';
@@ -347,9 +348,10 @@ export function ensureDailyMarket(s){
  })).sort((a,b)=>a.roll-b.roll||a.id.localeCompare(b.id));
  const fresh=({id,roll:value})=>{
   const field=ING[id].acquisitionPolicy==='FIELD_ONLY';
-  const initialStock=DAILY_STAPLE_MIN_PURCHASES+((value>>>16)%(DAILY_STAPLE_MAX_PURCHASES-DAILY_STAPLE_MIN_PURCHASES+1));
+  const baseStock=DAILY_STAPLE_MIN_PURCHASES+((value>>>16)%(DAILY_STAPLE_MAX_PURCHASES-DAILY_STAPLE_MIN_PURCHASES+1));
+  const initialStock=ldWeatherStock(s,id,baseStock);
   const price=Math.max(1,Math.round(ING[id].cost*(field?160+((value>>>10)%31):85+((value>>>10)%51))/100));
-  return {stock:initialStock,initialStock,price};
+  return {stock:initialStock,initialStock,price,...(initialStock>baseStock?{weatherBonus:1}:{})};
  };
  const entries=Object.entries(current?.goods||{}).filter(([id,offer])=>marketPool.includes(id)&&offer&&Number.isFinite(offer.stock));
  const goods={};
@@ -858,14 +860,15 @@ export function enterField(s,route){
  const sequence=risk?[{type:'gather',id:target,n:2,label:'定向采集'},{type:'danger',id:'beef',n:2,label:'野牛领地'},{type:'event',id:'mushroom',n:2,label:'菌菇奇遇'}]:
   [{type:'gather',id:target,n:2,label:'目标采集'},{type:'gather',id:s.day===2?'chili':'mushroom',n:3,label:'林间采集'},{type:'event',id:'chicken',n:2,label:'流浪农夫'}];
  s.route=route;
+ const weatherId=ldWeatherId(s),weatherActive=ldWeatherActive(s);
  const encounterPlan=makeSpecialEncounterPlan(s,route),map=insertPlannedFieldEncounter(
-  buildFieldMap({...s,fieldZoneId:startZone},route,target),encounterPlan,1);
+  ldWeatherNodes(buildFieldMap({...s,fieldZoneId:startZone},route,target),weatherId,weatherActive),encounterPlan,1);
  s.field={route,hp:3,node:0,dailyTarget:null,targetMode:'ecology',target,bag:{},bagStacks:[],capacity:s.bagSlots||8,sequence,
   segmentIndex:1,segmentStatus:'active',encounterPlan,zoneId:startZone,
   zoneTitle:route==='cloud_risk'?'雷羽巢缘':route==='cloud_safe'?'云港风道':route==='risk'?'古树兽巢':route==='spring_risk'?'赤焰猎场':
    route==='spring_safe'?'热泉浅滩':'香草小径',
   dangerCommitment:risk,selectedBranches:[],choices:[],weapon:fieldWeaponSnapshot(s),
-  finished:false,...map,bento:s.bento?.day===kitchenDayKey(s)?clone(s.bento):null};
+  finished:false,...map,...(weatherId?{weatherId,weatherActive}:{}),bento:s.bento?.day===kitchenDayKey(s)?clone(s.bento):null};
  return true;
 }
 export function completeFieldSegment(s){
@@ -890,7 +893,7 @@ export function chooseFieldBranch(s,choiceId){
  f.route=f.region==='cloud'?(f.dangerCommitment?'cloud_risk':'cloud_safe'):f.region==='spring'?(f.dangerCommitment?'spring_risk':'spring_safe'):(f.dangerCommitment?'risk':'safe');
  const segmentSeed=(f.segmentIndex*1307+branch.id.split('').reduce((n,c)=>n+c.charCodeAt(0),0)*17);
  const ecologicalTarget=f.targetMode==='ecology'?getFieldBiome(branch.id,f.route).primary:branch.target;
- const map=insertPlannedFieldEncounter(buildFieldMap({...s,seed:s.seed+segmentSeed,fieldZoneId:branch.id,fieldSegmentIndex:f.segmentIndex},f.route,ecologicalTarget),f.encounterPlan,f.segmentIndex);
+ const map=insertPlannedFieldEncounter(ldWeatherNodes(buildFieldMap({...s,seed:s.seed+segmentSeed,fieldZoneId:branch.id,fieldSegmentIndex:f.segmentIndex},f.route,ecologicalTarget),f.weatherId,f.weatherActive),f.encounterPlan,f.segmentIndex);
  for(const key of ['region','biome','bossSpawn','spawn','x','y','steps','worldW','worldH','worldVersion','scenery','visitedHazards','nodes','obstacles','hazards'])f[key]=map[key];
  if(map.nodes.some(n=>['merchant','traveler'].includes(n.kind)))f.specialNpcOpportunity=true;
  f.action=false;f.target=ecologicalTarget;f.harvestProgress=0;f.harvestNode=null;f.activeEvent=null;
@@ -1021,7 +1024,8 @@ function customerFit(r,customerId,syn,craft=null){if(craft?.formulaId)r={...r,ta
 export function selectArrivalDish(s,o){
  // Only select food when the customer reaches the door: changing a menu at
  // intermission affects future orders, never rewrites an already seated order.
- const regularMenu=formalCBRegularMenu(s),syn=synergyFor(regularMenu,s.cbExperiment?.crafts||formalCBChapter(s)?.crafts),options=[...new Set(regularMenu)].filter(id=>s.recipes[id]&&chapterRecipeAvailable(s,id)&&RECIPES[id]).map(id=>{const craft=recipeCraftSnapshot(s,id);return {id,craft,score:customerFit(RECIPES[id],o.segment,syn,craft),price:craft.price}}).sort((a,b)=>b.score-a.score||a.price-b.price||a.id.localeCompare(b.id));
+ const weather=s.service?.weatherActive&&!firstChallenge(s)&&!s.service.ratingAttempt&&!s.service.secondStarStage&&!s.service.thirdStarJudgeIds?.length?s.service.weatherId:null;
+ const regularMenu=formalCBRegularMenu(s),syn=synergyFor(regularMenu,s.cbExperiment?.crafts||formalCBChapter(s)?.crafts),options=[...new Set(regularMenu)].filter(id=>s.recipes[id]&&chapterRecipeAvailable(s,id)&&RECIPES[id]).map(id=>{const craft=recipeCraftSnapshot(s,id);return {id,craft,score:clamp(customerFit(RECIPES[id],o.segment,syn,craft)+ldWeatherFit(weather,RECIPES[id],craft),0,100),price:craft.price}}).sort((a,b)=>b.score-a.score||a.price-b.price||a.id.localeCompare(b.id));
  const themed=firstChallenge(s)&&o.id===(s.service?.judgeOrderId||s.service?.orders?.[6]?.id)?options.filter(x=>(x.craft.recipeTags||RECIPES[x.id].tags).some(t=>['辣','爆香'].includes(t))):[];
  const stocked=(s.cbExperiment||formalCBChapter(s))?options.filter(x=>canUse(s,x.craft.ingredientIds)||(s.prepVariants?.[x.id]||[]).some(p=>p.variantId===x.craft.variantId)):options;
  const eligible=themed.length?themed:stocked.length?stocked:options,best=eligible[0];
@@ -1131,7 +1135,9 @@ export function serviceDayPlan(s){
   {kind:'flavor',target:2,label:'卖出至少 2 道辛辣料理'}
  ];
  const goal=activeWorld(s)==='cloud'?{kind:'cloud_local',target:2,label:'卖出至少 2 份云港食材料理'}:goals[(key>>>9)%goals.length];
- return {seed:key,pressure,count:fullCount,baseCount:count,starred,guests,goal,feastSeats:feast?feastSeats(count):[],arrivalSpacing:rule.spacing,campaignId:campaign.id,marketingCost:campaign.cost,marketingGuests:fullCount-count};
+ const weatherId=ldWeatherId(s),weatherActive=ldWeatherActive(s);
+ const displayedPressure=weatherId?(pressure==='雨夜暖汤'&&weatherId!=='rain'?'街坊暖汤夜':pressure):pressure;
+ return {seed:key,pressure:displayedPressure,...(weatherId?{weatherId,weatherActive}:{}),count:fullCount,baseCount:count,starred,guests,goal,feastSeats:feast?feastSeats(count):[],arrivalSpacing:rule.spacing,campaignId:campaign.id,marketingCost:campaign.cost,marketingGuests:fullCount-count};
 }
 // A physical chair stays occupied until the guest has finished leaving.
 // This prevents a newly seated diner overlapping an exiting actor.
@@ -1194,7 +1200,7 @@ export function createService(s,options={}){if(s.phase!=='service'||s.service||!
  }
  const planEvents=activeWorld(s)==='cloud'?{...CLOUD_SERVICE_EVENTS}:{1:SERVICE_EVENT_POOL[1][(plan.seed>>>2)%SERVICE_EVENT_POOL[1].length],
                    2:SERVICE_EVENT_POOL[2][(plan.seed>>>4)%SERVICE_EVENT_POOL[2].length]};
- s.service={orders,time:0,scenario:plan.pressure,scenarioSeed:plan.seed,goal:clone(plan.goal),eventPlan:planEvents,
+ s.service={orders,time:0,scenario:plan.pressure,scenarioSeed:plan.seed,...(plan.weatherId?{weatherId:plan.weatherId,weatherActive:plan.weatherActive}:{}),goal:clone(plan.goal),eventPlan:planEvents,
   judgeOrderId:firstChallenge(s)?[...orders].reverse().find(o=>o.segment==='critic')?.id:null,
   marketing:{id:plan.campaignId,cost:plan.marketingCost,guests:plan.marketingGuests},
   ratingAttempt:ensureChapterProgress(s).stars===0&&
