@@ -25,9 +25,9 @@ export function makeT1World(T){
   const hills=ease((d-7)/7)*(1-ease((d-27)/12))*(.45+.22*Math.sin(u*.48+d*.17)+.17*Math.cos(u*.29-d*.33));
   return base+hills+canyonSlope(u,d);};
  const ridgeHeight=(x,z,_layer)=>terrainHeight(x,z);
- const terrainGeo=new T.PlaneGeometry(160,160,320,320);terrainGeo.rotateX(-Math.PI/2);
+ const terrainGeo=new T.PlaneGeometry(160,160,180,180);terrainGeo.rotateX(-Math.PI/2);
  const gp=terrainGeo.attributes.position,gcolors=[],grassTint=new T.Color(),grassLight=new T.Color('#a5ba75'),distanceTint=new T.Color('#849d79'),cliffTint=new T.Color('#a59b7b');
- for(let i=0;i<gp.count;i++){const u=gp.getX(i),d=-gp.getZ(i),[x,z]=landPoint(u,d);gp.setXYZ(i,x,terrainHeight(x,z),z);
+ for(let i=0;i<gp.count;i++){const grid=v=>v*(.46+.54*(v/80)**2),u=grid(gp.getX(i)),d=grid(-gp.getZ(i)),[x,z]=landPoint(u,d);gp.setXYZ(i,x,terrainHeight(x,z),z);
   const q=.5+.22*Math.sin(x*.43+z*.37)+.16*Math.cos(z*.77-x*.32),fade=ease((d-8)/24);
   grassTint.set('#718d50').lerp(grassLight,sat(q)).lerp(distanceTint,fade*.83);
   const bank=sat(canyonSlope(u,d)/1.45)*ease((d-14)/3);grassTint.lerp(cliffTint,bank*.76);
@@ -61,7 +61,7 @@ export function makeT1World(T){
  // Timber framing, deep pitched roof and individual overlapping clay tiles.
  const front=1.21,back=-2.41;
  for(const x of [-2.25,0,2.25])for(const z of [front,back]){if(x===0&&z===front){box(wood,0,2.24,z,.17,.59,.18);continue;}const post=box(wood,x,1.35,z,.17,2.38,.18);post.name='t23b-frame-post';}
- for(const y of [.42,2.38])for(const z of [front,back])box(wood,0,y,z,4.8,.17,.16);
+ for(const y of [.42,2.38])for(const z of [front,back]){if(y===.42&&z===front){for(const side of [-1,1])box(wood,side*1.54,y,z,1.72,.17,.16);continue;}box(wood,0,y,z,4.8,.17,.16);}
  for(const x of [-2.36,2.36]){box(wood,x,.43,-.6,.15,.16,3.65);box(wood,x,2.37,-.6,.15,.16,3.65);}
  const shape=new T.Shape();shape.moveTo(-2.5,0);shape.lineTo(2.5,0);shape.lineTo(0,1.55);shape.closePath();
  mesh(new T.ExtrudeGeometry(shape,{depth:3.85,bevelEnabled:false}),plaster,0,2.43,-2.53);
@@ -297,14 +297,14 @@ export function makeT1World(T){
   // Put both bodies below the wordmark and above the scenery in a
   // screen-safe sky belt. Low noon/dawn camera elevation is a stylized shot,
   // not an astronomical simulator. Move from horizon to arc and back.
-  const side=hour<12?-1:1,solarX=mode==='title'||mode==='enter'?-0.84:Math.cos(solar)*-.76;
-  const solarY=(mode==='title'||mode==='enter')?.53:.45+.26*Math.max(0,alt);
+  const solarX=mode==='title'||mode==='enter'?-0.84:Math.cos(solar)*-.76;
+  const solarY=(mode==='title'||mode==='enter')?.53:.41+.28*Math.max(0,alt);
   const lunarX=(mode==='title'||mode==='enter')?.84:Math.cos(moonPhase)*.76;
-  const lunarY=(mode==='title'||mode==='enter')?.53:.45+.24*Math.max(0,-alt);
+  const lunarY=(mode==='title'||mode==='enter')?.53:.41+.25*Math.max(0,-alt);
   sunOrb.position.copy(center).addScaledVector(right,solarX*w).addScaledVector(up,h*solarY);sunOrb.quaternion.copy(camera.quaternion);sunOrb.scale.setScalar(w*.145);sunOrb.visible=alt>-.055;
   moonOrb.position.copy(center).addScaledVector(right,lunarX*w).addScaledVector(up,h*lunarY);moonOrb.quaternion.copy(camera.quaternion);moonOrb.scale.setScalar(w*.13);moonOrb.visible=alt<.055;
   bg.copy(bgNight).lerp(bgDay,day).lerp(bgDusk,evening*.75);
-  scene.background=null;if(!scene.fog)scene.fog=new T.Fog(bg,63,104);else scene.fog.color.copy(bg);scene.userData.sky='linear-gradient(180deg,#'+bg.clone().multiplyScalar(.72).getHexString()+' 0%,#'+bg.getHexString()+' 45%,#'+bg.clone().lerp(new T.Color('#e8d7a4'),day*.28).getHexString()+' 100%)';
+  scene.background=null;if(!scene.fog)scene.fog=new T.Fog(bg,67,113);else scene.fog.color.copy(bg);scene.userData.sky='linear-gradient(180deg,#'+bg.clone().multiplyScalar(.72).getHexString()+' 0%,#'+bg.getHexString()+' 45%,#'+bg.clone().lerp(new T.Color('#e8d7a4'),day*.28).getHexString()+' 100%)';
  }
  function resize(w,h){const aspect=w/Math.max(1,h),v=Math.max(9.4,10.0/aspect);camera.left=-v*aspect/2;camera.right=v*aspect/2;camera.top=v/2;camera.bottom=-v/2;const aim=new T.Vector3(.35,2.65,.25),original=new T.Vector3(6.6,5.9,12.3);camera.position.copy(original).addScaledVector(original.clone().sub(aim).normalize(),42);camera.lookAt(aim);camera.updateProjectionMatrix();camera.updateMatrixWorld(true);}
 
