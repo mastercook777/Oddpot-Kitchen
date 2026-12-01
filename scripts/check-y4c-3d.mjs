@@ -1,5 +1,5 @@
 import {assertCelestialPixels} from './check-celestial-pixels.mjs';
-import {chromium} from 'playwright';import assert from 'node:assert/strict';import {spawn} from 'node:child_process';import {mkdir,readFile,writeFile} from 'node:fs/promises';import {stageCB3Migration,activateCB3,newCB3Trial,newGame,createService,setServicePaused,tick,beginLiveResearch,dropLiveIngredient,enterField,buildFieldMap,resumeBreak,closeService} from '../src/engine.js';import {startActionField} from '../src/field_v04.js';
+import {chromium} from 'playwright';import assert from 'node:assert/strict';import {spawn} from 'node:child_process';import {mkdir,readFile,writeFile} from 'node:fs/promises';import {stageCB3Migration,activateCB3,newCB3Trial,newGame,createService,setServicePaused,tick,beginLiveResearch,dropLiveIngredient,enterField,buildFieldMap,resumeBreak,closeService,advanceDay,serviceDayPlan} from '../src/engine.js';import {startActionField} from '../src/field_v04.js';
 // Exercise the production clock expression with low-frame-rate timestamps.
 {
  const source=await readFile(new URL('../src/app.js',import.meta.url),'utf8');
@@ -268,6 +268,30 @@ browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_P
   console.log('LD01C live four-table canvas observed real hero movement then task dwell');
   assert.deepEqual(crewErrors,[]);
  }catch(e){console.log('LD01A2 fixture diagnostics',await crewPage.locator('canvas').evaluateAll(cs=>cs.map(c=>({...c.dataset}))),await crewPage.locator('main').innerText().catch(()=>''),crewErrors);throw e;}finally{await crewPage.close();}
+}
+// LD03A: actual engine-generated previous day, then real browser panels and persisted report.
+{
+ const s=newCB3Trial(15741);s.onboarding.enabled=false;s.dining.tableCount=4;for(const k of Object.keys(s.inventory))s.inventory[k]=100;
+ const night=()=>{s.phase='service';assert.ok(createService(s));setServicePaused(s,false);for(let i=0;i<160&&!s.service.done;i++){if(s.service.breakAt)resumeBreak(s);tick(s,1);}assert.ok(s.service.done);return closeService(s);};
+ night();s.phase='upgrade';assert.ok(advanceDay(s));const request=serviceDayPlan(s).dailyRequest;assert.ok(request);
+ const snapshots=[['forecast',structuredClone(s)],['menu',{...structuredClone(s),phase:'menu'}],['prep',{...structuredClone(s),phase:'prep'}]];
+ const r=night();assert.equal(r.dailyRequest.status,'fulfilled');snapshots.push(['report',structuredClone(s)]);
+ for(const [phase,state] of snapshots){
+  const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true});const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  try{
+   await page.addInitScript(x=>localStorage.setItem('oddpot-cb3-trial-v1',JSON.stringify(x)),state);
+   await page.goto(url+'?cb3=1',{waitUntil:'domcontentloaded'});
+   await page.waitForFunction(()=>globalThis.__oddpotBuild?.boot==='ready',null,{timeout:25000});await page.locator('[data-t1="continue"]').click();
+   await page.locator('.stage.'+phase).waitFor({timeout:20000});
+   if(phase==='forecast')await page.locator('[data-act="ui2-forecast"]').click();
+   if(phase==='menu')await page.locator('.ui2-room-dock [data-act="ui2-menu"]').click();
+   if(phase==='prep')await page.locator('.ui2-room-dock [data-act="ui2-prep"]').click();
+   const letter=page.locator(phase==='report'?'[data-ld-request-result="fulfilled"]':'[data-ld-request="'+request.id+'"]');
+   await letter.waitFor({timeout:10000});assert.match(await letter.innerText(),new RegExp(request.name));assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+   await page.screenshot({path:out+'/ld03a-'+phase+'.png'});assert.deepEqual(errors,[]);
+  }finally{await page.close();}
+ }
+ console.log('LD03A actual two-day memory and request visible in forecast, menu, prep, report');
 }
 // Actual authored path parsing and canvas color coverage, independent of game save.
 const atelier=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:2,isMobile:true,hasTouch:true});const artErrors=[];atelier.on('pageerror',e=>artErrors.push(e.message));await atelier.goto(url+'icon-atelier.html');await atelier.waitForFunction(()=>document.documentElement.dataset.artReady==='hearthcraft');
