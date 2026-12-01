@@ -164,6 +164,35 @@ for(const type of ['WOK','POT','GRILL','STEAM'])for(const level of [1,2])for(let
  liveSamples++;
 }
 console.log('Z2c12 original chef rig samples',liveSamples);
+
+// LD01A2: exercise production animal geometry and variable limb-length IK with real Three.
+import {LD_BODY,makeLivingCrew} from '../src/three_ld01_crew.js';
+import {createServiceRig as ldServiceRig} from '../src/three_y4a_service.js';
+{
+ const rounded=roundedFactory(T);
+ for(const [id,profile] of Object.entries(LD_BODY)){
+  const m=makeLivingCrew(T,rounded,id),tray=new T.Group();m.rig.body.add(tray);
+  const rig=ldServiceRig(T,m,rounded);
+  assert.equal(Math.abs(m.rig.arms[0].position.x),profile.shoulder);
+  assert.equal(m.rig.elbows[0].position.y,-profile.arm);
+  assert.equal(m.rig.grips[0].position.y,-profile.fore);
+  for(const type of ['WOK','POT','GRILL','STEAM','carry','idle'])for(let i=0;i<12;i++){
+   const t=i*.14,action={mode:type==='carry'||type==='idle'?type:'cook',type};
+   m.update(t,{facing:'front',moving:type==='carry',working:action.mode==='cook'});
+   rig.update(action,t,type==='carry',tray,new T.Vector3(0,.97,.72),'helper',1);
+   m.root.updateMatrixWorld(true);
+   m.root.traverse(o=>assert.ok(o.matrixWorld.elements.every(Number.isFinite),id+' '+type));
+   for(let j=0;j<2;j++){
+    const a=m.rig.arms[j].getWorldPosition(new T.Vector3()),e=m.rig.elbows[j].getWorldPosition(new T.Vector3()),h=m.rig.grips[j].getWorldPosition(new T.Vector3());
+    assert.ok(Math.abs(a.distanceTo(e)-profile.arm)<1e-6,id+' upper arm reach');
+    assert.ok(Math.abs(e.distanceTo(h)-Math.hypot(profile.fore,.015))<1e-6,id+' lower arm reach');
+   }
+  }
+  m.root.traverse(o=>{o.geometry?.dispose();o.material?.dispose();});
+ }
+ console.log('LD01A2 all nine actual Three rigs and six motion modes verified');
+}
+
 const url='http://127.0.0.1:5189/',out='docs/screenshots/y4c-3d';await mkdir(out,{recursive:true});
 const server=spawn(process.execPath,['node_modules/vite/bin/vite.js','--host','127.0.0.1','--port','5189','--strictPort'],{stdio:'ignore'});const wait=ms=>new Promise(r=>setTimeout(r,ms));let browser;
 try{for(let i=0;i<60;i++){try{if((await fetch(url)).ok)break;}catch{}await wait(250);}
@@ -177,6 +206,25 @@ browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_P
   await nightPage.goto(url+'?render=3d&cb3=1',{waitUntil:'domcontentloaded'});await nightPage.waitForFunction(()=>globalThis.__oddpotBuild?.boot==='ready',null,{timeout:25000});
   await assertCelestialPixels(nightPage,'moon',out+'/cb3-t23d-night-title.png');
  }finally{await nightPage.close();}
+}
+// LD01A2 isolated save: do not reuse the night title's persistent init script.
+{
+ const crewPage=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true});const crewErrors=[];
+ crewPage.on('pageerror',e=>crewErrors.push(e.message));
+ try{
+  await crewPage.route('https://cdn.jsdelivr.net/npm/three@0.170.0/build/**',async route=>{const name=new URL(route.request().url()).pathname.split('/').at(-1);if(!/^three[.a-z]+\.js$/.test(name))return route.abort();await route.fulfill({status:200,contentType:'text/javascript',headers:{'access-control-allow-origin':'*'},body:await readFile('node_modules/three/build/'+name,'utf8')});});
+  const ld=newCB3Trial(15742);ld.onboarding.enabled=false;ld.phase='forecast';ld.day=2;ld.dining.tableCount=4;
+  Object.assign(ld.crew.helper,{hired:true,onDuty:true,ldId:'otter',station:0});
+  Object.assign(ld.crew.waiter,{hired:true,onDuty:true,ldId:'rabbit'});
+  await crewPage.addInitScript(s=>localStorage.setItem('oddpot-cb3-trial-v1',JSON.stringify(s)),ld);
+  await crewPage.goto(url+'?render=3d&cb3=1',{waitUntil:'domcontentloaded'});
+  await crewPage.waitForFunction(()=>globalThis.__oddpotBuild?.boot==='ready',null,{timeout:25000});
+  await crewPage.locator('[data-t1="continue"]').click();
+  await crewPage.locator('.stage.forecast').waitFor({timeout:20000});
+  await crewPage.waitForFunction(()=>[...document.querySelectorAll('canvas[data-ld-crew]')].some(c=>c.dataset.ldCrew.includes('rabbit')&&c.dataset.ldCrew.includes('otter')&&c.dataset.tableCount==='4'),null,{timeout:25000});
+  await crewPage.screenshot({path:out+'/ld01a2-four-table-partners.png'});
+  assert.deepEqual(crewErrors,[]);
+ }catch(e){console.log('LD01A2 fixture diagnostics',await crewPage.locator('canvas').evaluateAll(cs=>cs.map(c=>({...c.dataset}))),await crewPage.locator('main').innerText().catch(()=>''),crewErrors);throw e;}finally{await crewPage.close();}
 }
 // Actual authored path parsing and canvas color coverage, independent of game save.
 const atelier=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:2,isMobile:true,hasTouch:true});const artErrors=[];atelier.on('pageerror',e=>artErrors.push(e.message));await atelier.goto(url+'icon-atelier.html');await atelier.waitForFunction(()=>document.documentElement.dataset.artReady==='hearthcraft');

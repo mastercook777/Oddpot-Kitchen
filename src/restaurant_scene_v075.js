@@ -35,6 +35,7 @@ export function dinerSeatPoint(table,seat,s=null){
  return {x:pt.x+(seat===0?-.102:.102),y:pt.y+.002};
 }
 export function dinerGuestRoute(table,seat,s=null){
+ if(ldDinerEnabled(s))return ldGuestPath(s,table,seat);
  const g=dinerFloor(s),target=dinerSeatPoint(table,seat,s);
  if(!target)return [g.entrance];
  const pt=g.tables[table],aisleY=Math.min(.848,pt.y+.112);
@@ -87,8 +88,41 @@ export function dinerWalk(hero,dx,dy,dt,s=null){
  if(hero.moving)hero.direction=Math.abs(dx)>Math.abs(dy)?dx<0?'left':'right':dy<0?'up':'down';
  return hero.moving;
 }
+
+ // LD01A2: furniture-aware paths for Hearth employees and visitors.
+ // Tables + both stools are a single obstacle except at the final seat approach.
+export function ldDinerEnabled(s){return !!s?.cb3Trial&&s.activeWorld!=='cloud';}
+export function ldFurnitureBlocked(s,x,y){
+ const g=dinerFloor(s);
+ if(x<.075||x>.925||y<.165||y>.945)return true;
+ if(y>.358&&y<.452&&(x<.422||x>.578))return true;
+ for(const p of [g.stoveLeft,g.stoveRight,g.reservedStove])if(Math.abs(x-p.x)<.115&&Math.abs(y-p.y)<.077)return true;
+ for(const p of g.tables)if(Math.abs(x-p.x)<.158&&Math.abs(y-p.y)<.065)return true;
+ return false;
+}
+export function ldRoutePoint(points,p){
+ const lengths=points.slice(1).map((b,i)=>Math.hypot((b.x-points[i].x)*10,(b.y-points[i].y)*16));
+ let dist=Math.max(0,Math.min(1,p))*lengths.reduce((a,b)=>a+b,0);
+ for(let i=0;i<lengths.length;i++){if(dist<=lengths[i]||i===lengths.length-1){const a=points[i],b=points[i+1],q=lengths[i]?Math.min(1,dist/lengths[i]):1;return {x:a.x+(b.x-a.x)*q,y:a.y+(b.y-a.y)*q};}dist-=lengths[i];}
+ return points[0];
+}
+export function ldStationPoint(g,i){return {x:(g.helper[i]||g.helper[0]).x,y:.332};}
+export function ldGuestPath(s,table,seat){
+ const g=dinerFloor(s),pt=g.tables[table],end=dinerSeatPoint(table,seat,s);
+ if(!pt||!end)return [g.entrance,g.entrance];
+ const aisle=pt.y+.085;
+ // Approach each stool from its own front edge, not through the table.
+ return [g.entrance,{x:.5,y:aisle},{x:end.x,y:aisle},end];
+}
+export function ldWaiterPath(s,table){
+ const g=dinerFloor(s),pt=g.tables[table],home={x:g.pass.x,y:.474};
+ if(!pt)return [home,home];
+ // Stay beyond the inner chair's padded footprint when placing a plate.
+ return [home,{x:.5,y:home.y},{x:.5,y:pt.y+.002},{x:pt.x<.5?.435:.565,y:pt.y+.002}];
+}
+
 export function dinerWaiterRoute(s,simTime,role='waiter'){
- const v=s?.service,g=dinerFloor(s),home=g.pass;
+ const v=s?.service,g=dinerFloor(s),home=ldDinerEnabled(s)?{x:g.pass.x,y:.474}:g.pass;
  const moving=v?.orders?.find(o=>o.status==='delivering'&&(o.deliveryRole||'waiter')===role&&Number.isFinite(o.deliveryAt));
  let target=null,progress=0,returning=false,plate=false;
  if(moving){target=moving.tableId;progress=clamp075((simTime-moving.deliveryAt)/3,0,1);plate=true}
@@ -97,6 +131,7 @@ export function dinerWaiterRoute(s,simTime,role='waiter'){
   if(last){target=last.table;progress=1-clamp075((simTime-last.t)/2,0,1);returning=true}
  }
  if(target==null)return {...home,moving:false,plate:false};
+ if(ldDinerEnabled(s))return {...ldRoutePoint(ldWaiterPath(s,target),progress),moving:true,plate,returning,table:target};
  const via=g.waitLane,end=g.tableWork[target]||via;
  // Continuous two-segment path. Return uses exact reversed geometry.
  const point=progress<.40?

@@ -6,13 +6,16 @@ export function homeKitchenActors(s,time,reducedMotion=false){
  const sway=(phase,span)=>moving?Math.sin(time*.68+phase)*span:0;
  if(s.cb3Trial&&s.activeWorld!=='cloud'){
   const evening=['report','upgrade'].includes(s.phase),prep=['menu','prep','research'].includes(s.phase),day=s.cycle*3+s.day;
-  const actors=[{id:'home-chef',kind:'chef',x:.50+sway(0,.08),y:.31+sway(1,.014),walk:moving&&!evening,working:moving&&prep}];
-  const duty=[['helper',1.9],['helper2',3.5],['waiter',5.1]];
-  for(const [role,p] of duty){const person=crew[role];if(!person?.hired||role==='helper2'&&!s.kitchen?.thirdUnlocked)continue;
-   const service=role==='waiter',slot=Math.min(2,person.station??0),base=[.16,.84,.42][slot];
-   const stroll=moving&&Math.sin(time*.47+p+day*.37)>.1;
-   const x=evening?(service?.63:role==='helper2'?.43:.27):service?.50:base,y=evening?.56:service?.57:.33;
-   actors.push({id:'home-'+role,kind:role,level:person.level||1,x:x+(stroll?sway(p,service?.10:.032):0),y:y+(stroll?sway(p+1,.014):0),walk:stroll,working:!service&&prep&&moving&&!stroll});
+  const wave=(phase)=>moving?Math.sin(time*.72+phase+day*.23):0;
+  const actors=[{id:'home-chef',kind:'chef',x:.38+wave(0)*.012,y:.333,walk:moving&&!evening,working:moving&&prep}];
+  for(const [role,p] of [['helper',1.9],['helper2',3.5],['waiter',5.1]]){
+   const person=crew[role];if(!person?.hired||role==='helper2'&&!s.kitchen?.thirdUnlocked)continue;
+   const service=role==='waiter',slot=Math.min(2,person.station??(role==='helper2'?2:0));
+   const base=[.245,.755,.50][slot],q=wave(p),stroll=moving&&Math.abs(q)<.95;
+   // Counter opening and central hall stay free even with four tables.
+   const x=service?.5+q*.022:evening?base+q*.025:base+q*.034;
+   const y=service?(evening?.845:.48+(q+1)*.14):.332;
+   actors.push({id:'home-'+role,kind:role,level:person.level||1,x,y,walk:stroll,working:!service&&prep&&moving&&!stroll});
   }
   return actors;
  }

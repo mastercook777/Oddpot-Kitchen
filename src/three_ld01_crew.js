@@ -2,6 +2,19 @@
 // No gameplay state is changed here. Coordinates retain the original hand targets.
 export const LD_CREW_SPECIES=Object.freeze({helper:'raccoon',waiter:'rabbit',helper2:'boar'});
 export function ldCrewSpecies(state,kind){if(!state?.cb3Trial||state.activeWorld==='cloud'||!LD_CREW_SPECIES[kind])return null;const id=state.crew?.[kind]?.ldId;return ['raccoon','rabbit','boar','otter','mushroom','owl','red_panda','dwarf','deer'].includes(id)?id:LD_CREW_SPECIES[kind];}
+// Shoulder, torso, pelvis, head and limb proportions are species-specific,
+// not an overall scale transform. All measurements in rig-local units.
+export const LD_BODY=Object.freeze({
+ rabbit:{shoulder:.145,shoulderY:.66,torso:[.145,.235,.155],hip:.19,leg:.34,legW:.065,arm:.115,fore:.10,paw:.050,headY:.91,head:[.205,.245,.205],gait:[15,.105,.34,.10],apron:.19},
+ otter:{shoulder:.165,shoulderY:.71,torso:[.225,.355,.20],hip:.13,leg:.25,legW:.081,arm:.13,fore:.105,paw:.067,headY:1.01,head:[.225,.22,.235],gait:[8,.018,.24,.065],apron:.27},
+ raccoon:{shoulder:.19,shoulderY:.65,torso:[.19,.255,.18],hip:.11,leg:.29,legW:.075,arm:.145,fore:.115,paw:.063,headY:.88,head:[.265,.21,.21],gait:[12,.035,.48,.13],apron:.26},
+ red_panda:{shoulder:.205,shoulderY:.65,torso:[.285,.28,.255],hip:.145,leg:.24,legW:.105,arm:.115,fore:.10,paw:.086,headY:.91,head:[.335,.235,.235],gait:[7.5,.025,.32,.035],apron:.30},
+ boar:{shoulder:.29,shoulderY:.72,torso:[.32,.28,.28],hip:.17,leg:.30,legW:.12,arm:.165,fore:.12,paw:.098,headY:.99,head:[.35,.255,.30],gait:[7,.015,.26,.10],apron:.37},
+ dwarf:{shoulder:.29,shoulderY:.74,torso:[.28,.26,.20],hip:.145,leg:.31,legW:.102,arm:.155,fore:.125,paw:.085,headY:1.01,head:[.25,.245,.22],gait:[8.5,.020,.34,.045],apron:.36},
+ owl:{shoulder:.19,shoulderY:.65,torso:[.28,.34,.24],hip:.10,leg:.22,legW:.035,arm:.12,fore:.10,paw:.055,headY:.96,head:[.32,.25,.24],gait:[10,.012,.30,.015],apron:.25},
+ mushroom:{shoulder:.13,shoulderY:.60,torso:[.145,.27,.14],hip:.075,leg:.22,legW:.063,arm:.10,fore:.085,paw:.05,headY:.84,head:[.19,.20,.19],gait:[9,.04,.31,.025],apron:.16},
+ deer:{shoulder:.15,shoulderY:.77,torso:[.15,.30,.17],hip:.10,leg:.41,legW:.052,arm:.145,fore:.125,paw:.048,headY:1.07,head:[.195,.235,.205],gait:[10,.025,.47,.025],apron:.19}
+});
 export function makeLivingCrew(T,rounded,species){
  const root=new T.Group(),body=new T.Group();root.add(body);root.name='ld-crew-'+species;
  const palettes={raccoon:['#817b75','#403b3d','#f0e0c6','#4d7965'],rabbit:['#c6aa8e','#805e53','#fff0d8','#557b64'],boar:['#986b50','#633d35','#e6b497','#9a6540'],red_panda:['#b95c32','#332e2e','#fff0d6','#587c58'],otter:['#865b44','#513e36','#e7c5a0','#54818a'],mushroom:['#e6ccaa','#77494d','#fff2d2','#789260'],owl:['#806b52','#4c4038','#eedbc0','#4d6882'],dwarf:['#d9a77c','#7a432d','#e6c8a5','#965b39'],deer:['#b98f63','#614d3c','#ebd6b2','#65835b']};
@@ -13,22 +26,35 @@ export function makeLivingCrew(T,rounded,species){
  function mesh(p,g,m,x,y,z,name){const o=new T.Mesh(g,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;o.name=name||'';p.add(o);return o;}
  function ell(p,m,x,y,z,sx,sy,sz,name){const o=mesh(p,sphere,m,x,y,z,name);o.scale.set(sx,sy,sz);return o;}
  function box(p,m,x,y,z,w,h,d,name){return mesh(p,rounded(w,h,d,.04),m,x,y,z,name);}
- const wide=['boar','dwarf','otter'].includes(species)?1.18:['rabbit','deer'].includes(species)?.82:1;
- ell(body,coat,0,.51,0,.27*wide,.27,.22,'crew-torso');
- box(body,cream,0,.49,.205,.31*wide,.31,.045,'apron');
- box(body,coat,0,.45,.236,.16,.105,.025,'apron-pocket');
- for(const k of [-1,1])box(body,cream,k*.105,.704,.17,.04,.14,.032).rotation.z=k*.12;
- ell(body,gold,0,.73,.218,.035,.032,.019,'neck-clasp');
+ const p=LD_BODY[species]||LD_BODY.raccoon,[tw,th,td]=p.torso;
+ const cy=p.leg+th*.67,head=group(body,0,p.headY,0);
+ // Rounded animal bodies, no squared human shoulder pads.
+ ell(body,fur,0,cy,0,tw,th,td,'crew-torso');
+ if(species==='rabbit'){ell(body,fur,0,p.leg+.06,-.04,.215,.16,.19,'rabbit-haunch');ell(body,cream,0,cy+.055,.115,.12,.18,.064,'rabbit-chest');}
+ if(species==='otter')ell(body,cream,0,cy+.015,td*.72,.145,.28,.07,'otter-throat');
+ if(species==='red_panda')ell(body,dark,0,cy-.025,.05,tw*.94,th*.78,td*.90,'panda-dark-belly');
+ if(species==='owl')ell(body,cream,0,cy,.14,.20,.255,.13,'owl-feather-bib');
+ if(species==='boar'||species==='dwarf')ell(body,coat,0,cy+.035,0,tw*.99,th*.88,td*.98,'work-vest');
+ // Aprons follow the body surface and stop short of the shoulder.
+ ell(body,coat,0,cy-.045,td*.86,p.apron*.49,th*.67,.07,'apron');
+ box(body,cream,0,cy-.09,td+.044,p.apron*.64,th*.28,.025,'apron-pocket');
+ for(const k of [-1,1])ell(body,coat,k*p.apron*.32,cy+th*.48,td*.76,.023,th*.37,.025,'apron-strap').rotation.z=k*.13;
  const legs=[],arms=[],elbows=[],grips=[];
  for(const k of [-1,1]){
-  const leg=group(root,k*.125,.36,0);legs.push(leg);ell(leg,dark,0,-.12,0,.095*wide,.15,.10);ell(leg,dark,0,-.265,.045,.115*wide,.09,.15,'paw');
-  const arm=group(body,k*.265,.685,0);arms.push(arm);ell(arm,coat,0,-.075,0,.105,.125,.10);
-  const elbow=group(arm,0,-.15,0);elbows.push(elbow);ell(elbow,fur,0,-.035,0,.093,.085,.092);
-  const wrist=group(elbow,0,-.125,.015);grips.push(wrist);ell(wrist,dark,0,0,0,.087,.095,.084,'paw');
+  const leg=group(root,k*p.hip,p.leg,0);legs.push(leg);
+  ell(leg,['rabbit','otter','deer'].includes(species)?fur:dark,0,-p.leg*.43,0,p.legW,p.leg*.46,p.legW*1.08);
+  if(species==='rabbit')ell(leg,fur,0,-p.leg*.38,-.035,.106,.15,.125,'hind-leg');
+  ell(leg,species==='rabbit'?cream:dark,0,-p.leg+.045,.05,p.legW*1.22,.045,species==='rabbit'?.16:species==='deer'?.08:p.legW*1.35,'paw');
+  const arm=group(body,k*p.shoulder,p.shoulderY,0);arms.push(arm);
+  ell(arm,species==='red_panda'?dark:fur,0,-p.arm*.47,0,p.paw*.82,p.arm*.60,p.paw*.88,species==='owl'?'wing':'upper-limb');
+  if(species==='owl')ell(arm,dark,k*.02,-p.arm*.60,-.05,.085,.15,.06,'wing-feathers');
+  const elbow=group(arm,0,-p.arm,0);elbows.push(elbow);
+  ell(elbow,species==='red_panda'?dark:fur,0,-p.fore*.40,0,p.paw*.78,p.fore*.60,p.paw*.80,'forelimb');
+  const wrist=group(elbow,0,-p.fore,.015);grips.push(wrist);
+  ell(wrist,species==='rabbit'?cream:dark,0,0,0,p.paw,p.paw*.96,p.paw*.89,'paw');
  }
- const head=group(body,0,.96,0);
- const w=species==='boar'?.33:species==='rabbit'?.24:.30;
- ell(head,fur,0,0,0,w,.255,.24,'species-head');
+ const [hw,hh,hd]=p.head;
+ ell(head,fur,0,0,0,hw,hh,hd,'species-head');
  for(const k of [-1,1]){
   if(species==='mushroom'||species==='owl'||species==='dwarf'){
    if(species==='owl'){ell(head,cream,k*.13,.015,.19,.136,.142,.077,'owl-eye-disc');const tuft=ell(head,dark,k*.20,.20,-.035,.068,.118,.052,'feather-tuft');tuft.rotation.z=-k*.35;}
@@ -37,17 +63,21 @@ export function makeLivingCrew(T,rounded,species){
    ell(head,fur,k*.26,.13,0,.13,.075,.065,'deer-ear').rotation.z=k*.4;
    const antler=group(head,k*.13,.21,-.04);antler.rotation.z=-k*.22;ell(antler,dark,0,.15,0,.035,.20,.039,'antler');ell(antler,dark,k*.065,.17,0,.035,.11,.034).rotation.z=-k*.65;ell(antler,coat,k*.08,.245,.015,.075,.036,.045,'antler-leaf');
   }else if(species==='rabbit'){
-   const ear=group(head,k*.14,.21,-.025);ear.rotation.z=-k*.16;ell(ear,fur,0,.19,0,.085,.25,.071,'rabbit-ear');ell(ear,pink,0,.19,.056,.043,.18,.025);
+   const ear=group(head,k*.10,.19,-.025);ear.rotation.z=-k*.10;ell(ear,fur,0,.225,0,.067,.31,.060,'rabbit-ear');ell(ear,pink,0,.225,.049,.039,.24,.021);
   }else if(species==='boar'){
    const ear=ell(head,fur,k*.25,.19,-.01,.115,.155,.07,'boar-ear');ear.rotation.z=-k*.46;ell(head,pink,k*.25,.19,.045,.058,.095,.025);
+  }else if(species==='otter'){
+   ell(head,fur,k*.205,.11,-.045,.060,.065,.053,'otter-ear');ell(head,dark,k*.205,.11,.003,.033,.037,.02);
+   ell(head,cream,k*.085,-.07,.197,.115,.11,.085,'otter-muzzle');
   }else{
    ell(head,dark,k*.235,.19,-.025,.103,.105,.085,'round-ear');ell(head,cream,k*.235,.19,.046,.066,.067,.025);
    ell(head,cream,k*.15,-.06,.17,.132,.10,.093,'cheek-mark');
    if(species==='raccoon')ell(head,dark,k*.135,.034,.20,.12,.075,.063,'eye-mask').rotation.z=k*.12;
    else ell(head,cream,k*.14,.115,.177,.094,.058,.047,'white-brow');
   }
-  ell(head,ink,k*.105,.026,.237,.027,.041,.019,'eye');
-  ell(head,cream,k*.105-.008,.039,.253,.008,.009,.005);
+  const ex=hw*.42,ez=hd*.94,ey=species==='rabbit'?.058:.035;
+  ell(head,ink,k*ex,ey,ez,.027,.041,.019,'eye');
+  ell(head,cream,k*ex-.008,ey+.013,ez+.016,.008,.009,.005);
  }
  if(species==='mushroom'){
   ell(head,mat('#a64f4f'),0,.25,-.025,.39,.15,.34,'mushroom-cap');for(let i=0;i<6;i++){const q=i*Math.PI/3;ell(head,cream,Math.cos(q)*.25,.33,Math.sin(q)*.23,.055,.026,.055,'cap-speckle');}
@@ -58,10 +88,21 @@ export function makeLivingCrew(T,rounded,species){
  }else if(species==='boar'){
   ell(head,pink,0,-.075,.244,.145,.102,.081,'snout');for(const k of [-1,1]){ell(head,dark,k*.055,-.07,.315,.025,.021,.009);ell(head,cream,k*.13,-.135,.21,.038,.082,.044,'tusk').rotation.z=-k*.3;}
   for(let i=0;i<3;i++)ell(head,dark,0,.22-i*.007,-.12+i*.08,.065,.12,.06,'mane');
+ }else if(species==='rabbit'){
+  for(const k of [-1,1])ell(head,cream,k*.063,-.09,.176,.083,.086,.071,'rabbit-cheek');
+  ell(head,pink,0,-.045,.25,.034,.023,.021,'rabbit-nose');box(head,cream,0,-.14,.24,.042,.045,.015,'rabbit-incisors');
+ }else if(species==='otter'){
+  ell(head,dark,0,-.035,.277,.064,.034,.030,'otter-nose');
+  for(const k of [-1,1])for(let i=0;i<3;i++){ell(head,dark,k*(.065+i*.024),-.065-i%2*.028,.278-i*.008,.008,.008,.006,'whisker-dot');const whisker=ell(head,cream,k*.16,-.105+i*.027,.24,.095,.007,.008,'whisker');whisker.rotation.z=k*(i-1)*.15;}
+ }else if(species==='raccoon'){
+  ell(head,fur,0,-.064,.22,.105,.082,.12,'raccoon-tapered-snout');ell(head,ink,0,-.035,.33,.042,.028,.027,'nose');
+ }else if(species==='red_panda'){
+  for(const k of [-1,1])ell(head,cream,k*.16,-.075,.18,.15,.115,.08,'panda-cheek');
+  ell(head,cream,0,-.095,.23,.115,.077,.067,'muzzle');ell(head,ink,0,-.06,.29,.04,.028,.025,'nose');
  }else{
-  ell(head,cream,0,-.094,.205,.122,.075,.075,'muzzle');ell(head,ink,0,-.052,.269,.045,.031,.031,'nose');
+  ell(head,cream,0,-.094,hd*.87,.105,.075,.075,'muzzle');ell(head,ink,0,-.052,hd+.055,.04,.029,.027,'nose');
  }
- const tail=group(body,0,.39,-.20);
+ const tail=group(body,0,p.leg+.07,-td*.85);
  if(species==='mushroom'||species==='dwarf')tail.visible=false;
  else if(species==='owl'){for(const k of [-1,0,1])ell(tail,dark,k*.065,0,-.09,.06,.075,.17,'tail-feather');}
  else if(species==='deer')ell(tail,cream,0,.03,-.06,.08,.10,.08,'deer-tail');
@@ -70,14 +111,22 @@ export function makeLivingCrew(T,rounded,species){
  else if(species==='boar'){for(let i=0;i<7;i++){const a=i*.65;ell(tail,fur,Math.sin(a)*.065,Math.cos(a)*.065,-.09-i*.013,.033,.033,.033,'curled-tail');}}
  else{
   tail.rotation.z=-.42;
-  for(let i=0;i<7;i++){const q=i/6;ell(tail,i%2?dark:fur,.035*i,.055*i,-.085*i,.125*(1-q*.48),.12*(1-q*.45),.145*(1-q*.42),'tail-ring');}
+  const fat=species==='red_panda'?1.45:1;for(let i=0;i<7;i++){const q=i/6;ell(tail,i%2?dark:fur,.035*i,.035*i,-.075*i*fat,.125*fat*(1-q*.48),.12*fat*(1-q*.45),.145*fat*(1-q*.42),'tail-ring');}
  }
  const cap=group(head,0,.24,-.02);
  if(species==='mushroom'||species==='owl'||species==='deer')cap.visible=false;
  else if(species==='dwarf'){box(cap,wood,0,.02,.02,.42,.10,.29,'smith-cap');box(cap,gold,0,.03,.183,.11,.09,.025,'smith-badge');}
  else if(species==='boar'){box(cap,wood,0,0,.01,.37,.065,.25,'heat-band');box(cap,gold,0,0,.145,.08,.065,.02);}
- else if(species==='rabbit'){box(cap,coat,0,-.09,.05,.16,.065,.17,'service-cap');}
+ else if(species==='rabbit'||species==='otter'||species==='red_panda'){cap.visible=false;}
  else{ell(cap,cream,0,.045,0,.16,.075,.125,'small-chef-cap');box(cap,coat,0,.005,.11,.25,.055,.035);}
  let heading=0;
- return {root,rig:{body,head,arms,elbows,grips},update(t,s){const aim={front:0,right:Math.PI/2,back:Math.PI,left:-Math.PI/2}[s.facing]??0;heading+=Math.atan2(Math.sin(aim-heading),Math.cos(aim-heading))*.18;root.rotation.y=heading;const a=s.moving?Math.sin(t*(species==='rabbit'?13:10)):0;body.position.y=s.moving?Math.abs(a)*(species==='rabbit'?.06:.035):Math.sin(t*2.1)*.008;body.rotation.z=a*.035;body.rotation.x=s.moving?.06:0;head.rotation.z=-a*.025;head.rotation.x=s.working?.10:0;tail.rotation.y=Math.sin(t*(s.moving?7:2))*.16;for(let i=0;i<2;i++){const k=i?1:-1;legs[i].rotation.x=k*a*.47;arms[i].rotation.x=-k*a*.34;arms[i].rotation.z=k*.19;}}};
+ return {root,rig:{body,head,arms,elbows,grips,ldProfile:p},update(t,s){
+ const aim={front:0,right:Math.PI/2,back:Math.PI,left:-Math.PI/2}[s.facing]??0;
+ heading+=Math.atan2(Math.sin(aim-heading),Math.cos(aim-heading))*.18;root.rotation.y=heading;
+ const [speed,bob,swing,lean]=p.gait,a=s.moving?Math.sin(t*speed):0;
+ const hop=s.moving?Math.abs(a)*bob:Math.sin(t*2.1)*.006;
+ body.position.y=hop;body.rotation.z=a*(species==='otter'?.065:.025);body.rotation.x=s.moving?lean:0;
+ head.rotation.z=-a*.025;head.rotation.x=s.working?.10:0;tail.rotation.y=Math.sin(t*(s.moving?speed*.5:2))*(species==='red_panda'?.26:.12);
+ for(let i=0;i<2;i++){const k=i?1:-1;legs[i].position.y=p.leg+hop;legs[i].rotation.x=(species==='rabbit'?a:k*a)*swing;arms[i].rotation.x=-k*a*.24;arms[i].rotation.z=k*.07;}
+ }};
 }

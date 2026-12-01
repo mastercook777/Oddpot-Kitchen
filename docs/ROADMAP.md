@@ -1,11 +1,14 @@
 # 《怪味食堂》ROADMAP · 当前经营与章节开发路线
 
+> **2026-12-01 · LD01A2 候选 `v0.16-CB3-LD01A2`：九种独立身体比例、物种步态、手臂可变长度 IK，炉前/中央通道安全站位、服务去回和入座路径，二维头像同步更新。保留旧档与实际经营。五组 V8 新断言（2/3/4桌逐帧采样）已通过，离线脚本语法通过；完整 CI、真实 WebGL、公网、玩家视觉验收待核。** [LD01A2 规格](LD01A2_CREW_BODY_AND_NAVIGATION.md)。上一版 #199 / b1ba4fe：PR 46615078332 与 main 46616246404 均全绿、Pages 46616244353、公网 46616246353 成功；玩家确认可爱方向，指出穿模与动物身体同质化。
+
+
 > **当前开发：Living Days LD-01** — [规格及实施记录](LD01_LIVING_DAYS_SPEC.md)。九种伙伴、人才市场、候补与专精成长已进入候选分支，待完整 CI/发布；T3c 玩家验收已完成。下一阶段 LD-02 天气与生态/客群/供应联动，其后熟客、日常事件与餐馆成长痕迹。
 
 
 ## 当前活跃队列（2026-12-01）
 
-- **当前 T3c 候选**：[Hearthcraft 可读性收尾](CB3_T3C_HEARTHCRAFT_READABILITY.md)，仅修文字对比，正式验收后冻结 UI 并进入 Living Days。
+- **历史 T3c（已验收）**：[Hearthcraft 可读性收尾](CB3_T3C_HEARTHCRAFT_READABILITY.md)，仅修文字对比，正式验收后冻结 UI 并进入 Living Days。
 - **T3b 已交付**：T3b 正式上线：PR197，main 9fd39de8，PR CI 46589972898/main CI 46590771726 21/21，Node 733/733，Pages 46590769395、公网 46590771550 success；玩家反馈菜单、员工、打烊文字颜色残留。 历史实施：[全日 Hearthcraft UI](CB3_T3B_HEARTHCRAFT_FULL_CYCLE_SPEC.md)，补齐营业、收工、升级并审查实时研发、探索、弹窗；完整发布和玩家验收待核，再进入 Living Days。
 - **T3a 已交付**：T3a 已正式上线：PR196，main 5961c140，PR CI 46584367802/main CI 46585209183 21/21，Node 732/732，Pages 46585207306、公网 46585208884 success；用户确认五准备场景美术成立，反馈营业与升级遗漏。 历史实施：[Hearthcraft UI](CB3_T3A_HEARTHCRAFT_UI_SPEC.md)，五准备场景完成材料语言统一与 prep 补漏，完整发布及玩家视觉验收待核；再推进 Living Days。
 - **上一轮 T3 历史记录**：T3 已正式上线：PR195，main 888732db，PR CI 46578907275/main CI 46579714502 均21/21；Pages 46579713663、公网 46579714358 success；玩家反馈时间语义成立但视觉网页感、prep遗漏，未通过主观美术验收。 原候选说明：T2.3d 玩家验收通过；四场景时间语义 UI、底栏与 HUD 统一进入实现候选，完整CI/发布/玩家验收待核。[规格](CB3_T3_TEMPORAL_UI_SPEC.md)。T3验收后继续 Living Days。
