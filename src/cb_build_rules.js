@@ -28,9 +28,9 @@ export function identify(result,seed,txn){
  v.variantId='cb-'+hash(signature(v)).toString(36)+'-'+hash(signature(v),12345).toString(36);return v;
 }
 
-export function evaluateCBDeck(collection,deck,level,eligible){
+export function evaluateCBDeck(collection,deck,level,eligible,limitOverride=null){
  const variants=deck.map(id=>collection.find(v=>v.variantId===id));
- const used=variants.reduce((n,v)=>n+(v?.rarity||0),0),limit=LEVELS[level-1],slots=level===4?4:3,reasons=[];
+ const used=variants.reduce((n,v)=>n+(v?.rarity||0),0),limit=limitOverride??LEVELS[level-1],slots=level===4?4:3,reasons=[];
  if(deck.length<3||deck.length>slots)reasons.push('需配置3至'+slots+'道菜');
  if(variants.some(v=>!v))reasons.push('未知工艺');
  if(new Set(variants.map(v=>v?.recipeId)).size!==variants.length)reasons.push('同菜不可重复');

@@ -12,7 +12,7 @@ import {roundedFactory} from './three_y1_models.js?v=y1';
 import {makeChefY2} from './three_y2b_chef.js?v=z2c12';
 import {ldCrewSpecies,makeLivingCrew} from './three_ld01_crew.js?v=ld01a2';
 import {dinerAction,createServiceRig} from './three_y4a_service.js?v=y6-ld01c';
-import {DINER_TIMING} from './engine.js?v=ld02';
+import {DINER_TIMING,ldRestaurantGrowth} from './engine.js?v=ld04bc';
 import {mealLife} from './three_y6_life.js?v=y6';
 import {makeGuestFactory} from './three_y6_guests.js?v=y6';
 import {makeDishFactory} from './three_y6_dishes.js?v=y6';
@@ -63,6 +63,30 @@ export function enableY2(){
   const lib=sharedThree.value;if(!lib){sharedThree.tryLoad();state(sharedThree.exhausted?'fallback':'loading');return false;}
   try{if(!instance)instance=createDiner(lib);instance.draw(canvas,s,t,w,h,dinerVisibleActors(s,t,actorsFn(s,t)));recovery.success();return true;}catch(e){fail(e);return false;}
  }};
+}
+// Visible physical keepsakes: wall/counter-mounted, no navigation or economy mutations.
+export function makeLDGrowthDisplay(T){
+ const root=new T.Group();root.name='ld04bc-earned-growth';
+ const m=(color,metalness=0)=>new T.MeshStandardMaterial({color,roughness:.65,metalness});
+ const wood=m('#69462f'),gold=m('#e2b55c',.35),cream=m('#f0d5a0'),teal=m('#387e79'),red=m('#b45e45'),leaf=m('#588b45'),pink=m('#e88e91'),blue=m('#78c7c0'),violet=m('#9273ac'),gray=m('#76858a');
+ const parts={};
+ function group(id,x,y,z){const g=new T.Group();g.name='ld04bc-'+id;g.position.set(x,y,z);root.add(g);parts[id]=g;g.visible=false;return g;}
+ function mesh(p,geo,mat,x,y,z){const o=new T.Mesh(geo,mat);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;p.add(o);return o;}
+ const box=(p,x,y,z,w,h,d,mat)=>mesh(p,new T.BoxGeometry(w,h,d),mat,x,y,z);
+ const ball=(p,x,y,z,r,mat)=>mesh(p,new T.SphereGeometry(r,12,8),mat,x,y,z);
+ const pot=(p,x,y,z,a,b,h,mat)=>mesh(p,new T.CylinderGeometry(a,b,h,12),mat,x,y,z);
+ const star=new T.Shape();for(let i=0;i<10;i++){const a=Math.PI/2+i*Math.PI/5,r=i%2?.105:.23,x=Math.cos(a)*r,y=Math.sin(a)*r;i?star.lineTo(x,y):star.moveTo(x,y);}star.closePath();
+ for(let n=1;n<=3;n++){const p=group('star'+n,5+(n-2)*.62,2.86,1.78);box(p,0,0,0,.56,.56,.10,wood);box(p,0,0,.06,.48,.48,.035,teal);mesh(p,new T.ExtrudeGeometry(star,{depth:.055,bevelEnabled:true,bevelSize:.015,bevelThickness:.012,bevelSegments:1,steps:1}),gold,0,0,.09);}
+ const shelf=group('shelf',7.45,1.455,1.90);box(shelf,0,0,0,2.35,.13,.48,wood);for(const x of [-.93,.93])box(shelf,x,-.16,-.12,.13,.32,.24,wood);
+ const spore=group('spore_king',6.63,1.52,1.92);pot(spore,0,.04,0,.17,.19,.08,wood);pot(spore,0,.19,0,.06,.10,.27,cream);const cap=ball(spore,0,.35,0,.19,violet);cap.scale.y=.58;for(const x of [-.10,.10])ball(spore,x,.40,.07,.03,cream);
+ const ember=group('ember_king',7.18,1.52,1.92);pot(ember,0,.04,0,.17,.19,.08,wood);mesh(ember,new T.OctahedronGeometry(.24),red,0,.28,0).scale.set(.78,1.25,.78);mesh(ember,new T.OctahedronGeometry(.10),gold,.10,.22,.09);
+ const boro=group('miner_boro',7.65,1.52,1.92);pot(boro,0,.04,0,.14,.16,.08,wood);mesh(boro,new T.DodecahedronGeometry(.17),gray,0,.19,0);mesh(boro,new T.OctahedronGeometry(.08),gold,.06,.25,.08);
+ const ami=group('mushroom_ami',8.08,1.52,1.92);pot(ami,0,.12,0,.055,.08,.22,cream);ball(ami,0,.26,0,.14,red).scale.y=.62;ball(ami,-.045,.30,.08,.03,cream);
+ const popo=group('slime_popo',8.50,1.52,1.92);ball(popo,0,.14,0,.15,blue).scale.y=.85;for(const x of [-.055,.055])ball(popo,x,.16,.13,.022,wood);
+ const flowers=group('flowers',4.23,.98,1.72);pot(flowers,0,.12,0,.15,.11,.24,red);for(let i=0;i<5;i++){const x=Math.cos(i*2.4)*.12,z=Math.sin(i*2.4)*.11;box(flowers,x,.33,z,.035,.27,.035,leaf);ball(flowers,x,.49,z,.075,i%2?pink:cream);}
+ const lantern=group('lantern',6.12,2.68,1.86);box(lantern,0,.19,0,.07,.24,.07,wood);box(lantern,0,0,0,.24,.29,.20,gold);box(lantern,0,0,.11,.15,.19,.02,cream);box(lantern,0,-.17,0,.30,.06,.27,wood);
+ const keepsakes=['spore_king','ember_king','miner_boro','mushroom_ami','slime_popo'];
+ return {root,parts,update(s){const owned=new Set(ldRestaurantGrowth(s).filter(r=>r.owned).map(r=>r.id));for(const [id,g] of Object.entries(parts))g.visible=id==='shelf'?keepsakes.some(k=>owned.has(k)):owned.has(id);return [...owned];}};
 }
 function createDiner(T){
  const renderer=new T.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});
@@ -121,6 +145,7 @@ function createDiner(T){
  for(const x of [4.02,5.98]){box(front,x,.67,frontZ,.19,1.34,.28,dark,.025);box(front,x,1.36,frontZ,.30,.10,.38,brass,.025);}
  const doors=[group(front,4.13,.04,frontZ),group(front,5.87,.04,frontZ)];
  for(let i=0;i<2;i++){const sign=i===0?1:-1,p=doors[i];box(p,sign*.39,.45,0,.78,.90,.10,wood,.035);box(p,sign*.39,.57,.062,.59,.46,.025,teal,.018);box(p,sign*.39,.19,.062,.59,.18,.025,dark,.018);ball(p,sign*.66,.45,.092,.045,.045,.045,brass);}
+ const growthDisplay=makeLDGrowthDisplay(T);scene.add(growthDisplay.root);
  const weatherFx=makeLD02Weather(T,scene);
  function updateWeather(s,t,v){
   const id=ldWeatherId(s),reduce=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches||false,wet=id==='rain',fog=id==='mist';
@@ -169,7 +194,7 @@ function createDiner(T){
   const dpr=Math.min(devicePixelRatio||1,1.5),rw=Math.round(w*dpr),rh=Math.round(h*dpr);
   const layout=y2Layout(s),frame=y2CameraFrame(s.z2ed1FullRoom?'forecast':s.phase,w,h,layout,s.growthCameraZ2d2),viewKey=frame.view+':'+(s.phase==='upgrade'?layout.tables.length:0);
   if(rw!==lastW||rh!==lastH||viewKey!==lastView){renderer.setSize(rw,rh,false);y2ApplyCamera(camera,frame);lastW=rw;lastH=rh;lastView=viewKey;}
-  element.dataset.view=frame.view;element.dataset.cameraHalf=String(frame.half);
+  element.dataset.view=frame.view;element.dataset.cameraHalf=String(frame.half);element.dataset.ldGrowth=growthDisplay.update(s).join(',');
   const v=s.service,guide=dinerGuide(s);pass.position.set(wx(layout.floor.passFurniture.x),0,wz(layout.floor.passFurniture.y));guideMark.visible=!!guide?.target;if(guide?.target){guideMark.position.set(wx(guide.target.x),0,wz(guide.target.y));arrow.position.y=.55+Math.sin(t*4)*.085;arrow.rotation.y=t*.9;markerMat.color.set(guide.mode==='serve'?'#b8f1ac':'#ffdf8b');}alcoves.forEach((a,i)=>a.visible=layout.tables.length>=i+3);
   let mealCount=0,foodPieces=0;const mealKinds=new Set();
   for(let i=0;i<tables.length;i++){const item=tables[i],p=layout.tables[i];item.p.visible=!!p;if(p){item.p.position.set(wx(p.x),0,wz(p.z));for(let j=0;j<2;j++){const order=v?.orders?.find(o=>o.tableId===i&&(o.seatId??0)===j&&['eating','review'].includes(o.status));item.meals[j].visible=!!order;if(order){const stats=item.meals[j].userData.setDish(order.recipeId,mealLife(order,t,DINER_TIMING.eat).portion);mealCount++;foodPieces+=stats.count;mealKinds.add(stats.kind);}}}}

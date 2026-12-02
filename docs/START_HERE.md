@@ -1,5 +1,7 @@
 # 《怪味食堂》START_HERE · 新对话 / Codex / 开发接续入口
 
+> **2026-12-02 · LD04BC 候选 `v0.16-CB3-LD04BC`**：[日常与成长补完](LD04BC_DAILY_LIFE_GROWTH.md)。八类非营业日常、真实一次性物资/纪事、3D星章/战利品/熟客纪念物/花灯、首章正式CB3星级Cost 7→8→9→9（三槽）。直接V8五组及200日样本通过，离线语法通过；完整CI/Pages/公网待核。上一轮 LD04 PR209/main ef1bacc，main CI 46782268962、Pages 46782267193、公网 46782268787 success。Living Days 以本轮完整上线与玩家体验复核为阶段收尾，下一步 Narrative Foundation，FTUE 后置。
+
 > **2026-12-02 · LD04 候选 `v0.16-CB3-LD04`**：[Living Days 收尾 · 动态营业事件](LD04_LIVING_SERVICE_EVENTS.md)。首章第二日后普通夜 0/1/2 次动态机会、8类真实上下文事件、现金/库存/耐心/制作/到达/满意实际后果，收工与近五晚纪事；原首日、评鉴和旧档兼容。V8 五组及150夜样本通过，离线语法通过，正式CI/Pages/公网待核。LD03B PR208/main 27efca0：main CI 46777158754、Pages 46777157045、公网 46777158762 success。下一步 Narrative Foundation（依 Bible，FTUE 后置）。
 
 > **2026-12-02 · LD03B 候选 `v0.16-CB3-LD03B`**：[熟客愿望与回礼](LD03B_WISHES_GIFTS.md)，依照 [Narrative Bible](NARRATIVE_BIBLE.md)。三位当地熟客两幕愿望、真实回礼入仓、确定性概率/保底、图鉴及收工显示；V8 8组实际生产测试体通过，离线语法通过，完整 CI/Pages/公网待核。LD03A PR206/main 6497eb7，main CI 46679867702、Pages 46679865608、公网 46679869040 success；Bible PR207/main d406a4e 已合并。下一轮 Living Days 收尾，随后 Narrative Foundation。
@@ -37,7 +39,7 @@
 - **T3a 历史实施**：[Hearthcraft UI 规格](CB3_T3A_HEARTHCRAFT_UI_SPEC.md)，以游戏化材质取代网页卡片，覆盖五准备场景。完整发布及玩家验收待核。
 - **正式基线 T3**：T3 已正式上线：PR195，main 888732db，PR CI 46578907275/main CI 46579714502 均21/21；Pages 46579713663、公网 46579714358 success；玩家反馈时间语义成立但视觉网页感、prep遗漏，未通过主观美术验收。 [时间语义规范](CB3_T3_TEMPORAL_UI_SPEC.md)。
 - **T3 历史实施**：[时间语义 UI 规格及实现记录](CB3_T3_TEMPORAL_UI_SPEC.md)，完整 CI/上线待验证；不修改玩家存档。验收后 Living Days。
-- **试玩**：[新版首章](https://mastercook777.github.io/Oddpot-Kitchen/?render=3d&cb3=1&build=cb3-ld04)；[旧入口](https://mastercook777.github.io/Oddpot-Kitchen/?render=3d)。保持存档隔离，不清空用户数据。package.json 的历史包版本与正式界面 build 标识分开核对。
+- **试玩**：[新版首章](https://mastercook777.github.io/Oddpot-Kitchen/?render=3d&cb3=1&build=cb3-ld04bc)；[旧入口](https://mastercook777.github.io/Oddpot-Kitchen/?render=3d)。保持存档隔离，不清空用户数据。package.json 的历史包版本与正式界面 build 标识分开核对。
 
 ## 叙事设计权威入口（2026-12-02）
 

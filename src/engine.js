@@ -1,5 +1,5 @@
 import {ldWeatherId,ldWeatherActive,ldWeatherStock,ldWeatherNodes,ldWeatherFit} from './restaurant_scene_v075.js?v=y4d-ld02';
-import {identify,evaluateCBDeck,compileCBDeck} from './cb_build_rules.js?v=cb3a3a';
+import {identify,evaluateCBDeck,compileCBDeck} from './cb_build_rules.js?v=ld04bc';
 import {cb3SafeBoundary} from './cb3_migration_a1.js?v=cb3a1';
 import {createCB3Staging,cb3MigrationCurrent,discardCB3Migration} from './cb3_formal_data.js?v=cb3a2';
 export {cb3MigrationCurrent,discardCB3Migration};
@@ -1359,6 +1359,60 @@ export const CLOUD_SERVICE_EVENTS={
   {id:'publicity',label:'举办浮灯试吃',detail:'花 5 金币：下一波顾客满意度 +10'}]}
 };
 // Independent, reproducible night lottery. No event is manufactured if the live context is absent.
+// One optional daytime encounter per business day; a pure plan until a player responds.
+export function ldLifeOffer(s){
+ if(!ldMemoryEnabled(s)||totalBusinessDay(s)<=1||firstChallenge(s)||s.cook||s.researchReceipt||!['forecast','research','prep','upgrade'].includes(s.phase))return null;
+ const day=totalBusinessDay(s),key='ld04-life-'+kitchenDayKey(s);
+ if(s.ledger.some(x=>x.id===key))return null;
+ if(s.ldLifePending?.key===key)return s.ldLifePending.phase===s.phase?clone(s.ldLifePending):null;
+ const seed=ldEventHash((s.seed^Math.imul(day,0x85ebca6b)^0x4c444c46)>>>0);
+ if(seed%100>=45)return null;
+ const phase=['forecast','research','prep','upgrade'][ldEventHash(seed^19)%4];if(s.phase!==phase)return null;
+ const pool=[],add=(id,title,text,detail,items={},cost=0)=>pool.push({id,key,title,text,detail,items,cost,phase});
+ const guests=Object.values(s.guestRelationships||{}).filter(r=>r.happyMeals>=1&&r.lastMeal&&r.lastMeal.day<day);
+ const g=guests.length?guests[ldEventHash(seed^39)%guests.length]:null;
+ const role=['helper','helper2','waiter','waiter2'].find(r=>s.crew?.[r]?.hired&&ldCrewProfile(s,r));const staff=role?ldCrewProfile(s,role).name:null;
+ if(phase==='forecast'){
+  if(g)add('regular_visit','熟客清晨来访',g.name+'路过食堂，顺手带来林边采到的菌菇。','收下幽光蘑菇 ×1',{mushroom:1});
+  if(staff)add('forage_tip','伙伴的采集建议',staff+'提醒你，今天出门可以留心菜圃和林边的食材。','记下建议：根据今日天气与路线选择采集点');
+  if(ldWeatherId(s)==='rain')add('rain_shelter','屋檐下避雨的街坊','一位当地街坊在屋檐下等雨小一点，聊起林地最近的收成。','聊几句，送别街坊');
+ }
+ if(phase==='research'&&s.field?.settled&&Object.values(s.field.winnings||{}).some(n=>n>0)){
+  const give=['beef','chicken','chili','garlic','mushroom','cabbage','onion','potato'].find(id=>(s.field.winnings[id]||0)>0&&canUse(s,[id]));
+  if(give){const take=give==='onion'?'potato':'onion';add('neighbor_swap','邻居来换食材','邻居看见你带回'+ING[give].name+'，想用自己的收成换一点。','用 '+ING[give].name+' ×1 换 '+ING[take].name+' ×1',{[give]:-1,[take]:1});}
+ }
+ if(phase==='prep'&&staff){
+  const lead=newRecipeLead(s);
+  if(lead?.ingredients?.length)add('recipe_idea','伙伴的料理灵感',staff+'整理厨具时，想起一种还没试过的食材组合。','记下组合：'+lead.ingredients.map(id=>ING[id]?.name||id).join('＋'));
+  add('staff_prep','备料时的小发现',staff+'在整理自己的采集篮时找到一份蒜瓣，愿意留给食堂。','收下蒜瓣 ×1',{garlic:1});
+ }
+ if(phase==='upgrade'&&s.report?.absoluteDay===day&&s.report.served>0){
+  const visit=s.report.regularGuests?.find(r=>r.sat>=80);
+  if(visit)add('thank_you','打烊后的一封感谢信',visit.name+'今晚吃得很满意，特地留下几句话。','收好感谢信');
+  if(staff&&s.report.sat>=70)add('crew_supper','伙伴们的收工时光',staff+'想和大家聊聊今天顺利出餐的时刻。','一起聊聊今天的营业');
+ }
+ const previous=s.ledger.filter(x=>x.type==='ld_life').at(-1)?.life?.id;
+ const fresh=pool.filter(e=>e.id!==previous);const choices=fresh.length?fresh:pool;
+ return choices.length?choices[ldEventHash(seed^57)%choices.length]:null;
+}
+export function prepareLDLife(s){const e=ldLifeOffer(s);if(e&&s.ldLifePending?.key!==e.key)s.ldLifePending=clone(e);return e;}
+export function resolveLDLife(s,choice,expectedKey){
+ const e=ldLifeOffer(s);if(!e||e.key!==expectedKey||!['accept','skip'].includes(choice))return false;
+ const items=choice==='accept'?e.items:{},cost=choice==='accept'?e.cost:0;
+ if(s.coins<cost||Object.entries(items).some(([id,n])=>n<0&&!canUse(s,Array(-n).fill(id))))return false;
+ if(!transact(s,e.key,'ld_life',items,-cost))return false;
+ const entry=s.ledger.at(-1);entry.life={id:e.id,title:e.title,detail:choice==='accept'?e.detail:'婉拒，照常度过今天',choice,phase:e.phase,day:totalBusinessDay(s)};delete s.ldLifePending;return true;
+}
+// Read-only persistent display state: never award anything just by rendering.
+export function ldRestaurantGrowth(s){
+ if(!ldMemoryEnabled(s))return [];
+ const stars=Math.min(3,Math.max(0,s.chapterProgress?.stars||0)),nights=(s.history||[]).length,served=(s.history||[]).reduce((n,r)=>n+(r.served||0),0);
+ const rows=[1,2,3].map(n=>({id:'star'+n,name:'第 '+n+' 枚地方星章',condition:'获得 '+n+' 星评鉴',owned:stars>=n}));
+ for(const [id,name] of [['spore_king','菌王战利品'],['ember_king','熔心战利品']])rows.push({id,name,condition:'击败对应探索首领并带回战利品',owned:!!s.bossCleared?.[id]});
+ for(const [id,name] of [['miner_boro','伯罗的矿石纪念'],['mushroom_ami','阿米的菌帽小摆件'],['slime_popo','啵啵的野餐纪念']])rows.push({id,name,condition:'完成该熟客两幕愿望',owned:(s.guestRelationships?.[id]?.wishStage||0)>=2});
+ rows.push({id:'flowers',name:'窗边新花饰',condition:'完成 5 晚营业',owned:nights>=5},{id:'lantern',name:'食堂荣誉灯饰',condition:'累计招待 30 位且获得一星',owned:served>=30&&stars>=1});
+ return rows;
+}
 function ldEventHash(seed){let x=seed>>>0;x=Math.imul(x^(x>>>16),0x7feb352d);x=Math.imul(x^(x>>>15),0x846ca68b);return (x^(x>>>16))>>>0;}
 export function ldServiceEventSchedule(s){
  const seed=ldEventHash((s.seed^Math.imul(totalBusinessDay(s),0x9e3779b9)^0x4c443034)>>>0);
@@ -1824,7 +1878,7 @@ s.report={...(v.dailyRequest?{dailyRequest:ldRequestResult(v.dailyRequest,v.orde
    reputation:s.reputation,tables:v.tableCount,satisfaction:s.report.sat,marketing:v.marketing?.id||'none',payroll:finance.wage,cashDelta:s.report.finance.cashChange,...(Array.isArray(v.ldEventSchedule)?{ldEvents:clone(v.ldEventHistory||[])}:{})});
  const dispatched=advanceManagedFreightOnCloudClose(s);if(dispatched)s.report.managedFreight=dispatched;
  nextPhase(s,'report');return s.report}
-export function advanceDay(s){if(s.phase!=='upgrade')return false;const day=s.day;s.day=day===3?1:day+1;if(day===3)s.cycle++;s.phase='forecast';ensureChapterProgress(s).requestDay=null;ensureSecondAppraisal(s).requestDay=null;ensureThirdAppraisal(s).requestDay=null;s.premiumMenu=null;const formal=formalCBChapter(s);if(formal){const deck=formalCBDeck(s,formal.deck);if(deck.valid)formal.crafts=compileCBDeck(deck.variants);}s.market=null;s.route=null;s.field=null;s.bento=null;s.cook=null;s.report=null;s.lastCook=null;s.researchReceipt=false;s.prep={};s.prepVariants={};s.prepCost=0;s.manualCost=0;s.service=null;s.step++;ensureManagement(s);return true}
+export function advanceDay(s){if(s.phase!=='upgrade')return false;const day=s.day;s.day=day===3?1:day+1;if(day===3)s.cycle++;s.phase='forecast';delete s.ldLifePending;ensureChapterProgress(s).requestDay=null;ensureSecondAppraisal(s).requestDay=null;ensureThirdAppraisal(s).requestDay=null;s.premiumMenu=null;const formal=formalCBChapter(s);if(formal){const deck=formalCBDeck(s,formal.deck);if(deck.valid)formal.crafts=compileCBDeck(deck.variants);}s.market=null;s.route=null;s.field=null;s.bento=null;s.cook=null;s.report=null;s.lastCook=null;s.researchReceipt=false;s.prep={};s.prepVariants={};s.prepCost=0;s.manualCost=0;s.service=null;s.step++;ensureManagement(s);return true}
 export function buyUpgrade(s){return buyKitchenUpgrade(s,0)}
 export function bagUpgradePrice(s){return (s.bagSlots||8)>=12?null:(s.bagSlots||8)<=8?60:110}
 export function buyBagUpgrade(s){const price=bagUpgradePrice(s);if(s.phase!=='upgrade'||price===null||s.coins<price)return false;const next=Math.min(12,(s.bagSlots||8)+2);if(!transact(s,`bag-upgrade-${next}`,'upgrade',{},-price))return false;s.bagSlots=next;return true}
@@ -2048,11 +2102,17 @@ export function formalCBChapter(s){
  const b=s.cbBuild,c=b?.chapters?.[activeWorld(s)];return b?.schema===1&&b.status==='active'&&c?.active===true?c:null;
 }
 // Re-read inactive worlds at their safe boundary without overwriting active ones.
+// The first-world formal trial grows with earned restaurant stars, not purchases.
+export function ldChapterCost(s){
+ if(!s?.cb3Trial||activeWorld(s)!=='hearth'||!formalCBChapter(s))return null;
+ return 7+Math.min(2,Math.max(0,s.chapterProgress?.stars||0));
+}
 function cb3ChapterDeck(s,collection,deck,level){
  const eligible=v=>(!v.world||v.world===activeWorld(s))&&chapterRecipeAvailable(s,v.recipeId)&&cookwareOwned(s,RECIPES[v.recipeId])&&resolveCBFormula(v.ingredientIds,v.vessel,activeWorld(s))?.formulaId===v.formulaId;
- const b=evaluateCBDeck(collection,deck,level,eligible),selected=b.variants.filter(Boolean),fits=new Set(selected.map(v=>v.vessel)).size<=ensureKitchen(s).slots.length;
+ const limit=ldChapterCost(s),effectiveLevel=limit===null?level:1;
+ const b=evaluateCBDeck(collection,deck,effectiveLevel,eligible,limit),selected=b.variants.filter(Boolean),fits=new Set(selected.map(v=>v.vessel)).size<=ensureKitchen(s).slots.length;
  if(!fits){b.valid=false;b.reasons.push('超出厨位种类');}
- const partial=evaluateCBDeck(collection,deck.filter(id=>id!==null),level,eligible);
+ const partial=evaluateCBDeck(collection,deck.filter(id=>id!==null),effectiveLevel,eligible,limit);
  b.partialValid=deck.length===b.slots&&deck.some(id=>id===null)&&partial.reasons.every(reason=>reason.startsWith('需配置3至'))&&fits;
  return b;
 }
