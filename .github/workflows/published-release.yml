@@ -54,6 +54,11 @@ jobs:
       - name: Verify published version and actual public gameplay
         run: node scripts/devops-live-smoke.mjs
       - uses: actions/upload-artifact@v4
+        with:
+          name: nf02a-portrait-reference-pack-${{ github.run_attempt }}
+          path: release-evidence/portrait-capture/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: published-release-evidence-${{ github.run_attempt }}

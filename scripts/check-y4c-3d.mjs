@@ -1,3 +1,4 @@
+import {checkPortraitCapture} from './check-portrait-capture.mjs';
 import {assertCelestialPixels} from './check-celestial-pixels.mjs';
 import {chromium} from 'playwright';import assert from 'node:assert/strict';import {spawn} from 'node:child_process';import {mkdir,readFile,writeFile} from 'node:fs/promises';import {stageCB3Migration,activateCB3,newCB3Trial,newGame,createService,setServicePaused,tick,beginLiveResearch,dropLiveIngredient,enterField,buildFieldMap,resumeBreak,closeService,advanceDay,serviceDayPlan,currentServiceEvent,chooseServiceEvent,ldLifeOffer,prepareLDLife,ldRestaurantGrowth,SERVICE_EVENT_POOL} from '../src/engine.js';import {startActionField} from '../src/field_v04.js';
 // Exercise the production clock expression with low-frame-rate timestamps.
@@ -208,6 +209,7 @@ const url='http://127.0.0.1:5189/',out='docs/screenshots/y4c-3d';await mkdir(out
 const server=spawn(process.execPath,['node_modules/vite/bin/vite.js','--host','127.0.0.1','--port','5189','--strictPort'],{stdio:'ignore'});const wait=ms=>new Promise(r=>setTimeout(r,ms));let browser;
 try{for(let i=0;i<60;i++){try{if((await fetch(url)).ok)break;}catch{}await wait(250);}
 browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH||'/usr/bin/google-chrome',args:['--no-sandbox','--disable-dev-shm-usage','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+await checkPortraitCapture(browser,url,out+'/portrait-capture',{local:true});
 // Actual 3D night title through production entry and a real engine fixture.
 {
  const nightPage=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true});
