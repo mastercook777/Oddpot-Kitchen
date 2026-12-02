@@ -1,5 +1,8 @@
 # 《怪味食堂》START_HERE · 新对话 / Codex / 开发接续入口
 
+> **2026-12-02 · DEVTOOLS-01 候选 `v0.16-CB3-DEVTOOLS01`**：[独立开发者测试台](DEVTOOLS_01_TEST_CONSOLE.md)，玩家授权优先建立专项测试入口；`developer.html` 27 个预设进入真实正式游戏，9 场景/12角色/6其他事件，独立 `oddpot-devtools-v1`、日期/星级/天气/2D3D、刷新恢复及重新建立；NF02 美术待专项验收，不修改正式玩法或存档。完整 CI、Pages、公网待核。
+
+
 > **2026-12-02 · NF01 候选 `v0.16-CB3-NF01`**：[场景对话纵切面](NF01_DIALOGUE_FOUNDATION.md)。玩家确认 LD04H，Living Days 非关键精修冻结。八种真实日常小插曲进入底部 RPG 对话，逐句/跳读/选择、游标保存、透明独立半身立绘贯穿对话框与真实账本；正式手绘立绘和表情、重要主线演出后续，FTUE 不提前。完整 CI、Pages、公网与玩家体验待核。
 
 
