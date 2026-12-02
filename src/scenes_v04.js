@@ -19,7 +19,7 @@ import {isHybridMeadow,drawHybridMeadowGround,drawHybridMeadowObstacle,drawHybri
 import {meleeProfile,meleeWindupProgress} from './field_combat_feedback_v084.js?v=0.8.4';
 import {pixelActor,pixelEnemy,pixelImpact} from './pixels_v041.js?v=ld01a2';
 import {ldCrewId} from './engine.js?v=ld02';
-import {homeKitchenActors,homeKitchenChatter} from './home_kitchen_v013j.js?v=ld01c-ld04f';
+import {homeKitchenActors,homeKitchenChatter,ldHomeSpeechPalette} from './home_kitchen_v013j.js?v=ld04h';
 // Lightweight procedural game graphics: original Canvas shapes, no art pack.
 import {ING,RECIPES,CUSTOMERS} from './data.js?v=0.14.0-alpha.5';
 import {heroZone,waiterDeliveryPose,HERO_PASS} from './walkable_restaurant_v07.js?v=y4d-ld02d';
@@ -1309,8 +1309,8 @@ function drawRestaurantV075(c,s,t,w,h){
   if(speaker){
    const X=x(speaker.x),Y=y(speaker.y)-40,wide=Math.min(w-16,Math.max(96,cue.text.length*10+15));
    const bx=Math.max(8,Math.min(w-wide-8,X-wide/2)),by=Math.max(8,Y-25);
-   c.save();c.globalAlpha=s.cb3Trial?.95:Math.max(0,Math.min(.95,(2.4-t%19)*1.7));rr(bx,by,wide,24,7,'#eff2da','#8ba789');if(cue.kind==='thought'){c.fillStyle='#eff2da';c.beginPath();c.moveTo(X-4,by+23);c.lineTo(X+3,by+23);c.lineTo(X,by+29);c.fill();}
-   text(c,cue.text,bx+wide/2,by+13,'#2e4b3b',10);c.restore();
+   c.save();c.globalAlpha=s.cb3Trial?.95:Math.max(0,Math.min(.95,(2.4-t%19)*1.7));const palette=ldHomeSpeechPalette(s);rr(bx,by,wide,24,7,palette?.fill||'#eff2da',palette?.stroke||'#8ba789');if(cue.kind==='thought'){c.fillStyle=palette?.fill||'#eff2da';c.beginPath();c.moveTo(X-4,by+23);c.lineTo(X+3,by+23);c.lineTo(X,by+29);c.fill();}
+   text(c,cue.text,bx+wide/2,by+13,palette?.ink||'#2e4b3b',10);c.restore();
   }
  }
  drawLDWeather(c,w,h,ldWeatherId(s),t,true,globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches||false);

@@ -701,3 +701,13 @@
 #app .stage:has(canvas[data-ld-noticeboard="1"]) .ld-noticeboard-fallback,#app .stage:has(canvas[data-ld-noticeboard="1"]) .ld-noticeboard-fallback-halo{display:none}
 .ld-noticeboard-marker{position:absolute;top:-8px;left:50%;transform:translateX(-50%);min-width:21px;height:21px;display:grid;place-items:center;border:1px solid #e4c692;border-radius:6px;background:#6f5138;color:#fff1d2;font-size:15px;font-weight:900;pointer-events:none;animation:ld-mail-bob-f 2.4s ease-in-out infinite}
 @media(prefers-reduced-motion:reduce){.ld-noticeboard-marker{animation:none}}
+
+/* LD04H: unread daily goal outranks the ordinary porch interaction. */
+.ld-noticeboard-object[data-ld-notice-unread="1"]{z-index:5}
+.ld-noticeboard-primary{position:absolute;bottom:32px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:3px;pointer-events:none;animation:ld-board-attention 2.6s ease-in-out infinite}
+.ld-noticeboard-title{white-space:nowrap;padding:5px 8px;border:1px solid #d5b577;border-radius:5px;background:#263f39;color:#fff0ce;font-size:12px;font-weight:700;line-height:1.2;box-shadow:0 2px 5px #151c19a0}
+.ld-noticeboard-bang{display:grid;place-items:center;width:24px;height:25px;color:#ffdb83;font-size:24px;font-weight:900;line-height:1;text-shadow:0 2px 2px #412f1c,0 0 7px #ffd67980}
+.ld-noticeboard-object[data-ld-notice-unread="1"] .ld-noticeboard-fallback-halo{left:0;right:0;border:2px solid #ffcf70;opacity:.95;animation:ld-board-ring 2.6s ease-in-out infinite}
+@keyframes ld-board-attention{0%,100%{transform:translate(-50%,0)}50%{transform:translate(-50%,-4px)}}
+@keyframes ld-board-ring{0%,100%{transform:scale(1);opacity:.8}50%{transform:scale(1.12);opacity:1}}
+@media(prefers-reduced-motion:reduce){.ld-noticeboard-primary,.ld-noticeboard-object[data-ld-notice-unread="1"] .ld-noticeboard-fallback-halo{animation:none}}
