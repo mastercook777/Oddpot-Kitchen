@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
-import {mkdir,readFile} from 'node:fs/promises';
+import {mkdir,readFile,writeFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 // Use the real public tool's download handler; no injected model, no screenshot of UI.
 export async function checkPortraitCapture(browser,origin,out,{local=false}={}){
  await mkdir(out,{recursive:true});
- const page=await browser.newPage({viewport:{width:390,height:844},acceptDownloads:true}),errors=[],files=[];
+ const page=await browser.newPage({viewport:{width:390,height:844},acceptDownloads:true}),errors=[],files=[],prompts=[];
  page.on('pageerror',e=>errors.push(e.message));
  try{
   if(local)await page.route('https://cdn.jsdelivr.net/npm/three@0.170.0/build/**',async route=>{const name=new URL(route.request().url()).pathname.split('/').at(-1);if(!/^three[.a-z]+\.js$/.test(name))return route.abort();await route.fulfill({status:200,contentType:'text/javascript',headers:{'access-control-allow-origin':'*'},body:await readFile('node_modules/three/build/'+name,'utf8')});});
@@ -13,7 +13,7 @@ export async function checkPortraitCapture(browser,origin,out,{local=false}={}){
   for(const character of ['kett','ami']){
    await page.locator('#character').selectOption(character);
    const identity=await canvas.getAttribute('data-identity');assert.ok(character==='ami'?identity.includes('mushroom_ami / day'):identity==='signature chef');
-   for(const style of ['storybook','jrpg','indie']){await page.locator('#style').selectOption(style);const prompt=await page.locator('#prompt').inputValue();assert.ok(prompt.includes(character==='ami'?'mushroom cap':'copper badge'));assert.ok(prompt.includes('ACTUAL Oddpot Kitchen 3D'));}
+   for(const style of ['storybook','jrpg','indie']){await page.locator('#style').selectOption(style);const prompt=await page.locator('#prompt').inputValue();assert.ok(prompt.includes(character==='ami'?'mushroom cap':'copper badge'));assert.ok(prompt.includes('ACTUAL Oddpot Kitchen 3D'));prompts.push({character,style,prompt});}
    for(const view of ['front','threequarter','full']){
     await page.locator('#view').selectOption(view);await page.locator('#bg').selectOption('transparent');
     assert.equal(await canvas.getAttribute('data-angle'),view==='threequarter'?'35':'0');
@@ -27,6 +27,8 @@ export async function checkPortraitCapture(browser,origin,out,{local=false}={}){
    }
   }
   assert.equal(new Set(files.map(x=>x.sha256)).size,6,JSON.stringify(files));assert.deepEqual(await page.evaluate(()=>[localStorage.length,sessionStorage.length]),[0,0]);assert.deepEqual(errors,[]);
+  await writeFile(out+'/PROMPTS.md','# Oddpot Kitchen · NF02A reference prompts\n\n'+prompts.map(x=>'## '+x.character+' / '+x.style+'\n\n'+x.prompt).join('\n\n')+'\n');
+  await writeFile(out+'/capture-manifest.json',JSON.stringify({source:'actual production 3D factories',files},null,2)+'\n');
   console.log('NF02A real WebGL export: '+files.map(x=>x.name+' '+x.bytes+'B').join(', '));
   return files;
  }finally{await page.close();}
