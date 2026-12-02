@@ -29,6 +29,9 @@ const wx=dinerWorldX,wz=dinerWorldZ;
  // Shared management close-up: identical orthographic scale and pitch.
  export function y2CameraFrame(phase,w,h,layout,growthView='kitchen'){
   const aspect=Math.max(.1,w/Math.max(1,h));
+  // Center the complete porch-to-roof bounds within the shared preparation viewport.
+  // A narrower minimum vertical span restores the noon width on short mobile screens.
+  if(phase==='scene-first')return {view:'restaurant',half:Math.max(5.65/aspect,7.65),aspect,position:[5,23,24.25],target:[5,0,7.95]};
   if(['prep','report','upgrade'].includes(phase)){
    const tableView=phase==='upgrade'&&growthView==='tables';
    const z=tableView?(Math.min(...layout.tables.map(p=>wz(p.z)))+Math.max(...layout.tables.map(p=>wz(p.z))))/2:4.2;
@@ -210,7 +213,7 @@ function createDiner(T){
  return {element,draw(canvas,s,t,w,h,actors){
   const parent=canvas.parentElement;if(!parent)return;if(element.parentElement!==parent)parent.insertBefore(element,canvas);
   const dpr=Math.min(devicePixelRatio||1,1.5),rw=Math.round(w*dpr),rh=Math.round(h*dpr);
-  const layout=y2Layout(s),frame=y2CameraFrame(s.z2ed1FullRoom?'forecast':s.phase,w,h,layout,s.growthCameraZ2d2),viewKey=frame.view+':'+(s.phase==='upgrade'?layout.tables.length:0);
+  const layout=y2Layout(s),sceneFirst=s.cb3Trial&&s.z2ed1FullRoom&&['forecast','menu','prep'].includes(s.phase),frame=y2CameraFrame(sceneFirst?'scene-first':s.z2ed1FullRoom?'forecast':s.phase,w,h,layout,s.growthCameraZ2d2),viewKey=frame.view+':'+frame.target.join(',')+':'+(s.phase==='upgrade'?layout.tables.length:0);
   if(rw!==lastW||rh!==lastH||viewKey!==lastView){renderer.setSize(rw,rh,false);y2ApplyCamera(camera,frame);lastW=rw;lastH=rh;lastView=viewKey;}
   const mailTarget=parent.closest('.stage')?.querySelector('[data-act="ld-mailbox"]'),mailUnread=mailTarget?.dataset.ldMailUnread==='1';
   mailbox.visible=!!mailTarget&&s.phase==='forecast';mailHalo.visible=mailbox.visible&&!mailUnread;mailHaloMat.opacity=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches?.72:.62+.12*Math.sin(t*2.2);element.dataset.ldMailbox=mailbox.visible?'1':'0';element.dataset.ldMailboxUnread=mailbox.visible&&mailUnread?'1':'0';element.dataset.ldMailboxHalo=mailHalo.visible?'1':'0';

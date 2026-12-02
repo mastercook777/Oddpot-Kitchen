@@ -65,3 +65,13 @@ test('Z2d3a closing and growth are eligible even when a cached caller passes end
  assert.match(renderer,/if\(\['report','upgrade'\].includes\(s\?\.phase\)&&s.service\)s=\{\.\.\.s,service:null\};/);
  assert.match(app,/scenes_v04\.js\?v=z2d3a/);
 });
+
+test('LD04G shared preparation camera fits the full back wall and porch while reclaiming short-screen width',()=>{
+ const layout=y2Layout({phase:'forecast'});
+ for(const [w,h] of [[320,426],[375,525],[390,546],[390,702]]){
+  const f=y2CameraFrame('scene-first',w,h,layout),old=y2CameraFrame('forecast',w,h,layout),dy=f.position[1]-f.target[1],dz=f.position[2]-f.target[2],n=Math.hypot(dy,dz),co=dz/n,si=dy/n;
+  for(const [y,z] of [[3.16,1.08],[-.355,16.768]])assert.ok(Math.abs(co*y-si*(z-f.target[2]))<f.half,'room bounds fit');
+  assert.ok(10.45/(2*f.half*f.aspect)>=.90,'room occupies at least 90% of typical mobile viewport');
+  assert.ok(f.half<=old.half);
+ }
+});
