@@ -286,10 +286,10 @@ browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_P
   const page=await browser.newPage({viewport:{width,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true});const errors=[];page.on('pageerror',e=>errors.push(e.message));
   try{
    await page.addInitScript(x=>localStorage.setItem('oddpot-cb3-trial-v1',JSON.stringify(x)),state);
-   await page.goto(url+'?cb3=1',{waitUntil:'domcontentloaded'});
+   await page.goto(url+'?cb3=1'+(phase==='forecast'?'&render=3d':''),{waitUntil:'domcontentloaded'});
    await page.waitForFunction(()=>globalThis.__oddpotBuild?.boot==='ready',null,{timeout:25000});await page.locator('[data-t1="continue"]').click();
    await page.locator('.stage.'+phase).waitFor({timeout:20000});
-   if(phase==='forecast'){const mailbox=page.locator('[data-act="ld-mailbox"]');assert.equal(await mailbox.getAttribute('data-ld-mail-unread'),'1');await mailbox.click();assert.equal(await mailbox.getAttribute('data-ld-mail-unread'),'0');}
+   if(phase==='forecast'){const mailbox=page.locator('[data-act="ld-mailbox"]');assert.equal(await mailbox.getAttribute('data-ld-mail-unread'),'1');await page.waitForFunction(()=>!!document.querySelector('canvas[data-ld-mailbox="1"][data-ld-mailbox-unread="1"]'),null,{timeout:25000});await page.screenshot({path:out+'/ld04d-mailbox-unread.png'});await mailbox.click();assert.equal(await mailbox.getAttribute('data-ld-mail-unread'),'0');const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('oddpot-cb3-trial-v1')));assert.equal(saved.ldReadLetterId,request.id);}
    if(phase==='menu')await page.locator('.ui2-room-dock [data-act="ui2-menu"]').click();
    if(phase==='prep')await page.locator('.ui2-room-dock [data-act="ui2-prep"]').click();
    const letter=page.locator(phase==='report'?'[data-ld-request-result="fulfilled"]':'[data-ld-request="'+request.id+'"]');
@@ -299,6 +299,38 @@ browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_P
   }finally{await page.close();}
  }
  console.log('LD04D actual two-day mailbox, menu/prep summaries, and gift visible at 320/375/390');
+}
+// LD04D: actual weather geometry on the real departure renderer, no fourth row,
+ // three real equipment targets including GRILL on mobile short and tall screens.
+{
+ for(const [width,height,day,expected] of [[320,568,2,'mist'],[375,667,3,'breeze'],[390,844,5,'rain'],[390,844,1,'clear']]){
+  const state=newCB3Trial(15741);state.onboarding.enabled=false;state.cycle=Math.floor((day-1)/3)+1;state.day=(day-1)%3+1;state.phase='field';state.kitchen.grillOwned=true;
+  const page=await browser.newPage({viewport:{width,height},deviceScaleFactor:1,isMobile:true,hasTouch:true});const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  try{
+   await page.addInitScript(s=>localStorage.setItem('oddpot-cb3-trial-v1',JSON.stringify(s)),state);
+   await page.goto(url+'?cb3=1&render=3d&title=skip',{waitUntil:'domcontentloaded'});
+   await page.waitForFunction(()=>globalThis.__oddpotBuild?.boot==='ready',null,{timeout:25000});
+   const map=page.locator('.z2c2-map'),art=page.locator('canvas[data-oddpot-departure="landscape"]'),tools=page.locator('canvas[data-oddpot-departure="equipment"]');
+   await page.waitForFunction(w=>{const c=document.querySelector('canvas[data-oddpot-departure="landscape"]');return c?.dataset.ldWeather===w&&c.dataset.ldWeatherFx===w&&Number(c.dataset.frames)>0&&(w==='clear'?c.dataset.ldWeatherParticles==='0':Number(c.dataset.ldWeatherParticles)>0);},expected,{timeout:25000});
+   assert.equal(await map.getAttribute('data-ld-departure-weather'),expected);
+   assert.equal(await page.locator('.z2ed3-departure > .ld-weather-note').count(),0);
+   assert.equal(await page.locator('.z2c4-tool-list [data-weapon]').count(),3);
+   const rack=page.locator('.z2c4-loadout');
+   const bounds=await rack.evaluate(el=>{const r=el.getBoundingClientRect();return [...el.querySelectorAll('[data-weapon]')].map(b=>{const q=b.getBoundingClientRect();return [q.top>=r.top,q.bottom<=r.bottom+1,q.height>=44,q.left>=r.left,q.right<=r.right+1]})});
+   assert.ok(bounds.every(a=>a.every(Boolean)),JSON.stringify(bounds));
+   if(expected==='rain'){const sample=await art.getAttribute('data-ld-rain-sample');await page.waitForFunction(x=>{const c=document.querySelector('canvas[data-oddpot-departure="landscape"]');return c?.dataset.ldRainSample&&c.dataset.ldRainSample!==x&&Number(c.dataset.ldSplashCount)>0;},sample,{timeout:12000});}
+   await page.locator('button[data-region="spring"]').click();
+   await page.waitForFunction(w=>{const c=document.querySelector('canvas[data-oddpot-departure="landscape"]');return c?.dataset.region==='spring'&&c.dataset.ldWeather===w;},expected,{timeout:15000});
+   await page.locator('[data-weapon="GRILL"]').click();
+   await page.waitForFunction(()=>document.querySelector('canvas[data-oddpot-departure="equipment"]')?.dataset.selected==='GRILL',null,{timeout:15000});
+   assert.equal(await tools.getAttribute('data-models'),'3');
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+   await page.screenshot({path:out+'/ld04d-equipment-'+expected+'-'+width+'.png'});
+   await map.scrollIntoViewIfNeeded();await page.screenshot({path:out+'/ld04d-map-'+expected+'-'+width+'.png'});
+   assert.deepEqual(errors,[]);
+  }finally{await page.close();}
+ }
+ console.log('LD04D actual departure weather clear/rain/mist/breeze and short-screen GRILL targets');
 }
 // LD04: real contextual offer opens on its own in a live service and survives a reload.
 {

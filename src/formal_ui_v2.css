@@ -666,3 +666,6 @@
 #app .stage:has(canvas[data-ld-mailbox="1"]) .ld-mailbox small{background:#493728da;padding:2px 4px;border-radius:4px}
 @keyframes ld-mail-bob{50%{transform:translateY(-4px)}}@media(prefers-reduced-motion:reduce){.ld-mailbox-new{animation:none}}
 #app .ui2-shell .report-scene [data-ld-gift],#app .ui2-shell .report-scene [data-ld-gift] :is(b,small){color:#624525!important}
+/* Four owned weapons (legacy Cloud) need one extra real row. */
+.ui2-shell[data-ui2-scene=departure] .z2ed3-departure .z2c4-loadout:has(.z2c2-tool:nth-child(4)){min-height:217px}
+.ui2-shell[data-ui2-scene=departure] .z2ed3-departure .z2c4-loadout:has(.z2c2-tool:nth-child(4)) .z2c4-loadout-body{min-height:188px}

@@ -16,7 +16,7 @@ let browser;
 try{
  assert.ok(sha&&/^[a-f0-9]{40}$/.test(sha),'expected deployed commit');
  assert.ok(report.pagesRunId,'matching successful Pages deployment is required');
- for(const path of ['index.html','src/app.js','src/formal_ui_v2.css','standalone.html','src/three_t1_exterior.js','src/three_ld02_weather.js','src/three_y3_forest.js','src/celestial_clock.js','src/engine.js','src/cb_build_rules.js','src/diner_ambience_v077.js','src/three_ld01_crew.js','src/restaurant_scene_v075.js','src/home_kitchen_v013j.js','src/three_y2_diner.js','src/three_y4a_service.js','src/three_y3d_pose.js','src/pixels_v041.js','src/scenes_v04.js','src/field_v04.js']){
+ for(const path of ['index.html','src/app.js','src/formal_ui_v2.css','standalone.html','src/three_t1_exterior.js','src/three_ld02_weather.js','src/three_y3_forest.js','src/three_z2c3_departure.js','src/celestial_clock.js','src/engine.js','src/cb_build_rules.js','src/diner_ambience_v077.js','src/three_ld01_crew.js','src/restaurant_scene_v075.js','src/home_kitchen_v013j.js','src/three_y2_diner.js','src/three_y4a_service.js','src/three_y3d_pose.js','src/pixels_v041.js','src/scenes_v04.js','src/field_v04.js']){
   const expected=hash(await readFile(path));let actual,status;
   for(let attempt=0;attempt<6;attempt++){
    const u=new URL(path,origin);u.searchParams.set('verify',sha+'-'+attempt);
@@ -51,7 +51,11 @@ try{
 
    await boot(page,url.href);assert.ok(await page.locator('[data-t1="continue"]').isEnabled());await page.locator('[data-t1="continue"]').click();await page.locator('.stage.forecast').waitFor();
    const resumed=await page.evaluate(()=>JSON.parse(localStorage.getItem('oddpot-cb3-trial-v1')));assert.equal(resumed.day,saved.day);assert.equal(resumed.coins,saved.coins);assert.deepEqual(errors,[]);
-   report.scenes.push({width,height,title3d:true,restaurant3d:true,continue:true,isolatedSave:true,celestial,errors});
+   await page.locator('[data-act="ui2-depart"]').click();await page.waitForFunction(()=>{const c=document.querySelector('canvas[data-oddpot-departure="landscape"]');return c?.dataset.ldWeather==='clear'&&c.dataset.ldWeatherFx==='clear'&&Number(c.dataset.frames)>0;},null,{timeout:45000});
+   assert.equal(await page.locator('.z2ed3-departure > .ld-weather-note').count(),0);
+   await page.locator('[data-weapon="POT"]').click();await page.waitForFunction(()=>document.querySelector('canvas[data-oddpot-departure="equipment"]')?.dataset.selected==='POT',null,{timeout:45000});
+   await page.screenshot({path:out+'/departure-'+width+'.png'});assert.deepEqual(errors,[]);
+   report.scenes.push({width,height,title3d:true,restaurant3d:true,continue:true,isolatedSave:true,departureWeather:true,celestial,errors});
   }catch(e){await page.screenshot({path:out+'/failure-'+width+'.png'}).catch(()=>{});throw e;}finally{await ctx.close();}
  }
  const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});const page=await ctx.newPage();
