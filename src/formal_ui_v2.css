@@ -780,3 +780,51 @@ html[data-oddpot-dev="1"] body:has(.ui2-shell) #oddpot-build-label{left:auto;rig
 @media(max-width:340px){.nf-panel{padding:19px 10px 8px;min-height:205px}.nf-stage{height:clamp(105px,26dvh,180px)}#app .ui2-shell .z2c13-sheet .nf-passage{font-size:15px!important}}
 @media(max-height:480px){.nf-stage{height:clamp(65px,21dvh,122px)}.nf-panel{min-height:180px;padding-top:16px}.nf-footer{min-height:88px}}
 @media(prefers-reduced-motion:reduce){.nf-stage .nf-portrait{animation:none;transition:none;transform:none}}
+
+/* NF02D • Hearthcraft: carved wood, inset leather, hand-authored brass fittings. */
+#app .ui2-shell .z2c13-sheet[data-sheet-kind="ld-life"]{width:min(calc(100% - 16px),520px)!important}
+#app .ui2-shell .z2c13-sheet[data-sheet-kind="ld-life"] .sheet-header{width:1px!important;height:1px!important;min-height:0!important;overflow:hidden!important;clip-path:inset(50%);pointer-events:none}
+#app .ui2-shell:has(.nf-hearth-dialogue) .sheet-backdrop{background:linear-gradient(0deg,#14221bb8 0%,#17281f4f 58%,#17281f20)!important}
+.nf-hearth-dialogue{--nf-overlap:25px;--nf-stage-height:clamp(122px,29dvh,246px);--nf-brass:#c5a36b;--nf-ink:#38291f;gap:0}
+.nf-hearth-dialogue .nf-stage{height:var(--nf-stage-height);margin:0 0 calc(-1 * var(--nf-overlap));z-index:1}
+.nf-hearth-dialogue .nf-stage:empty{height:0;margin:0}
+.nf-hearth-dialogue .nf-stage .nf-portrait{top:auto;bottom:0;width:48%;height:100%;opacity:1;filter:drop-shadow(1px 3px 3px #17231b9c);transition:filter .18s ease,transform .18s ease;transform-origin:center bottom}
+.nf-hearth-dialogue .nf-stage .nf-left{left:0}
+.nf-hearth-dialogue .nf-stage .nf-right{right:0}
+.nf-hearth-dialogue .nf-stage .nf-speaking{transform:translateY(-2px)}
+.nf-hearth-dialogue .nf-stage .nf-listening{opacity:1;filter:brightness(.70) saturate(.78) drop-shadow(1px 3px 3px #17231b9c)}
+.nf-hearth-dialogue .nf-stage [data-nf-kind="chef"]{height:100%}
+.nf-hearth-dialogue .nf-stage [data-nf-kind="adventurer"]{height:96%}
+.nf-hearth-dialogue .nf-stage [data-nf-kind="family"]{height:92%}
+.nf-hearth-dialogue .nf-stage [data-nf-kind="regular"]{height:85%}
+.nf-hearth-dialogue .nf-panel{position:relative;isolation:isolate;z-index:3;min-height:116px;padding:23px 18px 17px;border:2px solid #493023;border-radius:9px;background:linear-gradient(180deg,#a0794c 0%,#795334 12%,#61432c 85%,#443124);box-shadow:inset 0 1px #e1bb7f,0 3px #30271e,0 7px 15px #0b171288;cursor:pointer}
+.nf-hearth-dialogue .nf-panel:before{inset:5px;width:auto;height:auto;z-index:-1;border:2px solid #af8b55;border-top-color:#e0c18a;border-bottom-color:#795633;border-radius:5px;background:radial-gradient(ellipse at 12% 0%,#405946 0%,#2d4537 42%,#22382e 100%);box-shadow:inset 0 0 0 1px #172a22,inset 0 3px 7px #13281f66;pointer-events:none}
+.nf-hearth-dialogue .nf-panel:after{inset:10px;width:auto;height:auto;z-index:-1;border:1px solid #c0a67a29;border-radius:3px;background:repeating-linear-gradient(110deg,#ffffff02 0px,#ffffff02 1px,transparent 1px,transparent 6px);pointer-events:none}
+.nf-hearth-dialogue[data-nf-tier="long"] .nf-panel{min-height:148px}
+.nf-hearth-dialogue[data-nf-tier="choice"] .nf-panel{min-height:174px;cursor:default;padding-bottom:13px}
+.nf-hearth-dialogue .nf-fitting{position:absolute;z-index:2;width:26px;height:26px;pointer-events:none}
+.nf-hearth-dialogue .nf-fitting svg{display:block;width:100%;height:100%}
+.nf-hearth-dialogue .nf-fitting-tl{top:-1px;left:-1px}.nf-hearth-dialogue .nf-fitting-tr{top:-1px;right:-1px;transform:scaleX(-1)}.nf-hearth-dialogue .nf-fitting-bl{bottom:-1px;left:-1px;transform:scaleY(-1)}.nf-hearth-dialogue .nf-fitting-br{bottom:-1px;right:-1px;transform:scale(-1)}
+.nf-hearth-dialogue .nf-chapter{top:-16px;left:22px;right:auto}
+.nf-hearth-dialogue .nf-chapter[data-nf-speaker-side="right"]{left:auto;right:22px}
+.nf-hearth-dialogue .nf-chapter strong{position:relative;clip-path:none;border:1px solid #d4b47c;border-radius:5px;padding:4px 22px;background:linear-gradient(#8e673e,#67462e 60%,#483322);box-shadow:inset 0 0 0 2px #61442d,inset 0 0 0 3px #ad8a55,0 2px 4px #101b14a0;font-size:14px;letter-spacing:.07em}
+.nf-hearth-dialogue .nf-chapter strong:before,.nf-hearth-dialogue .nf-chapter strong:after{content:"";position:absolute;top:50%;width:4px;height:4px;margin-top:-2px;border-radius:50%;background:#d7b478;box-shadow:0 1px #4c3626}
+.nf-hearth-dialogue .nf-chapter strong:before{left:7px}.nf-hearth-dialogue .nf-chapter strong:after{right:7px}
+#app .ui2-shell .z2c13-sheet .nf-hearth-dialogue .nf-passage{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;align-items:start;justify-items:stretch;position:relative;flex:0 0 auto;min-height:50px!important;max-height:32dvh;padding:0 0 2px;font:400 16px/1.65 system-ui,sans-serif!important;overflow:auto;text-align:left}
+.nf-hearth-dialogue .nf-full-text,.nf-hearth-dialogue .nf-text{grid-area:1/1;white-space:pre-wrap;overflow-wrap:anywhere;min-width:0}
+.nf-hearth-dialogue .nf-full-text{visibility:hidden;pointer-events:none}
+.nf-hearth-dialogue .nf-forward{position:absolute;bottom:8px;right:20px;color:#efce8c!important;font:700 25px/1 system-ui,sans-serif;pointer-events:none;animation:nf-d-arrow 1.8s ease-in-out infinite}
+.nf-hearth-dialogue[data-nf-revealed="0"] .nf-forward{opacity:.55;animation:none}
+@keyframes nf-d-arrow{0%,100%{transform:translateY(0)}50%{transform:translateY(3px)}}
+.nf-hearth-dialogue .nf-footer{min-height:0;margin-top:3px;display:grid;grid-template-columns:minmax(0,1fr);align-items:start}
+.nf-hearth-dialogue .nf-choices,.nf-hearth-dialogue .nf-reading{grid-area:1/1}
+.nf-hearth-dialogue .nf-choices[hidden]{display:grid!important;visibility:hidden;pointer-events:none}
+.nf-hearth-dialogue .nf-reading{display:block;text-align:right;font-size:22px;min-height:0;align-self:end}
+.nf-hearth-dialogue .nf-reading[hidden]{display:none}
+.nf-hearth-dialogue .nf-choices{gap:0}
+.nf-hearth-dialogue .nf-effect{border-top:1px solid #ac92564d;padding:4px 3px 2px;color:#ebd5ac;font-size:11px}
+#app .ui2-shell .z2c13-sheet .nf-hearth-dialogue .nf-option{padding:3px 8px;border-radius:3px;min-height:44px!important}
+#app .ui2-shell .z2c13-sheet .nf-hearth-dialogue .nf-option.nf-accept{background:linear-gradient(90deg,#a8894d32,transparent);border-color:#b3996655}
+@media(max-width:340px){.nf-hearth-dialogue{--nf-stage-height:clamp(110px,28dvh,180px);--nf-overlap:22px}.nf-hearth-dialogue .nf-panel{padding:22px 15px 16px;min-height:110px}.nf-hearth-dialogue[data-nf-tier="choice"] .nf-panel{min-height:168px}#app .ui2-shell .z2c13-sheet .nf-hearth-dialogue .nf-passage{font-size:15px!important}}
+@media(max-height:480px){.nf-hearth-dialogue{--nf-stage-height:clamp(80px,23dvh,125px);--nf-overlap:20px}}
+@media(prefers-reduced-motion:reduce){.nf-hearth-dialogue .nf-forward,.nf-hearth-dialogue .nf-portrait{animation:none;transition:none;transform:none}}
