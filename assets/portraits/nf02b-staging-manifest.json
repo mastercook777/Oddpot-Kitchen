@@ -1,5 +1,5 @@
 {
-  "status": "approved art staging; not integrated or deployed",
+  "status": "all four approved art assets staged; not integrated or deployed",
   "canvas": {
     "width": 768,
     "height": 1024,
@@ -26,9 +26,21 @@
       "path": "assets/portraits/boro_bust_neutral_v1.webp",
       "gitBlob": "fe6e751dd6d2c72af98c566b9b69c6917b1bb142",
       "bytes": 116496
+    },
+    {
+      "id": "bobo",
+      "expression": "neutral",
+      "path": "assets/portraits/bobo_bust_neutral_v1.webp",
+      "gitBlob": "74d41a3f0adaeaf21330689306827d3a50a98f44",
+      "bytes": 65010,
+      "framing": "full slime silhouette; width limited, bottom aligned",
+      "visibleBounds": [
+        16,
+        438,
+        752,
+        1008
+      ]
     }
   ],
-  "pending": [
-    "bobo"
-  ]
+  "pending": []
 }
