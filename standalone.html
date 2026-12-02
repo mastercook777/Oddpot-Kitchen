@@ -13180,7 +13180,7 @@ if(globalThis.__oddpotBuild&&globalThis.__oddpotBuild.version!==globalThis.__odd
 }
 if(globalThis.__oddpotBuild?.version===globalThis.__oddpotAppVersion&&/^https?:$/.test(location.protocol)){
  const entry=new URL(location.href),old=entry.searchParams.get('build');
- if(old&&old!=='cb3-nf02b'&&/^(cb3-t[0-9]|cb3-ld02[bcd]?$|cb3-ld03[ab]$|cb3-ld04[b-h]?$|cb3-nf01$|cb3-devtools01$|cb3-nf02b$|cb3-nf02b$)/.test(old)){entry.searchParams.set('build','cb3-nf02b');history.replaceState(history.state,'',entry.href);}
+ if(old&&old!=='cb3-nf02b'&&/^(cb3-t[0-9]|cb3-ld02[bcd]?$|cb3-ld03[ab]$|cb3-ld04[b-h]?$|cb3-nf01$|cb3-devtools01$|cb3-nf02b$)/.test(old)){entry.searchParams.set('build','cb3-nf02b');history.replaceState(history.state,'',entry.href);}
 }
 const entryParams=new URLSearchParams(location.search),devMode=entryParams.get('dev')==='1';
 const devOptions=devMode?devConfig(entryParams):null,devFresh=devMode&&entryParams.get('devReset')==='1';
