@@ -1,5 +1,7 @@
 # 《怪味食堂》ROADMAP · 当前经营与章节开发路线
 
+> **2026-12-02 · LD04 候选 `v0.16-CB3-LD04`**：[Living Days 收尾 · 动态营业事件](LD04_LIVING_SERVICE_EVENTS.md)。首章第二日后普通夜 0/1/2 次动态机会、8类真实上下文事件、现金/库存/耐心/制作/到达/满意实际后果，收工与近五晚纪事；原首日、评鉴和旧档兼容。V8 五组及150夜样本通过，离线语法通过，正式CI/Pages/公网待核。LD03B PR208/main 27efca0：main CI 46777158754、Pages 46777157045、公网 46777158762 success。下一步 Narrative Foundation（依 Bible，FTUE 后置）。
+
 > **2026-12-02 · LD03B 候选（已实装，正式发布待核）**：[熟客愿望与回礼](LD03B_WISHES_GIFTS.md)。三人两幕、真实履约回礼/保底、图鉴和收工；V8 8组通过、离线语法通过。Bible PR207/main d406a4e 已合并，LD03A 已通过正式公网与 main CI（46679869040/46679867702）。下一步 Living Days 日常事件和成长痕迹收尾，再 Narrative Foundation；维持第一章双重毕业、FTUE 后置。
 
 > **2026-12-02 · 叙事与章节路线决策（纯设计，未实装）**：[Narrative Bible v0.1](NARRATIVE_BIBLE.md) 是世界观、角色、NPC 知识边界与双重毕业的现行权威设计稿，旧 Google Drive GDD/Bible 仅历史参考。LD03A 先复核，下一步 LD03B 熟客愿望与赠礼，Living Days 日常事件及成长痕迹收尾；随后 Narrative Foundation（对话、立绘、事件），Chapter 1A 三星经营毕业、1B 专属迷宫/Boss/稳定通路、1C 章节整合；前期系统冻结后 FTUE，再第一章 Alpha，最后云港。三星不能替代 Boss，Boss 不能替代三星；跨界客流和贸易按实际接触阶段开放。此顺序覆盖下方历史候选的后续安排，不改变实装、版本或存档。

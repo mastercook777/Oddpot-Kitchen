@@ -1,5 +1,5 @@
 import {assertCelestialPixels} from './check-celestial-pixels.mjs';
-import {chromium} from 'playwright';import assert from 'node:assert/strict';import {spawn} from 'node:child_process';import {mkdir,readFile,writeFile} from 'node:fs/promises';import {stageCB3Migration,activateCB3,newCB3Trial,newGame,createService,setServicePaused,tick,beginLiveResearch,dropLiveIngredient,enterField,buildFieldMap,resumeBreak,closeService,advanceDay,serviceDayPlan} from '../src/engine.js';import {startActionField} from '../src/field_v04.js';
+import {chromium} from 'playwright';import assert from 'node:assert/strict';import {spawn} from 'node:child_process';import {mkdir,readFile,writeFile} from 'node:fs/promises';import {stageCB3Migration,activateCB3,newCB3Trial,newGame,createService,setServicePaused,tick,beginLiveResearch,dropLiveIngredient,enterField,buildFieldMap,resumeBreak,closeService,advanceDay,serviceDayPlan,currentServiceEvent,chooseServiceEvent} from '../src/engine.js';import {startActionField} from '../src/field_v04.js';
 // Exercise the production clock expression with low-frame-rate timestamps.
 {
  const source=await readFile(new URL('../src/app.js',import.meta.url),'utf8');
@@ -293,6 +293,26 @@ browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_P
   }finally{await page.close();}
  }
  console.log('LD03B actual two-day request and gift visible in forecast, menu, prep, report at 320/375/390');
+}
+// LD04: real contextual offer opens on its own in a live service and survives a reload.
+{
+ const s=newCB3Trial(15741);s.onboarding.enabled=false;s.day=2;s.dining.tableCount=4;for(const k of Object.keys(s.inventory))s.inventory[k]=100;s.phase='service';
+ assert.ok(createService(s,{walkable:true}));assert.ok(setServicePaused(s,false));
+ for(let i=0;i<100&&!s.service.breakAt&&!s.service.done;i++)tick(s,1);
+ const offer=currentServiceEvent(s);assert.ok(offer&&s.service.ldEventActive);
+ for(const width of [320,375,390]){
+  const page=await browser.newPage({viewport:{width,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true});const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  try{
+   await page.addInitScript(x=>localStorage.setItem('oddpot-cb3-trial-v1',JSON.stringify(x)),s);
+   await page.goto(url+'?cb3=1',{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>globalThis.__oddpotBuild?.boot==='ready',null,{timeout:25000});await page.locator('[data-t1="continue"]').click();
+   const modal=page.locator('.v075-event-card');await modal.waitFor({timeout:20000});assert.match(await modal.innerText(),new RegExp(offer.title));assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+   await page.screenshot({path:out+'/ld04-event-'+width+'.png'});await modal.locator('[data-choice="ld_skip"]').click();await modal.waitFor({state:'hidden'});assert.deepEqual(errors,[]);
+  }finally{await page.close();}
+ }
+ const n=newCB3Trial(15741);n.onboarding.enabled=false;n.day=2;n.dining.tableCount=4;for(const k of Object.keys(n.inventory))n.inventory[k]=100;n.phase='service';assert.ok(createService(n));setServicePaused(n,false);
+ for(let i=0;i<160&&!n.service.done;i++){if(n.service.breakAt){const e=currentServiceEvent(n);if(e&&n.service.ldEventActive)assert.ok(chooseServiceEvent(n,e.choices[0].id));resumeBreak(n);}tick(n,1);}assert.ok(n.service.done);const report=closeService(n);assert.ok(report.ldEvents.length);
+ const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true});try{await page.addInitScript(x=>localStorage.setItem('oddpot-cb3-trial-v1',JSON.stringify(x)),n);await page.goto(url+'?cb3=1',{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>globalThis.__oddpotBuild?.boot==='ready',null,{timeout:25000});await page.locator('[data-t1="continue"]').click();const log=page.locator('[data-ld-event-log]');await log.waitFor({timeout:20000});assert.match(await log.innerText(),new RegExp(report.ldEvents[0].title));}finally{await page.close();}
+ console.log('LD04 live contextual choice at 320/375/390 and actual closing chronicle');
 }
 // Actual authored path parsing and canvas color coverage, independent of game save.
 const atelier=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:2,isMobile:true,hasTouch:true});const artErrors=[];atelier.on('pageerror',e=>artErrors.push(e.message));await atelier.goto(url+'icon-atelier.html');await atelier.waitForFunction(()=>document.documentElement.dataset.artReady==='hearthcraft');
