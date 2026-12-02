@@ -669,3 +669,6 @@
 /* Four owned weapons (legacy Cloud) need one extra real row. */
 .ui2-shell[data-ui2-scene=departure] .z2ed3-departure .z2c4-loadout:has(.z2c2-tool:nth-child(4)){min-height:217px}
 .ui2-shell[data-ui2-scene=departure] .z2ed3-departure .z2c4-loadout:has(.z2c2-tool:nth-child(4)) .z2c4-loadout-body{min-height:188px}
+
+/* LD04E: event header must use light ink on the actual dark green card. */
+#app .ui2-shell.t3b-hearthcraft .v075-event-card .v075-event-kicker{color:#ffe1a0!important}

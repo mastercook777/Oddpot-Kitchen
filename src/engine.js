@@ -744,6 +744,7 @@ s.bagSlots = s.bagSlots===6?8:s.bagSlots===7?10:s.bagSlots===8&&s._bagMigrated!=
 s._bagMigrated=true;s._v08Save=true;s.selectedWeaponSlot??=0;
 if(s.field){s.field.capacity??=s.bagSlots;s.field.capacity=Math.max(s.field.capacity,s.bagSlots);syncFieldBagStacks(s.field);s.field.weapon??=fieldWeaponSnapshot(s);if(!s.field.segmentIndex){s.field.segmentIndex=3;s.field.segmentStatus='active';s.field.legacyField=true;}}
 if(s.cook)s.cook.flame ??= 0;
+retireLDLegacyServiceEvents(s);
 return s;
 }catch{return null}}
 export function today(s){return activeWorld(s)==='cloud'?{name:s.day===3?'航船停泊夜':'云港晚餐',hint:s.day===3?'航船客人今晚到港，饱腹和轻盈的料理都有需求':'本地食客期待云谷米与清爽菜',segments:['cloud_weaver','cloud_docker','stargazer','cloud_weaver','cloud_docker','family','regular']}:s.cycle>1&&s.day===3?FORECAST[(s.cycle-1)%2]:FORECAST[(s.day-1)%3]}
@@ -1297,9 +1298,11 @@ export function createService(s,options={}){if(s.phase!=='service'||s.service||!
   eventEffects:{WOK:0,POT:0},eventExpense:0,guestMood:0,
   premiumConsumed:0,premiumOffered:premiumMenuActive(s)?{...s.premiumMenu,...(formalCBChapter(s)?{craft:clone(recipeCraftSnapshot(s,s.premiumMenu.recipeId))}:{})}:null,
   walkable:options.walkable===true,sceneVersion:options.walkable===true?'0.9.0':null,hero:options.walkable===true?newServiceHero():null};
- if(ldMemoryEnabled(s)&&totalBusinessDay(s)>1&&!firstChallenge(s)&&!s.service.ratingAttempt&&!s.service.secondStarStage&&!s.service.thirdStarJudgeIds.length){
-  s.service.ldEventSchedule=ldServiceEventSchedule(s);
+ if(ldFixedEventsRetired(s)){
+  const special=totalBusinessDay(s)<=1||firstChallenge(s)||s.service.ratingAttempt||s.service.secondStarStage||s.service.thirdStarJudgeIds.length;
+  s.service.ldEventSchedule=!special&&ldMemoryEnabled(s)?ldServiceEventSchedule(s):[];
   s.service.ldEventHistory=[];
+  delete s.service.eventPlan;
  }
  spawnArrivals(s);return true;
 }
@@ -1369,6 +1372,21 @@ export const CLOUD_SERVICE_EVENTS={
   {id:'assist',label:'请码头帮手支援',detail:'花 8 金币：下一波两类厨具每单减少 3 秒'},
   {id:'publicity',label:'举办浮灯试吃',detail:'花 5 金币：下一波顾客满意度 +10'}]}
 };
+// The formal first-world trial never uses the old mandatory wave pauses.
+export function ldFixedEventsRetired(s){return !!s?.cb3Trial&&activeWorld(s)==='hearth';}
+// Migration is deliberately quiet for the rest of a legacy night: no new lottery,
+// no refund or replay of a choice, no lost orders or time. Only the obsolete pause
+// and future mandatory offers are retired. Already-applied cooking effects expire
+// at their original next boundary without interrupting service.
+export function retireLDLegacyServiceEvents(s){
+ const v=s.service;
+ if(!ldFixedEventsRetired(s)||s.phase!=='service'||!v||v.done||Array.isArray(v.ldEventSchedule))return false;
+ v.ldEventSchedule=[];v.ldEventHistory??=[];
+ if(v.time<41&&Object.values(v.eventEffects||{}).some(n=>n>0))v.ldLegacyEffectUntil=41;
+ delete v.eventPlan;
+ if(v.breakAt){v.breakAt=0;v.breakUsed=false;}
+ return true;
+}
 // Independent, reproducible night lottery. No event is manufactured if the live context is absent.
 // One optional daytime encounter per business day; a pure plan until a player responds.
 export function ldLifeOffer(s){
@@ -1472,7 +1490,7 @@ function ldTriggerServiceEvent(s,v){
  v.breakAt=due.slot;v.breakUsed=false;v.breakSeen.push(v.time);
  record(s,{type:'living_event',id:event.id,slot:due.slot});return true;
 }
-export function currentServiceEvent(s){const v=s.service;if(s.phase!=='service'||!v?.breakAt||v.eventChoiceMade?.includes(v.breakAt))return null;if(Array.isArray(v.ldEventSchedule))return v.ldEventActive||null;return v.eventPlan?.[v.breakAt]||(activeWorld(s)==='cloud'?CLOUD_SERVICE_EVENTS:SERVICE_EVENTS)[v.breakAt]||null}
+export function currentServiceEvent(s){const v=s.service;if(s.phase!=='service'||!v?.breakAt||v.eventChoiceMade?.includes(v.breakAt))return null;if(ldFixedEventsRetired(s)||Array.isArray(v.ldEventSchedule))return v.ldEventActive||null;return v.eventPlan?.[v.breakAt]||(activeWorld(s)==='cloud'?CLOUD_SERVICE_EVENTS:SERVICE_EVENTS)[v.breakAt]||null}
 export function chooseServiceEvent(s,choice){
  const v=s.service,event=currentServiceEvent(s);
  if(!event||v.breakUsed||!event.choices.some(c=>c.id===choice))return false;
@@ -1774,9 +1792,10 @@ function expireOutdoorQueue(s){
  }
 }
 
-export function tick(s,seconds=1){const v=s.service;if(!v||v.done||s.phase!=='service'||s.cook||v.paused||v.breakAt)return false;for(let t=0;t<seconds;t++){if(v.done)break;v.time++;
+export function tick(s,seconds=1){retireLDLegacyServiceEvents(s);const v=s.service;if(!v||v.done||s.phase!=='service'||s.cook||v.paused||v.breakAt)return false;for(let t=0;t<seconds;t++){if(v.done)break;v.time++;
+if(v.ldLegacyEffectUntil&&v.time>=v.ldLegacyEffectUntil){v.eventEffects={WOK:0,POT:0};delete v.ldLegacyEffectUntil;}
 // 每波之后给一个真正可交互的停顿；停顿期间生产和耐心都不走时。
-if(!Array.isArray(v.ldEventSchedule)&&(v.time===20||v.time===41)&&!v.breakSeen.includes(v.time)){
+if(!ldFixedEventsRetired(s)&&!Array.isArray(v.ldEventSchedule)&&(v.time===20||v.time===41)&&!v.breakSeen.includes(v.time)){
  v.breakAt=v.time===20?1:2;v.breakSeen.push(v.time);v.breakUsed=false;v.eventEffects={WOK:0,POT:0};
  record(s,{type:'wave_break',wave:v.breakAt});break;
 }
