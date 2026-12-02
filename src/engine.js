@@ -1367,7 +1367,7 @@ export function ldServiceEventSchedule(s){
  return Array.from({length:n},(_,i)=>({slot:i+1,at:n===1?(seed&256?early:late):i===0?early:late,seed:ldEventHash(seed^Math.imul(i+1,0x85ebca6b)),checked:false}));
 }
 export function ldServiceEventOptions(s,v){
- const pool=[],add=(id,title,description,target,choices)=>pool.push({id,title,description,target,choices:[...choices,{id:'ld_skip',label:'照常营业',detail:'不追加支出，不改变当前安排',cost:0}]});
+ const pool=[],add=(id,title,description,target,choices)=>pool.push({id,title,description,target,choices:[...choices,{id:'ld_skip',label:id==='stove'?'暂不处理':'照常营业',detail:id==='stove'?'当前料理剩余时间 +5 秒':'不追加支出，不改变当前安排',cost:0}]});
  const choice=(id,label,detail,cost=0)=>({id,label,detail,cost});
  const waiting=v.orders.filter(o=>['queued','cooking','pickup','carried','delivering'].includes(o.status)&&o.arrival<=v.time&&o.patience-(v.time-o.arrival)<=18).sort((a,b)=>(a.patience-(v.time-a.arrival))-(b.patience-(v.time-b.arrival))||a.id.localeCompare(b.id));
  const guest=waiting[0];
@@ -1415,7 +1415,7 @@ export function chooseServiceEvent(s,choice){
   // Purchases are real inventory acquisitions, other costs are operating expenses.
   if(choice!=='ld_buy')v.eventExpense+=cost;
   if(choice==='ld_reassure'||choice==='ld_snack')order.patience+=choice==='ld_snack'?10:4;
-  if(choice==='ld_fix'||choice==='ld_slow')job.left=Math.max(1,job.left+(choice==='ld_fix'?-2:3));
+  if(choice==='ld_fix'||choice==='ld_slow'||choice==='ld_skip'&&event.id==='stove'&&job?.orderId===target.orderId)job.left=Math.max(1,job.left+(choice==='ld_fix'?-2:choice==='ld_slow'?3:5));
   if(choice==='ld_early'||choice==='ld_late')order.arrival+=choice==='ld_early'?-4:5;
   if(choice==='ld_treat')order.ldEventMood=(order.ldEventMood||0)+8;
   const outcome={id:event.id,title:event.title,choice:ch.label,effect:ch.detail,cost,time:v.time};
