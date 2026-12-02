@@ -1286,6 +1286,10 @@ export function createService(s,options={}){if(s.phase!=='service'||s.service||!
   eventEffects:{WOK:0,POT:0},eventExpense:0,guestMood:0,
   premiumConsumed:0,premiumOffered:premiumMenuActive(s)?{...s.premiumMenu,...(formalCBChapter(s)?{craft:clone(recipeCraftSnapshot(s,s.premiumMenu.recipeId))}:{})}:null,
   walkable:options.walkable===true,sceneVersion:options.walkable===true?'0.9.0':null,hero:options.walkable===true?newServiceHero():null};
+ if(ldMemoryEnabled(s)&&totalBusinessDay(s)>1&&!firstChallenge(s)&&!s.service.ratingAttempt&&!s.service.secondStarStage&&!s.service.thirdStarJudgeIds.length){
+  s.service.ldEventSchedule=ldServiceEventSchedule(s);
+  s.service.ldEventHistory=[];
+ }
  spawnArrivals(s);return true;
 }
 
@@ -1298,7 +1302,9 @@ export function setServicePaused(s,paused){
 export function resumeBreak(s){
  const v=s.service;
  if(s.phase!=='service'||!v||!v.breakAt||v.done)return false;
+ if(v.ldEventActive&&!v.breakUsed)chooseServiceEvent(s,'ld_skip');
  record(s,{type:'wave_resumed',wave:v.breakAt});
+ if(v.ldEventActive)v.ldEventActive=null;
  v.breakAt=0;v.paused=false;return true;
 }
 export function breakPrep(s,recipeId){
@@ -1352,10 +1358,71 @@ export const CLOUD_SERVICE_EVENTS={
   {id:'assist',label:'请码头帮手支援',detail:'花 8 金币：下一波两类厨具每单减少 3 秒'},
   {id:'publicity',label:'举办浮灯试吃',detail:'花 5 金币：下一波顾客满意度 +10'}]}
 };
-export function currentServiceEvent(s){const v=s.service;if(s.phase!=='service'||!v?.breakAt||v.eventChoiceMade?.includes(v.breakAt))return null;return v.eventPlan?.[v.breakAt]||(activeWorld(s)==='cloud'?CLOUD_SERVICE_EVENTS:SERVICE_EVENTS)[v.breakAt]||null}
+// Independent, reproducible night lottery. No event is manufactured if the live context is absent.
+function ldEventHash(seed){let x=seed>>>0;x=Math.imul(x^(x>>>16),0x7feb352d);x=Math.imul(x^(x>>>15),0x846ca68b);return (x^(x>>>16))>>>0;}
+export function ldServiceEventSchedule(s){
+ const seed=ldEventHash((s.seed^Math.imul(totalBusinessDay(s),0x9e3779b9)^0x4c443034)>>>0);
+ const roll=seed%100,n=roll<25?0:roll<80?1:2;
+ const early=9+ldEventHash(seed^13)%10,late=27+ldEventHash(seed^71)%12;
+ return Array.from({length:n},(_,i)=>({slot:i+1,at:n===1?(seed&256?early:late):i===0?early:late,seed:ldEventHash(seed^Math.imul(i+1,0x85ebca6b)),checked:false}));
+}
+export function ldServiceEventOptions(s,v){
+ const pool=[],add=(id,title,description,target,choices)=>pool.push({id,title,description,target,choices:[...choices,{id:'ld_skip',label:'照常营业',detail:'不追加支出，不改变当前安排',cost:0}]});
+ const choice=(id,label,detail,cost=0)=>({id,label,detail,cost});
+ const waiting=v.orders.filter(o=>['queued','cooking','pickup','carried','delivering'].includes(o.status)&&o.arrival<=v.time&&o.patience-(v.time-o.arrival)<=18).sort((a,b)=>(a.patience-(v.time-a.arrival))-(b.patience-(v.time-b.arrival))||a.id.localeCompare(b.id));
+ const guest=waiting[0];
+ if(guest){
+  const name=CUSTOMERS[guest.segment]?.name||'食客';
+  add('restless','客人有点等不及了',name+'正在等上菜，已经开始看向厨房。',{orderId:guest.id},[choice('ld_reassure','过去解释一下','这位客人耐心 +4 秒'),choice('ld_snack','送一碟小点心','这位客人耐心 +10 秒',5)]);
+  if(v.weatherId==='rain')add('rain_wait','雨夜里的湿靴子',name+'在雨里赶了一路，想在暖和的地方多坐一会儿。',{orderId:guest.id},[choice('ld_reassure','递一条干毛巾','这位客人耐心 +4 秒'),choice('ld_snack','送一杯热饮','这位客人耐心 +10 秒',5)]);
+ }
+ const stove=Object.entries(v.stations).find(([st,j])=>j&&j.left>2&&v.orders.some(o=>o.id===j.orderId&&o.status==='cooking'));
+ if(stove){const [station,j]=stove;
+  add('stove','炉火突然不太听话','正在制作的料理需要有人照看一下。',{station,orderId:j.orderId},[choice('ld_fix','花钱换一块干燃料','当前料理剩余时间 -2 秒',4),choice('ld_slow','小火慢慢稳住','当前料理剩余时间 +3 秒')]);
+  add('helping','邻摊厨师来串门','邻摊老板看见你炉前正忙，愿意临时帮一把。',{station,orderId:j.orderId},[choice('ld_fix','请他搭把手','当前料理剩余时间 -2 秒',4)]);
+ }
+ const ids=[...new Set(formalCBRegularMenu(s).flatMap(id=>recipeCraftSnapshot(s,id)?.ingredientIds||[]))].filter(id=>MARKET_ROTATION_STAPLES.includes(id)).sort((a,b)=>(s.inventory[a]||0)-(s.inventory[b]||0)||a.localeCompare(b));
+ if(ids.length){const ing=ids[0],cost=2*(ING[ing].cost+1);
+  add((s.inventory[ing]||0)<=2?'short_supply':'vendor',(s.inventory[ing]||0)<=2?'邻摊发现你快缺料了':'菜贩收摊前路过','还有两份'+ING[ing].name+'，可以当场买下来。',{ingredientId:ing,count:2},[choice('ld_buy','买下两份','真实入仓 '+ING[ing].name+' ×2',cost)]);
+ }
+ const future=v.orders.filter(o=>o.status==='waiting'&&!o.guestId&&!o.regularRequest&&o.arrival>=v.time+6&&o.arrival<=v.time+24).sort((a,b)=>a.arrival-b.arrival||a.id.localeCompare(b.id))[0];
+ if(future)add('arrival_shift','街坊临时改了约定','一位尚未到店的食客询问是否可以换个时间。',{orderId:future.id},[choice('ld_early','请他早点过来','该食客提前 4 秒到店'),choice('ld_late','让他晚一点过来','该食客延后 5 秒到店')]);
+ const tasting=v.orders.find(o=>o.status==='eating'&&o.reviewAt==null);
+ if(tasting)add('tasting','食客聊起了今天的菜','正在用餐的'+(CUSTOMERS[tasting.segment]?.name||'食客')+'对你的料理很感兴趣。',{orderId:tasting.id},[choice('ld_treat','送一份小小试吃','该食客最终满意 +8',5)]);
+ return pool;
+}
+function ldTriggerServiceEvent(s,v){
+ const due=v.ldEventSchedule.find(x=>!x.checked&&v.time>=x.at);
+ if(!due)return false;due.checked=true;
+ let pool=ldServiceEventOptions(s,v);if(!pool.length)return false;
+ const recent=new Set([...(s.history?.at(-1)?.ldEvents||[]).map(e=>e.id),...v.ldEventHistory.map(e=>e.id)]);
+ const fresh=pool.filter(e=>!recent.has(e.id));if(fresh.length)pool=fresh;
+ const event=pool[due.seed%pool.length];v.ldEventActive={...event,slot:due.slot,at:v.time};
+ v.breakAt=due.slot;v.breakUsed=false;v.breakSeen.push(v.time);
+ record(s,{type:'living_event',id:event.id,slot:due.slot});return true;
+}
+export function currentServiceEvent(s){const v=s.service;if(s.phase!=='service'||!v?.breakAt||v.eventChoiceMade?.includes(v.breakAt))return null;if(Array.isArray(v.ldEventSchedule))return v.ldEventActive||null;return v.eventPlan?.[v.breakAt]||(activeWorld(s)==='cloud'?CLOUD_SERVICE_EVENTS:SERVICE_EVENTS)[v.breakAt]||null}
 export function chooseServiceEvent(s,choice){
  const v=s.service,event=currentServiceEvent(s);
  if(!event||v.breakUsed||!event.choices.some(c=>c.id===choice))return false;
+ if(v.ldEventActive){
+  const ch=event.choices.find(c=>c.id===choice),target=event.target,order=v.orders.find(o=>o.id===target.orderId),job=v.stations[target.station],cost=ch.cost||0;
+  if(s.coins<cost)return false;
+  if(['ld_reassure','ld_snack','ld_early','ld_late','ld_treat'].includes(choice)&&!order)return false;
+  if(['ld_fix','ld_slow'].includes(choice)&&(!job||job.orderId!==target.orderId))return false;
+  const items=choice==='ld_buy'?{[target.ingredientId]:target.count}:{};
+  if(!transact(s,'ld04-event-'+kitchenDayKey(s)+'-'+event.slot,'service_event',items,-cost))return false;
+  // Purchases are real inventory acquisitions, other costs are operating expenses.
+  if(choice!=='ld_buy')v.eventExpense+=cost;
+  if(choice==='ld_reassure'||choice==='ld_snack')order.patience+=choice==='ld_snack'?10:4;
+  if(choice==='ld_fix'||choice==='ld_slow')job.left=Math.max(1,job.left+(choice==='ld_fix'?-2:3));
+  if(choice==='ld_early'||choice==='ld_late')order.arrival+=choice==='ld_early'?-4:5;
+  if(choice==='ld_treat')order.ldEventMood=(order.ldEventMood||0)+8;
+  const outcome={id:event.id,title:event.title,choice:ch.label,effect:ch.detail,cost,time:v.time};
+  v.ldEventHistory.push(outcome);v.eventChoiceMade.push(v.breakAt);v.breakUsed=true;
+  v.decisionFlash=ch.detail;v.decisionAt=v.time;
+  record(s,{type:'living_event_choice',...outcome});return true;
+ }
  const wave=v.breakAt,txn=`service-event-${s.cycle}-${s.day}-${wave}`;
  const cost=choice==='kitchen'?6:choice==='assist'?8:choice==='publicity'?5:0;
  if(s.coins<cost)return false;
@@ -1558,7 +1625,7 @@ function advanceGuestMeals(s){
   if(o.status==='eating'&&v.time-o.landedAt>=DINER_TIMING.eat){
    const wait=clamp(o.landedAt-o.arrival,0,o.patience);
    const serviceScore=clamp(Math.round(100*(1-wait/o.patience)),0,100);
-   o.sat=clamp(Math.round(.5*o.fit+.3*o.quality+.2*serviceScore+(v.guestMood||0)*(o.wave===v.eventMoodWave?1:0)),0,100);
+   o.sat=clamp(Math.round(.5*o.fit+.3*o.quality+.2*serviceScore+(v.guestMood||0)*(o.wave===v.eventMoodWave?1:0)+(o.ldEventMood||0)),0,100);
    if((s.cbExperiment||formalCBChapter(s))&&o.craft?.cb?.sat){const old=o.sat;o.sat=clamp(o.sat+o.craft.cb.sat,0,100);record(s,{type:'cb_affix',affix:'aftertaste',order:o.id,recipeId:o.recipeId,value:o.sat-old});}
    const review=guestReview(o);if(ldWishMatches(o.regularRequest,o.recipeId,o.craft)&&o.sat>=80)review.text=o.regularRequest.thanks;o.reviewText=review.text;o.reviewType=review.type;
    o.status='review';o.reviewAt=v.time;
@@ -1638,7 +1705,7 @@ function expireOutdoorQueue(s){
 
 export function tick(s,seconds=1){const v=s.service;if(!v||v.done||s.phase!=='service'||s.cook||v.paused||v.breakAt)return false;for(let t=0;t<seconds;t++){if(v.done)break;v.time++;
 // 每波之后给一个真正可交互的停顿；停顿期间生产和耐心都不走时。
-if((v.time===20||v.time===41)&&!v.breakSeen.includes(v.time)){
+if(!Array.isArray(v.ldEventSchedule)&&(v.time===20||v.time===41)&&!v.breakSeen.includes(v.time)){
  v.breakAt=v.time===20?1:2;v.breakSeen.push(v.time);v.breakUsed=false;v.eventEffects={WOK:0,POT:0};
  record(s,{type:'wave_break',wave:v.breakAt});break;
 }
@@ -1694,6 +1761,7 @@ v.cost+=materialCost(materialIds);o.status='cooking';o.started=v.time;v.stations
  record(s,{type:'started',order:id,station:st,cookType:r.station,level:slot.level});}
 if(v.orders.every(o=>['served','left','rejected'].includes(o.status))&&Object.values(v.stations).every(x=>!x)&&v.time>=44){v.done=true;break}if(v.time>=100){for(const o of v.orders)if(!['served','left','rejected'].includes(o.status)){o.status='left';o.leftReason='营业结束';o.leftAt=v.time;record(s,{type:'left',order:o.id,reason:'营业结束'})}v.done=true;break}
 v.wave=v.time<21?0:v.time<42?1:2;
+if(Array.isArray(v.ldEventSchedule)&&!v.done&&ldTriggerServiceEvent(s,v))break;
  const goalNow=serviceGoalResult(v);
  if(goalNow?.success&&!v.goalCelebrated){v.goalCelebrated=true;record(s,{type:'goal_reached',label:goalNow.label});}
  }
@@ -1750,9 +1818,10 @@ const salvageStats=v.salvageStats||{recovered:0,reused:0};
  const salvageExpired=Math.max(0,(salvageStats.recovered||0)-(salvageStats.reused||0));
 s.report={...(v.dailyRequest?{dailyRequest:ldRequestResult(v.dailyRequest,v.orders)}:{}),salvage:{recovered:salvageStats.recovered||0,reused:salvageStats.reused||0,expired:salvageExpired},ferryEarned,rating,secondRating,premium:premiumReport,regularGuests,day:s.day,absoluteDay:totalBusinessDay(s),tableCount:v.tableCount,unseated:v.orders.filter(o=>o.tableId==null).length,queuePeak:v.queuePeak||0,queue:queueServiceReport(v),goal,scenario:v.scenario||'常规晚餐',totalOrders:v.orders.length,revenue,cost,profit:revenue-cost-hospitalityCost-eventExpense-finance.wage-(v.marketing?.cost||0),finance:{...finance,marketingCost:v.marketing?.cost||0,campaignId:v.marketing?.id||'none',promotionGuests:v.marketing?.guests||0,marketingArrived:v.orders.filter(o=>o.promotionGuest&&o.arrival<=v.time).length,marketingSeated:v.orders.filter(o=>o.promotionGuest&&o.doorAt!==undefined).length,marketingServed:served.filter(o=>o.promotionGuest).length,marketingRevenue:served.filter(o=>o.promotionGuest).reduce((n,o)=>n+(o.craft?.price??RECIPES[o.recipeId]?.price??0),0),cashChange:s.coins-ensureManagement(s).openingCoins},growth,hospitalityCost,eventExpense,choices:v.events.filter(e=>e.type==='management_choice'||e.type==='menu_swap'),served:served.length,left:left.length,rejected:rej.length,sat:Math.round(served.reduce((a,o)=>a+o.sat,0)/Math.max(1,served.length)),byDish,byCraft,orderedByDish,guestReviews:v.events.filter(e=>e.type==='reviewed').map(e=>({recipeId:e.recipeId,sat:e.sat,text:e.text,reason:e.reason})),congestion:v.congestion,kitchen:{slots:clone(v.kitchenSnapshot||ensureKitchen(s).slots),stats:clone(v.stationStats||{})},staff:{crew:clone(v.crew||{}),stats:clone(v.staffStats||{}),foodCost:staffFoodCost},synergy:synergyFor(formalCBRegularMenu(s),s.cbExperiment?.crafts||formalCBChapter(s)?.crafts),...(formalCBChapter(s)?{cbAffixEvents:clone(v.events.filter(e=>e.type==='cb_affix'))}:{}),suggested,challenge,won};s.result=won?'win':challenge?'loss':null;
  s.report.thirdRating=thirdRating;
+ if(Array.isArray(v.ldEventSchedule))s.report.ldEvents=clone(v.ldEventHistory||[]);
  s.history??=[];s.history.push({day:totalBusinessDay(s),revenue:s.report.revenue,profit:s.report.profit,
    served:s.report.served,arrivals:s.report.totalOrders,unseated:s.report.unseated,
-   reputation:s.reputation,tables:v.tableCount,satisfaction:s.report.sat,marketing:v.marketing?.id||'none',payroll:finance.wage,cashDelta:s.report.finance.cashChange});
+   reputation:s.reputation,tables:v.tableCount,satisfaction:s.report.sat,marketing:v.marketing?.id||'none',payroll:finance.wage,cashDelta:s.report.finance.cashChange,...(Array.isArray(v.ldEventSchedule)?{ldEvents:clone(v.ldEventHistory||[])}:{})});
  const dispatched=advanceManagedFreightOnCloudClose(s);if(dispatched)s.report.managedFreight=dispatched;
  nextPhase(s,'report');return s.report}
 export function advanceDay(s){if(s.phase!=='upgrade')return false;const day=s.day;s.day=day===3?1:day+1;if(day===3)s.cycle++;s.phase='forecast';ensureChapterProgress(s).requestDay=null;ensureSecondAppraisal(s).requestDay=null;ensureThirdAppraisal(s).requestDay=null;s.premiumMenu=null;const formal=formalCBChapter(s);if(formal){const deck=formalCBDeck(s,formal.deck);if(deck.valid)formal.crafts=compileCBDeck(deck.variants);}s.market=null;s.route=null;s.field=null;s.bento=null;s.cook=null;s.report=null;s.lastCook=null;s.researchReceipt=false;s.prep={};s.prepVariants={};s.prepCost=0;s.manualCost=0;s.service=null;s.step++;ensureManagement(s);return true}
