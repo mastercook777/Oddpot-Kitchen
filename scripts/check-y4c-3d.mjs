@@ -289,7 +289,7 @@ browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_P
    await page.goto(url+'?cb3=1',{waitUntil:'domcontentloaded'});
    await page.waitForFunction(()=>globalThis.__oddpotBuild?.boot==='ready',null,{timeout:25000});await page.locator('[data-t1="continue"]').click();
    await page.locator('.stage.'+phase).waitFor({timeout:20000});
-   if(phase==='forecast')await page.locator('[data-act="ui2-forecast"]').click();
+   if(phase==='forecast'){const mailbox=page.locator('[data-act="ld-mailbox"]');assert.equal(await mailbox.getAttribute('data-ld-mail-unread'),'1');await mailbox.click();assert.equal(await mailbox.getAttribute('data-ld-mail-unread'),'0');}
    if(phase==='menu')await page.locator('.ui2-room-dock [data-act="ui2-menu"]').click();
    if(phase==='prep')await page.locator('.ui2-room-dock [data-act="ui2-prep"]').click();
    const letter=page.locator(phase==='report'?'[data-ld-request-result="fulfilled"]':'[data-ld-request="'+request.id+'"]');
@@ -298,7 +298,7 @@ browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_P
    await page.screenshot({path:out+'/ld03b-'+phase+'-'+width+'.png'});assert.deepEqual(errors,[]);
   }finally{await page.close();}
  }
- console.log('LD03B actual two-day request and gift visible in forecast, menu, prep, report at 320/375/390');
+ console.log('LD04D actual two-day mailbox, menu/prep summaries, and gift visible at 320/375/390');
 }
 // LD04: real contextual offer opens on its own in a live service and survives a reload.
 {
