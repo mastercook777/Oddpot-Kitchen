@@ -818,7 +818,9 @@ html[data-oddpot-dev="1"] body:has(.ui2-shell) #oddpot-build-label{left:auto;rig
 @keyframes nf-d-arrow{0%,100%{transform:translateY(0)}50%{transform:translateY(3px)}}
 .nf-hearth-dialogue .nf-footer{min-height:0;margin-top:3px;display:grid;grid-template-columns:minmax(0,1fr);align-items:start}
 .nf-hearth-dialogue .nf-choices,.nf-hearth-dialogue .nf-reading{grid-area:1/1}
-.nf-hearth-dialogue .nf-choices[hidden]{display:grid!important;visibility:hidden;pointer-events:none}
+.nf-hearth-dialogue .nf-choices[inert]{visibility:hidden!important;pointer-events:none!important}
+.nf-hearth-dialogue .nf-decision{position:relative}
+.nf-hearth-dialogue .nf-reading{position:absolute;right:0;bottom:0;pointer-events:none}
 .nf-hearth-dialogue .nf-reading{display:block;text-align:right;font-size:22px;min-height:0;align-self:end}
 .nf-hearth-dialogue .nf-reading[hidden]{display:none}
 .nf-hearth-dialogue .nf-choices{gap:0}
