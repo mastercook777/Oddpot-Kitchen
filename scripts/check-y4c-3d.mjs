@@ -332,7 +332,7 @@ browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_P
  }
  console.log('LD04D actual departure weather clear/rain/mist/breeze and short-screen GRILL targets');
 }
-// LD04F real empty mailbox, separate morning controls and full room safe rectangle.
+// LD04G real porch props and shared full-room rectangle.
 {
  for(const [width,height] of [[320,568],[375,667],[390,844]]){
   const s=newCB3Trial(20261009);s.onboarding.enabled=false;s.phase='forecast';
@@ -345,19 +345,22 @@ browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_P
    assert.equal(await page.locator('.ui2-hint').count(),0);
    assert.equal(await page.locator('.r45-wallet small').count(),0);
    assert.equal(await page.locator('[data-act="ui2-depart"]').count(),1);
-   assert.equal(await page.locator('.ld-morning-tasks [data-act="ui2-forecast"]').count(),1);
-   assert.equal(await page.locator('[data-ld-life-chip]').count(),0);
+   assert.equal(await page.locator('.ld-noticeboard-object[data-act="ui2-forecast"]').count(),1);
+   assert.equal(await page.locator('[data-ld-life-chip]').count(),0);assert.equal(await page.locator('.ld-morning-tasks').count(),0);assert.equal(await page.locator('canvas[data-ld-noticeboard="1"][data-ld-noticeboard-halo="1"]').count(),1);
    assert.equal(await page.locator('.ld-mailbox-envelope').count(),0);
-   const geometry=await page.evaluate(()=>{const stage=document.querySelector('.stage'),host=stage.querySelector('.ui2-room-host'),layer=stage.querySelector('.ui2-room-mode'),mail=stage.querySelector('[data-act="ld-mailbox"]'),canvas=stage.querySelector('canvas[data-ld-mailbox="1"]'),rail=document.querySelector('.ld-morning-tasks'),header=document.querySelector('.r45-hud'),r=e=>e.getBoundingClientRect(),m=r(mail),c=r(canvas),p=JSON.parse(canvas.dataset.ldMailboxProjection);return {same:r(host).top===r(layer).top&&r(host).height===r(layer).height,free:r(host).bottom<=r(rail).top+2&&r(host).top>=r(header).bottom-2,mail:m.width>=44&&m.height>=44&&m.top>=c.top&&m.bottom<=c.bottom,projection:Math.abs(m.left+m.width/2-c.left-p[0])<2&&Math.abs(m.top+m.height/2-c.top-p[1])<2,rail:[...rail.querySelectorAll('button')].every(b=>r(b).height>=44)}});
+   const geometry=await page.evaluate(()=>{const stage=document.querySelector('.stage'),host=stage.querySelector('.ui2-room-host'),layer=stage.querySelector('.ui2-room-mode'),mail=stage.querySelector('[data-act="ld-mailbox"]'),canvas=stage.querySelector('canvas[data-ld-mailbox="1"]'),rail=document.querySelector('.dock'),board=stage.querySelector('.ld-noticeboard-object'),header=document.querySelector('.r45-hud'),r=e=>e.getBoundingClientRect(),m=r(mail),c=r(canvas),p=JSON.parse(canvas.dataset.ldMailboxProjection);return {same:r(host).top===r(layer).top&&r(host).height===r(layer).height,free:r(host).bottom<=r(rail).top+2&&r(host).top>=r(header).bottom-2,mail:m.width>=44&&m.height>=44&&m.top>=c.top&&m.bottom<=c.bottom,projection:Math.abs(m.left+m.width/2-c.left-p[0])<2&&Math.abs(m.top+m.height/2-c.top-p[1])<2,board:r(board).width>=44&&r(board).height>=44&&r(board).right<=m.left&&r(board).top>=c.top&&r(board).bottom<=c.bottom&&Math.abs(r(board).left+r(board).width/2-c.left-JSON.parse(canvas.dataset.ldNoticeboardProjection)[0])<2&&Math.abs(r(board).top+r(board).height/2-c.top-JSON.parse(canvas.dataset.ldNoticeboardProjection)[1])<2}});
    assert.ok(Object.values(geometry).every(Boolean),JSON.stringify(geometry));
    if(width===390)await page.waitForFunction(()=>!!document.querySelector('canvas[data-ld-morning-thought]')?.dataset.ldMorningThought,null,{timeout:40000});
    await page.screenshot({path:out+'/ld04f-morning-'+width+'.png'});
-   await page.locator('.ld-morning-tasks [data-act="ui2-forecast"]').click();assert.ok(await page.locator('.sheet .ui2-summary').isVisible());await page.keyboard.press('Escape');
+   await page.locator('.ld-noticeboard-object[data-act="ui2-forecast"]').click();assert.ok(await page.locator('.sheet .ui2-summary').isVisible());await page.keyboard.press('Escape');
    await page.locator('[data-act="ld-mailbox"]').click();assert.match(await page.locator('.sheet').innerText(),/今天没有新来信/);await page.keyboard.press('Escape');
-   await page.locator('[data-act="ui2-depart"]').click();assert.ok(await page.locator('.stage.field').isVisible());assert.deepEqual(errors,[]);
+   const frame=await page.locator('.ui2-room-host').boundingBox(),half=await page.locator('canvas[data-camera-half]').getAttribute('data-camera-half');
+    await page.locator('[data-act="ui2-depart"]').click();assert.ok(await page.locator('.stage.field').isVisible());
+    for(const phase of ['menu','prep']){const other=await browser.newPage({viewport:{width,height},deviceScaleFactor:1,isMobile:true,hasTouch:true});try{other.on('pageerror',e=>errors.push(e.message));await other.addInitScript(x=>localStorage.setItem('oddpot-cb3-trial-v1',JSON.stringify(x)),{...s,phase});await other.goto(url+'?cb3=1&render=3d&title=skip',{waitUntil:'domcontentloaded'});await other.waitForFunction(()=>document.querySelector('canvas[data-view="restaurant"][data-camera-half]'),null,{timeout:25000});assert.deepEqual(await other.locator('.ui2-room-host').boundingBox(),frame);assert.equal(await other.locator('canvas[data-camera-half]').getAttribute('data-camera-half'),half);if(phase==='menu')assert.equal(await other.locator('.ui2-hint').count(),0);await other.screenshot({path:out+'/ld04g-'+phase+'-'+width+'.png'});}finally{await other.close();}}
+    assert.deepEqual(errors,[]);
   }finally{await page.close();}
  }
- console.log('LD04F morning real 3D projected mailbox, halo, thought, safe rail and single departure at 320/375/390');
+ console.log('LD04G real 3D projected noticeboard and mailbox, thought, single departure, equal room framing at 320/375/390');
 }
 // LD04E: reload the exact old market popup from the player's screenshot.
 {
@@ -403,7 +406,7 @@ browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_P
   const page=await browser.newPage({viewport:{width,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true});const errors=[];page.on('pageerror',e=>errors.push(e.message));
   try{
    await page.addInitScript(x=>localStorage.setItem('oddpot-cb3-trial-v1',JSON.stringify(x)),state);await page.goto(url+'?cb3=1',{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>globalThis.__oddpotBuild?.boot==='ready',null,{timeout:25000});await page.locator('[data-t1="continue"]').click();
-   const daily=page.locator('.ld-morning-tasks [data-ld-life-chip="regular_visit"]');await daily.waitFor({state:'visible',timeout:20000});assert.equal(await daily.count(),1);await daily.click();const sheet=page.locator('[data-ld-life-offer="regular_visit"]');await sheet.waitFor({timeout:15000});assert.match(await sheet.innerText(),/阿米/);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);await page.screenshot({path:out+'/ld04bc-life-'+width+'.png'});
+   await page.locator('.ld-noticeboard-object[data-ld-notice-event="1"]').click({timeout:20000});const daily=page.locator('.sheet [data-ld-life-chip="regular_visit"]');await daily.waitFor({state:'visible',timeout:20000});assert.equal(await daily.count(),1);await daily.click();const sheet=page.locator('[data-ld-life-offer="regular_visit"]');await sheet.waitFor({timeout:15000});assert.match(await sheet.innerText(),/阿米/);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);await page.screenshot({path:out+'/ld04bc-life-'+width+'.png'});
    await page.locator('[data-act="ld-life-accept"]').click();await page.locator('[data-ld-life-chip]').waitFor({state:'hidden'});const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('oddpot-cb3-trial-v1')));assert.equal(saved.inventory.mushroom,state.inventory.mushroom+1);assert.ok(saved.ledger.some(x=>x.id===offer.key));assert.deepEqual(errors,[]);
   }finally{await page.close();}
  }
