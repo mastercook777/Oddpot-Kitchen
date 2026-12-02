@@ -45,7 +45,13 @@ try{
    await page.waitForFunction(()=>document.documentElement.dataset.oddpot3d==='active',null,{timeout:45000});
    const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('oddpot-cb3-trial-v1')));assert.ok(saved?.cb3Trial);assert.equal(await page.evaluate(()=>localStorage.getItem('oddpot-prototype-v04')),null);
    await page.screenshot({path:out+'/restaurant-'+width+'.png'});
-   assert.equal(await page.locator('.dock .t3a-prop').count(),5);assert.equal(await page.locator('.stage .ui2-spot').count(),0);assert.equal(await page.locator('.r45-wallet small').count(),0);assert.equal(await page.locator('.ld-morning-tasks [data-act="ui2-forecast"]').count(),1);await page.waitForFunction(()=>document.querySelector('canvas[data-ld-mailbox="1"][data-ld-mailbox-halo="1"]'),null,{timeout:45000});
+   assert.equal(await page.locator('.dock .t3a-prop').count(),5);assert.equal(await page.locator('.stage .ui2-spot').count(),0);assert.equal(await page.locator('.r45-wallet small').count(),0);assert.equal(await page.locator('.ld-morning-tasks').count(),0);
+    const board=page.locator('.ld-noticeboard-object[data-act="ui2-forecast"]');assert.equal(await board.count(),1);
+    await page.waitForFunction(()=>document.querySelector('canvas[data-ld-mailbox="1"][data-ld-mailbox-halo="1"][data-ld-noticeboard="1"][data-ld-noticeboard-halo="1"]'),null,{timeout:45000});
+    const framing=await page.evaluate(()=>{const stage=document.querySelector('.stage'),host=stage.querySelector('.ui2-room-host'),layer=stage.querySelector('.ui2-room-mode'),canvas=stage.querySelector('canvas[data-ld-noticeboard="1"]'),board=stage.querySelector('.ld-noticeboard-object'),mail=stage.querySelector('[data-act="ld-mailbox"]'),dock=document.querySelector('.dock'),hud=document.querySelector('.r45-hud'),r=e=>e.getBoundingClientRect(),b=r(board),m=r(mail),c=r(canvas),p=JSON.parse(canvas.dataset.ldNoticeboardProjection);return {same:r(host).top===r(layer).top&&r(host).height===r(layer).height,free:r(host).bottom<=r(dock).top+2&&r(host).top>=r(hud).bottom-2,board:b.width>=44&&b.height>=44&&b.right<=m.left&&b.top>=c.top&&b.bottom<=c.bottom&&Math.abs(b.left+b.width/2-c.left-p[0])<2&&Math.abs(b.top+b.height/2-c.top-p[1])<2};});
+    assert.ok(Object.values(framing).every(Boolean),JSON.stringify(framing));
+    await board.click();assert.ok(await page.locator('.sheet .ui2-summary').isVisible());await page.keyboard.press('Escape');
+    await page.locator('[data-act="ld-mailbox"]').click();assert.match(await page.locator('.sheet').innerText(),/今天没有新来信/);await page.keyboard.press('Escape');
    assert.ok(await page.locator('.dock .t3-utility').evaluateAll(es=>es.length>=3&&es.every(e=>getComputedStyle(e).backgroundColor==='rgba(0, 0, 0, 0)'&&!!e.querySelector('svg'))));
    assert.ok(await page.locator('.r45-hud .ui2-hud-chip').evaluateAll(es=>es.length===3&&es.every(e=>getComputedStyle(e).backgroundColor==='rgba(0, 0, 0, 0)')));
 
@@ -55,7 +61,7 @@ try{
    assert.equal(await page.locator('.z2ed3-departure > .ld-weather-note').count(),0);
    await page.locator('[data-weapon="POT"]').click();await page.waitForFunction(()=>document.querySelector('canvas[data-oddpot-departure="equipment"]')?.dataset.selected==='POT',null,{timeout:45000});
    await page.screenshot({path:out+'/departure-'+width+'.png'});assert.deepEqual(errors,[]);
-   report.scenes.push({width,height,title3d:true,restaurant3d:true,continue:true,isolatedSave:true,departureWeather:true,celestial,errors});
+   report.scenes.push({width,height,title3d:true,restaurant3d:true,noticeboard:true,mailbox:true,framing,continue:true,isolatedSave:true,departureWeather:true,celestial,errors});
   }catch(e){await page.screenshot({path:out+'/failure-'+width+'.png'}).catch(()=>{});throw e;}finally{await ctx.close();}
  }
  const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});const page=await ctx.newPage();
