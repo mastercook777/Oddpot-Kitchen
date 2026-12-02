@@ -8,3 +8,5 @@
 
 ## 实装记录
 app.js、home_kitchen_v013j.js、three_y2_diner.js、scenes_v04.js、formal_ui_v2.css；浏览器和公网断言同步。未改普通营业规则；不因读取预报触发事务。候选 CI 与正式发布待核。
+
+- 正式发布：PR216 head 97e4432f/main 17ec91bf 同树 84c0262b；PR CI 46824466481 21/21，792/792 Node；Pages 46825469006、公网 46825470493、main CI 46825470729 均 success。玩家明确验收成立，Living Days 收尾。
