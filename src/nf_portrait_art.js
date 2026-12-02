@@ -75,3 +75,17 @@ export function nfPortraitMarkup(kind){
  let art='';if(kind==='chef')art=nfKettBust();else if(kind==='family')art=nfMushroomBust();else if(kind==='regular')art=nfSlimeBust();else if(kind==='adventurer')art=nfAnimalBust('dwarf',false);else if(kind==='mushroom')art=nfMushroomBust(true);else if(Object.hasOwn(NF_BUST_PALETTES,kind))art=nfAnimalBust(kind);else return '';
  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 220" data-nf-portrait="'+kind+'" aria-hidden="true" focusable="false">'+art+'</svg>';
 }
+
+// NF02B: named art is opt-in; unidentified speakers and other species keep NF01 placeholders.
+const NF02_PORTRAIT_URLS=Object.freeze({
+ kett:new URL('../assets/portraits/kett_bust_neutral_v1.webp',import.meta.url).href,
+ ami:new URL('../assets/portraits/ami_bust_neutral_v2.png',import.meta.url).href,
+ boro:new URL('../assets/portraits/boro_bust_neutral_v1.webp',import.meta.url).href,
+ bobo:new URL('../assets/portraits/bobo_bust_neutral_v1.webp',import.meta.url).href
+});
+export function nfDialoguePortraitMarkup(line){
+ const kind=line?.sprite;
+ const id=kind==='chef'?'kett':kind==='family'&&line.speaker==='阿米'?'ami':kind==='adventurer'&&line.speaker==='伯罗'?'boro':kind==='regular'&&line.speaker==='啵啵'?'bobo':null;
+ if(!id)return nfPortraitMarkup(kind);
+ return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 220" data-nf-portrait="'+kind+'" data-nf-asset="'+id+'" aria-hidden="true" focusable="false"><image href="'+NF02_PORTRAIT_URLS[id]+'" x="0" y="0" width="160" height="220" preserveAspectRatio="xMidYMax meet"/></svg>';
+}

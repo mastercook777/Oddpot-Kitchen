@@ -1,4 +1,5 @@
 from pathlib import Path
+from base64 import b64encode
 from html import escape
 root=Path(__file__).resolve().parent.parent
 css=(root/'src/ingredient_icons_v011g.css').read_text()+'\n'+(root/'src/style.css').read_text()+'\n'+(root/'src/mobile_ux_043.css').read_text()+'\n'+(root/'src/hud_044.css').read_text()+'\n'+(root/'src/kitchen_050.css').read_text()+'\n'+(root/'src/staff_05b.css').read_text()+'\n'+(root/'src/diner_05c.css').read_text()+'\n'+(root/'src/diner_05d.css').read_text()+'\n'+(root/'src/diner_05e.css').read_text()+'\n'+(root/'src/cooking_v063.css').read_text()+'\n'+(root/'src/walkable_restaurant_v07.css').read_text()+'\n'+(root/'src/restaurant_scene_v075.css').read_text()+'\n'+(root/'src/forecast_home_v076.css').read_text()+'\n'+(root/'src/first_day_guide_v013j.css').read_text()+'\n'+(root/'src/diner_polish_v078.css').read_text()+'\n'+(root/'src/field_v08.css').read_text()+'\n'+(root/'src/field_biomes_v081.css').read_text()+'\n'+(root/'src/field_pacing_v082.css').read_text()+'\n'+(root/'src/field_touch_v083.css').read_text()+'\n'+(root/'src/combat_feedback_v084.css').read_text()
@@ -17,12 +18,19 @@ for path in ('recipe_profiles_v063.js','data.js','grill_cooking_v014b.js','grill
  s=(root/'src'/path).read_text()
  s='\n'.join(line for line in s.splitlines() if not line.startswith(('import ','export {')))
  s=s.replace('export const ','const ').replace('export function ','function ')
+ if path=='nf_portrait_art.js':
+  for asset in ('assets/portraits/kett_bust_neutral_v1.webp','assets/portraits/ami_bust_neutral_v2.png','assets/portraits/boro_bust_neutral_v1.webp','assets/portraits/bobo_bust_neutral_v1.webp'):
+   mime='image/png' if asset.endswith('.png') else 'image/webp'
+   expr="new URL('../"+asset+"',import.meta.url).href"
+   data='data:'+mime+';base64,'+b64encode((root/asset).read_bytes()).decode('ascii')
+   assert s.count(expr)==1, asset
+   s=s.replace(expr, "'"+data+"'")
  scoped={'cooking_formulas_p1.js':'CB_FORMULAS,resolveCBFormula,cbFormulaIngredientsAllowed','cooking_quality_r1.js':'judgeCooking,seeded','cb3_migration_a1.js':'cb3MigrationPlan,cb3SafeBoundary','cb_build_rules.js':'AFFIX,TIERS,COLORS,identify,evaluateCBDeck,compileCBDeck','cb3_formal_data.js':'createCB3Staging,cb3MigrationCurrent,discardCB3Migration'}
  if path in scoped:
   names=scoped[path]
   s='const {'+names+'}=(()=>{\n'+s+'\nreturn {'+names+'};\n})();'
  code.append(s)
 script='\n'.join(code).replace('</script>','<\\/script>')
-markup='''<!doctype html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,viewport-fit=cover,user-scalable=no"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#1b3c2b"><title>怪味食堂 · v0.16-CB3-DEVTOOLS01 离线版</title><style>'''+css+'''</style></head><body><div id="app"></div><script>'''+script+'''</script></body></html>'''
+markup='''<!doctype html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,viewport-fit=cover,user-scalable=no"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#1b3c2b"><title>怪味食堂 · v0.16-CB3-NF02B 离线版</title><style>'''+css+'''</style></head><body><div id="app"></div><script>'''+script+'''</script></body></html>'''
 (root/'standalone.html').write_text(markup)
 print('Standalone bytes:',len(markup.encode('utf-8')))

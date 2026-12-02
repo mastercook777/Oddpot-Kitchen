@@ -17,7 +17,7 @@ let browser;
 try{
  assert.ok(sha&&/^[a-f0-9]{40}$/.test(sha),'expected deployed commit');
  assert.ok(report.pagesRunId,'matching successful Pages deployment is required');
- for(const path of ['portrait-capture.html','src/portrait_capture_nf02a.js','src/three_y2b_chef.js','src/three_y6_guests.js','developer.html','src/devtools_01.js','index.html','src/app.js','src/formal_ui_v2.css','standalone.html','src/three_t1_exterior.js','src/three_ld02_weather.js','src/three_y3_forest.js','src/three_z2c3_departure.js','src/celestial_clock.js','src/engine.js','src/narrative_nf01.js','src/nf_portrait_art.js','src/cb_build_rules.js','src/diner_ambience_v077.js','src/three_ld01_crew.js','src/restaurant_scene_v075.js','src/home_kitchen_v013j.js','src/three_y2_diner.js','src/three_y4a_service.js','src/three_y3d_pose.js','src/pixels_v041.js','src/scenes_v04.js','src/field_v04.js']){
+ for(const path of ['portrait-capture.html','src/portrait_capture_nf02a.js','src/three_y2b_chef.js','src/three_y6_guests.js','developer.html','src/devtools_01.js','index.html','src/app.js','src/formal_ui_v2.css','standalone.html','src/three_t1_exterior.js','src/three_ld02_weather.js','src/three_y3_forest.js','src/three_z2c3_departure.js','src/celestial_clock.js','src/engine.js','src/narrative_nf01.js','src/nf_portrait_art.js','assets/portraits/kett_bust_neutral_v1.webp','assets/portraits/ami_bust_neutral_v2.png','assets/portraits/boro_bust_neutral_v1.webp','assets/portraits/bobo_bust_neutral_v1.webp','assets/portraits/nf02b-manifest.json','src/cb_build_rules.js','src/diner_ambience_v077.js','src/three_ld01_crew.js','src/restaurant_scene_v075.js','src/home_kitchen_v013j.js','src/three_y2_diner.js','src/three_y4a_service.js','src/three_y3d_pose.js','src/pixels_v041.js','src/scenes_v04.js','src/field_v04.js']){
   const expected=hash(await readFile(path));let actual,status;
   for(let attempt=0;attempt<6;attempt++){
    const u=new URL(path,origin);u.searchParams.set('verify',sha+'-'+attempt);
@@ -74,8 +74,25 @@ try{
  await devpage.goto(new URL('developer.html',origin).href,{waitUntil:'domcontentloaded'});await devpage.waitForFunction(()=>document.documentElement.dataset.devReady==='1',null,{timeout:45000});assert.equal(await devpage.locator('[data-dev-case]').count(),27);
  await devpage.locator('#dev-render').selectOption('2d');await devpage.locator('[data-dev-case="guest-family"]').click();await devpage.waitForFunction(()=>globalThis.__oddpotBuild?.boot==='ready',null,{timeout:45000});assert.equal(await devpage.evaluate(()=>globalThis.__oddpotAppVersion),version);
  const dialogue=devpage.locator('[data-ld-life-offer="regular_visit"]');await dialogue.waitFor({timeout:45000});assert.equal(await dialogue.getAttribute('data-nf-step'),'1');assert.equal(await devpage.locator('svg[data-nf-portrait="family"]').count(),1);assert.ok(await devpage.locator('#oddpot-dev-return').isVisible());
- const devBefore=await devpage.evaluate(()=>JSON.parse(localStorage.getItem('oddpot-devtools-v1')));await devpage.locator('[data-act="nf-next"]').click();await devpage.screenshot({path:out+'/devtools-dialogue.png'});await devpage.locator('[data-act="ld-life-accept"]').click();await dialogue.waitFor({state:'hidden'});
- const devAfter=await devpage.evaluate(()=>JSON.parse(localStorage.getItem('oddpot-devtools-v1')));assert.equal(devAfter.inventory.mushroom,devBefore.inventory.mushroom+1);assert.deepEqual(await devpage.evaluate(()=>[localStorage.getItem('oddpot-cb3-trial-v1'),localStorage.getItem('oddpot-prototype-v04')]),[null,null]);assert.deepEqual(devErrors,[]);await devctx.close();
+ const assertPortrait=async(page,id)=>{
+  const picture=page.locator('svg[data-nf-asset="'+id+'"] image');await picture.waitFor();
+  const check=await picture.evaluate(async node=>{
+   const img=new Image();img.src=node.getAttribute('href');await img.decode();
+   const canvas=document.createElement('canvas');canvas.width=img.naturalWidth;canvas.height=img.naturalHeight;
+   const ctx=canvas.getContext('2d');ctx.drawImage(img,0,0);const pixels=ctx.getImageData(0,0,canvas.width,canvas.height).data;
+   let transparent=false,opaque=false;for(let i=3;i<pixels.length;i+=4){transparent||=pixels[i]===0;opaque||=pixels[i]===255;if(transparent&&opaque)break;}
+   return {transparent,opaque,width:img.naturalWidth,height:img.naturalHeight};
+  });
+  assert.ok(check.transparent&&check.opaque&&check.width>0&&check.height>0,id+' decoded transparent image');return check;
+ };
+ const portraitChecks={ami:await assertPortrait(devpage,'ami')};
+ const devBefore=await devpage.evaluate(()=>JSON.parse(localStorage.getItem('oddpot-devtools-v1')));await devpage.locator('[data-act="nf-next"]').click();portraitChecks.kett=await assertPortrait(devpage,'kett');await devpage.screenshot({path:out+'/devtools-dialogue.png'});await devpage.locator('[data-act="ld-life-accept"]').click();await dialogue.waitFor({state:'hidden'});
+ const devAfter=await devpage.evaluate(()=>JSON.parse(localStorage.getItem('oddpot-devtools-v1')));assert.equal(devAfter.inventory.mushroom,devBefore.inventory.mushroom+1);assert.deepEqual(await devpage.evaluate(()=>[localStorage.getItem('oddpot-cb3-trial-v1'),localStorage.getItem('oddpot-prototype-v04')]),[null,null]);for(const [segment,id] of [['adventurer','boro'],['regular','bobo']]){
+  const u=new URL('index.html',origin);for(const [k,v] of Object.entries({render:'2d',cb3:'1',dev:'1',devCase:'guest-'+segment,devDay:'2',devStars:'0',devWeather:'clear',devReset:'1'}))u.searchParams.set(k,v);
+  await devpage.goto(u.href,{waitUntil:'domcontentloaded'});await devpage.waitForFunction(()=>globalThis.__oddpotBuild?.boot==='ready',null,{timeout:45000});portraitChecks[id]=await assertPortrait(devpage,id);
+  await devpage.screenshot({path:out+'/devtools-portrait-'+id+'.png'});
+ }
+ report.portraits=portraitChecks;assert.deepEqual(devErrors,[]);await devctx.close();
  report.developer={cases:27,realDialogue:true,realReward:true,isolatedSaves:true};report.portraitCapture=await checkPortraitCapture(browser,origin,out+'/portrait-capture');report.passed=true;
 }catch(e){report.error=String(e.stack||e);console.error(e);process.exitCode=1;}
 finally{
