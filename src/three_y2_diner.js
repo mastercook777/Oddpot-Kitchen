@@ -7,7 +7,7 @@ import {createRecovery,sharedThree,visibleHost} from './three_y6a_recovery.js?v=
 import {dinerFloor,dinerQueueGuests,dinerGuide,ldWeatherId,ldRainNightFill} from './restaurant_scene_v075.js?v=y4d-ld02d';
 import {RECIPES,CUSTOMERS} from './data.js';
 import {selectDiningSpeech,selectStaffSpeech} from './diner_ambience_v077.js?v=ld03a';
-import {homeKitchenChatter,ldHomeSpeechPalette} from './home_kitchen_v013j.js?v=ld04h';
+import {homeKitchenChatter,ldHomeSpeechPalette} from './home_kitchen_v013j.js?v=nf02c';
 import {roundedFactory} from './three_y1_models.js?v=y1';
 import {makeChefY2} from './three_y2b_chef.js?v=z2c12';
 import {ldCrewSpecies,makeLivingCrew} from './three_ld01_crew.js?v=ld01a2';

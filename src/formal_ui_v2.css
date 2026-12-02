@@ -741,3 +741,42 @@
 html[data-oddpot-dev="1"] #oddpot-dev-return{position:fixed;z-index:9989;top:calc(env(safe-area-inset-top,0px) + 1px);left:4px;padding:4px 7px;background:#694b2b;color:#fff0ce;border:1px solid #d6b579;border-radius:0 0 6px 6px;font:700 10px/1.2 system-ui,sans-serif;text-decoration:none;white-space:nowrap}
 html[data-oddpot-dev="1"] #oddpot-dev-return:focus-visible{outline:2px solid #fff0ce;outline-offset:2px}
 html[data-oddpot-dev="1"] body:has(.ui2-shell) #oddpot-build-label{left:auto;right:4px;transform:none;max-width:calc(100% - 112px)}
+
+/* NF02C: scene-first dialogue staging, separate readable panel and cast. */
+#app .ui2-shell:has(.z2c13-sheet[data-sheet-kind="ld-life"]) .sheet-backdrop{background:linear-gradient(0deg,#101e18b0 0%,#14231c70 60%,#14231c45)!important}
+#app .ui2-shell:has(.nf-stage-dialogue) :is(.ld-noticeboard-primary,.ld-noticeboard-marker,.ld-noticeboard-title,.ld-mailbox-label,.ld-mailbox-halo,[data-ld-life-chip]){visibility:hidden!important}
+#app .ui2-shell .z2c13-sheet[data-sheet-kind="ld-life"] .sheet-header{top:2px;right:2px;z-index:8}
+#app .ui2-shell .z2c13-sheet[data-sheet-kind="ld-life"] .sheet-close{background:#20382d80!important;border-color:#b99c6e66!important;box-shadow:none!important;color:#ead3a5!important;font-size:14px}
+.nf-stage-dialogue{display:flex;flex-direction:column;gap:0;padding:0;background:none;border:0;box-shadow:none;isolation:isolate}
+.nf-stage-dialogue:before{display:none}
+.nf-stage{height:clamp(122px,29dvh,246px);position:relative;pointer-events:none;margin:0 0 -2px}
+.nf-stage .nf-portrait{position:absolute;bottom:0;top:0;left:auto;width:48%;height:100%;aspect-ratio:auto;transform-origin:center bottom;transition:filter .18s ease,opacity .18s ease,transform .18s ease;filter:drop-shadow(0 4px 4px #081b12aa)}
+.nf-stage .nf-left{left:0}
+.nf-stage .nf-right{right:0}
+.nf-stage .nf-speaking{z-index:2;opacity:1;transform:translateY(-2px)}
+.nf-stage .nf-listening{z-index:1;opacity:.76;filter:brightness(.68) saturate(.8) drop-shadow(0 4px 4px #081b12aa)}
+.nf-stage .nf-enter{animation:nf-stage-enter .18s ease-out both}
+@keyframes nf-stage-enter{from{opacity:0;translate:0 8px}to{translate:0 0}}
+.nf-stage .nf-portrait svg{height:100%;width:100%;overflow:hidden}
+.nf-panel{position:relative;z-index:3;display:flex;flex-direction:column;box-sizing:border-box;min-height:218px;padding:21px 14px 10px;border:1px solid #d1b57d;border-radius:9px 9px 6px 6px;background:linear-gradient(130deg,#2c4438,#172d25 85%);box-shadow:inset 0 0 0 3px #23382d,inset 0 0 0 4px #a48c5a55,0 3px #493b28,0 7px 18px #0b171299}
+.nf-panel:before,.nf-panel:after{position:absolute;bottom:5px;content:"";width:13px;height:13px;border-bottom:1px solid #d1b57d99;pointer-events:none}.nf-panel:before{left:5px;border-left:1px solid #d1b57d99}.nf-panel:after{right:5px;border-right:1px solid #d1b57d99}
+.nf-stage-dialogue .nf-chapter{position:absolute;top:-15px;left:12px;right:auto;margin:0;z-index:4}
+.nf-stage-dialogue .nf-chapter[data-nf-speaker-side="right"]{left:auto;right:12px}
+.nf-stage-dialogue .nf-chapter strong{color:#ffebbd!important;background:linear-gradient(#725a36,#493d2b);border:1px solid #d7bb82;box-shadow:inset 0 0 0 2px #56452e,0 2px 4px #0b171288;clip-path:polygon(5% 0,95% 0,100% 50%,95% 100%,5% 100%,0 50%);padding:5px 20px;text-align:center;font-size:15px;letter-spacing:.08em}
+#app .ui2-shell .z2c13-sheet .nf-passage{display:block;text-align:left;min-height:62px!important;flex:1 0 auto;max-height:29dvh;overflow:auto;min-width:0;width:100%;border:0;background:none;box-shadow:none;padding:4px 2px;color:#fff0d1!important;font:400 16px/1.65 system-ui,sans-serif!important;white-space:normal;overflow-wrap:anywhere;border-radius:3px;cursor:pointer}
+.nf-text{white-space:pre-wrap}
+.nf-footer{margin-top:auto;min-height:99px;display:flex;align-items:flex-end}
+.nf-footer [hidden]{display:none!important}
+.nf-continue,.nf-reading{width:100%;display:flex;align-items:center;justify-content:space-between;color:#d5bb87;font-size:12px}
+.nf-reading{justify-content:flex-end;gap:5px;min-height:44px}
+#app .ui2-shell .z2c13-sheet .nf-continue button{border:0;background:transparent;box-shadow:none;color:#d6bf91;font-size:12px;min-height:44px;padding:0 4px;border-radius:4px}
+#app .ui2-shell .z2c13-sheet .nf-forward{color:#ffdfa3!important;font-weight:700}
+.nf-choices{width:100%;display:grid;gap:2px}
+.nf-stage-dialogue .nf-effect{border-top:1px solid #a9905c55;padding:3px 4px;color:#e9d3a8;font-size:11px}
+#app .ui2-shell .z2c13-sheet .nf-option{display:block;text-align:left;width:100%;min-height:44px!important;background:none;color:#e5d5b4;border:1px solid transparent;border-radius:4px;padding:5px 10px;font-size:14px;box-shadow:none}
+#app .ui2-shell .z2c13-sheet .nf-option.nf-accept{color:#ffdfa0;background:linear-gradient(90deg,#826b3c55,transparent);border-color:#b69a6055}
+.nf-option span{color:#d8b97d;margin-right:4px}
+#app .ui2-shell .z2c13-sheet .nf-panel button:focus-visible{outline:2px solid #ffe1a0;outline-offset:1px}
+@media(max-width:340px){.nf-panel{padding:19px 10px 8px;min-height:205px}.nf-stage{height:clamp(105px,26dvh,180px)}#app .ui2-shell .z2c13-sheet .nf-passage{font-size:15px!important}}
+@media(max-height:480px){.nf-stage{height:clamp(65px,21dvh,122px)}.nf-panel{min-height:180px;padding-top:16px}.nf-footer{min-height:88px}}
+@media(prefers-reduced-motion:reduce){.nf-stage .nf-portrait{animation:none;transition:none;transform:none}}

@@ -38,3 +38,10 @@ export function nfDialogueStep(s,offer,skip=false){
  s.nfDialogue.cursor=skip?d.lines.length-1:d.cursor+1;return true;
 }
 export function nfDialogueClose(s){if(s?.nfDialogue)delete s.nfDialogue;}
+
+// NF02C: the scene is reconstructed from the persisted cursor, not a second save.
+export function nfDialogueCast(d){
+ const current=d?.lines?.[d.cursor];if(!current)return [];
+ const slots={};for(let i=0;i<=d.cursor;i++){const line=d.lines[i];if(!NF01_SPRITES.has(line.sprite))continue;const side=line.sprite==='chef'?'left':'right';slots[side]={side,sprite:line.sprite,speaker:line.speaker,entered:i===d.cursor&&!slots[side]};}
+ return ['left','right'].filter(side=>slots[side]).map(side=>({...slots[side],active:slots[side].sprite===current.sprite&&slots[side].speaker===current.speaker}));
+}
