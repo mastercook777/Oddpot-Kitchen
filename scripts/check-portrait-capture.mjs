@@ -22,11 +22,11 @@ export async function checkPortraitCapture(browser,origin,out,{local=false}={}){
     assert.ok(bounds.minX>10&&bounds.maxX<bounds.width-10&&bounds.minY>10,'head and shoulders must not clip');if(view==='full')assert.ok(bounds.maxY<bounds.height-10,'full-body feet must not clip');
     await page.locator('#bg').selectOption('gray');const downloadPromise=page.waitForEvent('download');await page.locator('#download').click();const download=await downloadPromise;
     const name=character+'_'+view+'_gray.png';assert.equal(download.suggestedFilename(),name);await download.saveAs(out+'/'+name);const bytes=await readFile(out+'/'+name);
-    assert.equal(bytes.subarray(0,8).toString('hex'),'89504e470d0a1a0a');assert.equal(bytes.readUInt32BE(16),768);assert.equal(bytes.readUInt32BE(20),1024);assert.ok(bytes.length>15000);
+    assert.equal(bytes.subarray(0,8).toString('hex'),'89504e470d0a1a0a');assert.equal(bytes.readUInt32BE(16),view==='full'?768:1024);assert.equal(bytes.readUInt32BE(20),view==='full'?1024:768);assert.ok(bytes.length>15000);
     files.push({name,identity,bytes:bytes.length,sha256:createHash('sha256').update(bytes).digest('hex'),bounds});
    }
   }
-  assert.equal(new Set(files.map(x=>x.sha256)).size,6);assert.deepEqual(await page.evaluate(()=>[localStorage.length,sessionStorage.length]),[0,0]);assert.deepEqual(errors,[]);
+  assert.equal(new Set(files.map(x=>x.sha256)).size,6,JSON.stringify(files));assert.deepEqual(await page.evaluate(()=>[localStorage.length,sessionStorage.length]),[0,0]);assert.deepEqual(errors,[]);
   console.log('NF02A real WebGL export: '+files.map(x=>x.name+' '+x.bytes+'B').join(', '));
   return files;
  }finally{await page.close();}

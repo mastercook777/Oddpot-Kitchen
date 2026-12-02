@@ -6,7 +6,7 @@ import {dinerIdentity} from './three_y6_life.js?v=y6';
 import {sharedThree} from './three_y6a_recovery.js?v=y6a';
 import {devMakeState} from './devtools_01.js?v=devtools01';
 
-export const CAPTURE_SIZE=Object.freeze({width:768,height:1024});
+export const CAPTURE_SIZE=Object.freeze({half:Object.freeze({width:1024,height:768}),full:Object.freeze({width:768,height:1024})});
 const characters={
  kett:{name:'Kett · 主厨',source:'makeChefY2 / signature=true',traits:'Preserve his swept brown fringe, asymmetric cream chef cap with copper badge, blue jacket, warm red scarf, cream apron, leather diagonal strap and satchel.'},
  ami:{name:'阿米 · 菌帽族熟客',source:'makeGuestFactory / family',traits:'Preserve the mushroom cap shape and spots, round face, small body, clothing, apron-like cream front panel, belt and exact reference palette. This is a mushroom folk character, not a human wearing a mushroom hat.'}
@@ -48,7 +48,7 @@ export function visibleCaptureBounds(T,root){
 }
 export function makeCaptureStage(T,canvas){
  const models=createCaptureModels(T),scene=new T.Scene(),renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true,preserveDrawingBuffer:true});
- renderer.setPixelRatio(1);renderer.setSize(CAPTURE_SIZE.width,CAPTURE_SIZE.height,false);renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.NoToneMapping;renderer.setClearColor(0x000000,0);
+ renderer.setPixelRatio(1);renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.NoToneMapping;renderer.setClearColor(0x000000,0);
  const camera=new T.OrthographicCamera(-1,1,1,-1,.1,30);
  scene.add(new T.HemisphereLight(0xfff7eb,0xbac3c9,2.0));
  const key=new T.DirectionalLight(0xfff8ed,2.05);key.position.set(-3,5,6);scene.add(key);
@@ -58,13 +58,14 @@ export function makeCaptureStage(T,canvas){
  return {render(id,view,bg){
   if(!Object.hasOwn(models,id)||!Object.hasOwn(views,view))throw Error('Unknown capture preset.');
   if(current)scene.remove(current);const m=models[id],v=views[view];current=m.root;scene.add(current);current.rotation.set(0,v.angle*Math.PI/180,0);
-  const bounds=visibleCaptureBounds(T,current),size=bounds.getSize(new T.Vector3()),center=bounds.getCenter(new T.Vector3()),aspect=CAPTURE_SIZE.width/CAPTURE_SIZE.height;
+  const output=CAPTURE_SIZE[v.half?'half':'full'];renderer.setSize(output.width,output.height,false);
+  const bounds=visibleCaptureBounds(T,current),size=bounds.getSize(new T.Vector3()),center=bounds.getCenter(new T.Vector3()),aspect=output.width/output.height;
   const top=bounds.max.y+size.y*.09,lower=bounds.min.y+size.y*(v.half?.31:-.09);
-  const height=Math.max(top-lower,size.x*1.20/aspect),width=height*aspect,y=top-height/2;
+  const height=Math.max(top-lower,size.x*1.20/aspect)*(v.half?1:1.12),width=height*aspect,y=v.half?top-height/2:center.y;
   camera.left=-width/2;camera.right=width/2;camera.top=height/2;camera.bottom=-height/2;
   camera.position.set(center.x,y,8);camera.lookAt(center.x,y,0);camera.updateProjectionMatrix();
   scene.background=bg==='transparent'?null:new T.Color('#b6b5b2');renderer.render(scene,camera);
-  return {id,view,bg,identity:m.identity,angle:v.angle,width:CAPTURE_SIZE.width,height:CAPTURE_SIZE.height};
+  return {id,view,bg,identity:m.identity,angle:v.angle,width:output.width,height:output.height};
  },dispose(){renderer.dispose();}};
 }
 if(typeof document!=='undefined'){
@@ -79,7 +80,7 @@ if(typeof document!=='undefined'){
    setPrompt();if(!stage)return;const id=$('character').value,view=$('view').value,bg=$('bg').value;
    meta=stage.render(id,view,bg);canvas.dataset.character=id;canvas.dataset.view=view;canvas.dataset.bg=bg;canvas.dataset.identity=meta.identity;canvas.dataset.angle=String(meta.angle);
    $('source').textContent=characters[id].source+' · '+meta.identity;$('file').textContent=id+'_'+view+'_'+bg+'.png';
-   $('status').textContent='已渲染 · 768 × 1024 PNG · '+views[view].label;document.documentElement.dataset.captureReady='1';$('download').disabled=false;
+   $('status').textContent='已渲染 · '+meta.width+' × '+meta.height+' PNG · '+views[view].label;document.documentElement.dataset.captureReady='1';$('download').disabled=false;
   }
   for(const id of ['character','view','bg','style'])$(id).addEventListener('change',render);
   $('download').addEventListener('click',()=>{if(!meta)return;const filename=meta.id+'_'+meta.view+'_'+meta.bg+'.png',a=document.createElement('a');a.download=filename;a.href=canvas.toDataURL('image/png');a.click();});
