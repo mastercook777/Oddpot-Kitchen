@@ -11,7 +11,7 @@ const NF01_VOICES=Object.freeze({
  crew_supper:['今天总算忙完了。要不要一起聊聊刚才那几单？','好啊，今天哪里做得好、哪里还能改进？']
 });
 const NF01_ANONYMOUS={rain_shelter:'街坊',neighbor_swap:'邻居'};
-const NF01_SPRITES=new Set(['chef','helper','helper2','waiter','waiter2','adventurer','family','regular','critic','stargazer','gardener']);
+const NF01_SPRITES=new Set(['chef','adventurer','family','regular','raccoon','rabbit','boar','otter','mushroom','owl','red_panda','dwarf','deer']);
 export function nfDialogueScene(offer){
  const pair=offer&&NF01_VOICES[offer.id];if(!pair||!offer.key||!offer.text)return null;
  const actor=offer.actor?.name?offer.actor:null;

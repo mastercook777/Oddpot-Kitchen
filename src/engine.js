@@ -1400,7 +1400,7 @@ export function ldLifeOffer(s){
  const pool=[],add=(id,title,text,detail,items={},cost=0,actor=null)=>pool.push({id,key,title,text,detail,items,cost,phase,...(actor?{actor}:{})});
  const guests=Object.values(s.guestRelationships||{}).filter(r=>r.happyMeals>=1&&r.lastMeal&&r.lastMeal.day<day);
  const g=guests.length?guests[ldEventHash(seed^39)%guests.length]:null;
- const role=['helper','helper2','waiter','waiter2'].find(r=>s.crew?.[r]?.hired&&ldCrewProfile(s,r));const staff=role?ldCrewProfile(s,role).name:null;const staffActor=staff?{name:staff,sprite:role,level:s.crew[role]?.level||1}:null;
+ const role=['helper','helper2','waiter','waiter2'].find(r=>s.crew?.[r]?.hired&&ldCrewProfile(s,r));const staff=role?ldCrewProfile(s,role).name:null;const staffActor=staff?{name:staff,sprite:ldCrewProfile(s,role).species,level:s.crew[role]?.level||1}:null;
  if(phase==='forecast'){
   if(g)add('regular_visit','熟客清晨来访',g.name+'路过食堂，顺手带来林边采到的菌菇。','收下幽光蘑菇 ×1',{mushroom:1},0,{name:g.name,sprite:g.segment});
   if(staff)add('forage_tip','伙伴的采集建议',staff+'提醒你，今天出门可以留心菜圃和林边的食材。','记下建议：根据今日天气与路线选择采集点',{},0,staffActor);
