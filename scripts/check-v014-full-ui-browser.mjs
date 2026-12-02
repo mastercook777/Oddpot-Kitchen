@@ -454,7 +454,8 @@ try{
      await page.goto(u.href,{waitUntil:'domcontentloaded'});await check(id);
      if(id==='ami'){
       assert.equal(await page.locator('[data-nf-side="right"][data-nf-active="1"]').count(),1);
-      await page.locator('.nf-stage-dialogue[data-nf-revealed="1"]').waitFor();await page.locator('.nf-passage').click();await check('kett');
+      await page.locator('.nf-stage-dialogue[data-nf-revealed="1"]').waitFor();
+      const tap=await page.locator('.nf-passage').evaluate(e=>{e.click();const d=document.querySelector('.nf-stage-dialogue'),p=d.querySelector('.nf-passage'),choices=d.querySelector('.nf-choices');const before={step:d.dataset.nfStep,revealed:d.dataset.nfRevealed,hidden:choices.hidden};p.click();return {before,after:{step:d.dataset.nfStep,revealed:d.dataset.nfRevealed,hidden:choices.hidden}};});assert.deepEqual(tap,{before:{step:'2',revealed:'0',hidden:true},after:{step:'2',revealed:'1',hidden:false}});await check('kett');
       assert.equal(await page.locator('[data-nf-side="left"][data-nf-active="1"]').count(),1);assert.equal(await page.locator('[data-nf-side="right"][data-nf-active="0"]').count(),1);
       await page.locator('.nf-stage-dialogue[data-nf-revealed="1"]').waitFor();
       const layout=await page.evaluate(()=>{const r=s=>document.querySelector(s).getBoundingClientRect(),l=r('.nf-left'),rr=r('.nf-right'),w=r('.nf-words'),p=r('.nf-panel');return {separated:l.right<=rr.left+2,above:Math.max(l.bottom,rr.bottom)<=w.top+2,wide:w.width>=p.width-34,bottom:p.bottom<=innerHeight+1,top:l.top>=0};});assert.ok(Object.values(layout).every(Boolean),JSON.stringify(layout));
