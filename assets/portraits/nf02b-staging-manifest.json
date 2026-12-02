@@ -1,0 +1,34 @@
+{
+  "status": "approved art staging; not integrated or deployed",
+  "canvas": {
+    "width": 768,
+    "height": 1024,
+    "anchor": "bottom-center"
+  },
+  "assets": [
+    {
+      "id": "kett",
+      "expression": "neutral",
+      "path": "assets/portraits/kett_bust_neutral_v1.webp",
+      "gitBlob": "017220c0da438ebf3e1d855355d8e840d1d46ad4",
+      "bytes": 104700
+    },
+    {
+      "id": "ami",
+      "expression": "neutral",
+      "path": "assets/portraits/ami_bust_neutral_v1.webp",
+      "gitBlob": "d888e026658e3c3b31a33d390ac99e320e8029c6",
+      "bytes": 73490
+    },
+    {
+      "id": "boro",
+      "expression": "neutral",
+      "path": "assets/portraits/boro_bust_neutral_v1.webp",
+      "gitBlob": "fe6e751dd6d2c72af98c566b9b69c6917b1bb142",
+      "bytes": 116496
+    }
+  ],
+  "pending": [
+    "bobo"
+  ]
+}
