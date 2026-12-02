@@ -1,5 +1,5 @@
 import {ldWeatherId,ldWeatherActive,ldWeatherStock,ldWeatherNodes,ldWeatherFit} from './restaurant_scene_v075.js?v=y4d-ld02';
-import {identify,evaluateCBDeck,compileCBDeck} from './cb_build_rules.js?v=cb3a3a';
+import {identify,evaluateCBDeck,compileCBDeck} from './cb_build_rules.js?v=ld04bc';
 import {cb3SafeBoundary} from './cb3_migration_a1.js?v=cb3a1';
 import {createCB3Staging,cb3MigrationCurrent,discardCB3Migration} from './cb3_formal_data.js?v=cb3a2';
 export {cb3MigrationCurrent,discardCB3Migration};
@@ -1364,6 +1364,7 @@ export function ldLifeOffer(s){
  if(!ldMemoryEnabled(s)||totalBusinessDay(s)<=1||firstChallenge(s)||s.cook||s.researchReceipt||!['forecast','research','prep','upgrade'].includes(s.phase))return null;
  const day=totalBusinessDay(s),key='ld04-life-'+kitchenDayKey(s);
  if(s.ledger.some(x=>x.id===key))return null;
+ if(s.ldLifePending?.key===key)return s.ldLifePending.phase===s.phase?clone(s.ldLifePending):null;
  const seed=ldEventHash((s.seed^Math.imul(day,0x85ebca6b)^0x4c444c46)>>>0);
  if(seed%100>=45)return null;
  const phase=['forecast','research','prep','upgrade'][ldEventHash(seed^19)%4];if(s.phase!==phase)return null;
@@ -1394,12 +1395,13 @@ export function ldLifeOffer(s){
  const fresh=pool.filter(e=>e.id!==previous);const choices=fresh.length?fresh:pool;
  return choices.length?choices[ldEventHash(seed^57)%choices.length]:null;
 }
+export function prepareLDLife(s){const e=ldLifeOffer(s);if(e&&s.ldLifePending?.key!==e.key)s.ldLifePending=clone(e);return e;}
 export function resolveLDLife(s,choice,expectedKey){
  const e=ldLifeOffer(s);if(!e||e.key!==expectedKey||!['accept','skip'].includes(choice))return false;
  const items=choice==='accept'?e.items:{},cost=choice==='accept'?e.cost:0;
  if(s.coins<cost||Object.entries(items).some(([id,n])=>n<0&&!canUse(s,Array(-n).fill(id))))return false;
  if(!transact(s,e.key,'ld_life',items,-cost))return false;
- const entry=s.ledger.at(-1);entry.life={id:e.id,title:e.title,detail:choice==='accept'?e.detail:'婉拒，照常度过今天',choice,phase:e.phase,day:totalBusinessDay(s)};return true;
+ const entry=s.ledger.at(-1);entry.life={id:e.id,title:e.title,detail:choice==='accept'?e.detail:'婉拒，照常度过今天',choice,phase:e.phase,day:totalBusinessDay(s)};delete s.ldLifePending;return true;
 }
 // Read-only persistent display state: never award anything just by rendering.
 export function ldRestaurantGrowth(s){
@@ -1876,7 +1878,7 @@ s.report={...(v.dailyRequest?{dailyRequest:ldRequestResult(v.dailyRequest,v.orde
    reputation:s.reputation,tables:v.tableCount,satisfaction:s.report.sat,marketing:v.marketing?.id||'none',payroll:finance.wage,cashDelta:s.report.finance.cashChange,...(Array.isArray(v.ldEventSchedule)?{ldEvents:clone(v.ldEventHistory||[])}:{})});
  const dispatched=advanceManagedFreightOnCloudClose(s);if(dispatched)s.report.managedFreight=dispatched;
  nextPhase(s,'report');return s.report}
-export function advanceDay(s){if(s.phase!=='upgrade')return false;const day=s.day;s.day=day===3?1:day+1;if(day===3)s.cycle++;s.phase='forecast';ensureChapterProgress(s).requestDay=null;ensureSecondAppraisal(s).requestDay=null;ensureThirdAppraisal(s).requestDay=null;s.premiumMenu=null;const formal=formalCBChapter(s);if(formal){const deck=formalCBDeck(s,formal.deck);if(deck.valid)formal.crafts=compileCBDeck(deck.variants);}s.market=null;s.route=null;s.field=null;s.bento=null;s.cook=null;s.report=null;s.lastCook=null;s.researchReceipt=false;s.prep={};s.prepVariants={};s.prepCost=0;s.manualCost=0;s.service=null;s.step++;ensureManagement(s);return true}
+export function advanceDay(s){if(s.phase!=='upgrade')return false;const day=s.day;s.day=day===3?1:day+1;if(day===3)s.cycle++;s.phase='forecast';delete s.ldLifePending;ensureChapterProgress(s).requestDay=null;ensureSecondAppraisal(s).requestDay=null;ensureThirdAppraisal(s).requestDay=null;s.premiumMenu=null;const formal=formalCBChapter(s);if(formal){const deck=formalCBDeck(s,formal.deck);if(deck.valid)formal.crafts=compileCBDeck(deck.variants);}s.market=null;s.route=null;s.field=null;s.bento=null;s.cook=null;s.report=null;s.lastCook=null;s.researchReceipt=false;s.prep={};s.prepVariants={};s.prepCost=0;s.manualCost=0;s.service=null;s.step++;ensureManagement(s);return true}
 export function buyUpgrade(s){return buyKitchenUpgrade(s,0)}
 export function bagUpgradePrice(s){return (s.bagSlots||8)>=12?null:(s.bagSlots||8)<=8?60:110}
 export function buyBagUpgrade(s){const price=bagUpgradePrice(s);if(s.phase!=='upgrade'||price===null||s.coins<price)return false;const next=Math.min(12,(s.bagSlots||8)+2);if(!transact(s,`bag-upgrade-${next}`,'upgrade',{},-price))return false;s.bagSlots=next;return true}
