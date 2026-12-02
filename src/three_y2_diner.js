@@ -77,13 +77,13 @@ export function makeLDGrowthDisplay(T){
  const pot=(p,x,y,z,a,b,h,mat)=>mesh(p,new T.CylinderGeometry(a,b,h,12),mat,x,y,z);
  const star=new T.Shape();for(let i=0;i<10;i++){const a=Math.PI/2+i*Math.PI/5,r=i%2?.105:.23,x=Math.cos(a)*r,y=Math.sin(a)*r;i?star.lineTo(x,y):star.moveTo(x,y);}star.closePath();
  for(let n=1;n<=3;n++){const p=group('star'+n,5+(n-2)*.62,2.86,1.78);box(p,0,0,0,.56,.56,.10,wood);box(p,0,0,.06,.48,.48,.035,teal);mesh(p,new T.ExtrudeGeometry(star,{depth:.055,bevelEnabled:true,bevelSize:.015,bevelThickness:.012,bevelSegments:1,steps:1}),gold,0,0,.09);}
- const shelf=group('shelf',7.45,1.38,1.90);box(shelf,0,0,0,2.35,.13,.48,wood);for(const x of [-.93,.93])box(shelf,x,-.16,-.12,.13,.32,.24,wood);
+ const shelf=group('shelf',7.45,1.455,1.90);box(shelf,0,0,0,2.35,.13,.48,wood);for(const x of [-.93,.93])box(shelf,x,-.16,-.12,.13,.32,.24,wood);
  const spore=group('spore_king',6.63,1.52,1.92);pot(spore,0,.04,0,.17,.19,.08,wood);pot(spore,0,.19,0,.06,.10,.27,cream);const cap=ball(spore,0,.35,0,.19,violet);cap.scale.y=.58;for(const x of [-.10,.10])ball(spore,x,.40,.07,.03,cream);
  const ember=group('ember_king',7.18,1.52,1.92);pot(ember,0,.04,0,.17,.19,.08,wood);mesh(ember,new T.OctahedronGeometry(.24),red,0,.28,0).scale.set(.78,1.25,.78);mesh(ember,new T.OctahedronGeometry(.10),gold,.10,.22,.09);
  const boro=group('miner_boro',7.65,1.52,1.92);pot(boro,0,.04,0,.14,.16,.08,wood);mesh(boro,new T.DodecahedronGeometry(.17),gray,0,.19,0);mesh(boro,new T.OctahedronGeometry(.08),gold,.06,.25,.08);
  const ami=group('mushroom_ami',8.08,1.52,1.92);pot(ami,0,.12,0,.055,.08,.22,cream);ball(ami,0,.26,0,.14,red).scale.y=.62;ball(ami,-.045,.30,.08,.03,cream);
  const popo=group('slime_popo',8.50,1.52,1.92);ball(popo,0,.14,0,.15,blue).scale.y=.85;for(const x of [-.055,.055])ball(popo,x,.16,.13,.022,wood);
- const flowers=group('flowers',3.80,.98,1.75);pot(flowers,0,.12,0,.15,.11,.24,red);for(let i=0;i<5;i++){const x=Math.cos(i*2.4)*.12,z=Math.sin(i*2.4)*.11;box(flowers,x,.33,z,.035,.27,.035,leaf);ball(flowers,x,.49,z,.075,i%2?pink:cream);}
+ const flowers=group('flowers',4.23,.98,1.72);pot(flowers,0,.12,0,.15,.11,.24,red);for(let i=0;i<5;i++){const x=Math.cos(i*2.4)*.12,z=Math.sin(i*2.4)*.11;box(flowers,x,.33,z,.035,.27,.035,leaf);ball(flowers,x,.49,z,.075,i%2?pink:cream);}
  const lantern=group('lantern',6.12,2.68,1.86);box(lantern,0,.19,0,.07,.24,.07,wood);box(lantern,0,0,0,.24,.29,.20,gold);box(lantern,0,0,.11,.15,.19,.02,cream);box(lantern,0,-.17,0,.30,.06,.27,wood);
  const keepsakes=['spore_king','ember_king','miner_boro','mushroom_ami','slime_popo'];
  return {root,parts,update(s){const owned=new Set(ldRestaurantGrowth(s).filter(r=>r.owned).map(r=>r.id));for(const [id,g] of Object.entries(parts))g.visible=id==='shelf'?keepsakes.some(k=>owned.has(k)):owned.has(id);return [...owned];}};
