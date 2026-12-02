@@ -33,10 +33,45 @@
       "referenceRun": 46894537218,
       "referenceNote": "Actual model references inspected; exact image conditioning unverified.",
       "approval": "user confirmed neutral smile and relaxed pose on 2026-12-02"
+    },
+    {
+      "id": "rabbit",
+      "name": "小芽",
+      "expression": "neutral",
+      "path": "assets/portraits/rabbit_bust_neutral_v1.webp",
+      "gitBlob": "408d6baf0b678cf397ece8f5fbe676080516d88a",
+      "bytes": 121390,
+      "sha256": "171433586ccc5ba9ece16e30e2949f0b887025981049f502f4ad1144cc3a1ccc",
+      "visibleBounds": [
+        17,
+        16,
+        750,
+        1008
+      ],
+      "transparentPixelRatio": 0.6350224812825521,
+      "sourceDriveId": "1u7scOzbK8rjJbsrLELyLgtotsDR-0t2W",
+      "runtimeDriveId": "1A4UpgDpdWfSir9a63VSxes4uBYALz0u5",
+      "sourceSha256": "dd72055e77d69af8c3eb608eb4ac4a7868a457bc039660776dfaded09d19445c",
+      "sourceDimensions": [
+        1086,
+        1448
+      ],
+      "referenceArtifact": 15609598077,
+      "referenceRun": 46894537218,
+      "referenceNote": "Actual model references inspected; exact image conditioning unverified. User approved the more anthropomorphic portrait as the character design target.",
+      "approval": "user confirmed 2026-12-02",
+      "modelFollowUp": {
+        "status": "deferred; not part of portrait batch",
+        "changes": [
+          "larger expressive eyes and eyebrows",
+          "more anthropomorphic muzzle",
+          "small forehead fur tuft",
+          "retain long ears, slender body, green apron and low-complexity scene style"
+        ]
+      }
     }
   ],
   "pending": [
-    "rabbit",
     "boar"
   ]
 }
