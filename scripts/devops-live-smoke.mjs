@@ -16,7 +16,7 @@ let browser;
 try{
  assert.ok(sha&&/^[a-f0-9]{40}$/.test(sha),'expected deployed commit');
  assert.ok(report.pagesRunId,'matching successful Pages deployment is required');
- for(const path of ['index.html','src/app.js','src/formal_ui_v2.css','standalone.html','src/three_t1_exterior.js','src/three_ld02_weather.js','src/three_y3_forest.js','src/three_z2c3_departure.js','src/celestial_clock.js','src/engine.js','src/narrative_nf01.js','src/nf_portrait_art.js','src/cb_build_rules.js','src/diner_ambience_v077.js','src/three_ld01_crew.js','src/restaurant_scene_v075.js','src/home_kitchen_v013j.js','src/three_y2_diner.js','src/three_y4a_service.js','src/three_y3d_pose.js','src/pixels_v041.js','src/scenes_v04.js','src/field_v04.js']){
+ for(const path of ['developer.html','src/devtools_01.js','index.html','src/app.js','src/formal_ui_v2.css','standalone.html','src/three_t1_exterior.js','src/three_ld02_weather.js','src/three_y3_forest.js','src/three_z2c3_departure.js','src/celestial_clock.js','src/engine.js','src/narrative_nf01.js','src/nf_portrait_art.js','src/cb_build_rules.js','src/diner_ambience_v077.js','src/three_ld01_crew.js','src/restaurant_scene_v075.js','src/home_kitchen_v013j.js','src/three_y2_diner.js','src/three_y4a_service.js','src/three_y3d_pose.js','src/pixels_v041.js','src/scenes_v04.js','src/field_v04.js']){
   const expected=hash(await readFile(path));let actual,status;
   for(let attempt=0;attempt<6;attempt++){
    const u=new URL(path,origin);u.searchParams.set('verify',sha+'-'+attempt);
@@ -67,7 +67,15 @@ try{
  const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});const page=await ctx.newPage();
  const legacy=new URL(origin);legacy.searchParams.set('render','3d');legacy.searchParams.set('build',build);legacy.searchParams.set('verify',sha);
  await boot(page,legacy.href);await page.locator('.stage.forecast').waitFor();assert.equal(await page.locator('.t1-screen').count(),0);assert.equal(await page.evaluate(()=>localStorage.getItem('oddpot-cb3-trial-v1')),null);await page.waitForFunction(()=>document.documentElement.dataset.oddpot3d==='active',null,{timeout:45000});await page.screenshot({path:out+'/legacy-390.png'});await ctx.close();
- report.legacy=true;report.passed=true;
+ report.legacy=true;
+ // The real public console launches production dialogue without test injection.
+ const devctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,locale:'zh-CN'});const devpage=await devctx.newPage(),devErrors=[];devpage.on('pageerror',e=>devErrors.push(String(e)));
+ await devpage.goto(new URL('developer.html',origin).href,{waitUntil:'domcontentloaded'});await devpage.waitForFunction(()=>document.documentElement.dataset.devReady==='1',null,{timeout:45000});assert.equal(await devpage.locator('[data-dev-case]').count(),27);
+ await devpage.locator('#dev-render').selectOption('2d');await devpage.locator('[data-dev-case="guest-family"]').click();await devpage.waitForFunction(()=>globalThis.__oddpotBuild?.boot==='ready',null,{timeout:45000});assert.equal(await devpage.evaluate(()=>globalThis.__oddpotAppVersion),version);
+ const dialogue=devpage.locator('[data-ld-life-offer="regular_visit"]');await dialogue.waitFor({timeout:45000});assert.equal(await dialogue.getAttribute('data-nf-step'),'1');assert.equal(await devpage.locator('svg[data-nf-portrait="family"]').count(),1);assert.ok(await devpage.locator('#oddpot-dev-return').isVisible());
+ const devBefore=await devpage.evaluate(()=>JSON.parse(localStorage.getItem('oddpot-devtools-v1')));await devpage.locator('[data-act="nf-next"]').click();await devpage.screenshot({path:out+'/devtools-dialogue.png'});await devpage.locator('[data-act="ld-life-accept"]').click();await dialogue.waitFor({state:'hidden'});
+ const devAfter=await devpage.evaluate(()=>JSON.parse(localStorage.getItem('oddpot-devtools-v1')));assert.equal(devAfter.inventory.mushroom,devBefore.inventory.mushroom+1);assert.deepEqual(await devpage.evaluate(()=>[localStorage.getItem('oddpot-cb3-trial-v1'),localStorage.getItem('oddpot-prototype-v04')]),[null,null]);assert.deepEqual(devErrors,[]);await devctx.close();
+ report.developer={cases:27,realDialogue:true,realReward:true,isolatedSaves:true};report.passed=true;
 }catch(e){report.error=String(e.stack||e);console.error(e);process.exitCode=1;}
 finally{
  await browser?.close();
