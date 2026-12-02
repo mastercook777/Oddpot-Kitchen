@@ -18,3 +18,5 @@
 
 ## 实施记录
 新增 src/narrative_nf01.js、engine.js 真实角色元数据、app.js 复用现有 modal、formal_ui_v2.css 底部对话、版本与离线生成同步；新增规则和真实 seeded 浏览器断言。临时肖像为既有 pixelActor 角色非最终手绘立绘，未锁定人物正式设计。完整 CI/发布待核。
+
+- 回归加强：生产引擎 import 缓存键升级 NF01；320/375 使用真实短屏视口，检查底部对话安全矩形与 Escape 不结算；390 刷新测试仅首次注入真实 seed 存档，避免夹具覆盖实际游标。候选 head 更新后全量重跑。
