@@ -29,6 +29,9 @@ const wx=dinerWorldX,wz=dinerWorldZ;
  // Shared management close-up: identical orthographic scale and pitch.
  export function y2CameraFrame(phase,w,h,layout,growthView='kitchen'){
   const aspect=Math.max(.1,w/Math.max(1,h));
+  // Center the complete porch-to-roof bounds within the shared preparation viewport.
+  // A narrower minimum vertical span restores the noon width on short mobile screens.
+  if(phase==='scene-first')return {view:'restaurant',half:Math.max(5.65/aspect,7.65),aspect,position:[5,23,24.25],target:[5,0,7.95]};
   if(['prep','report','upgrade'].includes(phase)){
    const tableView=phase==='upgrade'&&growthView==='tables';
    const z=tableView?(Math.min(...layout.tables.map(p=>wz(p.z)))+Math.max(...layout.tables.map(p=>wz(p.z))))/2:4.2;
@@ -153,6 +156,16 @@ function createDiner(T){
  ball(mailbox,0,.895,.255,.037,.037,.03,brass);
  const mailHaloMat=new T.MeshBasicMaterial({color:'#ffe0a0',transparent:true,opacity:.72,depthWrite:false,side:T.DoubleSide});
  const mailHaloGeo=new T.RingGeometry(.48,.52,48);mailHaloGeo.rotateX(-Math.PI/2);const mailHalo=mesh(mailbox,mailHaloGeo,mailHaloMat,0,.064,0);mailHalo.castShadow=false;mailHalo.receiveShadow=false;
+ // A-frame chalkboard, on the porch opposite the mailbox.
+ const noticeboard=group(scene,wx(.30),0,wz(1.02));
+ const boardFront=group(noticeboard,0,.57,.10);boardFront.rotation.x=-.16;
+ box(boardFront,0,0,0,.70,.87,.095,wood,.035);box(boardFront,0,.025,.06,.54,.66,.035,teal,.018);
+ for(const x of [-.29,.29])box(boardFront,x,-.46,0,.09,.24,.11,wood,.015);
+ for(const y of [.10,-.025,-.15])box(boardFront,0,y,.085,.31,.028,.016,cream,.006);
+ const boardRear=group(noticeboard,0,.53,-.12);boardRear.rotation.x=.19;
+ for(const x of [-.28,.28])box(boardRear,x,0,0,.09,1.02,.10,dark,.016);
+ box(boardRear,0,-.18,0,.64,.08,.10,wood,.016);box(noticeboard,0,1.01,0,.74,.08,.23,top,.02);
+ const noticeHalo=mesh(noticeboard,mailHaloGeo,mailHaloMat,0,.064,0);noticeHalo.castShadow=false;noticeHalo.receiveShadow=false;
  const growthDisplay=makeLDGrowthDisplay(T);scene.add(growthDisplay.root);
  const weatherFx=makeLD02Weather(T,scene);
  function updateWeather(s,t,v){
@@ -200,11 +213,13 @@ function createDiner(T){
  return {element,draw(canvas,s,t,w,h,actors){
   const parent=canvas.parentElement;if(!parent)return;if(element.parentElement!==parent)parent.insertBefore(element,canvas);
   const dpr=Math.min(devicePixelRatio||1,1.5),rw=Math.round(w*dpr),rh=Math.round(h*dpr);
-  const layout=y2Layout(s),frame=y2CameraFrame(s.z2ed1FullRoom?'forecast':s.phase,w,h,layout,s.growthCameraZ2d2),viewKey=frame.view+':'+(s.phase==='upgrade'?layout.tables.length:0);
+  const layout=y2Layout(s),sceneFirst=s.cb3Trial&&s.z2ed1FullRoom&&['forecast','menu','prep'].includes(s.phase),frame=y2CameraFrame(sceneFirst?'scene-first':s.z2ed1FullRoom?'forecast':s.phase,w,h,layout,s.growthCameraZ2d2),viewKey=frame.view+':'+frame.target.join(',')+':'+(s.phase==='upgrade'?layout.tables.length:0);
   if(rw!==lastW||rh!==lastH||viewKey!==lastView){renderer.setSize(rw,rh,false);y2ApplyCamera(camera,frame);lastW=rw;lastH=rh;lastView=viewKey;}
   const mailTarget=parent.closest('.stage')?.querySelector('[data-act="ld-mailbox"]'),mailUnread=mailTarget?.dataset.ldMailUnread==='1';
   mailbox.visible=!!mailTarget&&s.phase==='forecast';mailHalo.visible=mailbox.visible&&!mailUnread;mailHaloMat.opacity=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches?.72:.62+.12*Math.sin(t*2.2);element.dataset.ldMailbox=mailbox.visible?'1':'0';element.dataset.ldMailboxUnread=mailbox.visible&&mailUnread?'1':'0';element.dataset.ldMailboxHalo=mailHalo.visible?'1':'0';
-  element.dataset.view=frame.view;element.dataset.cameraHalf=String(frame.half);element.dataset.ldGrowth=growthDisplay.update(s).join(',');
+  const noticeTarget=parent.closest('.stage')?.querySelector('.ld-noticeboard-object'),noticeEvent=noticeTarget?.dataset.ldNoticeEvent==='1';
+   noticeboard.visible=!!noticeTarget&&s.phase==='forecast';noticeHalo.visible=noticeboard.visible&&!noticeEvent;element.dataset.ldNoticeboard=noticeboard.visible?'1':'0';element.dataset.ldNoticeboardEvent=noticeboard.visible&&noticeEvent?'1':'0';element.dataset.ldNoticeboardHalo=noticeHalo.visible?'1':'0';
+   element.dataset.view=frame.view;element.dataset.cameraHalf=String(frame.half);element.dataset.ldGrowth=growthDisplay.update(s).join(',');
   const v=s.service,guide=dinerGuide(s);pass.position.set(wx(layout.floor.passFurniture.x),0,wz(layout.floor.passFurniture.y));guideMark.visible=!!guide?.target;if(guide?.target){guideMark.position.set(wx(guide.target.x),0,wz(guide.target.y));arrow.position.y=.55+Math.sin(t*4)*.085;arrow.rotation.y=t*.9;markerMat.color.set(guide.mode==='serve'?'#b8f1ac':'#ffdf8b');}alcoves.forEach((a,i)=>a.visible=layout.tables.length>=i+3);
   let mealCount=0,foodPieces=0;const mealKinds=new Set();
   for(let i=0;i<tables.length;i++){const item=tables[i],p=layout.tables[i];item.p.visible=!!p;if(p){item.p.position.set(wx(p.x),0,wz(p.z));for(let j=0;j<2;j++){const order=v?.orders?.find(o=>o.tableId===i&&(o.seatId??0)===j&&['eating','review'].includes(o.status));item.meals[j].visible=!!order;if(order){const stats=item.meals[j].userData.setDish(order.recipeId,mealLife(order,t,DINER_TIMING.eat).portion);mealCount++;foodPieces+=stats.count;mealKinds.add(stats.kind);}}}}
@@ -221,7 +236,7 @@ function createDiner(T){
    for(const [key,[x,z,y]] of Object.entries(anchors)){const el=section.querySelector('.v016-'+key);if(!el)continue;const pt=project(x,z,y,w,h),q=y2bHotspotPosition(pt.x,pt.y,w,h);el.style.left=q.x+'px';el.style.top=q.y+'px';el.style.bottom='auto';el.style.transform='translate(-50%,-50%)';el.dataset.y2bAnchor='1';}
   }}else resetHotspots();
   if(s.phase==='upgrade'&&s.z2ed1FullRoom){for(const el of parent.closest('.stage')?.querySelectorAll('[data-growth-x]')||[]){const pt=project(Number(el.dataset.growthX),Number(el.dataset.growthY),.55,w,h);el.style.left=Math.max(36,Math.min(w-36,pt.x))+'px';el.style.top=Math.max(55,Math.min(h-45,pt.y))+'px';}}
-  if(!v&&s.z2ed1FullRoom){const used=[];for(const el of parent.closest('.stage')?.querySelectorAll('[data-ui2-anchor]')||[]){const [x,z]=el.dataset.ui2Anchor.split(',').map(Number),pt=project(x,z,el.dataset.act==='ld-mailbox'?1.10:.62,w,h);if(el.dataset.act==='ld-mailbox'){el.style.left=pt.x+'px';el.style.top=pt.y+'px';element.dataset.ldMailboxProjection=JSON.stringify([pt.x,pt.y]);continue;}let px=Math.max(36,Math.min(w-36,pt.x)),py=Math.max(100,Math.min(h-120,pt.y));while(used.some(q=>Math.hypot(px-q.x,py-q.y)<60)&&py<h-180)py+=60;used.push({x:px,y:py});el.style.left=px+'px';el.style.top=py+'px';}}
+  if(!v&&s.z2ed1FullRoom){const used=[];for(const el of parent.closest('.stage')?.querySelectorAll('[data-ui2-anchor]')||[]){const [x,z]=el.dataset.ui2Anchor.split(',').map(Number),pt=project(x,z,el.dataset.act==='ld-mailbox'?1.10:el.classList.contains('ld-noticeboard-object')?.65:.62,w,h);if(el.dataset.act==='ld-mailbox'){el.style.left=pt.x+'px';el.style.top=pt.y+'px';element.dataset.ldMailboxProjection=JSON.stringify([pt.x,pt.y]);continue;}if(el.classList.contains('ld-noticeboard-object')){el.style.left=pt.x+'px';el.style.top=pt.y+'px';element.dataset.ldNoticeboardProjection=JSON.stringify([pt.x,pt.y]);continue;}let px=Math.max(36,Math.min(w-36,pt.x)),py=Math.max(100,Math.min(h-120,pt.y));while(used.some(q=>Math.hypot(px-q.x,py-q.y)<60)&&py<h-180)py+=60;used.push({x:px,y:py});el.style.left=px+'px';el.style.top=py+'px';}}
   const home=!v?homeKitchenChatter(s,t,globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches||false):null;element.dataset.ldMorningThought=home?.kind==='thought'?home.text:'';
   const anchors=actors.map(a=>{const m=byId.get(a.id),staff=!a.order,kind=a.kind,headY=(a.seat?.37:0)+(staff?1.12:kind==='regular'?.93:kind==='critic'?1.42:kind==='gardener'?1.60:kind==='stargazer'?1.61:1.38),p=project(a.x,a.y,headY,w,h),feet=project(a.x,a.y,a.seat?.37:0,w,h);return {id:a.id,x:p.x,y:p.y,width:Math.max(20,Math.min(42,(feet.y-p.y)*.78)),height:Math.max(19,feet.y-p.y)};}).filter(a=>a.x>=0&&a.x<=w&&a.y>=0&&a.y<=h);
   const dialogue=v?z2a2LiveSpeech(s,t,anchors,w,h):[],speaking=new Set(dialogue.map(p=>p.actorId)),points=new Map(anchors.map(a=>[a.id,a]));
