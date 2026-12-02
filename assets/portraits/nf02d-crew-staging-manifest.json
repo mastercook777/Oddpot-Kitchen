@@ -1,0 +1,42 @@
+{
+  "batch": "NF02D-core-crew",
+  "status": "staged; user-approved art; not integrated or published",
+  "canvas": {
+    "width": 768,
+    "height": 1024,
+    "anchor": "bottom-center"
+  },
+  "assets": [
+    {
+      "id": "raccoon",
+      "name": "阿火",
+      "expression": "neutral",
+      "path": "assets/portraits/raccoon_bust_neutral_v1.webp",
+      "gitBlob": "7f62a50f656faa276e5c070c70c49627c315257c",
+      "bytes": 166222,
+      "sha256": "180ad75372b1240e0dc0dd733cc35f0612490e75151295713d52a632ed6e1de1",
+      "visibleBounds": [
+        16,
+        49,
+        752,
+        1008
+      ],
+      "transparentPixelRatio": 0.39356104532877606,
+      "sourceDriveId": "1hUorgRFFYaofx6oFJJBaz3KoZtSgj9Do",
+      "runtimeDriveId": "1YVndcz5HugdP_kgCa0Z8Mf3LQxZClPE3",
+      "sourceSha256": "dd7a3b900c06bdd16603bfb3cc1b5a9c1e0c441b9da009d08afa5f6c92d2e67b",
+      "sourceDimensions": [
+        1086,
+        1448
+      ],
+      "referenceArtifact": 15609598077,
+      "referenceRun": 46894537218,
+      "referenceNote": "Actual model references inspected; exact image conditioning unverified.",
+      "approval": "user confirmed neutral smile and relaxed pose on 2026-12-02"
+    }
+  ],
+  "pending": [
+    "rabbit",
+    "boar"
+  ]
+}
