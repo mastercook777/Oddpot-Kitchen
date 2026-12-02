@@ -446,13 +446,19 @@ try{
     async function check(id){
      const img=page.locator('img[data-nf-asset="'+id+'"]');await img.waitFor({state:'visible',timeout:30000});await img.evaluate(e=>e.decode());
      const info=await img.evaluate(e=>{const c=document.createElement('canvas');c.width=e.naturalWidth;c.height=e.naturalHeight;const x=c.getContext('2d');x.drawImage(e,0,0);const a=x.getImageData(0,0,c.width,c.height).data;let transparent=0,visible=0;for(let i=3;i<a.length;i+=4){if(a[i]===0)transparent++;if(a[i]>32)visible++;}const r=e.getBoundingClientRect();return {w:c.width,h:c.height,transparent,visible,left:r.left,right:r.right,top:r.top,bottom:r.bottom,src:e.getAttribute('src')};});
-     assert.equal(info.w,768);assert.equal(info.h,1024);assert.ok(info.transparent>0&&info.visible>0);assert.ok(info.left>=-2&&info.right<=width+2&&info.top>=-2&&info.bottom<=height+2,JSON.stringify({id,width,mode,left:info.left,right:info.right,top:info.top,bottom:info.bottom}));assert.equal(info.src.startsWith('data:image/webp;base64,'),mode==='offline');assert.equal(await page.locator('.nf-raster-fallback').isVisible(),false);
+     assert.equal(info.w,768);assert.equal(info.h,1024);assert.ok(info.transparent>0&&info.visible>0);assert.ok(info.left>=-2&&info.right<=width+2&&info.top>=-2&&info.bottom<=height+2,JSON.stringify({id,width,mode,left:info.left,right:info.right,top:info.top,bottom:info.bottom}));assert.equal(info.src.startsWith('data:image/webp;base64,'),mode==='offline');assert.equal(await page.locator('.nf-raster-fallback:visible').count(),0);
      await page.screenshot({path:output+'/nf02b-'+mode+'-'+id+'-'+width+'.png'});
     }
     for(const [segment,id] of [['family','ami'],['adventurer','boro'],['regular','bobo']]){
      const u=new URL(mode==='offline'?'standalone.html':'index.html',url);for(const [k,v] of Object.entries({render:'2d',cb3:'1',dev:'1',devCase:'guest-'+segment,devReset:'1'}))u.searchParams.set(k,v);
      await page.goto(u.href,{waitUntil:'domcontentloaded'});await check(id);
-     if(id==='ami'){await page.locator('[data-act="nf-next"]').click();await check('kett');}
+     if(id==='ami'){
+      assert.equal(await page.locator('[data-nf-side="right"][data-nf-active="1"]').count(),1);
+      await page.locator('.nf-stage-dialogue[data-nf-revealed="1"]').waitFor();await page.locator('.nf-passage').click();await check('kett');
+      assert.equal(await page.locator('[data-nf-side="left"][data-nf-active="1"]').count(),1);assert.equal(await page.locator('[data-nf-side="right"][data-nf-active="0"]').count(),1);
+      await page.locator('.nf-stage-dialogue[data-nf-revealed="1"]').waitFor();
+      const layout=await page.evaluate(()=>{const r=s=>document.querySelector(s).getBoundingClientRect(),l=r('.nf-left'),rr=r('.nf-right'),w=r('.nf-words'),p=r('.nf-panel');return {separated:l.right<=rr.left+2,above:Math.max(l.bottom,rr.bottom)<=w.top+2,wide:w.width>=p.width-34,bottom:p.bottom<=innerHeight+1,top:l.top>=0};});assert.ok(Object.values(layout).every(Boolean),JSON.stringify(layout));
+     }
     }
     const u=new URL(mode==='offline'?'standalone.html':'index.html',url);for(const [k,v] of Object.entries({render:'2d',cb3:'1',dev:'1',devCase:'staff-mushroom',devReset:'1'}))u.searchParams.set(k,v);
     await page.goto(u.href,{waitUntil:'domcontentloaded'});await page.locator('svg[data-nf-portrait="mushroom"]').waitFor({state:'visible',timeout:30000});assert.equal(await page.locator('img[data-nf-asset]').count(),0);
