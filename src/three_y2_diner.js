@@ -7,7 +7,7 @@ import {createRecovery,sharedThree,visibleHost} from './three_y6a_recovery.js?v=
 import {dinerFloor,dinerQueueGuests,dinerGuide,ldWeatherId,ldRainNightFill} from './restaurant_scene_v075.js?v=y4d-ld02d';
 import {RECIPES,CUSTOMERS} from './data.js';
 import {selectDiningSpeech,selectStaffSpeech} from './diner_ambience_v077.js?v=ld03a';
-import {homeKitchenChatter} from './home_kitchen_v013j.js?v=ld01c';
+import {homeKitchenChatter} from './home_kitchen_v013j.js?v=ld01c-ld04f';
 import {roundedFactory} from './three_y1_models.js?v=y1';
 import {makeChefY2} from './three_y2b_chef.js?v=z2c12';
 import {ldCrewSpecies,makeLivingCrew} from './three_ld01_crew.js?v=ld01a2';
@@ -151,7 +151,8 @@ function createDiner(T){
  box(mailbox,0,.95,0,.70,.48,.42,wood,.06);box(mailbox,0,1.20,0,.78,.10,.49,top,.035);
  box(mailbox,0,.99,.222,.49,.28,.045,teal,.02);box(mailbox,0,1.055,.252,.33,.052,.025,dark,.012);
  ball(mailbox,0,.895,.255,.037,.037,.03,brass);
- const mailFlag=group(mailbox,.39,1.01,0);box(mailFlag,0,.17,0,.055,.38,.055,brass,.012);box(mailFlag,.11,.32,0,.22,.14,.055,red,.015);
+ const mailHaloMat=new T.MeshBasicMaterial({color:'#ffe0a0',transparent:true,opacity:.72,depthWrite:false,side:T.DoubleSide});
+ const mailHaloGeo=new T.RingGeometry(.48,.52,48);mailHaloGeo.rotateX(-Math.PI/2);const mailHalo=mesh(mailbox,mailHaloGeo,mailHaloMat,0,.064,0);mailHalo.castShadow=false;mailHalo.receiveShadow=false;
  const growthDisplay=makeLDGrowthDisplay(T);scene.add(growthDisplay.root);
  const weatherFx=makeLD02Weather(T,scene);
  function updateWeather(s,t,v){
@@ -195,13 +196,14 @@ function createDiner(T){
  function actor(kind,id,species){const poolKey=species||kind;let a=byId.get(id);if(a&&a.kind===kind&&a.species===species)return a;if(a){a.root.visible=false;byId.delete(id);}let list=pool.get(poolKey);if(!list)pool.set(poolKey,list=[]);a=list.find(o=>!o.used&&!byId.has(o.id));if(!a){const staff=['chef','helper','helper2','waiter','waiter2'].includes(kind),m=species?makeLivingCrew(T,rounded,species):staff?makeChefY2(T,rounded,kind==='chef'):guestFactory.create(kind);scene.add(m.root);m.root.scale.setScalar(kind==='chef'?.84:staff?.84:1.24);a={...m,kind,species};if(staff&&kind!=='chef'&&!species){m.root.traverse(o=>{if(o.isMesh&&o.material?.color?.getHexString()==='417b91'){o.material=o.material.clone();o.material.color.set(kind==='waiter'?'#708d62':kind==='helper'?'#d27a46':'#517d85');}});}if(staff){a.dish=plate(m.rig.body,0,.59,.30);a.rank=kind==='chef'?null:species?group(m.rig.body,.15,.64,.265):staffLook(m,kind);if(species)for(let i=0;i<2;i++)ball(a.rank,i*.047,0,0,.021,.025,.014,brass);a.tray=cyl(a.dish,0,-.035,0,.32,.30,.042,wood,24);a.serviceRig=createServiceRig(T,m,rounded);if(['red_panda','mushroom','otter','raccoon'].includes(species)){a.stool=group(m.root,0,-.12,0);box(a.stool,0,.07,0,.46,.09,.39,top,.02);for(const x of [-.16,.16])for(const z of [-.12,.12])box(a.stool,x,-.035,z,.07,.17,.07,wood,.01);a.stool.visible=false;}}list.push(a);}a.kind=kind;a.species=species;a.id=id;a.last=null;a.facing=null;byId.set(id,a);return a;}
  const tmp=new T.Vector3();let lastW=0,lastH=0,lastView=null;
  function project(x,z,y,w,h){tmp.set(wx(x),y,wz(z)).project(camera);return {x:(tmp.x+1)*w/2,y:(1-tmp.y)*h/2};}
- function label(c,p,txt,w,h){if(!txt)return;c.font='bold 11px system-ui';const width=Math.min(w-12,c.measureText(txt).width+12),x=clamp(p.x-width/2,6,w-width-6),y=clamp(p.y-16,5,h-23);c.fillStyle='#2d3029e8';c.beginPath();c.roundRect(x,y,width,19,5);c.fill();c.fillStyle='#fff0ce';c.textAlign='center';c.textBaseline='middle';c.fillText(txt,x+width/2,y+9.5,width-8);}
+ function label(c,p,txt,w,h,thought=false){if(!txt)return;c.font='bold 11px system-ui';const width=Math.min(w-12,c.measureText(txt).width+12),x=clamp(p.x-width/2,6,w-width-6),y=clamp(p.y-16,5,h-23);c.fillStyle=thought?'#f2e5c9ee':'#2d3029e8';c.beginPath();c.roundRect(x,y,width,19,5);c.fill();if(thought){c.beginPath();c.moveTo(p.x-4,y+18);c.lineTo(p.x+4,y+18);c.lineTo(p.x,y+24);c.fill();}c.fillStyle=thought?'#43372a':'#fff0ce';c.textAlign='center';c.textBaseline='middle';c.fillText(txt,x+width/2,y+9.5,width-8);}
  return {element,draw(canvas,s,t,w,h,actors){
   const parent=canvas.parentElement;if(!parent)return;if(element.parentElement!==parent)parent.insertBefore(element,canvas);
   const dpr=Math.min(devicePixelRatio||1,1.5),rw=Math.round(w*dpr),rh=Math.round(h*dpr);
   const layout=y2Layout(s),frame=y2CameraFrame(s.z2ed1FullRoom?'forecast':s.phase,w,h,layout,s.growthCameraZ2d2),viewKey=frame.view+':'+(s.phase==='upgrade'?layout.tables.length:0);
   if(rw!==lastW||rh!==lastH||viewKey!==lastView){renderer.setSize(rw,rh,false);y2ApplyCamera(camera,frame);lastW=rw;lastH=rh;lastView=viewKey;}
-  mailbox.visible=!!s.cb3Trial&&s.phase==='forecast';mailFlag.visible=mailbox.visible&&!!parent.closest('.stage')?.querySelector('[data-ld-mail-unread="1"]');element.dataset.ldMailbox=mailbox.visible?'1':'0';element.dataset.ldMailboxUnread=mailFlag.visible?'1':'0';
+  const mailTarget=parent.closest('.stage')?.querySelector('[data-act="ld-mailbox"]'),mailUnread=mailTarget?.dataset.ldMailUnread==='1';
+  mailbox.visible=!!mailTarget&&s.phase==='forecast';mailHalo.visible=mailbox.visible&&!mailUnread;mailHaloMat.opacity=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches?.72:.62+.12*Math.sin(t*2.2);element.dataset.ldMailbox=mailbox.visible?'1':'0';element.dataset.ldMailboxUnread=mailbox.visible&&mailUnread?'1':'0';element.dataset.ldMailboxHalo=mailHalo.visible?'1':'0';
   element.dataset.view=frame.view;element.dataset.cameraHalf=String(frame.half);element.dataset.ldGrowth=growthDisplay.update(s).join(',');
   const v=s.service,guide=dinerGuide(s);pass.position.set(wx(layout.floor.passFurniture.x),0,wz(layout.floor.passFurniture.y));guideMark.visible=!!guide?.target;if(guide?.target){guideMark.position.set(wx(guide.target.x),0,wz(guide.target.y));arrow.position.y=.55+Math.sin(t*4)*.085;arrow.rotation.y=t*.9;markerMat.color.set(guide.mode==='serve'?'#b8f1ac':'#ffdf8b');}alcoves.forEach((a,i)=>a.visible=layout.tables.length>=i+3);
   let mealCount=0,foodPieces=0;const mealKinds=new Set();
@@ -219,14 +221,14 @@ function createDiner(T){
    for(const [key,[x,z,y]] of Object.entries(anchors)){const el=section.querySelector('.v016-'+key);if(!el)continue;const pt=project(x,z,y,w,h),q=y2bHotspotPosition(pt.x,pt.y,w,h);el.style.left=q.x+'px';el.style.top=q.y+'px';el.style.bottom='auto';el.style.transform='translate(-50%,-50%)';el.dataset.y2bAnchor='1';}
   }}else resetHotspots();
   if(s.phase==='upgrade'&&s.z2ed1FullRoom){for(const el of parent.closest('.stage')?.querySelectorAll('[data-growth-x]')||[]){const pt=project(Number(el.dataset.growthX),Number(el.dataset.growthY),.55,w,h);el.style.left=Math.max(36,Math.min(w-36,pt.x))+'px';el.style.top=Math.max(55,Math.min(h-45,pt.y))+'px';}}
-  if(!v&&s.z2ed1FullRoom){const used=[];for(const el of parent.closest('.stage')?.querySelectorAll('[data-ui2-anchor]')||[]){const [x,z]=el.dataset.ui2Anchor.split(',').map(Number),pt=project(x,z,el.dataset.act==='ld-mailbox'?1.10:.62,w,h);let px=Math.max(36,Math.min(w-36,pt.x)),py=Math.max(100,Math.min(h-120,pt.y));while(used.some(q=>Math.hypot(px-q.x,py-q.y)<60)&&py<h-180)py+=60;used.push({x:px,y:py});el.style.left=px+'px';el.style.top=py+'px';}}
-  const home=!v?homeKitchenChatter(s,t,globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches||false):null;
+  if(!v&&s.z2ed1FullRoom){const used=[];for(const el of parent.closest('.stage')?.querySelectorAll('[data-ui2-anchor]')||[]){const [x,z]=el.dataset.ui2Anchor.split(',').map(Number),pt=project(x,z,el.dataset.act==='ld-mailbox'?1.10:.62,w,h);if(el.dataset.act==='ld-mailbox'){el.style.left=pt.x+'px';el.style.top=pt.y+'px';element.dataset.ldMailboxProjection=JSON.stringify([pt.x,pt.y]);continue;}let px=Math.max(36,Math.min(w-36,pt.x)),py=Math.max(100,Math.min(h-120,pt.y));while(used.some(q=>Math.hypot(px-q.x,py-q.y)<60)&&py<h-180)py+=60;used.push({x:px,y:py});el.style.left=px+'px';el.style.top=py+'px';}}
+  const home=!v?homeKitchenChatter(s,t,globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches||false):null;element.dataset.ldMorningThought=home?.kind==='thought'?home.text:'';
   const anchors=actors.map(a=>{const m=byId.get(a.id),staff=!a.order,kind=a.kind,headY=(a.seat?.37:0)+(staff?1.12:kind==='regular'?.93:kind==='critic'?1.42:kind==='gardener'?1.60:kind==='stargazer'?1.61:1.38),p=project(a.x,a.y,headY,w,h),feet=project(a.x,a.y,a.seat?.37:0,w,h);return {id:a.id,x:p.x,y:p.y,width:Math.max(20,Math.min(42,(feet.y-p.y)*.78)),height:Math.max(19,feet.y-p.y)};}).filter(a=>a.x>=0&&a.x<=w&&a.y>=0&&a.y<=h);
   const dialogue=v?z2a2LiveSpeech(s,t,anchors,w,h):[],speaking=new Set(dialogue.map(p=>p.actorId)),points=new Map(anchors.map(a=>[a.id,a]));
   let statusMarks=0,worldTextLabels=0;
   for(const a of actors){const p=points.get(a.id);if(!p)continue;
    if(v){const mark=a.order?z2aOrderMark(a.order,t):null;if(mark&&!speaking.has(a.id)){z2aDrawMark(c,p.x,p.y-12,mark,w,h);statusMarks++;}}
-   else {const cue=home?.actor===a.id?home.text:null;if(cue){label(c,p,cue,w,h);worldTextLabels++;}}
+   else {const cue=home?.actor===a.id?home.text:null;if(cue){label(c,p,cue,w,h,home.kind==='thought');worldTextLabels++;}}
   }
   for(const p of layout.stoves){const job=v?.stations?.[p.id];if(job){const at=project(p.x,p.z,1.6,w,h);if(!dialogue.some(q=>at.x>q.x-18&&at.x<q.x+q.width+18&&at.y>q.y-15&&at.y<q.y+q.height+15)){label(c,at,Math.ceil(job.left)+'s',w,h);worldTextLabels++;}}}
   for(const p of dialogue)z2a2DrawSpeech(c,p);

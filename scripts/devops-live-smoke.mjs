@@ -45,7 +45,7 @@ try{
    await page.waitForFunction(()=>document.documentElement.dataset.oddpot3d==='active',null,{timeout:45000});
    const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('oddpot-cb3-trial-v1')));assert.ok(saved?.cb3Trial);assert.equal(await page.evaluate(()=>localStorage.getItem('oddpot-prototype-v04')),null);
    await page.screenshot({path:out+'/restaurant-'+width+'.png'});
-   assert.equal(await page.locator('.dock .t3a-prop').count(),5);
+   assert.equal(await page.locator('.dock .t3a-prop').count(),5);assert.equal(await page.locator('.stage .ui2-spot').count(),0);assert.equal(await page.locator('.r45-wallet small').count(),0);assert.equal(await page.locator('.ld-morning-tasks [data-act="ui2-forecast"]').count(),1);await page.waitForFunction(()=>document.querySelector('canvas[data-ld-mailbox="1"][data-ld-mailbox-halo="1"]'),null,{timeout:45000});
    assert.ok(await page.locator('.dock .t3-utility').evaluateAll(es=>es.length>=3&&es.every(e=>getComputedStyle(e).backgroundColor==='rgba(0, 0, 0, 0)'&&!!e.querySelector('svg'))));
    assert.ok(await page.locator('.r45-hud .ui2-hud-chip').evaluateAll(es=>es.length===3&&es.every(e=>getComputedStyle(e).backgroundColor==='rgba(0, 0, 0, 0)')));
 

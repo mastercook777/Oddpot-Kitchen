@@ -1,3 +1,4 @@
+import {ldWeatherId,ldWeatherActive} from './restaurant_scene_v075.js?v=y4d-ld02d';
 // Visual idle choreography only. Positions are normalized restaurant floor
 // coordinates; the real service actors take over as soon as a shift starts.
 export function homeKitchenActors(s,time,reducedMotion=false){
@@ -84,6 +85,15 @@ export function ldHomeActors(s,time,reduced=false){
  return actors;
 }
 
+// A brief local thought, never a plot or task notification. Staff chatter wins.
+export function ldMorningThought(s,time,actors=ldHomeActors(s,time,false)){
+ if(!s.cb3Trial||s.activeWorld==='cloud'||s.phase!=='forecast'||time%17>=4||actors[0]?.walk)return null;
+ const neutral=['今天会遇见谁呢？','先把小馆收拾好。','试试新的味道吧。'];
+ const weather={clear:'今天想做点清爽菜。',rain:'下雨了，煮点热汤吧。',mist:'今天去找些菌菇吧。',breeze:'风这么舒服，烤点什么呢？'};
+ const n=((s.cycle||1)*3+(s.day||1)+Math.floor(time/17))%3;
+ const text=n===0&&ldWeatherActive(s)?weather[ldWeatherId(s)]||neutral[n]:neutral[n];
+ return {actor:'home-chef',text,kind:'thought'};
+}
 export function homeKitchenChatter(s,time,reducedMotion=false){
  if(reducedMotion)return null;
  if(s.cb3Trial&&s.activeWorld!=='cloud'){
@@ -92,7 +102,7 @@ export function homeKitchenChatter(s,time,reducedMotion=false){
   if(partner&&actors[0].activity==='chat')return {actor:partner.id,text:s.phase==='report'?'今天辛苦啦！':'这边都准备好了。'};
   const waiter=actors.find(a=>a.kind==='waiter'&&a.activity==='greet'&&a.activityTime>.8&&a.activityTime<2.2);
   if(waiter)return {actor:waiter.id,text:'欢迎光临！'};
-  return null;
+  return ldMorningThought(s,time,actors);
  }
  const seconds=time%19;
  if(seconds>2.4)return null;

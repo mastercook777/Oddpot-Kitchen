@@ -386,14 +386,14 @@ try{
   const committed=await page.evaluate(()=>JSON.parse(localStorage.getItem('oddpot-cb3-trial-v1')));assert.equal(committed.phase,'forecast');assert.equal(committed.day,2);assert.equal(committed.coins,321);
   await page.locator('[data-t1="skip"]').click();assert.equal(await page.locator('.stage.forecast').count(),1);assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('oddpot-cb3-trial-v1')).day),2);assert.equal(await page.evaluate(()=>localStorage.getItem('oddpot-prototype-v04')),'sentinel');
   const checkT3Dock=async()=>{const boxes=await page.locator('.dock .t3-tool').evaluateAll(es=>es.map(b=>{const r=b.getBoundingClientRect();return {left:r.left,right:r.right,bottom:r.bottom,width:r.width,height:r.height}}));assert.ok(boxes.length>=5&&boxes.every(r=>r.left>=0&&r.right<=width+1&&r.bottom<=height+1&&r.width>=44&&r.height>=44),'T3 dock '+width+' '+JSON.stringify(boxes));};
-  await checkT3Dock();await page.locator('[data-act="to-field"]').first().click();await checkT3Dock();assert.equal(await page.locator('.t3-dock .t3a-prop').count(),5);await page.screenshot({path:output+'/cb3-t3a-departure-'+width+'.png'});
+  await checkT3Dock();await page.locator('[data-act="ui2-depart"]').click();await checkT3Dock();assert.equal(await page.locator('.t3-dock .t3a-prop').count(),5);await page.screenshot({path:output+'/cb3-t3a-departure-'+width+'.png'});
   await page.locator('[data-act="back-from-departure"]').click();
   if(width===375){
    const saved=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('oddpot-cb3-trial-v1')));
    const morning=await saved();for(let i=0;i<2;i++){
-    await page.locator('[data-act="to-field"]').first().click();assert.equal(await page.locator('.t1-screen').count(),0);await page.locator('[data-act="back-from-departure"]').click();assert.equal(await page.locator('.stage.forecast').count(),1);
+    await page.locator('[data-act="ui2-depart"]').click();assert.equal(await page.locator('.t1-screen').count(),0);await page.locator('[data-act="back-from-departure"]').click();assert.equal(await page.locator('.stage.forecast').count(),1);
    }const backHome=await saved();for(const k of ['step','day','cycle','coins','inventory','market','bento','menu','ledger','field','route'])assert.deepEqual(backHome[k],morning[k],'same morning retains '+k);
-   await page.locator('[data-act="to-field"]').first().click();
+   await page.locator('[data-act="ui2-depart"]').click();
    assert.match(await page.locator('.r45-phase').innerText(),/07:12/);assert.ok(await page.locator('[data-act="t3-depart"]').isDisabled());
    await page.locator('[data-route]').first().click();assert.equal(await page.locator('[data-route]').first().getAttribute('aria-pressed'),'true');
    assert.equal(await page.locator('.t1-screen').count(),0);assert.equal((await saved()).field,morning.field);assert.ok(await page.locator('[data-act="t3-depart"]').isEnabled());
@@ -429,7 +429,7 @@ try{
   await page.goto(url+'?cb3=1&title=skip',{waitUntil:'networkidle'});
   await page.waitForFunction(()=>globalThis.__oddpotBuild?.boot==='ready');
   // The authoritative trial key can differ across migrations: start from real home if seed is absent.
-  if(await page.locator('.stage.forecast').count()){await page.locator('.ui2-spot[data-act="to-field"]').click();await page.locator('[data-act="skip-field"]').click();}
+  if(await page.locator('.stage.forecast').count()){await page.locator('[data-act="ui2-depart"]').click();await page.locator('[data-act="skip-field"]').click();}
   await page.locator('[data-act="book"]').click();await auditSheet(page,'CB3 atlas '+width);
   const geometry=await page.evaluate(()=>{const t=document.querySelector('.cb3-atlas-tabs'),f=document.querySelector('.cb3-quality-filter'),g=document.querySelector('.cb3-atlas-grid'),b=document.querySelector('.sheet-body');const r=e=>e.getBoundingClientRect();const before={tabBottom:r(t).bottom,filterTop:r(f).top,filterBottom:r(f).bottom,gridTop:r(g).top,position:getComputedStyle(t).position};b.scrollTop=100;return {...before,afterTop:r(t).top,bodyTop:r(b).top};});
   assert.equal(geometry.position,'static');assert.ok(geometry.tabBottom<=geometry.filterTop+1&&geometry.filterBottom<=geometry.gridTop+1,'CB3 tabs and filter do not overlap '+JSON.stringify(geometry));

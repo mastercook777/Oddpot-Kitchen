@@ -672,3 +672,30 @@
 
 /* LD04E: event header must use light ink on the actual dark green card. */
 #app .ui2-shell.t3b-hearthcraft .v075-event-card .v075-event-kicker{color:#ffe1a0!important}
+
+/* LD04F morning: one reserved edge rail, not a second HUD or world-covering menu.
+   Canvas and projected hit layer share the exact same safe rectangle. */
+#app .ui2-shell.ld-morning{--ld-room-top:calc(var(--ui2-hud-top) + 52px);--ld-room-bottom:calc(116px + env(safe-area-inset-bottom))}
+#app .ui2-shell.ld-morning>.stage>.ui2-room-host{inset:var(--ld-room-top) 0 var(--ld-room-bottom)!important;height:auto!important;width:100%!important;background:#343b36}
+#app .ui2-shell.ld-morning .ui2-room-mode{inset:var(--ld-room-top) 0 var(--ld-room-bottom)}
+#app .ui2-shell.ld-morning>.stage{background:#343b36}
+#app .ui2-shell .r45-hud .r45-wallet{align-content:center!important;justify-content:center!important;justify-items:center!important}
+#app .ui2-shell.ld-morning .ld-morning-tasks{position:absolute;bottom:calc(100% + 6px);left:0;right:0;display:flex;gap:6px;justify-content:flex-start;align-items:stretch;pointer-events:none}
+#app .ui2-shell.ld-morning .ld-task{pointer-events:auto;min-width:0;min-height:44px;height:44px;flex:0 1 46%;display:flex;align-items:center;gap:6px;padding:4px 8px;text-align:left;color:#fff0ce;background:linear-gradient(145deg,#475a42,#354639);border:1px solid #99865e;border-radius:7px;box-shadow:0 2px 0 #20291e;touch-action:manipulation}
+#app .ui2-shell.ld-morning .ld-task-event{flex:1 1 52%;background:linear-gradient(145deg,#5c5037,#433d2e)}
+.ld-task>.z2a3-art{width:21px;height:21px;flex:none}
+.ld-task>span{display:grid;gap:2px;min-width:0;flex:1}
+.ld-task b{font-size:12px;line-height:1.1}
+.ld-task small{font-size:10px;line-height:1.1;color:#e9d7af;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ld-task-event>i{width:5px;height:5px;border-radius:50%;background:#f8cf86;flex:none}
+#app .ui2-shell.ld-morning>.game-toast{bottom:calc(var(--ld-room-bottom) + 3px)}
+#app .ui2-shell.ld-morning .ld-mailbox-object{position:absolute;display:block;width:44px;min-width:44px;height:44px;min-height:44px;transform:translate(-50%,-50%);padding:0;border:0;background:transparent;box-shadow:none;border-radius:8px;pointer-events:auto;touch-action:manipulation;color:#fff2ce}
+#app .ui2-shell.ld-morning .ld-mailbox-object:focus-visible{outline:2px solid #ffe7a1;outline-offset:2px}
+.ld-mailbox-fallback{position:absolute;top:9px;left:10px;width:24px;height:16px;border-radius:4px 4px 2px 2px;background:#a77446;border:1px solid #d6b47d;box-shadow:0 2px #574232}
+.ld-mailbox-fallback:before{content:"";position:absolute;left:3px;right:3px;top:4px;height:3px;border-radius:1px;background:#493728}
+.ld-mailbox-fallback:after{content:"";position:absolute;top:14px;left:10px;width:4px;height:13px;background:#806043}
+.ld-mailbox-fallback-halo{position:absolute;left:4px;right:4px;bottom:0;height:13px;border:1px solid #ffe7a1;border-radius:50%;opacity:.7;box-shadow:0 0 5px #ffedb64d;pointer-events:none}
+#app .stage:has(canvas[data-ld-mailbox="1"]) .ld-mailbox-fallback,#app .stage:has(canvas[data-ld-mailbox="1"]) .ld-mailbox-fallback-halo{display:none}
+.ld-mailbox-envelope{position:absolute;top:-6px;left:50%;transform:translateX(-50%);height:21px;min-width:25px;display:grid;place-items:center;padding:0 3px;border:1px solid #e4c692;border-radius:6px;background:#6f5138;color:#fff1d2;font-size:16px;line-height:1;pointer-events:none;box-shadow:0 2px 4px #2227;animation:ld-mail-bob-f 2.4s ease-in-out infinite}
+.ld-mailbox-envelope:after{content:"";position:absolute;bottom:-4px;left:calc(50% - 3px);width:6px;height:6px;background:#6f5138;border-right:1px solid #e4c692;border-bottom:1px solid #e4c692;transform:rotate(45deg)}
+@keyframes ld-mail-bob-f{50%{transform:translate(-50%,-3px)}}@media(prefers-reduced-motion:reduce){.ld-mailbox-envelope{animation:none}}
