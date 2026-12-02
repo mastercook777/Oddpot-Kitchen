@@ -71,7 +71,17 @@ function nfAnimalBust(kind,staff=true){const [fur,dark,cream,coat]=NF_BUST_PALET
  else {a.push(nfP('M46 159 L59 154 80 175 101 154 114 159 100 184 80 177 60 184Z','#c6a15f'),nfP('M104 168 L68 220 79 220 115 172Z','#775239'),nfC(105,182,6,'#dfb766'));}
  return a.join('');
 }
-export function nfPortraitMarkup(kind){
+
+// NF02B: named, approved raster portraits; species alone never implies identity.
+const NF02B_URLS={kett:new URL('../assets/portraits/kett_bust_neutral_v1.webp',import.meta.url).href,ami:new URL('../assets/portraits/ami_bust_neutral_v1.webp',import.meta.url).href,boro:new URL('../assets/portraits/boro_bust_neutral_v1.webp',import.meta.url).href,bobo:new URL('../assets/portraits/bobo_bust_neutral_v1.webp',import.meta.url).href};
+const NF02B_IDENTITIES=Object.freeze({chef:['主厨','kett'],family:['阿米','ami'],adventurer:['伯罗','boro'],regular:['啵啵','bobo']});
+export function nfPortraitAsset(kind,speaker){
+ const p=Object.hasOwn(NF02B_IDENTITIES,kind)?NF02B_IDENTITIES[kind]:null;
+ return p&&speaker===p[0]?p[1]:null;
+}
+export function nfPortraitMarkup(kind,speaker){
  let art='';if(kind==='chef')art=nfKettBust();else if(kind==='family')art=nfMushroomBust();else if(kind==='regular')art=nfSlimeBust();else if(kind==='adventurer')art=nfAnimalBust('dwarf',false);else if(kind==='mushroom')art=nfMushroomBust(true);else if(Object.hasOwn(NF_BUST_PALETTES,kind))art=nfAnimalBust(kind);else return '';
- return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 220" data-nf-portrait="'+kind+'" aria-hidden="true" focusable="false">'+art+'</svg>';
+ const fallback='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 220" data-nf-portrait="'+kind+'" aria-hidden="true" focusable="false">'+art+'</svg>';
+ const asset=nfPortraitAsset(kind,speaker);if(!asset)return fallback;
+ return '<img data-nf-portrait="'+kind+'" data-nf-asset="'+asset+'" src="'+NF02B_URLS[asset]+'" alt="" width="768" height="1024" decoding="async" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span class="nf-raster-fallback" hidden>'+fallback+'</span>';
 }

@@ -1,0 +1,47 @@
+{
+  "status": "integrated candidate; publication pending",
+  "canvas": {
+    "width": 768,
+    "height": 1024,
+    "anchor": "bottom-center"
+  },
+  "assets": [
+    {
+      "id": "kett",
+      "expression": "neutral",
+      "path": "assets/portraits/kett_bust_neutral_v1.webp",
+      "gitBlob": "017220c0da438ebf3e1d855355d8e840d1d46ad4",
+      "bytes": 104700
+    },
+    {
+      "id": "ami",
+      "expression": "neutral",
+      "path": "assets/portraits/ami_bust_neutral_v1.webp",
+      "gitBlob": "1ba8d23351e341e6c7f7a3e0a11c7576875b7eed",
+      "bytes": 110132,
+      "sourceDriveId": "1N72CK0C3v-6IYqE90glEEkJrsX5vsCRD",
+      "sourceSha256": "12136022fe1429fffe4d22e044fe3e6fc16bb3144ec43806d1372ed0b1c9fad5",
+      "sha256": "a7e72679d4fadb1123d281abde19bf2f27a47f82ed92ec8e8896d699b37a620c",
+      "visibleBounds": [
+        16,
+        254,
+        752,
+        1008
+      ]
+    },
+    {
+      "id": "boro",
+      "expression": "neutral",
+      "path": "assets/portraits/boro_bust_neutral_v1.webp",
+      "gitBlob": "fe6e751dd6d2c72af98c566b9b69c6917b1bb142",
+      "bytes": 116496
+    },
+    {
+      "id": "bobo",
+      "expression": "neutral",
+      "path": "assets/portraits/bobo_bust_neutral_v1.webp",
+      "gitBlob": "74d41a3f0adaeaf21330689306827d3a50a98f44",
+      "bytes": 65010
+    }
+  ]
+}

@@ -61,3 +61,9 @@
 - 游戏：真实对话显示正确角色，切换/关闭/存档恢复正常，未知角色回退；320/375/390 移动端与离线版无破图或裁切；完整 CI/公网通过。
 - 玩家只审核角色艺术和实际游戏视觉，不承担搬运。正常技术处理、测试、修复、合并和发布沿用项目授权。未完成项按证据报告，不承诺后台处理，不反复请求用户已给的素材。
 - 本轮是文档沉淀，无游戏代码/版本/资产变更；START_HERE 添加流程入口，ROADMAP/PROJECT_STATE 既有产品阶段不变，无须改写为已上线。下一张开发单为 NF02B 四位现成角色接入；表情差分、全身版、批量自动触发后置。
+
+## 5. NF02B 已验证的容器到 GitHub 二进制传输补记（2026-12-02）
+
+- 原图与 Drive 回读 SHA-256 一致，Pillow 实测 RGBA 1312×1199；新版阿米导出 768×1024 透明 WebP，110132 bytes，透明像素 53.93%，实际 bbox [16,254,752,1008]，见 [NF02B 实施](NF02B_RUNTIME_PORTRAITS.md)。
+- 当前容器新产生的 WebP 可能没有自动生成 connector file_uri。实际成功路径：Files manage_library upload(container_path, 项目个人文件库路径) → 返回实际 file ID → manage_library upload(source_file_ref, 已核对 Google Drive 项目目录路径及独立文件名) → Drive fetch(raw, base64) → GitHub create_blob(base64) → tree/commit → fetch_file(base64) 回读。Google Drive 路径为 /Google Drive/怪味食堂 Game Design/；不直接用个人 Library ID 调用 Drive upload_file（本轮明确失败），不要求玩家搬运。若目标文件存在，保留原版并用新唯一文件名，不覆盖。
+- 已上传独立运行版 [阿米 WebP](https://drive.google.com/file/d/1dEChoA9ub7ZW1mNJw01yHX0t7Ib_NhE-/view)，Git blob `1ba8d23351e341e6c7f7a3e0a11c7576875b7eed`。四张正式 WebP 与离线内嵌字节一致已回读验证；完整 CI/公网及玩家视觉单列。
