@@ -7,7 +7,7 @@ import {createRecovery,sharedThree,visibleHost} from './three_y6a_recovery.js?v=
 import {dinerFloor,dinerQueueGuests,dinerGuide,ldWeatherId,ldRainNightFill} from './restaurant_scene_v075.js?v=y4d-ld02d';
 import {RECIPES,CUSTOMERS} from './data.js';
 import {selectDiningSpeech,selectStaffSpeech} from './diner_ambience_v077.js?v=ld03a';
-import {homeKitchenChatter} from './home_kitchen_v013j.js?v=ld01c-ld04f';
+import {homeKitchenChatter,ldHomeSpeechPalette} from './home_kitchen_v013j.js?v=ld04h';
 import {roundedFactory} from './three_y1_models.js?v=y1';
 import {makeChefY2} from './three_y2b_chef.js?v=z2c12';
 import {ldCrewSpecies,makeLivingCrew} from './three_ld01_crew.js?v=ld01a2';
@@ -165,7 +165,7 @@ function createDiner(T){
  const boardRear=group(noticeboard,0,.53,-.12);boardRear.rotation.x=.19;
  for(const x of [-.28,.28])box(boardRear,x,0,0,.09,1.02,.10,dark,.016);
  box(boardRear,0,-.18,0,.64,.08,.10,wood,.016);box(noticeboard,0,1.01,0,.74,.08,.23,top,.02);
- const noticeHalo=mesh(noticeboard,mailHaloGeo,mailHaloMat,0,.064,0);noticeHalo.castShadow=false;noticeHalo.receiveShadow=false;
+ const noticeHaloMat=mailHaloMat.clone();const noticeHalo=mesh(noticeboard,mailHaloGeo,noticeHaloMat,0,.064,0);noticeHalo.castShadow=false;noticeHalo.receiveShadow=false;
  const growthDisplay=makeLDGrowthDisplay(T);scene.add(growthDisplay.root);
  const weatherFx=makeLD02Weather(T,scene);
  function updateWeather(s,t,v){
@@ -209,7 +209,7 @@ function createDiner(T){
  function actor(kind,id,species){const poolKey=species||kind;let a=byId.get(id);if(a&&a.kind===kind&&a.species===species)return a;if(a){a.root.visible=false;byId.delete(id);}let list=pool.get(poolKey);if(!list)pool.set(poolKey,list=[]);a=list.find(o=>!o.used&&!byId.has(o.id));if(!a){const staff=['chef','helper','helper2','waiter','waiter2'].includes(kind),m=species?makeLivingCrew(T,rounded,species):staff?makeChefY2(T,rounded,kind==='chef'):guestFactory.create(kind);scene.add(m.root);m.root.scale.setScalar(kind==='chef'?.84:staff?.84:1.24);a={...m,kind,species};if(staff&&kind!=='chef'&&!species){m.root.traverse(o=>{if(o.isMesh&&o.material?.color?.getHexString()==='417b91'){o.material=o.material.clone();o.material.color.set(kind==='waiter'?'#708d62':kind==='helper'?'#d27a46':'#517d85');}});}if(staff){a.dish=plate(m.rig.body,0,.59,.30);a.rank=kind==='chef'?null:species?group(m.rig.body,.15,.64,.265):staffLook(m,kind);if(species)for(let i=0;i<2;i++)ball(a.rank,i*.047,0,0,.021,.025,.014,brass);a.tray=cyl(a.dish,0,-.035,0,.32,.30,.042,wood,24);a.serviceRig=createServiceRig(T,m,rounded);if(['red_panda','mushroom','otter','raccoon'].includes(species)){a.stool=group(m.root,0,-.12,0);box(a.stool,0,.07,0,.46,.09,.39,top,.02);for(const x of [-.16,.16])for(const z of [-.12,.12])box(a.stool,x,-.035,z,.07,.17,.07,wood,.01);a.stool.visible=false;}}list.push(a);}a.kind=kind;a.species=species;a.id=id;a.last=null;a.facing=null;byId.set(id,a);return a;}
  const tmp=new T.Vector3();let lastW=0,lastH=0,lastView=null;
  function project(x,z,y,w,h){tmp.set(wx(x),y,wz(z)).project(camera);return {x:(tmp.x+1)*w/2,y:(1-tmp.y)*h/2};}
- function label(c,p,txt,w,h,thought=false){if(!txt)return;c.font='bold 11px system-ui';const width=Math.min(w-12,c.measureText(txt).width+12),x=clamp(p.x-width/2,6,w-width-6),y=clamp(p.y-16,5,h-23);c.fillStyle=thought?'#f2e5c9ee':'#2d3029e8';c.beginPath();c.roundRect(x,y,width,19,5);c.fill();if(thought){c.beginPath();c.moveTo(p.x-4,y+18);c.lineTo(p.x+4,y+18);c.lineTo(p.x,y+24);c.fill();}c.fillStyle=thought?'#43372a':'#fff0ce';c.textAlign='center';c.textBaseline='middle';c.fillText(txt,x+width/2,y+9.5,width-8);}
+ function label(c,p,txt,w,h,thought=false,palette=null){if(!txt)return;c.font='bold 11px system-ui';const width=Math.min(w-12,c.measureText(txt).width+12),x=clamp(p.x-width/2,6,w-width-6),y=clamp(p.y-16,5,h-23);c.save();c.fillStyle=palette?.fill||(thought?'#f2e5c9ee':'#2d3029e8');c.strokeStyle=palette?.stroke||'transparent';c.lineWidth=1;if(thought){const tx=clamp(p.x,x+6,x+width-6);c.beginPath();c.moveTo(tx-4,y+18);c.lineTo(tx+4,y+18);c.lineTo(tx,y+24);c.closePath();c.fill();if(palette)c.stroke();}c.beginPath();c.roundRect(x,y,width,19,5);c.fill();if(palette)c.stroke();c.fillStyle=palette?.ink||(thought?'#43372a':'#fff0ce');c.textAlign='center';c.textBaseline='middle';c.fillText(txt,x+width/2,y+9.5,width-8);c.restore();}
  return {element,draw(canvas,s,t,w,h,actors){
   const parent=canvas.parentElement;if(!parent)return;if(element.parentElement!==parent)parent.insertBefore(element,canvas);
   const dpr=Math.min(devicePixelRatio||1,1.5),rw=Math.round(w*dpr),rh=Math.round(h*dpr);
@@ -217,8 +217,8 @@ function createDiner(T){
   if(rw!==lastW||rh!==lastH||viewKey!==lastView){renderer.setSize(rw,rh,false);y2ApplyCamera(camera,frame);lastW=rw;lastH=rh;lastView=viewKey;}
   const mailTarget=parent.closest('.stage')?.querySelector('[data-act="ld-mailbox"]'),mailUnread=mailTarget?.dataset.ldMailUnread==='1';
   mailbox.visible=!!mailTarget&&s.phase==='forecast';mailHalo.visible=mailbox.visible&&!mailUnread;mailHaloMat.opacity=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches?.72:.62+.12*Math.sin(t*2.2);element.dataset.ldMailbox=mailbox.visible?'1':'0';element.dataset.ldMailboxUnread=mailbox.visible&&mailUnread?'1':'0';element.dataset.ldMailboxHalo=mailHalo.visible?'1':'0';
-  const noticeTarget=parent.closest('.stage')?.querySelector('.ld-noticeboard-object'),noticeEvent=noticeTarget?.dataset.ldNoticeEvent==='1';
-   noticeboard.visible=!!noticeTarget&&s.phase==='forecast';noticeHalo.visible=noticeboard.visible&&!noticeEvent;element.dataset.ldNoticeboard=noticeboard.visible?'1':'0';element.dataset.ldNoticeboardEvent=noticeboard.visible&&noticeEvent?'1':'0';element.dataset.ldNoticeboardHalo=noticeHalo.visible?'1':'0';
+  const noticeTarget=parent.closest('.stage')?.querySelector('.ld-noticeboard-object'),noticeEvent=noticeTarget?.dataset.ldNoticeEvent==='1',noticeUnread=noticeTarget?.dataset.ldNoticeUnread==='1';
+   noticeboard.visible=!!noticeTarget&&s.phase==='forecast';noticeHalo.visible=noticeboard.visible&&(noticeUnread||!noticeEvent);const calm=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;noticeHaloMat.color.set(noticeUnread?'#ffcf70':'#ffe0a0');noticeHaloMat.opacity=noticeUnread?(calm?.96:.83+.13*Math.sin(t*3)):.62;noticeHalo.scale.setScalar(noticeUnread?(calm?1.28:1.28+.09*Math.sin(t*3)):1);element.dataset.ldNoticeboardUnread=noticeboard.visible&&noticeUnread?'1':'0';element.dataset.ldNoticeboard=noticeboard.visible?'1':'0';element.dataset.ldNoticeboardEvent=noticeboard.visible&&noticeEvent?'1':'0';element.dataset.ldNoticeboardHalo=noticeHalo.visible?'1':'0';
    element.dataset.view=frame.view;element.dataset.cameraHalf=String(frame.half);element.dataset.ldGrowth=growthDisplay.update(s).join(',');
   const v=s.service,guide=dinerGuide(s);pass.position.set(wx(layout.floor.passFurniture.x),0,wz(layout.floor.passFurniture.y));guideMark.visible=!!guide?.target;if(guide?.target){guideMark.position.set(wx(guide.target.x),0,wz(guide.target.y));arrow.position.y=.55+Math.sin(t*4)*.085;arrow.rotation.y=t*.9;markerMat.color.set(guide.mode==='serve'?'#b8f1ac':'#ffdf8b');}alcoves.forEach((a,i)=>a.visible=layout.tables.length>=i+3);
   let mealCount=0,foodPieces=0;const mealKinds=new Set();
@@ -243,7 +243,7 @@ function createDiner(T){
   let statusMarks=0,worldTextLabels=0;
   for(const a of actors){const p=points.get(a.id);if(!p)continue;
    if(v){const mark=a.order?z2aOrderMark(a.order,t):null;if(mark&&!speaking.has(a.id)){z2aDrawMark(c,p.x,p.y-12,mark,w,h);statusMarks++;}}
-   else {const cue=home?.actor===a.id?home.text:null;if(cue){label(c,p,cue,w,h,home.kind==='thought');worldTextLabels++;}}
+   else {const cue=home?.actor===a.id?home.text:null;if(cue){label(c,p,cue,w,h,home.kind==='thought',ldHomeSpeechPalette(s));worldTextLabels++;}}
   }
   for(const p of layout.stoves){const job=v?.stations?.[p.id];if(job){const at=project(p.x,p.z,1.6,w,h);if(!dialogue.some(q=>at.x>q.x-18&&at.x<q.x+q.width+18&&at.y>q.y-15&&at.y<q.y+q.height+15)){label(c,at,Math.ceil(job.left)+'s',w,h);worldTextLabels++;}}}
   for(const p of dialogue)z2a2DrawSpeech(c,p);

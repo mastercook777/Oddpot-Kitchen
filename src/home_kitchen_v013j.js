@@ -85,6 +85,17 @@ export function ldHomeActors(s,time,reduced=false){
  return actors;
 }
 
+// Presentation-only read receipt; never changes the daily goal or ledger.
+export function ldNoticeboardUnread(s){
+ return !!s.cb3Trial&&s.activeWorld!=='cloud'&&s.phase==='forecast'&&s.ldNoticeboardReadDay!==((s.cycle||1)+':'+(s.day||1));
+}
+export function ldReadNoticeboard(s){
+ if(!ldNoticeboardUnread(s))return false;
+ s.ldNoticeboardReadDay=(s.cycle||1)+':'+(s.day||1);return true;
+}
+export function ldHomeSpeechPalette(s){
+ return s.cb3Trial&&s.activeWorld!=='cloud'?{fill:'#263f39',stroke:'#c1a372',ink:'#fff0ce'}:null;
+}
 // A brief local thought, never a plot or task notification. Staff chatter wins.
 export function ldMorningThought(s,time,actors=ldHomeActors(s,time,false)){
  if(!s.cb3Trial||s.activeWorld==='cloud'||s.phase!=='forecast'||time%17>=4||actors[0]?.walk)return null;
@@ -102,7 +113,8 @@ export function homeKitchenChatter(s,time,reducedMotion=false){
   if(partner&&actors[0].activity==='chat')return {actor:partner.id,text:s.phase==='report'?'今天辛苦啦！':'这边都准备好了。'};
   const waiter=actors.find(a=>a.kind==='waiter'&&a.activity==='greet'&&a.activityTime>.8&&a.activityTime<2.2);
   if(waiter)return {actor:waiter.id,text:'欢迎光临！'};
-  return ldMorningThought(s,time,actors);
+  const thought=ldMorningThought(s,time,actors);
+  return thought&&ldNoticeboardUnread(s)&&Math.floor(time/17)%3===1?{...thought,text:'先看看今天的目标吧。'}:thought;
  }
  const seconds=time%19;
  if(seconds>2.4)return null;
