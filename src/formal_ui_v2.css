@@ -733,3 +733,8 @@
 .nf-actions{position:relative;z-index:3;display:grid;grid-template-columns:1fr 1.2fr;gap:7px}
 .nf-actions button{min-height:44px!important;width:100%;font-size:13px!important}.nf-actions button.secondary{background:transparent!important;color:#f2dcb5!important;border-color:#957f58!important;box-shadow:none!important}.nf-actions button.primary{background:#b99a65!important;color:#2e281e!important;border-color:#d7b77c!important;box-shadow:none!important}
 @media(max-width:340px){.nf-dialogue{--nf-portrait-width:105px;padding:10px 8px 8px}.nf-words p{font-size:14px}.nf-chapter strong{font-size:14px}.nf-portrait{bottom:49px}}
+
+/* Explicit test mode only: visible return affordance, no normal UI changes. */
+html[data-oddpot-dev="1"] #oddpot-dev-return{position:fixed;z-index:9989;top:calc(env(safe-area-inset-top,0px) + 1px);left:4px;padding:4px 7px;background:#694b2b;color:#fff0ce;border:1px solid #d6b579;border-radius:0 0 6px 6px;font:700 10px/1.2 system-ui,sans-serif;text-decoration:none;white-space:nowrap}
+html[data-oddpot-dev="1"] #oddpot-dev-return:focus-visible{outline:2px solid #fff0ce;outline-offset:2px}
+html[data-oddpot-dev="1"] body:has(.ui2-shell) #oddpot-build-label{left:auto;right:4px;transform:none;max-width:calc(100% - 112px)}
