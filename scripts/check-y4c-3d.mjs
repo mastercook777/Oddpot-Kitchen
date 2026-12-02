@@ -289,7 +289,7 @@ browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_P
    await page.goto(url+'?cb3=1'+(phase==='forecast'?'&render=3d':''),{waitUntil:'domcontentloaded'});
    await page.waitForFunction(()=>globalThis.__oddpotBuild?.boot==='ready',null,{timeout:25000});await page.locator('[data-t1="continue"]').click();
    await page.locator('.stage.'+phase).waitFor({timeout:20000});
-   if(phase==='forecast'){const mailbox=page.locator('[data-act="ld-mailbox"]');assert.equal(await mailbox.getAttribute('data-ld-mail-unread'),'1');await page.waitForFunction(()=>!!document.querySelector('canvas[data-ld-mailbox="1"][data-ld-mailbox-unread="1"]'),null,{timeout:25000});await page.screenshot({path:out+'/ld04d-mailbox-unread.png'});await mailbox.click();assert.equal(await mailbox.getAttribute('data-ld-mail-unread'),'0');const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('oddpot-cb3-trial-v1')));assert.equal(saved.ldReadLetterId,request.id);}
+   if(phase==='forecast'){const mailbox=page.locator('[data-act="ld-mailbox"]');assert.equal(await mailbox.getAttribute('data-ld-mail-unread'),'1');assert.equal(await mailbox.locator('.ld-mailbox-envelope').count(),1);await page.waitForFunction(()=>!!document.querySelector('canvas[data-ld-mailbox="1"][data-ld-mailbox-unread="1"]'),null,{timeout:25000});await page.screenshot({path:out+'/ld04d-mailbox-unread.png'});await mailbox.click();assert.equal(await mailbox.getAttribute('data-ld-mail-unread'),'0');assert.equal(await mailbox.locator('.ld-mailbox-envelope').count(),0);await page.waitForFunction(()=>document.querySelector('canvas[data-ld-mailbox="1"][data-ld-mailbox-halo="1"]'),null,{timeout:10000});const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('oddpot-cb3-trial-v1')));assert.equal(saved.ldReadLetterId,request.id);}
    if(phase==='menu')await page.locator('.ui2-room-dock [data-act="ui2-menu"]').click();
    if(phase==='prep')await page.locator('.ui2-room-dock [data-act="ui2-prep"]').click();
    const letter=page.locator(phase==='report'?'[data-ld-request-result="fulfilled"]':'[data-ld-request="'+request.id+'"]');
@@ -331,6 +331,33 @@ browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_P
   }finally{await page.close();}
  }
  console.log('LD04D actual departure weather clear/rain/mist/breeze and short-screen GRILL targets');
+}
+// LD04F real empty mailbox, separate morning controls and full room safe rectangle.
+{
+ for(const [width,height] of [[320,568],[375,667],[390,844]]){
+  const s=newCB3Trial(20261009);s.onboarding.enabled=false;s.phase='forecast';
+  const page=await browser.newPage({viewport:{width,height},deviceScaleFactor:1,isMobile:true,hasTouch:true});const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  try{
+   await page.addInitScript(x=>localStorage.setItem('oddpot-cb3-trial-v1',JSON.stringify(x)),s);
+   await page.goto(url+'?cb3=1&render=3d&title=skip',{waitUntil:'domcontentloaded'});
+   await page.waitForFunction(()=>document.querySelector('canvas[data-ld-mailbox="1"][data-ld-mailbox-halo="1"]'),null,{timeout:25000});
+   assert.equal(await page.locator('.stage .ui2-spot').count(),0);
+   assert.equal(await page.locator('.ui2-hint').count(),0);
+   assert.equal(await page.locator('.r45-wallet small').count(),0);
+   assert.equal(await page.locator('[data-act="ui2-depart"]').count(),1);
+   assert.equal(await page.locator('.ld-morning-tasks [data-act="ui2-forecast"]').count(),1);
+   assert.equal(await page.locator('[data-ld-life-chip]').count(),0);
+   assert.equal(await page.locator('.ld-mailbox-envelope').count(),0);
+   const geometry=await page.evaluate(()=>{const stage=document.querySelector('.stage'),host=stage.querySelector('.ui2-room-host'),layer=stage.querySelector('.ui2-room-mode'),mail=stage.querySelector('[data-act="ld-mailbox"]'),canvas=stage.querySelector('canvas[data-ld-mailbox="1"]'),rail=document.querySelector('.ld-morning-tasks'),header=document.querySelector('.r45-hud'),r=e=>e.getBoundingClientRect(),m=r(mail),c=r(canvas),p=JSON.parse(canvas.dataset.ldMailboxProjection);return {same:r(host).top===r(layer).top&&r(host).height===r(layer).height,free:r(host).bottom<=r(rail).top+2&&r(host).top>=r(header).bottom-2,mail:m.width>=44&&m.height>=44&&m.top>=c.top&&m.bottom<=c.bottom,projection:Math.abs(m.left+m.width/2-c.left-p[0])<2&&Math.abs(m.top+m.height/2-c.top-p[1])<2,rail:[...rail.querySelectorAll('button')].every(b=>r(b).height>=44)}});
+   assert.ok(Object.values(geometry).every(Boolean),JSON.stringify(geometry));
+   if(width===390)await page.waitForFunction(()=>!!document.querySelector('canvas[data-ld-morning-thought]')?.dataset.ldMorningThought,null,{timeout:40000});
+   await page.screenshot({path:out+'/ld04f-morning-'+width+'.png'});
+   await page.locator('.ld-morning-tasks [data-act="ui2-forecast"]').click();assert.ok(await page.locator('.sheet .ui2-summary').isVisible());await page.keyboard.press('Escape');
+   await page.locator('[data-act="ld-mailbox"]').click();assert.match(await page.locator('.sheet').innerText(),/今天没有新来信/);await page.keyboard.press('Escape');
+   await page.locator('[data-act="ui2-depart"]').click();assert.ok(await page.locator('.stage.field').isVisible());assert.deepEqual(errors,[]);
+  }finally{await page.close();}
+ }
+ console.log('LD04F morning real 3D projected mailbox, halo, thought, safe rail and single departure at 320/375/390');
 }
 // LD04E: reload the exact old market popup from the player's screenshot.
 {
@@ -376,7 +403,7 @@ browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_P
   const page=await browser.newPage({viewport:{width,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true});const errors=[];page.on('pageerror',e=>errors.push(e.message));
   try{
    await page.addInitScript(x=>localStorage.setItem('oddpot-cb3-trial-v1',JSON.stringify(x)),state);await page.goto(url+'?cb3=1',{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>globalThis.__oddpotBuild?.boot==='ready',null,{timeout:25000});await page.locator('[data-t1="continue"]').click();
-   await page.locator('[data-ld-life-chip="regular_visit"]').click();const sheet=page.locator('[data-ld-life-offer="regular_visit"]');await sheet.waitFor({timeout:15000});assert.match(await sheet.innerText(),/阿米/);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);await page.screenshot({path:out+'/ld04bc-life-'+width+'.png'});
+   assert.equal(await page.locator('.ld-morning-tasks [data-ld-life-chip="regular_visit"]').count(),1);await page.locator('[data-ld-life-chip="regular_visit"]').click();const sheet=page.locator('[data-ld-life-offer="regular_visit"]');await sheet.waitFor({timeout:15000});assert.match(await sheet.innerText(),/阿米/);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);await page.screenshot({path:out+'/ld04bc-life-'+width+'.png'});
    await page.locator('[data-act="ld-life-accept"]').click();await page.locator('[data-ld-life-chip]').waitFor({state:'hidden'});const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('oddpot-cb3-trial-v1')));assert.equal(saved.inventory.mushroom,state.inventory.mushroom+1);assert.ok(saved.ledger.some(x=>x.id===offer.key));assert.deepEqual(errors,[]);
   }finally{await page.close();}
  }
@@ -528,7 +555,7 @@ for(const [width,height] of [[320,568],[375,667],[390,844]]){
   assert.match(await trial.locator('.r45-phase').innerText(),/07:12/);
   assert.equal(await trial.locator('.dock [data-act="ui2-depart"]').getAttribute('data-time-action'),'navigate');
   const morning=await read();
-  await trial.locator('[data-act="to-field"]').first().click();
+  await trial.locator('[data-act="ui2-depart"]').click();
   assert.match(await trial.locator('.r45-phase').innerText(),/07:12/);
   assert.ok(await trial.locator('[data-act="t3-depart"]').isDisabled());
   await trial.locator('[data-route]').first().click();
@@ -537,7 +564,7 @@ for(const [width,height] of [[320,568],[375,667],[390,844]]){
   assert.equal((await read()).field,morning.field);
   await trial.locator('[data-act="back-from-departure"]').click();
   assert.deepEqual(await read(),morning);
-  await trial.locator('[data-act="to-field"]').first().click();
+  await trial.locator('[data-act="ui2-depart"]').click();
   const t3Dock=await trial.locator('.t3-dock').evaluate(el=>[...el.querySelectorAll('button')].map(b=>{const r=b.getBoundingClientRect();return {x:r.x,right:r.right,bottom:r.bottom,w:r.width,h:r.height}}));
   assert.ok(t3Dock.every(r=>r.x>=0&&r.right<=width+1&&r.w>=44&&r.h>=44&&r.bottom<=height+1),'T3 dock bounds '+JSON.stringify(t3Dock));
   await trial.screenshot({path:out+'/cb3-t3-departure-'+width+'.png'});
