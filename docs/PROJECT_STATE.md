@@ -1,5 +1,7 @@
 # 《怪味食堂》当前已实现状态 / 技术交接
 
+> **2026-12-02 · LD04D 候选 `v0.16-CB3-LD04D`**：[体验收尾](LD04D_LIVING_DAYS_POLISH.md)。玩家确认地图实时天气取代文字行；世界空间天气、紧凑路线与完整装备、门前实体信箱及已读、同类事件前三晚冷却、回礼对比度。日常事件叙事表现延期至 Narrative Foundation。完整 CI/Pages/公网与真机验收待核。
+
 > **2026-12-02 · LD04BC 候选 `v0.16-CB3-LD04BC`**：[日常与成长补完](LD04BC_DAILY_LIFE_GROWTH.md)。八类非营业日常、真实一次性物资/纪事、3D星章/战利品/熟客纪念物/花灯、首章正式CB3星级Cost 7→8→9→9（三槽）。直接V8五组及200日样本通过，离线语法通过；完整CI/Pages/公网待核。上一轮 LD04 PR209/main ef1bacc，main CI 46782268962、Pages 46782267193、公网 46782268787 success。Living Days 以本轮完整上线与玩家体验复核为阶段收尾，下一步 Narrative Foundation，FTUE 后置。
 
 > **2026-12-02 · LD04 候选 `v0.16-CB3-LD04`**：[Living Days 收尾 · 动态营业事件](LD04_LIVING_SERVICE_EVENTS.md)。首章第二日后普通夜 0/1/2 次动态机会、8类真实上下文事件、现金/库存/耐心/制作/到达/满意实际后果，收工与近五晚纪事；原首日、评鉴和旧档兼容。V8 五组及150夜样本通过，离线语法通过，正式CI/Pages/公网待核。LD03B PR208/main 27efca0：main CI 46777158754、Pages 46777157045、公网 46777158762 success。下一步 Narrative Foundation（依 Bible，FTUE 后置）。

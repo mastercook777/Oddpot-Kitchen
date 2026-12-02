@@ -1,3 +1,5 @@
+import {makeLD02Weather} from './three_ld02_weather.js?v=cb3-ld02d';
+import {ldWeatherId} from './restaurant_scene_v075.js?v=y4d-ld02d';
 import {makeChefY2} from './three_y2b_chef.js?v=z2c12';
 import {previewCadence,previewAtlas,ecologyIdle} from './three_z2c5_preview_motion.js?v=z2c5';
 import {createWeaponRig} from './three_y3b_weapon_pose.js?v=z2c4';
@@ -20,7 +22,7 @@ export function enableZ2c3(){
   if(!visibleHost(map)||!visibleHost(rack)||!recovery.canTry())return;
   const T=sharedThree.value;if(!T){sharedThree.tryLoad();status(sharedThree.exhausted?'fallback':'loading');return;}
   if(instance?.same(map,rack)&&!cadence.due(now,lastAt))return;const gap=now-lastAt;lastAt=now;
-  try{const start=performance.now();if(!instance)instance=makeDiorama(T);instance.draw(map,rack,now/1000,cadence.quality,cadence.target);cadence.observe(performance.now()-start,gap);recovery.success();status('active');if(globalThis.__oddpotBuild?.sceneErrors)delete globalThis.__oddpotBuild.sceneErrors.departure;}catch(e){fail(e);}
+  try{const start=performance.now();if(!instance)instance=makeDiorama(T);instance.draw(map,rack,now/1000,cadence.quality,cadence.target,ldWeatherId(s));cadence.observe(performance.now()-start,gap);recovery.success();status('active');if(globalThis.__oddpotBuild?.sceneErrors)delete globalThis.__oddpotBuild.sceneErrors.departure;}catch(e){fail(e);}
  }};
 }
 function makeDiorama(T){
@@ -47,7 +49,7 @@ function makeDiorama(T){
  function flag(parent,x,z,risk){const g=group(parent,x,.0,z);cyl(g,woodDark,0,.52,0,.045,.065,1.04,10);ell(g,brass,0,1.08,0,.08,.08,.08);box(g,risk?red:green,.25,.82,0,.43,.38,.055);box(g,brass,.25,1.02,0,.48,.045,.08);return g;}
  function buildLand(r){
   const scene=new T.Scene();scene.background=new T.Color(r==='cloud'?'#a0bac3':'#6a8870');
-  scene.fog=new T.Fog(scene.background,20,37);const sun=lights(scene,{x:5,z:5});
+  scene.fog=new T.Fog(scene.background,20,37);const sun=lights(scene,{x:5,z:5});const weatherFx=makeLD02Weather(T,scene),sky=scene.background.clone();
   const root=group(scene),spring=r==='spring',cloud=r==='cloud',style=spring?'spring':'meadow';
   const points=[{x:5,y:9},{x:4.4,y:7.1},{x:5.6,y:5.2},{x:4.4,y:3.5},{x:5,y:1}];
   const scenery=Array.from({length:125},(_,i)=>({x:.5+(Math.sin(i*127.1)*43758.5453%1+1)%1*9,y:.5+(Math.sin(i*311.7)*13758.5453%1+1)%1*9}));
@@ -79,13 +81,13 @@ function makeDiorama(T){
   for(let i=0;i<14;i++){const a=i*2.399,x=(i%2?7.9:2.1)+Math.sin(a)*1.1,z=3.3+Math.cos(a)*.95;if(spring)ell(root,rock,x,.16,z,.24,.20,.30);else {cyl(root,woodLight,x,.08,z,.035,.045,.16,8);ell(root,i%3?red:cream,x,.19,z,.13,.07,.12);}}
 
   const camera=new T.OrthographicCamera(-6,6,5,-5,.1,70);camera.position.set(5,14,17);camera.lookAt(5,0,5.2);
-  return {scene,camera,sun,landscape,critters,ecology,update(t){landscape.update(t);for(const [i,v] of critters.entries()){
+  return {scene,camera,sun,landscape,critters,ecology,weatherFx,update(t,weather){const wet=weather==='rain',fog=weather==='mist';sun.intensity=wet?1.25:fog?1.75:3.1;sun.color.set(wet?'#b3cfe0':fog?'#d9e3c8':'#ffe0ac');scene.background.copy(sky);if(wet)scene.background.lerp(new T.Color('#71899a'),.6);scene.fog.color.copy(scene.background);scene.fog.near=fog?12:20;scene.fog.far=fog?30:37;weatherFx.update(weather,t,{x:0,z:0,w:10,d:10},{reduced:globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches||false,density:.85,maxDrops:140});landscape.update(t);for(const [i,v] of critters.entries()){
    const p=ecologyIdle(v.kind,t,i);v.model.position.set(v.x+p.x,p.y,v.z+p.z);v.model.rotation.y=p.yaw;v.shadow.position.set(v.x+p.x,.021,v.z+p.z);
    const d=v.model.userData;d.body.position.y=p.bodyY;d.body.rotation.x=p.pitch;d.body.scale.set(p.sxz,p.sy,p.sxz);
    if(d.skull)d.skull.rotation.y=p.head;
    for(const [j,l] of d.limbs.entries())l.rotation.x=Math.sin(t*4.2+j*Math.PI+i)*p.limb;
    for(const [j,w] of d.wings.entries())w.rotation.z=Math.sin(t*(v.kind==='gust_moth'?11:3.8)+j*Math.PI)*p.wing;
-  }},dispose(){shadowTex.dispose();sun.shadow.map?.dispose();for(const o of landscape.resources)o.dispose?.();for(const v of critters)for(const mat of v.model.userData.flashMats||[])mat.dispose();}};
+  }},dispose(){for(const fx of [weatherFx.lines,weatherFx.splashes,weatherFx.leaves,weatherFx.mist]){fx.geometry.dispose();fx.material.dispose();fx.dispose?.();scene.remove(fx);}shadowTex.dispose();sun.shadow.map?.dispose();for(const o of landscape.resources)o.dispose?.();for(const v of critters)for(const mat of v.model.userData.flashMats||[])mat.dispose();}};
  }
  function buildBench(){
   const scene=new T.Scene();scene.background=new T.Color('#394d3d');lights(scene,{x:0,z:0},false);const root=group(scene);
@@ -135,15 +137,15 @@ function makeDiorama(T){
  function onscreen(host){const r=host.getBoundingClientRect(),s=host.closest('.route-panel')?.getBoundingClientRect();return r.bottom>Math.max(0,s?.top||0)&&r.top<Math.min(innerHeight,s?.bottom||innerHeight);}
 
  function releaseScene(s){if(!s)return;s.dispose?.();s.scene.traverse(o=>{if(o.geometry&&!geo.has(o.geometry))o.geometry.dispose();});}
- return {same:(a,b)=>map===a&&rack===b,rebind:attach,draw(a,b,t,quality,target){
+ return {same:(a,b)=>map===a&&rack===b,rebind:attach,draw(a,b,t,quality,target,weather=null){
   attach(a,b);const next=a.dataset.departureRegion||'forest',buttons=[...b.parentElement.querySelectorAll('[data-weapon]')],selectedButton=buttons.find(x=>x.getAttribute('aria-pressed')==='true')||buttons[0],selected=selectedButton?.dataset.weapon||'WOK',level=Number(selectedButton?.dataset.weaponLevel)||1;
   if(next!==region){if(!lands.has(next))lands.set(next,buildLand(next));land=lands.get(next);region=next;}
   if(!bench)bench=buildBench();
   const atlas=previewAtlas(a.clientWidth,a.clientHeight,b.clientWidth,b.clientHeight,quality);const resized=atlas.width!==atlasW||atlas.height!==atlasH;
   if(resized){atlasW=atlas.width;atlasH=atlas.height;renderer.setSize(atlasW,atlasH,false);atlasResizes++;}
-  const showLand=onscreen(a)||!mapCanvas.dataset.drawCalls||mapCanvas.dataset.region!==region||resized,showHero=onscreen(b)||!rackCanvas.dataset.drawCalls||rackCanvas.dataset.selected!==selected||rackCanvas.dataset.level!==String(level)||resized;
+  const showLand=onscreen(a)||!mapCanvas.dataset.drawCalls||mapCanvas.dataset.region!==region||mapCanvas.dataset.ldWeather!==(weather||'')||resized,showHero=onscreen(b)||!rackCanvas.dataset.drawCalls||rackCanvas.dataset.selected!==selected||rackCanvas.dataset.level!==String(level)||resized;
   let landCalls=Number(mapCanvas.dataset.drawCalls)||0,benchCalls=Number(rackCanvas.dataset.drawCalls)||0;
-  if(showLand){land.update(t);landCalls=paint(mapCanvas,land.scene,land.camera,atlas.land,5.55,3.7);mapCanvas.dataset.frames=String((Number(mapCanvas.dataset.frames)||0)+1);}
+  if(showLand){land.update(t,weather);mapCanvas.dataset.ldWeather=weather||'';mapCanvas.dataset.ldWeatherFx=land.weatherFx.lines.visible?'rain':land.weatherFx.mist.visible?'mist':land.weatherFx.leaves.visible?'breeze':'clear';mapCanvas.dataset.ldSplashCount=String(land.weatherFx.splashes.count);mapCanvas.dataset.ldWeatherParticles=String(weather==='rain'?land.weatherFx.lines.geometry.drawRange.count:weather==='mist'?land.weatherFx.mist.count:weather==='breeze'?land.weatherFx.leaves.count:0);mapCanvas.dataset.ldRainSample=land.weatherFx.lines.visible?Array.from(land.weatherFx.lines.geometry.attributes.position.array.slice(0,6),x=>x.toFixed(3)).join(','):'';landCalls=paint(mapCanvas,land.scene,land.camera,atlas.land,5.55,3.7);mapCanvas.dataset.frames=String((Number(mapCanvas.dataset.frames)||0)+1);}
   if(showHero){bench.update(selected,level,t);benchCalls=paint(rackCanvas,bench.scene,bench.camera,atlas.hero,1.55,1.13);rackCanvas.dataset.frames=String((Number(rackCanvas.dataset.frames)||0)+1);}
   frames++;mapCanvas.dataset.targetFps=String(target);mapCanvas.dataset.atlasResizes=String(atlasResizes);rackCanvas.dataset.portrait='z2c12';rackCanvas.dataset.room='z2ed3a';
   mapCanvas.dataset.region=region;mapCanvas.dataset.drawCalls=String(landCalls);mapCanvas.dataset.landscape='y5d';mapCanvas.dataset.enemies=land.ecology.enemies.join(',');rackCanvas.dataset.drawCalls=String(benchCalls);rackCanvas.dataset.selected=selected;rackCanvas.dataset.level=String(level);rackCanvas.dataset.upgradeParts=String(bench.rig.masteryParts());rackCanvas.dataset.models=String(buttons.length);

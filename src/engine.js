@@ -267,6 +267,17 @@ export function ldDailyRequest(s,naturalGuests){
  const base={id:'ld03-'+day+'-'+g.id,day,guestId:g.id,segment:g.segment,name:g.name,recipeId:m.recipeId,rememberedDay:m.day,...LD_REQUEST_VOICES[g.id],wishVersion:1,kind:'dish',storyStage:stage===0?1:stage===1?2:0};
  return stage===1?{...base,recipeId:null,kind:'flavor',tags:[...story.tags],title:story.title,letter:story.letter,arrival:story.arrival,thanks:story.thanks}:base;
 }
+// Read status is presentation-only, never a fulfillment or reward condition.
+export function ldMailboxState(s){
+ if(!ldMemoryEnabled(s))return null;
+ const request=serviceDayPlan(s).dailyRequest||null;
+ return {request,unread:!!request&&s.ldReadLetterId!==request.id};
+}
+export function readLDMailbox(s){
+ if(s.phase!=='forecast')return false;
+ const box=ldMailboxState(s);if(!box?.request)return false;
+ s.ldReadLetterId=box.request.id;return true;
+}
 export function ldRequestResult(request,orders){
  if(!request)return null;
  const o=orders.find(o=>o.guestId===request.guestId&&o.regularRequest?.id===request.id);
@@ -1417,7 +1428,7 @@ function ldEventHash(seed){let x=seed>>>0;x=Math.imul(x^(x>>>16),0x7feb352d);x=M
 export function ldServiceEventSchedule(s){
  const seed=ldEventHash((s.seed^Math.imul(totalBusinessDay(s),0x9e3779b9)^0x4c443034)>>>0);
  const roll=seed%100,n=roll<25?0:roll<80?1:2;
- const early=9+ldEventHash(seed^13)%10,late=27+ldEventHash(seed^71)%12;
+ const early=9+ldEventHash(seed^13)%11,late=24+ldEventHash(seed^71)%16;
  return Array.from({length:n},(_,i)=>({slot:i+1,at:n===1?(seed&256?early:late):i===0?early:late,seed:ldEventHash(seed^Math.imul(i+1,0x85ebca6b)),checked:false}));
 }
 export function ldServiceEventOptions(s,v){
@@ -1445,12 +1456,18 @@ export function ldServiceEventOptions(s,v){
  if(tasting)add('tasting','食客聊起了今天的菜','正在用餐的'+(CUSTOMERS[tasting.segment]?.name||'食客')+'对你的料理很感兴趣。',{orderId:tasting.id},[choice('ld_treat','送一份小小试吃','该食客最终满意 +8',5)]);
  return pool;
 }
+// Group closely related presentations so reskins cannot bypass the cooldown.
+export function ldServiceEventFamily(id){return ({restless:'guest_wait',rain_wait:'guest_wait',stove:'kitchen',helping:'kitchen',vendor:'supply',short_supply:'supply'})[id]||id;}
+export function ldServiceEventRecent(s,v){
+ const day=totalBusinessDay(s);
+ return new Set([...(s.history||[]).filter(h=>h.day>=day-3&&h.day<day).flatMap(h=>h.ldEvents||[]),...(v.ldEventHistory||[])].map(e=>ldServiceEventFamily(e.id)));
+}
 function ldTriggerServiceEvent(s,v){
  const due=v.ldEventSchedule.find(x=>!x.checked&&v.time>=x.at);
  if(!due)return false;due.checked=true;
  let pool=ldServiceEventOptions(s,v);if(!pool.length)return false;
- const recent=new Set([...(s.history?.at(-1)?.ldEvents||[]).map(e=>e.id),...v.ldEventHistory.map(e=>e.id)]);
- const fresh=pool.filter(e=>!recent.has(e.id));if(fresh.length)pool=fresh;
+ const recent=ldServiceEventRecent(s,v);
+ pool=pool.filter(e=>!recent.has(ldServiceEventFamily(e.id)));if(!pool.length)return false;
  const event=pool[due.seed%pool.length];v.ldEventActive={...event,slot:due.slot,at:v.time};
  v.breakAt=due.slot;v.breakUsed=false;v.breakSeen.push(v.time);
  record(s,{type:'living_event',id:event.id,slot:due.slot});return true;

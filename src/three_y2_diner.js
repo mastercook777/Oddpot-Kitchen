@@ -12,7 +12,7 @@ import {roundedFactory} from './three_y1_models.js?v=y1';
 import {makeChefY2} from './three_y2b_chef.js?v=z2c12';
 import {ldCrewSpecies,makeLivingCrew} from './three_ld01_crew.js?v=ld01a2';
 import {dinerAction,createServiceRig} from './three_y4a_service.js?v=y6-ld01c';
-import {DINER_TIMING,ldRestaurantGrowth} from './engine.js?v=ld04bc';
+import {DINER_TIMING,ldRestaurantGrowth} from './engine.js?v=ld04d';
 import {mealLife} from './three_y6_life.js?v=y6';
 import {makeGuestFactory} from './three_y6_guests.js?v=y6';
 import {makeDishFactory} from './three_y6_dishes.js?v=y6';
@@ -145,6 +145,13 @@ function createDiner(T){
  for(const x of [4.02,5.98]){box(front,x,.67,frontZ,.19,1.34,.28,dark,.025);box(front,x,1.36,frontZ,.30,.10,.38,brass,.025);}
  const doors=[group(front,4.13,.04,frontZ),group(front,5.87,.04,frontZ)];
  for(let i=0;i<2;i++){const sign=i===0?1:-1,p=doors[i];box(p,sign*.39,.45,0,.78,.90,.10,wood,.035);box(p,sign*.39,.57,.062,.59,.46,.025,teal,.018);box(p,sign*.39,.19,.062,.59,.18,.025,dark,.018);ball(p,sign*.66,.45,.092,.045,.045,.045,brass);}
+ // A real porch prop outside the front wall, away from the doorway and traffic.
+ const mailbox=group(scene,wx(.70),0,wz(1.02));
+ box(mailbox,0,.41,0,.13,.82,.15,dark,.02);box(mailbox,0,.055,0,.37,.11,.34,stone,.02);
+ box(mailbox,0,.95,0,.70,.48,.42,wood,.06);box(mailbox,0,1.20,0,.78,.10,.49,top,.035);
+ box(mailbox,0,.99,.222,.49,.28,.045,teal,.02);box(mailbox,0,1.055,.252,.33,.052,.025,dark,.012);
+ ball(mailbox,0,.895,.255,.037,.037,.03,brass);
+ const mailFlag=group(mailbox,.39,1.01,0);box(mailFlag,0,.17,0,.055,.38,.055,brass,.012);box(mailFlag,.11,.32,0,.22,.14,.055,red,.015);
  const growthDisplay=makeLDGrowthDisplay(T);scene.add(growthDisplay.root);
  const weatherFx=makeLD02Weather(T,scene);
  function updateWeather(s,t,v){
@@ -194,6 +201,7 @@ function createDiner(T){
   const dpr=Math.min(devicePixelRatio||1,1.5),rw=Math.round(w*dpr),rh=Math.round(h*dpr);
   const layout=y2Layout(s),frame=y2CameraFrame(s.z2ed1FullRoom?'forecast':s.phase,w,h,layout,s.growthCameraZ2d2),viewKey=frame.view+':'+(s.phase==='upgrade'?layout.tables.length:0);
   if(rw!==lastW||rh!==lastH||viewKey!==lastView){renderer.setSize(rw,rh,false);y2ApplyCamera(camera,frame);lastW=rw;lastH=rh;lastView=viewKey;}
+  mailbox.visible=!!s.cb3Trial&&s.phase==='forecast';mailFlag.visible=mailbox.visible&&!!parent.closest('.stage')?.querySelector('[data-ld-mail-unread="1"]');element.dataset.ldMailbox=mailbox.visible?'1':'0';element.dataset.ldMailboxUnread=mailFlag.visible?'1':'0';
   element.dataset.view=frame.view;element.dataset.cameraHalf=String(frame.half);element.dataset.ldGrowth=growthDisplay.update(s).join(',');
   const v=s.service,guide=dinerGuide(s);pass.position.set(wx(layout.floor.passFurniture.x),0,wz(layout.floor.passFurniture.y));guideMark.visible=!!guide?.target;if(guide?.target){guideMark.position.set(wx(guide.target.x),0,wz(guide.target.y));arrow.position.y=.55+Math.sin(t*4)*.085;arrow.rotation.y=t*.9;markerMat.color.set(guide.mode==='serve'?'#b8f1ac':'#ffdf8b');}alcoves.forEach((a,i)=>a.visible=layout.tables.length>=i+3);
   let mealCount=0,foodPieces=0;const mealKinds=new Set();
@@ -211,7 +219,7 @@ function createDiner(T){
    for(const [key,[x,z,y]] of Object.entries(anchors)){const el=section.querySelector('.v016-'+key);if(!el)continue;const pt=project(x,z,y,w,h),q=y2bHotspotPosition(pt.x,pt.y,w,h);el.style.left=q.x+'px';el.style.top=q.y+'px';el.style.bottom='auto';el.style.transform='translate(-50%,-50%)';el.dataset.y2bAnchor='1';}
   }}else resetHotspots();
   if(s.phase==='upgrade'&&s.z2ed1FullRoom){for(const el of parent.closest('.stage')?.querySelectorAll('[data-growth-x]')||[]){const pt=project(Number(el.dataset.growthX),Number(el.dataset.growthY),.55,w,h);el.style.left=Math.max(36,Math.min(w-36,pt.x))+'px';el.style.top=Math.max(55,Math.min(h-45,pt.y))+'px';}}
-  if(!v&&s.z2ed1FullRoom){const used=[];for(const el of parent.closest('.stage')?.querySelectorAll('[data-ui2-anchor]')||[]){const [x,z]=el.dataset.ui2Anchor.split(',').map(Number),pt=project(x,z,.62,w,h);let px=Math.max(36,Math.min(w-36,pt.x)),py=Math.max(100,Math.min(h-120,pt.y));while(used.some(q=>Math.hypot(px-q.x,py-q.y)<60)&&py<h-180)py+=60;used.push({x:px,y:py});el.style.left=px+'px';el.style.top=py+'px';}}
+  if(!v&&s.z2ed1FullRoom){const used=[];for(const el of parent.closest('.stage')?.querySelectorAll('[data-ui2-anchor]')||[]){const [x,z]=el.dataset.ui2Anchor.split(',').map(Number),pt=project(x,z,el.dataset.act==='ld-mailbox'?1.10:.62,w,h);let px=Math.max(36,Math.min(w-36,pt.x)),py=Math.max(100,Math.min(h-120,pt.y));while(used.some(q=>Math.hypot(px-q.x,py-q.y)<60)&&py<h-180)py+=60;used.push({x:px,y:py});el.style.left=px+'px';el.style.top=py+'px';}}
   const home=!v?homeKitchenChatter(s,t,globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches||false):null;
   const anchors=actors.map(a=>{const m=byId.get(a.id),staff=!a.order,kind=a.kind,headY=(a.seat?.37:0)+(staff?1.12:kind==='regular'?.93:kind==='critic'?1.42:kind==='gardener'?1.60:kind==='stargazer'?1.61:1.38),p=project(a.x,a.y,headY,w,h),feet=project(a.x,a.y,a.seat?.37:0,w,h);return {id:a.id,x:p.x,y:p.y,width:Math.max(20,Math.min(42,(feet.y-p.y)*.78)),height:Math.max(19,feet.y-p.y)};}).filter(a=>a.x>=0&&a.x<=w&&a.y>=0&&a.y<=h);
   const dialogue=v?z2a2LiveSpeech(s,t,anchors,w,h):[],speaking=new Set(dialogue.map(p=>p.actorId)),points=new Map(anchors.map(a=>[a.id,a]));
