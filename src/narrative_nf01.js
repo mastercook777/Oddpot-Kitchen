@@ -1,0 +1,40 @@
+// Narrative presentation is not an alternative transaction engine.
+// All eight scenes are grounded in the already available Living Days offer.
+const NF01_VOICES=Object.freeze({
+ regular_visit:['路过林边时多采了一点，想着你这儿用得上。','正好！好食材总能想到新做法。'],
+ forage_tip:['今天出门的话，不妨多留意菜圃和林边。','有道理，先看看今天的路线。'],
+ rain_shelter:['雨还没停呢。最近林边的收成倒还不错。','在屋檐下歇一会儿吧，不着急。'],
+ neighbor_swap:['我有些刚收的食材，能跟你换一点吗？','用手头的食材换个新味道，也挺不错。'],
+ recipe_idea:['整理厨具的时候，我想到一个还没试过的搭配。','咦？说来听听，没准能研究出一道新菜。'],
+ staff_prep:['整理采集篮时发现还剩一份蒜瓣，要留在店里吗？','一瓣蒜也不能浪费，厨房里总用得着。'],
+ thank_you:['今晚这顿饭我吃得很开心，想留几句话给你。','听到这句话，今天的忙活就值了。'],
+ crew_supper:['今天总算忙完了。要不要一起聊聊刚才那几单？','好啊，今天哪里做得好、哪里还能改进？']
+});
+const NF01_ANONYMOUS={rain_shelter:'街坊',neighbor_swap:'邻居'};
+const NF01_SPRITES=new Set(['chef','adventurer','family','regular','raccoon','rabbit','boar','otter','mushroom','owl','red_panda','dwarf','deer']);
+export function nfDialogueScene(offer){
+ const pair=offer&&NF01_VOICES[offer.id];if(!pair||!offer.key||!offer.text)return null;
+ const actor=offer.actor?.name?offer.actor:null;
+ const speaker=actor?.name||NF01_ANONYMOUS[offer.id]||'旁白',sprite=NF01_SPRITES.has(actor?.sprite)?actor.sprite:null;
+ return {id:offer.id,key:offer.key,title:offer.title,lines:[
+  {speaker:'旁白',text:offer.text,sprite:null},
+  {speaker,text:actor||NF01_ANONYMOUS[offer.id]?pair[0]:offer.text,sprite,level:actor?.level||1},
+  {speaker:'主厨',text:pair[1],sprite:'chef',level:1}
+ ],detail:offer.detail};
+}
+function nfEligible(s,offer){return !!s?.cb3Trial&&s.activeWorld!=='cloud'&&!!offer&&s.phase===offer.phase&&!!nfDialogueScene(offer);}
+export function nfDialogueActive(s,offer){
+ const d=s?.nfDialogue,scene=nfDialogueScene(offer);
+ if(!nfEligible(s,offer)||!d||d.key!==scene.key||d.id!==scene.id||!Number.isInteger(d.cursor)||d.cursor<0||d.cursor>=scene.lines.length)return null;
+ return {...scene,cursor:d.cursor,returnTo:d.returnTo==='ui2-forecast'&&s.phase==='forecast'?'ui2-forecast':'',ready:d.cursor===scene.lines.length-1};
+}
+export function nfDialogueOpen(s,offer,returnTo=''){
+ if(!nfEligible(s,offer))return false;
+ if(!nfDialogueActive(s,offer))s.nfDialogue={key:offer.key,id:offer.id,cursor:0,returnTo:returnTo==='ui2-forecast'&&s.phase==='forecast'?'ui2-forecast':''};
+ return true;
+}
+export function nfDialogueStep(s,offer,skip=false){
+ const d=nfDialogueActive(s,offer);if(!d||d.ready)return false;
+ s.nfDialogue.cursor=skip?d.lines.length-1:d.cursor+1;return true;
+}
+export function nfDialogueClose(s){if(s?.nfDialogue)delete s.nfDialogue;}

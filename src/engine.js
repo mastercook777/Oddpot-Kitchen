@@ -1397,13 +1397,13 @@ export function ldLifeOffer(s){
  const seed=ldEventHash((s.seed^Math.imul(day,0x85ebca6b)^0x4c444c46)>>>0);
  if(seed%100>=45)return null;
  const phase=['forecast','research','prep','upgrade'][ldEventHash(seed^19)%4];if(s.phase!==phase)return null;
- const pool=[],add=(id,title,text,detail,items={},cost=0)=>pool.push({id,key,title,text,detail,items,cost,phase});
+ const pool=[],add=(id,title,text,detail,items={},cost=0,actor=null)=>pool.push({id,key,title,text,detail,items,cost,phase,...(actor?{actor}:{})});
  const guests=Object.values(s.guestRelationships||{}).filter(r=>r.happyMeals>=1&&r.lastMeal&&r.lastMeal.day<day);
  const g=guests.length?guests[ldEventHash(seed^39)%guests.length]:null;
- const role=['helper','helper2','waiter','waiter2'].find(r=>s.crew?.[r]?.hired&&ldCrewProfile(s,r));const staff=role?ldCrewProfile(s,role).name:null;
+ const role=['helper','helper2','waiter','waiter2'].find(r=>s.crew?.[r]?.hired&&ldCrewProfile(s,r));const staff=role?ldCrewProfile(s,role).name:null;const staffActor=staff?{name:staff,sprite:ldCrewProfile(s,role).species,level:s.crew[role]?.level||1}:null;
  if(phase==='forecast'){
-  if(g)add('regular_visit','熟客清晨来访',g.name+'路过食堂，顺手带来林边采到的菌菇。','收下幽光蘑菇 ×1',{mushroom:1});
-  if(staff)add('forage_tip','伙伴的采集建议',staff+'提醒你，今天出门可以留心菜圃和林边的食材。','记下建议：根据今日天气与路线选择采集点');
+  if(g)add('regular_visit','熟客清晨来访',g.name+'路过食堂，顺手带来林边采到的菌菇。','收下幽光蘑菇 ×1',{mushroom:1},0,{name:g.name,sprite:g.segment});
+  if(staff)add('forage_tip','伙伴的采集建议',staff+'提醒你，今天出门可以留心菜圃和林边的食材。','记下建议：根据今日天气与路线选择采集点',{},0,staffActor);
   if(ldWeatherId(s)==='rain')add('rain_shelter','屋檐下避雨的街坊','一位当地街坊在屋檐下等雨小一点，聊起林地最近的收成。','聊几句，送别街坊');
  }
  if(phase==='research'&&s.field?.settled&&Object.values(s.field.winnings||{}).some(n=>n>0)){
@@ -1412,13 +1412,13 @@ export function ldLifeOffer(s){
  }
  if(phase==='prep'&&staff){
   const lead=newRecipeLead(s);
-  if(lead?.ingredients?.length)add('recipe_idea','伙伴的料理灵感',staff+'整理厨具时，想起一种还没试过的食材组合。','记下组合：'+lead.ingredients.map(id=>ING[id]?.name||id).join('＋'));
-  add('staff_prep','备料时的小发现',staff+'在整理自己的采集篮时找到一份蒜瓣，愿意留给食堂。','收下蒜瓣 ×1',{garlic:1});
+  if(lead?.ingredients?.length)add('recipe_idea','伙伴的料理灵感',staff+'整理厨具时，想起一种还没试过的食材组合。','记下组合：'+lead.ingredients.map(id=>ING[id]?.name||id).join('＋'),{},0,staffActor);
+  add('staff_prep','备料时的小发现',staff+'在整理自己的采集篮时找到一份蒜瓣，愿意留给食堂。','收下蒜瓣 ×1',{garlic:1},0,staffActor);
  }
  if(phase==='upgrade'&&s.report?.absoluteDay===day&&s.report.served>0){
   const visit=s.report.regularGuests?.find(r=>r.sat>=80);
-  if(visit)add('thank_you','打烊后的一封感谢信',visit.name+'今晚吃得很满意，特地留下几句话。','收好感谢信');
-  if(staff&&s.report.sat>=70)add('crew_supper','伙伴们的收工时光',staff+'想和大家聊聊今天顺利出餐的时刻。','一起聊聊今天的营业');
+  if(visit)add('thank_you','打烊后的一封感谢信',visit.name+'今晚吃得很满意，特地留下几句话。','收好感谢信',{},0,{name:visit.name,sprite:visit.segment});
+  if(staff&&s.report.sat>=70)add('crew_supper','伙伴们的收工时光',staff+'想和大家聊聊今天顺利出餐的时刻。','一起聊聊今天的营业',{},0,staffActor);
  }
  const previous=s.ledger.filter(x=>x.type==='ld_life').at(-1)?.life?.id;
  const fresh=pool.filter(e=>e.id!==previous);const choices=fresh.length?fresh:pool;

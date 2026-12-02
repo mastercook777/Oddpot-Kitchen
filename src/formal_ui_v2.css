@@ -711,3 +711,25 @@
 @keyframes ld-board-attention{0%,100%{transform:translate(-50%,0)}50%{transform:translate(-50%,-4px)}}
 @keyframes ld-board-ring{0%,100%{transform:scale(1);opacity:.8}50%{transform:scale(1.12);opacity:1}}
 @media(prefers-reduced-motion:reduce){.ld-noticeboard-primary,.ld-noticeboard-object[data-ld-notice-unread="1"] .ld-noticeboard-fallback-halo{animation:none}}
+
+/* NF01 RPG stage: transparent bust is a scene layer, not a framed avatar. */
+#app .ui2-shell .z2c13-sheet[data-sheet-kind="ld-life"]{top:auto!important;bottom:calc(12px + env(safe-area-inset-bottom))!important;transform:translateX(-50%)!important;width:min(calc(100% - 18px),520px)!important;max-height:calc(100dvh - 80px)!important;background:transparent!important;border:0!important;color:#fff0ce!important;box-shadow:none!important;overflow:visible!important;isolation:auto!important}
+#app .ui2-shell:has(.z2c13-sheet[data-sheet-kind="ld-life"]) .sheet-backdrop{background:linear-gradient(0deg,#101f1c88 0%,#14231c22 66%)!important}
+#app .ui2-shell .z2c13-sheet[data-sheet-kind="ld-life"] .sheet-header{position:absolute!important;z-index:4;right:5px;top:-49px;min-height:44px!important;padding:0!important;background:none!important;border:0!important;box-shadow:none!important;width:44px!important}
+#app .ui2-shell .z2c13-sheet[data-sheet-kind="ld-life"] .sheet-header h2,#app .ui2-shell .z2c13-sheet[data-sheet-kind="ld-life"] .sheet-handle{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip-path:inset(50%);white-space:nowrap}
+#app .ui2-shell .z2c13-sheet[data-sheet-kind="ld-life"] .sheet-close{min-width:44px;min-height:44px;border:1px solid #af9368!important;border-radius:50%!important;background:#283d35d9!important;color:#ffe6b6!important}
+#app .ui2-shell .z2c13-sheet[data-sheet-kind="ld-life"] .sheet-body{overflow:visible!important;background:none!important;color:#fff0ce!important;padding:0!important}
+.nf-dialogue{--nf-portrait-width:clamp(104px,32vw,165px);position:relative;isolation:isolate;box-sizing:border-box;display:grid;gap:7px;min-width:0;padding:12px 10px 9px;border:1px solid #c5a875;border-radius:8px 8px 5px 5px;background:linear-gradient(115deg,#30483d,#1f332c 75%);box-shadow:inset 0 0 0 2px #24372c,0 2px #654b32,0 7px 20px #101a1570}
+.nf-dialogue:before{content:"";position:absolute;left:5px;right:5px;top:4px;height:1px;background:linear-gradient(90deg,#b99a65,transparent 40%,transparent 60%,#b99a65);pointer-events:none}
+.nf-portrait{position:absolute;z-index:2;pointer-events:none;width:var(--nf-portrait-width);height:auto;aspect-ratio:160/220;left:-2px;bottom:50px;filter:drop-shadow(2px 3px 3px #111c17a0);display:block}
+.nf-portrait svg{width:100%;height:100%;display:block;overflow:visible}
+.nf-words{min-width:0;position:relative;z-index:3;min-height:78px}
+.nf-with-portrait .nf-words,.nf-with-portrait .nf-effect{margin-left:calc(var(--nf-portrait-width) - 4px)}
+.nf-chapter{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:5px}
+.nf-chapter strong{display:inline-block;min-width:48px;padding:2px 12px 3px 9px;border-bottom:1px solid #bb9a66;color:#ffda93!important;font-size:15px;font-weight:700;line-height:1.3}
+.nf-chapter span{color:#d3bb93;font-size:10px;white-space:nowrap}
+.nf-words p{margin:0!important;color:#fff0ce!important;font-size:15px;line-height:1.6;overflow-wrap:anywhere;max-height:30dvh;overflow:auto}
+.nf-effect{position:relative;z-index:3;font-size:11px;line-height:1.4;color:#f2dca9;padding:4px 0;border-top:1px solid #99835d66}
+.nf-actions{position:relative;z-index:3;display:grid;grid-template-columns:1fr 1.2fr;gap:7px}
+.nf-actions button{min-height:44px!important;width:100%;font-size:13px!important}.nf-actions button.secondary{background:transparent!important;color:#f2dcb5!important;border-color:#957f58!important;box-shadow:none!important}.nf-actions button.primary{background:#b99a65!important;color:#2e281e!important;border-color:#d7b77c!important;box-shadow:none!important}
+@media(max-width:340px){.nf-dialogue{--nf-portrait-width:105px;padding:10px 8px 8px}.nf-words p{font-size:14px}.nf-chapter strong{font-size:14px}.nf-portrait{bottom:49px}}
