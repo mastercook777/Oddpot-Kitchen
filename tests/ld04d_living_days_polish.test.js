@@ -10,7 +10,7 @@ test('LD04D same save over 30 nights: context families cool down, fixed events a
   const recent=ldServiceEventRecent(s,v);
   for(let i=0;i<160&&!v.done;i++){if(v.breakAt)assert.ok(resumeBreak(s));tick(s,1);}
   assert.ok(v.done);const report=closeService(s);assert.ok(report);
-  if(Array.isArray(v.ldEventSchedule)){dynamic++;assert.ok(!v.events.some(x=>x.type==='wave_break'));if(!report.ldEvents.length)quiet++;for(const ev of report.ldEvents){const family=ldServiceEventFamily(ev.id);assert.ok(!recent.has(family));recent.add(family);families.add(family);times.add(ev.time);}}
+  assert.equal(v.events.filter(e=>e.type==='wave_break').length,0);if(Array.isArray(v.ldEventSchedule)&&day!==1&&day!==3){dynamic++;assert.ok(!v.events.some(x=>x.type==='wave_break'));if(!report.ldEvents.length)quiet++;for(const ev of report.ldEvents){const family=ldServiceEventFamily(ev.id);assert.ok(!recent.has(family));recent.add(family);families.add(family);times.add(ev.time);}}
   assert.equal(new Set(s.ledger.map(x=>x.id)).size,s.ledger.length);assert.ok(Object.values(s.inventory).every(n=>n>=0));s.phase='upgrade';assert.ok(advanceDay(s));
  }
  assert.ok(dynamic>=27);assert.ok(quiet>0);assert.ok(times.size>=5);assert.ok(families.size>=3);

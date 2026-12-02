@@ -1,5 +1,5 @@
 import {assertCelestialPixels} from './check-celestial-pixels.mjs';
-import {chromium} from 'playwright';import assert from 'node:assert/strict';import {spawn} from 'node:child_process';import {mkdir,readFile,writeFile} from 'node:fs/promises';import {stageCB3Migration,activateCB3,newCB3Trial,newGame,createService,setServicePaused,tick,beginLiveResearch,dropLiveIngredient,enterField,buildFieldMap,resumeBreak,closeService,advanceDay,serviceDayPlan,currentServiceEvent,chooseServiceEvent,ldLifeOffer,prepareLDLife,ldRestaurantGrowth} from '../src/engine.js';import {startActionField} from '../src/field_v04.js';
+import {chromium} from 'playwright';import assert from 'node:assert/strict';import {spawn} from 'node:child_process';import {mkdir,readFile,writeFile} from 'node:fs/promises';import {stageCB3Migration,activateCB3,newCB3Trial,newGame,createService,setServicePaused,tick,beginLiveResearch,dropLiveIngredient,enterField,buildFieldMap,resumeBreak,closeService,advanceDay,serviceDayPlan,currentServiceEvent,chooseServiceEvent,ldLifeOffer,prepareLDLife,ldRestaurantGrowth,SERVICE_EVENT_POOL} from '../src/engine.js';import {startActionField} from '../src/field_v04.js';
 // Exercise the production clock expression with low-frame-rate timestamps.
 {
  const source=await readFile(new URL('../src/app.js',import.meta.url),'utf8');
@@ -332,6 +332,21 @@ browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_P
  }
  console.log('LD04D actual departure weather clear/rain/mist/breeze and short-screen GRILL targets');
 }
+// LD04E: reload the exact old market popup from the player's screenshot.
+{
+ const s=newCB3Trial(15741);s.onboarding.enabled=false;s.day=2;s.dining.tableCount=4;for(const k of Object.keys(s.inventory))s.inventory[k]=100;s.phase='service';
+ assert.ok(createService(s,{walkable:true}));assert.ok(setServicePaused(s,false));
+ const v=s.service;delete v.ldEventSchedule;delete v.ldEventHistory;v.time=20;v.breakAt=1;v.breakSeen=[20];v.eventPlan={1:SERVICE_EVENT_POOL[1].find(e=>e.id==='market')};v.events.push({t:20,type:'wave_break',wave:1});
+ const page=await browser.newPage({viewport:{width:375,height:667},deviceScaleFactor:1,isMobile:true,hasTouch:true});const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ try{
+  await page.addInitScript(x=>localStorage.setItem('oddpot-cb3-trial-v1',JSON.stringify(x)),s);
+  await page.goto(url+'?cb3=1&title=skip',{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>globalThis.__oddpotBuild?.boot==='ready',null,{timeout:25000});
+  await page.waitForFunction(()=>{const g=JSON.parse(localStorage.getItem('oddpot-cb3-trial-v1'));return g?.service?.time>20&&g.service.breakAt===0&&Array.isArray(g.service.ldEventSchedule)&&g.service.ldEventSchedule.length===0;},null,{timeout:18000});
+  assert.equal(await page.locator('.v075-event-card').count(),0);assert.equal(await page.getByText('矿工们被香味引了过来',{exact:true}).count(),0);
+  assert.deepEqual(errors,[]);await page.screenshot({path:out+'/ld04e-old-market-migrated.png'});
+ }finally{await page.close();}
+ console.log('LD04E screenshot market popup retired on real browser reload; service continues from existing save');
+}
 // LD04: real contextual offer opens on its own in a live service and survives a reload.
 {
  const s=newCB3Trial(15741);s.onboarding.enabled=false;s.day=2;s.dining.tableCount=4;for(const k of Object.keys(s.inventory))s.inventory[k]=100;s.phase='service';
@@ -343,7 +358,7 @@ browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_P
   try{
    await page.addInitScript(x=>localStorage.setItem('oddpot-cb3-trial-v1',JSON.stringify(x)),s);
    await page.goto(url+'?cb3=1',{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>globalThis.__oddpotBuild?.boot==='ready',null,{timeout:25000});await page.locator('[data-t1="continue"]').click();
-   const modal=page.locator('.v075-event-card');await modal.waitFor({timeout:20000});assert.match(await modal.innerText(),new RegExp(offer.title));assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+   const modal=page.locator('.v075-event-card');await modal.waitFor({timeout:20000});assert.match(await modal.innerText(),new RegExp(offer.title));assert.equal(await modal.locator('.v075-event-kicker').evaluate(el=>getComputedStyle(el).color),'rgb(255, 225, 160)');assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
    await page.screenshot({path:out+'/ld04-event-'+width+'.png'});await modal.locator('[data-choice="ld_skip"]').click();await modal.waitFor({state:'hidden'});assert.deepEqual(errors,[]);
   }finally{await page.close();}
  }

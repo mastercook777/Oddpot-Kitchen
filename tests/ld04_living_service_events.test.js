@@ -20,10 +20,10 @@ test('LD04 context targets actual orders, rain gate and low-cash skip',()=>{
  const set=e=>{v.ldEventActive={...e,slot:1,at:v.time};v.breakAt=1;v.breakUsed=false;v.eventChoiceMade=[];};
  set(pool.find(e=>e.id==='restless'));s.coins=0;assert.equal(chooseServiceEvent(s,'ld_snack'),false);assert.ok(chooseServiceEvent(s,'ld_reassure'));assert.equal(v.orders[0].patience,24);assert.equal(v.orders[2].patience,32);assert.ok(resumeBreak(s));
 });
-test('LD04 legacy and appraisal retain old schedule, old in-flight without dynamic fields retains break',()=>{
- const first=fresh();first.day=1;assert.ok(createService(first));assert.equal(first.service.ldEventSchedule,undefined);
- const appraisal=fresh();appraisal.cycle=2;appraisal.day=1;appraisal.chapterProgress.requestDay='2-1';assert.ok(createService(appraisal));assert.ok(appraisal.service.ratingAttempt);assert.equal(appraisal.service.ldEventSchedule,undefined);
- const old=fresh();const v=open(old);delete v.ldEventSchedule;delete v.ldEventHistory;for(let i=0;i<30&&!v.breakAt;i++)tick(old,1);assert.equal(v.time,20);assert.equal(v.breakAt,1);assert.ok(currentServiceEvent(old));
+test('LD04E formal first day and appraisal are quiet, old entrance retains the original wave',()=>{
+ const first=fresh();first.day=1;assert.ok(createService(first));assert.deepEqual(first.service.ldEventSchedule,[]);
+ const appraisal=fresh();appraisal.cycle=2;appraisal.day=1;appraisal.chapterProgress.requestDay='2-1';assert.ok(createService(appraisal));assert.ok(appraisal.service.ratingAttempt);assert.deepEqual(appraisal.service.ldEventSchedule,[]);
+ const old=newGame(42);old.phase='service';const v=open(old);assert.equal(v.ldEventSchedule,undefined);for(let i=0;i<30&&!v.breakAt;i++)tick(old,1);assert.equal(v.time,20);assert.equal(v.breakAt,1);assert.ok(currentServiceEvent(old));
 });
 test('LD04 supplier is real stock, stove changes actual remaining time and future arrival preserves identity',()=>{
  const s=fresh();const v=open(s);v.time=12;v.orders=[{id:'cook',segment:'family',status:'cooking',arrival:0,patience:30},{id:'future',segment:'regular',status:'waiting',arrival:23,patience:27}];v.stations={WOK:{orderId:'cook',left:7},POT:null};const pool=ldServiceEventOptions(s,v);const run=(id,choice,slot)=>{v.ldEventActive={...pool.find(e=>e.id===id),slot,at:v.time};v.breakAt=slot;v.breakUsed=false;assert.ok(chooseServiceEvent(s,choice));assert.ok(resumeBreak(s));};
