@@ -1,5 +1,5 @@
 import {assertCelestialPixels} from './check-celestial-pixels.mjs';
-import {chromium} from 'playwright';import assert from 'node:assert/strict';import {spawn} from 'node:child_process';import {mkdir,readFile,writeFile} from 'node:fs/promises';import {stageCB3Migration,activateCB3,newCB3Trial,newGame,createService,setServicePaused,tick,beginLiveResearch,dropLiveIngredient,enterField,buildFieldMap,resumeBreak,closeService,advanceDay,serviceDayPlan,currentServiceEvent,chooseServiceEvent} from '../src/engine.js';import {startActionField} from '../src/field_v04.js';
+import {chromium} from 'playwright';import assert from 'node:assert/strict';import {spawn} from 'node:child_process';import {mkdir,readFile,writeFile} from 'node:fs/promises';import {stageCB3Migration,activateCB3,newCB3Trial,newGame,createService,setServicePaused,tick,beginLiveResearch,dropLiveIngredient,enterField,buildFieldMap,resumeBreak,closeService,advanceDay,serviceDayPlan,currentServiceEvent,chooseServiceEvent,ldLifeOffer,prepareLDLife,ldRestaurantGrowth} from '../src/engine.js';import {startActionField} from '../src/field_v04.js';
 // Exercise the production clock expression with low-frame-rate timestamps.
 {
  const source=await readFile(new URL('../src/app.js',import.meta.url),'utf8');
@@ -11,6 +11,12 @@ import {chromium} from 'playwright';import assert from 'node:assert/strict';impo
 }
 // Actual Three.js transforms, all eight equipment/level pairs on the new hero.
 import * as T from 'three';
+import {makeLDGrowthDisplay} from '../src/three_y2_diner.js';
+{
+ const s=newCB3Trial(42),g=makeLDGrowthDisplay(T);assert.deepEqual(g.update(s),[]);assert.ok(Object.values(g.parts).every(p=>!p.visible));
+ s.chapterProgress.stars=2;s.bossCleared={spore_king:true};s.guestRelationships.mushroom_ami={wishStage:2};s.history=Array.from({length:5},()=>({served:6}));const ids=g.update(s);assert.deepEqual(ids,['star1','star2','spore_king','mushroom_ami','flowers','lantern']);assert.ok(g.parts.shelf.visible);assert.equal(g.parts.star3.visible,false);for(const id of ids){const p=g.parts[id];let meshes=0;p.traverse(o=>{if(o.isMesh){meshes++;assert.ok(o.geometry.attributes.position.count>0);}});assert.ok(meshes>0);assert.ok(p.visible);}
+ console.log('LD04BC actual Three.js earned growth meshes and visibility');
+}
 import {makeLD02Weather} from '../src/three_ld02_weather.js';
 import {ldFxRain,ldFxRipple,ldFxSplash} from '../src/restaurant_scene_v075.js';
 {
@@ -313,6 +319,23 @@ browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_P
  for(let i=0;i<160&&!n.service.done;i++){if(n.service.breakAt){const e=currentServiceEvent(n);if(e&&n.service.ldEventActive)assert.ok(chooseServiceEvent(n,e.choices[0].id));resumeBreak(n);}tick(n,1);}assert.ok(n.service.done);const report=closeService(n);assert.ok(report.ldEvents.length);
  const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true});try{await page.addInitScript(x=>localStorage.setItem('oddpot-cb3-trial-v1',JSON.stringify(x)),n);await page.goto(url+'?cb3=1',{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>globalThis.__oddpotBuild?.boot==='ready',null,{timeout:25000});await page.locator('[data-t1="continue"]').click();const log=page.locator('[data-ld-event-log]');await log.waitFor({timeout:20000});assert.match(await log.innerText(),new RegExp(report.ldEvents[0].title));}finally{await page.close();}
  console.log('LD04 live contextual choice at 320/375/390 and actual closing chronicle');
+}
+// LD04BC real seeded offer in morning room, response, actual Cost and earned room models.
+{
+ let state,offer;
+ for(let seed=1;seed<500&&!offer;seed++){const s=newCB3Trial(seed);s.onboarding.enabled=false;s.day=2;s.phase='forecast';s.guestRelationships.mushroom_ami={guestId:'mushroom_ami',segment:'family',name:'阿米',visits:1,happyMeals:1,lastMeal:{day:1,recipeId:'chicken_stew',sat:84}};const e=prepareLDLife(s);if(e?.id==='regular_visit'){state=s;offer=e;}}
+ assert.ok(offer);
+ for(const width of [320,375,390]){
+  const page=await browser.newPage({viewport:{width,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true});const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  try{
+   await page.addInitScript(x=>localStorage.setItem('oddpot-cb3-trial-v1',JSON.stringify(x)),state);await page.goto(url+'?cb3=1',{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>globalThis.__oddpotBuild?.boot==='ready',null,{timeout:25000});await page.locator('[data-t1="continue"]').click();
+   await page.locator('[data-ld-life-chip="regular_visit"]').click();const sheet=page.locator('[data-ld-life-offer="regular_visit"]');await sheet.waitFor({timeout:15000});assert.match(await sheet.innerText(),/阿米/);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);await page.screenshot({path:out+'/ld04bc-life-'+width+'.png'});
+   await page.locator('[data-act="ld-life-accept"]').click();await page.locator('[data-ld-life-chip]').waitFor({state:'hidden'});const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('oddpot-cb3-trial-v1')));assert.equal(saved.inventory.mushroom,state.inventory.mushroom+1);assert.ok(saved.ledger.some(x=>x.id===offer.key));assert.deepEqual(errors,[]);
+  }finally{await page.close();}
+ }
+ const s=newCB3Trial(42);s.onboarding.enabled=false;s.chapterProgress.stars=2;s.bossCleared={spore_king:true};s.guestRelationships.mushroom_ami={guestId:'mushroom_ami',segment:'family',name:'阿米',visits:2,happyMeals:2,wishStage:2};s.history=Array.from({length:5},()=>({served:6,revenue:20}));s.phase='menu';
+ const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true});try{await page.addInitScript(x=>localStorage.setItem('oddpot-cb3-trial-v1',JSON.stringify(x)),s);await page.goto(url+'?cb3=1&render=3d',{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>globalThis.__oddpotBuild?.boot==='ready',null,{timeout:25000});await page.locator('[data-t1="continue"]').click();await page.waitForFunction(()=>Array.from(document.querySelectorAll('canvas')).some(c=>(c.dataset.ldGrowth||'').includes('star2')&&(c.dataset.ldGrowth||'').includes('flowers')),null,{timeout:25000});await page.screenshot({path:out+'/ld04bc-grown-room.png'});await page.locator('.ui2-room-dock [data-act="ui2-menu"]').click();await page.locator('.r3-capacity[data-limit="9"]').waitFor({timeout:15000});}finally{await page.close();}
+ console.log('LD04BC actual mobile daily encounter, real stock, 3D growth and Cost9');
 }
 // Actual authored path parsing and canvas color coverage, independent of game save.
 const atelier=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:2,isMobile:true,hasTouch:true});const artErrors=[];atelier.on('pageerror',e=>artErrors.push(e.message));await atelier.goto(url+'icon-atelier.html');await atelier.waitForFunction(()=>document.documentElement.dataset.artReady==='hearthcraft');
