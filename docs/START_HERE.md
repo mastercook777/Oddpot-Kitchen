@@ -1,5 +1,7 @@
 # 《怪味食堂》START_HERE · 新对话 / Codex / 开发接续入口
 
+> **2026-12-02 · Character Art Pipeline v1.0**：[当前环境美术资产生产 SOP](ODDPOT_CHARACTER_ART_PIPELINE.md)。GitHub Actions 参考包 → ChatGPT 内置 ImageGen → Google Drive 母版 → 透明 WebP → 正式对话/离线/发布；先接入 Kett、阿米、伯罗、啵啵，未验证环节单列，不宣称已上线。
+
 > **2026-12-02 · NF02A.1 全具名角色参考工作台候选**：[规格与实施](NF02A_FULL_ROSTER.md)。Kett、阿米、伯罗、啵啵与九位具名员工，共13位正式模型；保留3视角/灰透明底/专属提示词，啵啵完整轮廓优先；39张导出检查纳入既有门禁。无游戏版本、玩法、存档及正式立绘变化。完整CI/公网及玩家视觉验收待核。
 
 > **2026-12-02 · NF02A 角色参考试产**：[真实模型取景与三种 2D 风格提示词](NF02A_PORTRAIT_CAPTURE.md)。Kett/阿米使用正式 3D 模型、确定性具名订单配色；独立 `portrait-capture.html` 导出正面半身、3/4 半身、正面全身 半身 1024×768／全身 768×1024 PNG，灰/透明底。CI 与公网直接导出六张灰底参考；外部 Imagen 生成及最终风格未完成，不替换正式游戏美术，不升游戏版本。发布待核。
