@@ -1,6 +1,6 @@
 {
   "batch": "NF02D-core-crew",
-  "status": "staged; user-approved art; not integrated or published",
+  "status": "rabbit v2 approved and staged; raccoon style recalibration pending; boar pending; not integrated or published",
   "canvas": {
     "width": 768,
     "height": 1024,
@@ -32,46 +32,55 @@
       "referenceArtifact": 15609598077,
       "referenceRun": 46894537218,
       "referenceNote": "Actual model references inspected; exact image conditioning unverified.",
-      "approval": "user confirmed neutral smile and relaxed pose on 2026-12-02"
+      "approval": "user confirmed neutral smile and relaxed pose on 2026-12-02",
+      "styleStatus": "historical candidate; requires style recalibration before integration"
     },
     {
       "id": "rabbit",
       "name": "小芽",
       "expression": "neutral",
       "path": "assets/portraits/rabbit_bust_neutral_v1.webp",
-      "gitBlob": "408d6baf0b678cf397ece8f5fbe676080516d88a",
-      "bytes": 121390,
-      "sha256": "171433586ccc5ba9ece16e30e2949f0b887025981049f502f4ad1144cc3a1ccc",
+      "gitBlob": "491c51cd64038fb8d010944eee48b9bf7399be1a",
+      "bytes": 84654,
+      "sha256": "7abd845d4e814a06e849ae99b984c329bab02bf18aaf35496ee568c5221cac1e",
       "visibleBounds": [
-        17,
+        133,
         16,
-        750,
+        635,
         1008
       ],
-      "transparentPixelRatio": 0.6350224812825521,
-      "sourceDriveId": "1u7scOzbK8rjJbsrLELyLgtotsDR-0t2W",
-      "runtimeDriveId": "1A4UpgDpdWfSir9a63VSxes4uBYALz0u5",
-      "sourceSha256": "dd72055e77d69af8c3eb608eb4ac4a7868a457bc039660776dfaded09d19445c",
+      "transparentPixelRatio": 0.5908533732096354,
+      "sourceDriveId": "1rkcF2RzP1OLIhzQJalf8fpsbh1duTkN2",
+      "runtimeDriveId": "10xpLmN76gtGLyt_UBtC9CuBlzRpi1v1T",
+      "sourceSha256": "97845909dc1fa517f26156b9c34898c6b8e7eaafd1bfacddfca67c6b23a88de2",
       "sourceDimensions": [
         1086,
         1448
       ],
       "referenceArtifact": 15609598077,
       "referenceRun": 46894537218,
-      "referenceNote": "Actual model references inspected; exact image conditioning unverified. User approved the more anthropomorphic portrait as the character design target.",
-      "approval": "user confirmed 2026-12-02",
+      "referenceNote": "Four official portraits and actual rabbit model reference inspected; exact image conditioning unverified. Final single-highlight simplified dark oval eyes; richer warm gold/green contrast, preserved long ears. Existing runtime filename retained for stable integration.",
+      "approval": "user approved replacement 2026-12-03 after style, contrast and eye refinement",
       "modelFollowUp": {
-        "status": "deferred; not part of portrait batch",
-        "changes": [
-          "larger expressive eyes and eyebrows",
-          "more anthropomorphic muzzle",
-          "small forehead fur tuft",
-          "retain long ears, slender body, green apron and low-complexity scene style"
-        ]
-      }
+        "status": "deferred; reassess earlier anthropomorphic model proposal against approved v2; no model changes"
+      },
+      "artRevision": 2,
+      "styleStatus": "approved after style recalibration; staged only",
+      "supersedes": [
+        {
+          "artRevision": 1,
+          "gitBlob": "408d6baf0b678cf397ece8f5fbe676080516d88a",
+          "sha256": "171433586ccc5ba9ece16e30e2949f0b887025981049f502f4ad1144cc3a1ccc",
+          "sourceDriveId": "1u7scOzbK8rjJbsrLELyLgtotsDR-0t2W",
+          "runtimeDriveId": "1A4UpgDpdWfSir9a63VSxes4uBYALz0u5",
+          "commit": "7df163fab83c102033ccef4ebe1aa5597cf25689",
+          "reason": "earlier anime-like portrait superseded after visual review"
+        }
+      ]
     }
   ],
   "pending": [
+    "raccoon",
     "boar"
   ]
 }
