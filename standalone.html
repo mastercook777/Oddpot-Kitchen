@@ -8827,14 +8827,15 @@ function nfStepCompanion(s,dt){
  const f=s.field,c=f.companion;
  if(f.companionId!=='raccoon'||c?.id!=='raccoon'||f.finished||f.hp<=0)return;
  c.cooldown=Math.max(0,(c.cooldown||0)-dt);c.attackFx=Math.max(0,(c.attackFx||0)-dt);c.moving=false;
- const gap=dist(c,f.pos);let visible=true;
+ const gap=dist(c,f.pos);
  // Collision uses the same radius as hero motion, not the narrower attack line.
- for(let d=.10;d<gap;d+=.10){if(blocked(f,{x:c.x+(f.pos.x-c.x)*d/gap,y:c.y+(f.pos.y-c.y)*d/gap})){visible=false;break;}}
+ const clearMove=goal=>{const length=dist(c,goal);if(blocked(f,goal))return false;for(let d=.10;d<length;d+=.10){if(blocked(f,{x:c.x+(goal.x-c.x)*d/length,y:c.y+(goal.y-c.y)*d/length}))return false;}return true;};
+ const visible=clearMove(f.pos);
  const target=(f.enemies||[]).filter(e=>e.hp>0&&dist(f.pos,e)<=2.4&&dist(c,e)<=1.20&&clearLineOfFire(f,c,e)).sort((a,b)=>dist(c,a)-dist(c,b)||a.id.localeCompare(b.id))[0];
  if(target&&gap<2.4&&c.cooldown<=0){const d=dist(c,target)||1;c.facing={x:(target.x-c.x)/d,y:(target.y-c.y)/d};c.cooldown=1.35;c.attackFx=.30;damageEnemy(s,target,1,'wok',c);return;}
  if(gap<=.88&&visible)return;
  let goal=f.pos;
- if(!visible){const route=fieldTilePath(f,c,f.pos);if(!route.length)return;goal=dist(c,route[0])>.18?route[0]:route[1]||f.pos;}
+ if(!visible){const route=fieldTilePath(f,c,f.pos);if(!route.length)return;goal=route.slice().reverse().find(p=>dist(c,p)>.025&&clearMove(p));if(!goal)return;}
  const dx=goal.x-c.x,dy=goal.y-c.y,d=Math.hypot(dx,dy);if(d<.025)return;
  const speed=Math.min(d,3.2*dt,visible?Math.max(0,gap-.78):d),nx=dx/d,ny=dy/d;
  const before={x:c.x,y:c.y};
