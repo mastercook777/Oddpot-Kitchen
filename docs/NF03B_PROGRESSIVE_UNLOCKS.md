@@ -8,3 +8,5 @@
 
 ## 实施记录
 规则位于 engine.js（nfProgressive、nfMarketUnlocked、nfUpgradeUnlocked、nfStoryJoinCrew），故事事件由 narrative_nf01.js 注册，app.js 同步真实入口及成长总览；旧剧情档已有员工不撤回，旧候补仍可调回或归乡。保留原有工资及其他交易。新增专项 Node 规则测试，直接在 V8 执行离线同源模块与三组断言均通过（JSON structuredClone 兼容 shim）；离线脚本语法通过，保留全部立绘。容器 git ls-remote DNS 失败，未执行完整本地 Node/浏览器；完整 CI/Pages/公网待核。下一步首日各阶段剧情、实际操作等待及小炭入职演出。
+
+补充收敛：备餐抽屉的员工管理、工资提示同样随真实入职开放；未达星级的揽客选项与尚未获得的纪念物不提前展示。补充首日备餐/成长页浏览器回归；实际 CI 结果待核。
