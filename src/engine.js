@@ -629,6 +629,7 @@ export const LD_CREW=Object.freeze({
 const LD_DEFAULT_CREW={helper:'raccoon',helper2:'boar',waiter:'rabbit'};
 // NF03B: explicit story saves use progressive availability; legacy fixtures and other worlds retain their rules.
 export function nfProgressive(s){return !!s?.cb3Trial&&s.activeWorld!=='cloud'&&s.nfStory?.version===1&&Array.isArray(s.nfStory.completed);}
+export function nfSpringUnlocked(s){return !nfProgressive(s)||s.nfStory.mapGate!==true||s.nfStory.completed.includes('hearth.crew.boar.rumor');}
 export function nfMarketUnlocked(s){return !nfProgressive(s)||localStars(s)>=2&&s.nfStory.completed.includes('hearth.market.open');}
 export function nfCrewVisible(s){return !nfProgressive(s)||Object.values(s.crew||{}).some(p=>p?.hired)||nfMarketUnlocked(s)||ldCrewBench(s).length>0;}
 export function nfUpgradeUnlocked(s,type){if(!nfProgressive(s))return true;return type==='POT'?localStars(s)>=1:type==='WOK'||type==='bag'?(s.history?.length||0)>=2:true;}
@@ -945,6 +946,7 @@ export function fieldBranchChoices(f){
 }
 export function enterField(s,route){
  if(s.phase!=='field'||s.field||!(activeWorld(s)==='cloud'?['cloud_safe','cloud_risk']:['safe','risk','spring_safe','spring_risk']).includes(route))return false;
+ if(route.startsWith('spring_')&&!nfSpringUnlocked(s))return false;
  const risk=route==='risk'||route==='spring_risk'||route==='cloud_risk';
  const startZone=route.startsWith('cloud')?(risk?'cloud_roost':'cloud_dock'):route==='risk'?'old_tree_edge':route==='spring_risk'?'ember_edge':
   route==='spring_safe'?'hot_spring_shallows':'herb_path';
