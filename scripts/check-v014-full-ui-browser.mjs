@@ -461,6 +461,7 @@ try{
       const layout=await page.evaluate(()=>{const r=s=>document.querySelector(s).getBoundingClientRect(),l=r('.nf-left'),rr=r('.nf-right'),w=r('.nf-words'),p=r('.nf-panel');return {separated:l.right<=rr.left+2,overlap:Math.min(l.bottom,rr.bottom)>=p.top+12,above:Math.max(l.bottom,rr.bottom)<=w.top+12,opaque:getComputedStyle(document.querySelector('.nf-listening')).opacity==='1',fittings:document.querySelectorAll('.nf-fitting').length===4,wide:w.width>=p.width-42,bottom:p.bottom<=innerHeight+1,top:l.top>=0};});assert.ok(Object.values(layout).every(Boolean),JSON.stringify(layout));
      }
     }
+    for(const id of ['raccoon','rabbit','boar']){const u=new URL(mode==='offline'?'standalone.html':'index.html',url);for(const [k,v] of Object.entries({render:'2d',cb3:'1',dev:'1',devCase:'staff-'+id,devReset:'1'}))u.searchParams.set(k,v);await page.goto(u.href,{waitUntil:'domcontentloaded'});await check(id);}
     const u=new URL(mode==='offline'?'standalone.html':'index.html',url);for(const [k,v] of Object.entries({render:'2d',cb3:'1',dev:'1',devCase:'staff-mushroom',devReset:'1'}))u.searchParams.set(k,v);
     await page.goto(u.href,{waitUntil:'domcontentloaded'});await page.locator('svg[data-nf-portrait="mushroom"]').waitFor({state:'visible',timeout:30000});assert.equal(await page.locator('img[data-nf-asset]').count(),0);
     assert.deepEqual(errors,[]);
