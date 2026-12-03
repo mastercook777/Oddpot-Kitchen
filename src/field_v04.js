@@ -7,7 +7,7 @@ import {ING} from './data.js?v=0.15.0-alpha.3';
 import {steamPulseStats,steamPulseTargets,startSteamMist,steamMistContains,stepSteamMist,STEAM_COMBAT} from './field_steam_v015e.js?v=0.15.0-alpha.5';
 import {fieldHarvestTargetSuffix} from './field_target_v012f.js?v=0.13.0-alpha.9';
 import {meleeProfile,meleeAttackWouldHit} from './field_combat_feedback_v084.js?v=0.8.4';
-import {clamp, rand, settleField,addFieldBag,resolveSpecialFieldEvent} from './engine.js?v=ld02';
+import {clamp, rand, settleField,addFieldBag,resolveSpecialFieldEvent,nfBoarSpawn,nfBoarContact} from './engine.js?v=nf04b';
 import {hazardPhase,fieldTilePath} from './field_rules_v011a.js';
 import {fieldEnemySpawnCandidates} from './field_world_v011b1.js';
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
@@ -88,7 +88,7 @@ function damageEnemy(s,e,amount=1,kind='wok',origin=s.field.pos){
   const first=!s.bossCleared?.[e.id];f.bossDefeated=e.id;
   f.nodes.push({key:'boss-reward-'+f.segmentIndex,id:ingredient,n:first?2:1,
    type:'gather',x:e.x,y:e.y,claimed:false});
-  pushMsg(f,'Mini Boss 被击败！珍贵食材已掉落，靠近拾取再返回饭店。');
+  if(nfBoarSpawn(s,e))pushMsg(f,'找到小炭了！靠近与他交谈。');else pushMsg(f,'Mini Boss 被击败！珍贵食材已掉落，靠近拾取再返回饭店。');
  }else{
   const ingredient=e.kind==='gust_moth'?'sky_moss':e.kind==='pepper'?'chili':e.kind==='sporeling'?'mushroom':e.kind==='boar'?'beef':e.kind==='steam_crab'?'potato':'chicken';
   f.nodes.push({key:e.id+'-drop-'+f.segmentIndex,id:ingredient,n:1,
@@ -106,8 +106,8 @@ function clearLineOfFire(f,a,b){
  return true;
 }
 // NF04A.1 independent companion behavior; simulation time, not render time.
-function nfStepCompanion(s,dt){
- const f=s.field,c=f.companion;if(f.companionId!=='raccoon'||c?.id!=='raccoon'||f.finished||f.hp<=0)return;
+function nfStepCompanion(s,dt,c=s.field.companion){
+ const f=s.field,escort=c?.id==='boar'&&c.status==='escort';if((!escort&&(f.companionId!=='raccoon'||c?.id!=='raccoon'))||f.finished||f.hp<=0)return;
  const hero=f.pos,gap=dist(c,hero),face=(a,b)=>{const d=dist(a,b)||1;return{x:(b.x-a.x)/d,y:(b.y-a.y)/d};};
  c.cooldown=Math.max(0,(c.cooldown||0)-dt);c.attackFx=Math.max(0,(c.attackFx||0)-dt);c.repath=Math.max(0,(c.repath||0)-dt);c.moving=false;
  const clearMove=(a,b)=>{const length=dist(a,b);if(blocked(f,b))return false;for(let d=.10;d<length;d+=.10)if(blocked(f,{x:a.x+(b.x-a.x)*d/length,y:a.y+(b.y-a.y)*d/length}))return false;return true;};
@@ -124,7 +124,7 @@ function nfStepCompanion(s,dt){
   }
  }
  c.hitPulse=Math.max(0,(c.hitPulse||0)-dt);
- const target=gap<=3.1?f.enemies.filter(within).filter(e=>clearLineOfFire(f,c,e)).sort((a,b)=>dist(c,a)-dist(c,b)||String(a.id).localeCompare(String(b.id)))[0]:null;
+ const target=!escort&&gap<=3.1?f.enemies.filter(within).filter(e=>clearLineOfFire(f,c,e)).sort((a,b)=>dist(c,a)-dist(c,b)||String(a.id).localeCompare(String(b.id)))[0]:null;
  let goal=null,state='follow';
  if(target&&dist(c,target)<=1.12&&c.cooldown<=0){c.facing=face(c,target);c.swing={id:target.id,time:0,hit:false};c.attackFx=.56;c.cooldown=1.35;c.state='windup';stop();return;}
  if(target&&dist(c,target)>1.05&&c.cooldown<.35){const v=face(target,c);goal={x:target.x+v.x*.85,y:target.y+v.y*.85};state='engage';if(blocked(f,goal))goal=null;}
@@ -132,9 +132,10 @@ function nfStepCompanion(s,dt){
   const h=f.facing||{x:0,y:-1};c.followHeading??={...h};if(f.moving){const k=Math.min(1,dt*6);c.followHeading.x+=(h.x-c.followHeading.x)*k;c.followHeading.y+=(h.y-c.followHeading.y)*k;}
   const len=Math.hypot(c.followHeading.x,c.followHeading.y)||1,dx=c.followHeading.x/len,dy=c.followHeading.y/len;
   const offsets=[{x:-dx*.86-dy*.75,y:-dy*.86+dx*.75},{x:-dx*.86+dy*.75,y:-dy*.86-dx*.75},{x:-dx*.92,y:-dy*.92}];
+  if(escort&&f.companion)offsets.reverse();
   goal=offsets.map(v=>({x:hero.x+v.x,y:hero.y+v.y})).find(p=>!blocked(f,p)&&clearMove(hero,p))||hero;
   if(gap>2.65||!clearMove(c,hero)){state='return';if(!clearMove(c,goal))goal=hero;c.idleGoal=null;}
-  else if(!f.moving&&gap<1.65){
+  else if(!escort&&!f.moving&&gap<1.65){
    c.idleClock=(c.idleClock??1.2)-dt;
    if(c.idleGoal&&dist(c,c.idleGoal)<.13){c.idleGoal=null;c.idleClock=1.4;}
    if(c.idleClock<=0&&!c.idleGoal){c.idleTurn=(c.idleTurn||0)+1;const a=c.idleTurn*2.399;const p={x:hero.x+Math.cos(a)*1.03,y:hero.y+Math.sin(a)*1.03};if(clearMove(hero,p)&&clearMove(c,p))c.idleGoal=p;else c.idleClock=.8;}
@@ -308,7 +309,7 @@ export function resolveFieldEvent(s,choice){const f=s.field;if(f?.nodes?.some(n=
 }
 export function stepActionField(s,axisX,axisY,dt){
  const f=s.field;if(s.phase!=='field'||!f?.action||f.finished||f.settled||f.activeEvent)return null;
- if(f.segmentStatus==='choice')return null;
+ if(f.segmentStatus==='choice'||f.nfRescue?.status==='talking')return null;
  dt=clamp(Number(dt)||0,0,.06); f.elapsed+=dt;stepSteamMist(f,dt);f.guardTime=Math.max(0,(f.guardTime||0)-dt);
  f.shieldFlash=Math.max(0,(f.shieldFlash||0)-dt);
  f.combatJolt=Math.max(0,(f.combatJolt||0)-dt);
@@ -438,6 +439,8 @@ export function stepActionField(s,axisX,axisY,dt){
   }
  }
  nfStepCompanion(s,dt);
+ if(f.nfRescue?.status==='waiting'&&clearLineOfFire(f,f.pos,f.nfRescue)&&nfBoarContact(s))return 'nf_rescue';
+ if(f.nfRescue?.status==='escort')nfStepCompanion(s,dt,f.nfRescue);
  const nearby=f.nodes.find(n=>!n.claimed&&dist(f.pos,n)<.86&&n.type!=='combat');
  if(nearby){if(nearby.type==='event'){
   f.activeEvent=nearby.key;pushMsg(f,nearby.kind==='merchant'?'遇见神秘商人':nearby.kind==='traveler'?'遇见采蜜旅人':nearby.kind==='ecology'?'发现一处奇异馈赠':'遇见流浪调味师：你要如何处理？');event='field_event';

@@ -1,4 +1,4 @@
-import {nfStoryJoinCrew,nfProgressive,nfPrepRecommendation} from './engine.js?v=nf04a1';
+import {nfStoryJoinCrew,nfProgressive,nfPrepRecommendation,nfBoarEscort,nfBoarJoin} from './engine.js?v=nf04b';
 // Narrative presentation is not an alternative transaction engine.
 // All eight scenes are grounded in the already available Living Days offer.
 const NF01_VOICES=Object.freeze({
@@ -109,6 +109,19 @@ const NF03_EVENTS=Object.freeze([
    nfKett('拿到一枚万味星章了！刚才听街坊说，热泉峡谷有个懂炭火的旅厨，最近却没见他回来。'),
    nfKett('那边的路比森林难走。现在有些经验了，可以去峡谷找找他的消息。热泉峡谷，开放！')
   ]},
+ {id:'hearth.crew.boar.rescue',priority:110,eligible:s=>s.phase==='field'&&s.field?.nfRescue?.status==='talking'&&!s.field.settled,
+  instance:s=>'hearth.crew.boar.rescue.'+s.cycle+'.'+s.day,lines:()=>[
+   {speaker:'小炭',sprite:'boar',text:'呼……可算有人来了！那家伙把我堵在这儿，我连烤叉都丢了。'},
+   nfKett('你就是街坊说的炭火旅厨？先跟紧我，我们一起回食堂。'),
+   {speaker:'小炭',sprite:'boar',text:'好！这条命算欠你一回。等安全回去，我教你怎么驯服炭火。'}
+  ],onComplete:nfBoarEscort},
+ {id:'hearth.crew.boar.join',priority:105,eligible:s=>['research','forecast'].includes(s.phase)&&s.nfStory.boarRescued===true&&!s.nfStory.boarJoined,
+  instance:()=> 'hearth.crew.boar.join',lines:()=>[
+   {speaker:'小炭',sprite:'boar',text:'终于回来了！我叫小炭，专门研究炭火料理。你们这间小馆，我看着就喜欢。'},
+   nfKett('要不留下来？以后我们一起做些真正的炭火料理！'),
+   {speaker:'小炭',sprite:'boar',text:'一言为定！我不要入伙费。等你把中央炉建好，我就能正式守灶。'},
+   nfKett('炭火的知识有了。先扩建第三炉，拿到二星后再添置烤架和烤叉吧！')
+  ],onComplete:nfBoarJoin},
  {id:'hearth.day1.opening',priority:100,eligible:s=>s.cycle===1&&s.day===1&&s.phase==='forecast',
   instance:()=> 'hearth.day1.opening',lines:()=>[
    {speaker:'主厨',sprite:'chef',actorId:'kett',expression:'neutral',text:'师傅出门调查以后，这间食堂就交给我了。也不知道他什么时候才回来。'},
