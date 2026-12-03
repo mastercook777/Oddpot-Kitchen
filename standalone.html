@@ -2842,6 +2842,15 @@ html[data-oddpot-dev="1"] body:has(.ui2-shell) #oddpot-build-label{left:auto;rig
 .ui2-shell[data-ui2-scene=departure] .z2ed3-departure .z2c4-loadout{min-height:138px}
 .ui2-shell[data-ui2-scene=departure] .z2ed3-departure .z2c4-loadout-body,.ui2-shell[data-ui2-scene=departure] .z2ed3-departure .z2c4-hero{min-height:110px}
 .nf-travel-party{min-width:0;padding:8px;border:2px solid #b18b57;border-radius:9px;background:#594531;color:#f4e4be;display:grid;gap:6px}.nf-travel-heading{display:flex;align-items:center;justify-content:space-between;font-size:13px}.nf-travel-heading small{color:#e4c584}.nf-travel-card,.nf-travel-solo{width:100%;min-height:44px;border:1px solid #af8a53;border-radius:7px;background:#d9bd85;color:#473321;font:inherit;cursor:pointer}.nf-travel-card{display:grid;grid-template-columns:58px minmax(0,1fr) 24px;align-items:center;gap:7px;text-align:left;padding:5px}.nf-travel-card[aria-pressed=true],.nf-travel-solo[aria-pressed=true]{background:#4b7049;color:#fff1c9;border-color:#e4c584}.nf-travel-portrait{height:60px;width:58px;overflow:hidden;border-radius:5px;background:#927550;display:block}.nf-travel-portrait img,.nf-travel-portrait svg{width:100%;height:100%;object-fit:cover;object-position:center 28%}.nf-travel-copy{min-width:0;display:grid;gap:2px}.nf-travel-copy small{font-size:11px;line-height:1.25;color:inherit}.nf-travel-card i{font-style:normal;text-align:center;font-weight:bold}.nf-travel-solo{font-size:12px;padding:4px 8px}.nf-travel-party button:focus-visible{outline:2px solid #fff1c9;outline-offset:2px}
+
+/* NF04A1: allow intrinsic heights; the travel panel, not its children, scrolls. */
+.ui2-shell[data-ui2-scene=departure] .z2ed3-departure{display:flex!important;flex-direction:column;align-items:stretch;justify-content:flex-start;overflow-y:auto;overflow-x:hidden;min-height:0}
+.ui2-shell[data-ui2-scene=departure] .z2ed3-departure>section,.ui2-shell[data-ui2-scene=departure] .z2ed3-departure>.z2c4-routes{flex:0 0 auto;position:relative;align-self:stretch;min-width:0;width:100%;box-sizing:border-box}
+.ui2-shell[data-ui2-scene=departure] .z2ed3-departure .z2c4-routes{min-height:max-content;align-items:stretch}
+.ui2-shell[data-ui2-scene=departure] .z2ed3-departure .z2c4-loadout{height:auto;overflow:hidden}
+.ui2-shell[data-ui2-scene=departure] .z2ed3-departure .z2c4-loadout-body{flex:0 0 auto;height:auto;min-height:110px}
+.ui2-shell[data-ui2-scene=departure] .z2ed3-departure .z2c4-hero{height:auto;min-height:110px;overflow:hidden}
+.ui2-shell[data-ui2-scene=departure] .z2ed3-departure .z2c4-hero-fallback{pointer-events:none}
 </style></head><body><div id="app"></div><script>// v0.6.3-A: curated recipe × technique metadata. Curated benefits now resolved per recipe/technique in v0.6.3-B.
 // The engine applies these per-recipe overrides at order snapshot, never as universal style buffs.
 const RECIPE_PROFILES = {
