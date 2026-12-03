@@ -629,7 +629,7 @@ export const LD_CREW=Object.freeze({
 const LD_DEFAULT_CREW={helper:'raccoon',helper2:'boar',waiter:'rabbit'};
 // NF03B: explicit story saves use progressive availability; legacy fixtures and other worlds retain their rules.
 export function nfProgressive(s){return !!s?.cb3Trial&&s.activeWorld!=='cloud'&&s.nfStory?.version===1&&Array.isArray(s.nfStory.completed);}
-export function nfFieldCompanionAvailable(s){return nfProgressive(s)&&Object.values(s.crew||{}).some(p=>p?.hired&&p.ldId==='raccoon');}
+export function nfFieldCompanionAvailable(s,id='raccoon'){return nfProgressive(s)&&(id==='raccoon'?Object.values(s.crew||{}).some(p=>p?.hired&&p.ldId==='raccoon'):id==='boar'&&s.nfStory.boarJoined===true&&s.kitchen?.grillOwned===true);}
 export function nfPrepRecommendation(s){
  if(!nfProgressive(s)||s.cycle!==1||s.day!==1||s.phase!=='prep')return null;
  const k=ensureKitchen(s);
@@ -978,7 +978,7 @@ export function fieldBranchChoices(f){
 export function enterField(s,route,companionId=null){
  if(s.phase!=='field'||s.field||!(activeWorld(s)==='cloud'?['cloud_safe','cloud_risk']:['safe','risk','spring_safe','spring_risk']).includes(route))return false;
  if(route.startsWith('spring_')&&!nfSpringUnlocked(s))return false;
- if(companionId!==null&&(companionId!=='raccoon'||!nfFieldCompanionAvailable(s)))return false;
+ if(companionId!==null&&!nfFieldCompanionAvailable(s,companionId))return false;
  const risk=route==='risk'||route==='spring_risk'||route==='cloud_risk';
  const startZone=route.startsWith('cloud')?(risk?'cloud_roost':'cloud_dock'):route==='risk'?'old_tree_edge':route==='spring_risk'?'ember_edge':
   route==='spring_safe'?'hot_spring_shallows':'herb_path';

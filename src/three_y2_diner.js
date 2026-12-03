@@ -7,7 +7,7 @@ import {createRecovery,sharedThree,visibleHost} from './three_y6a_recovery.js?v=
 import {dinerFloor,dinerQueueGuests,dinerGuide,ldWeatherId,ldRainNightFill} from './restaurant_scene_v075.js?v=y4d-ld02d';
 import {RECIPES,CUSTOMERS} from './data.js';
 import {selectDiningSpeech,selectStaffSpeech} from './diner_ambience_v077.js?v=ld03a';
-import {homeKitchenChatter,ldHomeSpeechPalette} from './home_kitchen_v013j.js?v=nf02c';
+import {homeKitchenChatter,ldHomeSpeechPalette,nfSyncCrewMarker} from './home_kitchen_v013j.js?v=nf04c';
 import {roundedFactory} from './three_y1_models.js?v=y1';
 import {makeChefY2} from './three_y2b_chef.js?v=z2c12';
 import {ldCrewSpecies,makeLivingCrew} from './three_ld01_crew.js?v=ld01a2';
@@ -239,11 +239,12 @@ function createDiner(T){
   if(!v&&s.z2ed1FullRoom){const used=[];for(const el of parent.closest('.stage')?.querySelectorAll('[data-ui2-anchor]')||[]){const [x,z]=el.dataset.ui2Anchor.split(',').map(Number),pt=project(x,z,el.dataset.act==='ld-mailbox'?1.10:el.classList.contains('ld-noticeboard-object')?.65:.62,w,h);if(el.dataset.act==='ld-mailbox'){el.style.left=pt.x+'px';el.style.top=pt.y+'px';element.dataset.ldMailboxProjection=JSON.stringify([pt.x,pt.y]);continue;}if(el.classList.contains('ld-noticeboard-object')){el.style.left=pt.x+'px';el.style.top=pt.y+'px';element.dataset.ldNoticeboardProjection=JSON.stringify([pt.x,pt.y]);continue;}let px=Math.max(36,Math.min(w-36,pt.x)),py=Math.max(100,Math.min(h-120,pt.y));while(used.some(q=>Math.hypot(px-q.x,py-q.y)<60)&&py<h-180)py+=60;used.push({x:px,y:py});el.style.left=px+'px';el.style.top=py+'px';}}
   const home=!v?homeKitchenChatter(s,t,globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches||false):null;element.dataset.ldMorningThought=home?.kind==='thought'?home.text:'';
   const anchors=actors.map(a=>{const m=byId.get(a.id),staff=!a.order,kind=a.kind,headY=(a.seat?.37:0)+(staff?1.12:kind==='regular'?.93:kind==='critic'?1.42:kind==='gardener'?1.60:kind==='stargazer'?1.61:1.38),p=project(a.x,a.y,headY,w,h),feet=project(a.x,a.y,a.seat?.37:0,w,h);return {id:a.id,x:p.x,y:p.y,width:Math.max(20,Math.min(42,(feet.y-p.y)*.78)),height:Math.max(19,feet.y-p.y)};}).filter(a=>a.x>=0&&a.x<=w&&a.y>=0&&a.y<=h);
+  const nfMarker=nfSyncCrewMarker(parent,anchors,w,h);
   const dialogue=v?z2a2LiveSpeech(s,t,anchors,w,h):[],speaking=new Set(dialogue.map(p=>p.actorId)),points=new Map(anchors.map(a=>[a.id,a]));
   let statusMarks=0,worldTextLabels=0;
   for(const a of actors){const p=points.get(a.id);if(!p)continue;
    if(v){const mark=a.order?z2aOrderMark(a.order,t):null;if(mark&&!speaking.has(a.id)){z2aDrawMark(c,p.x,p.y-12,mark,w,h);statusMarks++;}}
-   else {const cue=home?.actor===a.id?home.text:null;if(cue){label(c,p,cue,w,h,home.kind==='thought',ldHomeSpeechPalette(s));worldTextLabels++;}}
+   else {const cue=home?.actor===a.id&&a.id!==nfMarker?home.text:null;if(cue){label(c,p,cue,w,h,home.kind==='thought',ldHomeSpeechPalette(s));worldTextLabels++;}}
   }
   for(const p of layout.stoves){const job=v?.stations?.[p.id];if(job){const at=project(p.x,p.z,1.6,w,h);if(!dialogue.some(q=>at.x>q.x-18&&at.x<q.x+q.width+18&&at.y>q.y-15&&at.y<q.y+q.height+15)){label(c,at,Math.ceil(job.left)+'s',w,h);worldTextLabels++;}}}
   for(const p of dialogue)z2a2DrawSpeech(c,p);

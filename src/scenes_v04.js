@@ -19,7 +19,7 @@ import {isHybridMeadow,drawHybridMeadowGround,drawHybridMeadowObstacle,drawHybri
 import {meleeProfile,meleeWindupProgress} from './field_combat_feedback_v084.js?v=0.8.4';
 import {pixelActor,pixelEnemy,pixelImpact} from './pixels_v041.js?v=ld01a2';
 import {ldCrewId} from './engine.js?v=ld02';
-import {homeKitchenActors,homeKitchenChatter,ldHomeSpeechPalette} from './home_kitchen_v013j.js?v=nf02c';
+import {homeKitchenActors,homeKitchenChatter,ldHomeSpeechPalette,nfSyncCrewMarker} from './home_kitchen_v013j.js?v=nf04c';
 // Lightweight procedural game graphics: original Canvas shapes, no art pack.
 import {ING,RECIPES,CUSTOMERS} from './data.js?v=0.14.0-alpha.5';
 import {heroZone,waiterDeliveryPose,HERO_PASS} from './walkable_restaurant_v07.js?v=y4d-ld02d';
@@ -351,7 +351,7 @@ export function drawField(canvas,s,clock){const size=setCanvas(canvas);if(!size|
  for(const e of f.enemies||[]){if(e.hurtFx>0&&e.hp>0&&!e.hitResponse){c.save();c.translate(e.x,e.y);c.scale(1/sc,1/sc);if(smoothFx)drawFieldImpact(c,0,-5,e.hurtFx/.36,8);else pixelImpact(c,0,-5,8);c.restore()}}
  }
  for(const fx of f.popFx||[]){if(smoothFx&&fx.text==='💥'){if(!three)drawFieldBurst(c,fx);continue;}if(!three&&smoothFx&&String(fx.text).startsWith('+'))drawFieldCollection(c,fx);c.save();c.translate(fx.x,fx.y-(.76-fx.ttl)*.5);c.scale(1/sc,1/sc);text(c,fx.text,0,-17,fx.color||'#fff1b1',12);c.restore()}
- if(!three&&f.companion?.id==='raccoon'){const p=f.companion;c.save();c.translate(p.x,p.y);c.scale(1/sc,1/sc);pixelActor(c,'raccoon',0,0,1.38,{face:p.facing?.x<0?-1:1,walk:p.moving?clock:0,attack:!!p.swing});if(p.swing){const angle=Math.atan2(p.facing?.y||0,p.facing?.x||1)+(p.swing.time<.22?-1.1:Math.min(1.1,(p.swing.time-.22)*8));c.rotate(angle);c.strokeStyle='#6c4930';c.lineWidth=3;c.beginPath();c.moveTo(5,0);c.lineTo(17,0);c.stroke();c.fillStyle='#737d74';c.beginPath();c.ellipse(21,0,7,5,0,0,Math.PI*2);c.fill();c.rotate(-angle);}text(c,'阿火',0,-24,'#ffe8ae',10);c.restore();}
+ if(!three&&['raccoon','boar'].includes(f.companion?.id)){const p=f.companion;c.save();c.translate(p.x,p.y);c.scale(1/sc,1/sc);pixelActor(c,p.id,0,0,1.38,{face:p.facing?.x<0?-1:1,walk:p.moving?clock:0,attack:!!p.swing});if(p.swing){const angle=Math.atan2(p.facing?.y||0,p.facing?.x||1)+(p.id==='boar'?0:p.swing.time<.22?-1.1:Math.min(1.1,(p.swing.time-.22)*8));c.rotate(angle);c.strokeStyle='#6c4930';c.lineWidth=3;c.beginPath();c.moveTo(5,0);c.lineTo(17,0);c.stroke();c.fillStyle='#737d74';if(p.id==='boar'){c.fillRect(16,-3,9,2);c.fillRect(16,2,9,2);c.fillRect(16,-3,2,7);}else{c.beginPath();c.ellipse(21,0,7,5,0,0,Math.PI*2);c.fill();}c.rotate(-angle);}text(c,p.id==='boar'?'小炭':'阿火',0,-24,'#ffe8ae',10);c.restore();}
  if(!three&&f.nfRescue){const p=f.nfRescue;c.save();c.translate(p.x,p.y);c.scale(1/sc,1/sc);pixelActor(c,'boar',0,0,1.38,{face:p.facing?.x<0?-1:1,walk:p.moving?clock:0});text(c,p.status==='waiting'?'！小炭':'小炭',0,-25,'#ffe8ae',10);c.restore();}
  c.save();c.translate(f.pos.x,f.pos.y);c.scale(1/sc,1/sc);
  const attackPose=fieldAttackPose(f);c.translate(attackPose.x,attackPose.y);
@@ -1244,6 +1244,7 @@ function drawRestaurantV075(c,s,t,w,h){
  // Subtle planters on the INSIDE flanking the glass view.
  for(const px of [.09,.91]){rr(x(px)-6,y(.860),12,18,3,'#6f4b32');circle(c,x(px),y(.855),9,'#62916c')}
  const actors=restaurantActorsV075(s,t);
+ const nfMarker=nfSyncCrewMarker(c.canvas?.parentElement,actors.map(a=>({id:a.id,x:x(a.x),y:y(a.y)-32})),w,h);
  if(!v){
   const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches||false;
   // The idle room has no active orders. This is a small visual cue only.
@@ -1308,7 +1309,7 @@ function drawRestaurantV075(c,s,t,w,h){
  if(!v){
   const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches||false;
   const cue=homeKitchenChatter(s,t,reduced),speaker=actors.find(a=>a.id===cue?.actor);
-  if(speaker){
+  if(speaker&&speaker.id!==nfMarker){
    const X=x(speaker.x),Y=y(speaker.y)-40,wide=Math.min(w-16,Math.max(96,cue.text.length*10+15));
    const bx=Math.max(8,Math.min(w-wide-8,X-wide/2)),by=Math.max(8,Y-25);
    c.save();c.globalAlpha=s.cb3Trial?.95:Math.max(0,Math.min(.95,(2.4-t%19)*1.7));const palette=ldHomeSpeechPalette(s);rr(bx,by,wide,24,7,palette?.fill||'#eff2da',palette?.stroke||'#8ba789');if(cue.kind==='thought'){c.fillStyle=palette?.fill||'#eff2da';c.beginPath();c.moveTo(X-4,by+23);c.lineTo(X+3,by+23);c.lineTo(X,by+29);c.fill();}
