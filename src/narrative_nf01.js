@@ -1,4 +1,4 @@
-import {nfStoryJoinCrew,nfProgressive,nfPrepRecommendation,nfBoarEscort,nfBoarJoin,ldCrewProfile,resolveLDLife} from './engine.js?v=nf04b';
+import {nfStoryJoinCrew,nfProgressive,nfPrepRecommendation,nfFieldCompanionAvailable,nfBoarEscort,nfBoarJoin,ldCrewProfile,resolveLDLife} from './engine.js?v=nf04c';
 // Narrative presentation is not an alternative transaction engine.
 // All eight scenes are grounded in the already available Living Days offer.
 const NF01_VOICES=Object.freeze({
@@ -158,6 +158,7 @@ const NF03_EVENTS=Object.freeze([
    {speaker:'阿火',sprite:'raccoon',text:'老板好！我叫阿火，在镇上的厨房帮过忙。听说这儿开张了，能来帮你守锅吗？'},
    nfKett('欢迎！以后厨房就有你的一份了。今晚试试分工吧。')
   ],onComplete:s=>nfStoryJoinCrew(s,'helper')},
+ {id:'hearth.crew.boar.travel',priority:89,eligible:s=>s.phase==='field'&&!s.field&&nfFieldCompanionAvailable(s,'boar'),instance:()=> 'hearth.crew.boar.travel',lines:()=>[{speaker:'小炭',sprite:'boar',text:'新烤叉终于做好了！下次进森林，带上我吧，我能从稍远的地方刺中食材怪。'},{speaker:'主厨',sprite:'chef',text:'太好了！出发时我们就选一位伙伴同行，今晚再一起守灶。'}]},
  {id:'hearth.crew.raccoon.travel',priority:91,eligible:s=>s.phase==='field'&&!s.field&&s.crew?.helper?.hired&&s.crew.helper.ldId==='raccoon'&&(s.cycle-1)*3+s.day===2,
   instance:()=> 'hearth.crew.raccoon.travel',lines:()=>[
    {speaker:'阿火',sprite:'raccoon',text:'老板，今天还去找食材吗？我也想看看那些会跑的蘑菇！'},

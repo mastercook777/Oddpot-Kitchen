@@ -7,7 +7,7 @@ import {ING} from './data.js?v=0.15.0-alpha.3';
 import {steamPulseStats,steamPulseTargets,startSteamMist,steamMistContains,stepSteamMist,STEAM_COMBAT} from './field_steam_v015e.js?v=0.15.0-alpha.5';
 import {fieldHarvestTargetSuffix} from './field_target_v012f.js?v=0.13.0-alpha.9';
 import {meleeProfile,meleeAttackWouldHit} from './field_combat_feedback_v084.js?v=0.8.4';
-import {clamp, rand, settleField,addFieldBag,resolveSpecialFieldEvent,nfBoarSpawn,nfBoarContact} from './engine.js?v=nf04b';
+import {clamp, rand, settleField,addFieldBag,resolveSpecialFieldEvent,nfBoarSpawn,nfBoarContact} from './engine.js?v=nf04c';
 import {hazardPhase,fieldTilePath} from './field_rules_v011a.js';
 import {fieldEnemySpawnCandidates} from './field_world_v011b1.js';
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
@@ -22,7 +22,7 @@ const pushMsg=(f,message)=>{f.actionMessage=message;f.actionMessageTTL=2.7;};
 export function startActionField(s){
  const f=s.field;if(!f||f.action)return false;
  f.action=true;f.pos={...(f.spawn||{x:4.5,y:9.4})};f.x=f.pos.x;f.y=f.pos.y;
- if(f.companionId==='raccoon'){const offsets=[{x:.8,y:0},{x:-.8,y:0},{x:0,y:-.8},{x:0,y:.8}];const p=offsets.map(d=>({x:f.pos.x+d.x,y:f.pos.y+d.y})).find(p=>!blocked(f,p)&&clearLineOfFire(f,f.pos,p))||f.pos;f.companion={id:'raccoon',x:p.x,y:p.y,facing:{x:0,y:-1},cooldown:.4,attackFx:0,moving:false};}
+ if(['raccoon','boar'].includes(f.companionId)){const offsets=[{x:.8,y:0},{x:-.8,y:0},{x:0,y:-.8},{x:0,y:.8}];const p=offsets.map(d=>({x:f.pos.x+d.x,y:f.pos.y+d.y})).find(p=>!blocked(f,p)&&clearLineOfFire(f,f.pos,p))||f.pos;f.companion={id:f.companionId,x:p.x,y:p.y,facing:{x:0,y:-1},cooldown:.4,attackFx:0,moving:false};}
  f.elapsed=0;f.harvestProgress=0;f.harvestNode=null;f.attackCd=0;f.skillCd??=0;f.damageCd=0;f.guardTime??=0;f.shieldCharge??=(f.weapon?.type==='WOK');f.shieldCooldown??=0;f.shieldFlash??=0;f.activeEvent=null;
  f.impactFx=[];f.combatJolt=0;f.skillOrigin=null;f.potBurst=null;f.steamMist=null;f.projectiles=[];f.playerProjectiles=[];f.attackFx=null;f.skillFx=0;f.hurtFx=0;f.hitFlash=0;f.hitShake=0;f.hitDir=null;f.popFx=[];f.facing={x:0,y:-1};f.moving=false;f.actionMessage='移动寻找食材。靠近目标会自动采集。';f.actionMessageTTL=4;
  const profile=f.biome||{},mix=profile.enemyMix||[f.region==='spring'?'pepper':'chicken'];
@@ -107,7 +107,8 @@ function clearLineOfFire(f,a,b){
 }
 // NF04A.1 independent companion behavior; simulation time, not render time.
 function nfStepCompanion(s,dt,c=s.field.companion){
- const f=s.field,escort=c?.id==='boar'&&c.status==='escort';if((!escort&&(f.companionId!=='raccoon'||c?.id!=='raccoon'))||f.finished||f.hp<=0)return;
+ const f=s.field,escort=c?.id==='boar'&&c.status==='escort';if((!escort&&(!['raccoon','boar'].includes(f.companionId)||c?.id!==f.companionId))||f.finished||f.hp<=0)return;
+ const fork=!escort&&c.id==='boar',reach=fork?1.5:1.12;
  const hero=f.pos,gap=dist(c,hero),face=(a,b)=>{const d=dist(a,b)||1;return{x:(b.x-a.x)/d,y:(b.y-a.y)/d};};
  c.cooldown=Math.max(0,(c.cooldown||0)-dt);c.attackFx=Math.max(0,(c.attackFx||0)-dt);c.repath=Math.max(0,(c.repath||0)-dt);c.moving=false;
  const clearMove=(a,b)=>{const length=dist(a,b);if(blocked(f,b))return false;for(let d=.10;d<length;d+=.10)if(blocked(f,{x:a.x+(b.x-a.x)*d/length,y:a.y+(b.y-a.y)*d/length}))return false;return true;};
@@ -118,7 +119,7 @@ function nfStepCompanion(s,dt,c=s.field.companion){
   if(gap>3.3){c.swing=null;c.attackFx=0;c.state='return';}
   else{
    c.state=a.time<.22?'windup':a.time<.34?'strike':'recover';
-   if(!a.hit&&a.time>=.22){a.hit=true;if(within(target)&&dist(c,target)<=1.25&&clearLineOfFire(f,c,target)){damageEnemy(s,target,1,'wok',c);c.hitPulse=.16;}}
+   if(!a.hit&&a.time>=.22){a.hit=true;if(within(target)&&dist(c,target)<=reach+.13&&clearLineOfFire(f,c,target)){damageEnemy(s,target,1,fork?'fork_thrust':'wok',c);c.hitPulse=.16;}}
    if(a.time>=.56){c.swing=null;c.attackFx=0;c.state='guard';}
    return;
   }
@@ -126,8 +127,8 @@ function nfStepCompanion(s,dt,c=s.field.companion){
  c.hitPulse=Math.max(0,(c.hitPulse||0)-dt);
  const target=!escort&&gap<=3.1?f.enemies.filter(within).filter(e=>clearLineOfFire(f,c,e)).sort((a,b)=>dist(c,a)-dist(c,b)||String(a.id).localeCompare(String(b.id)))[0]:null;
  let goal=null,state='follow';
- if(target&&dist(c,target)<=1.12&&c.cooldown<=0){c.facing=face(c,target);c.swing={id:target.id,time:0,hit:false};c.attackFx=.56;c.cooldown=1.35;c.state='windup';stop();return;}
- if(target&&dist(c,target)>1.05&&c.cooldown<.35){const v=face(target,c);goal={x:target.x+v.x*.85,y:target.y+v.y*.85};state='engage';if(blocked(f,goal))goal=null;}
+ if(target&&dist(c,target)<=reach&&c.cooldown<=0){c.facing=face(c,target);c.swing={id:target.id,time:0,hit:false};c.attackFx=.56;c.cooldown=fork?1.6:1.35;c.state='windup';stop();return;}
+ if(target&&dist(c,target)>reach-.07&&c.cooldown<.35){const v=face(target,c);goal={x:target.x+v.x*(fork?1.18:.85),y:target.y+v.y*(fork?1.18:.85)};state='engage';if(blocked(f,goal))goal=null;}
  if(!goal){
   const h=f.facing||{x:0,y:-1};c.followHeading??={...h};if(f.moving){const k=Math.min(1,dt*6);c.followHeading.x+=(h.x-c.followHeading.x)*k;c.followHeading.y+=(h.y-c.followHeading.y)*k;}
   const len=Math.hypot(c.followHeading.x,c.followHeading.y)||1,dx=c.followHeading.x/len,dy=c.followHeading.y/len;

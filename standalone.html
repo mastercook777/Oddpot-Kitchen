@@ -6739,7 +6739,7 @@ const LD_CREW=Object.freeze({
 const LD_DEFAULT_CREW={helper:'raccoon',helper2:'boar',waiter:'rabbit'};
 // NF03B: explicit story saves use progressive availability; legacy fixtures and other worlds retain their rules.
 function nfProgressive(s){return !!s?.cb3Trial&&s.activeWorld!=='cloud'&&s.nfStory?.version===1&&Array.isArray(s.nfStory.completed);}
-function nfFieldCompanionAvailable(s){return nfProgressive(s)&&Object.values(s.crew||{}).some(p=>p?.hired&&p.ldId==='raccoon');}
+function nfFieldCompanionAvailable(s,id='raccoon'){return nfProgressive(s)&&(id==='raccoon'?Object.values(s.crew||{}).some(p=>p?.hired&&p.ldId==='raccoon'):id==='boar'&&s.nfStory.boarJoined===true&&s.kitchen?.grillOwned===true);}
 function nfPrepRecommendation(s){
  if(!nfProgressive(s)||s.cycle!==1||s.day!==1||s.phase!=='prep')return null;
  const k=ensureKitchen(s);
@@ -7088,7 +7088,7 @@ function fieldBranchChoices(f){
 function enterField(s,route,companionId=null){
  if(s.phase!=='field'||s.field||!(activeWorld(s)==='cloud'?['cloud_safe','cloud_risk']:['safe','risk','spring_safe','spring_risk']).includes(route))return false;
  if(route.startsWith('spring_')&&!nfSpringUnlocked(s))return false;
- if(companionId!==null&&(companionId!=='raccoon'||!nfFieldCompanionAvailable(s)))return false;
+ if(companionId!==null&&!nfFieldCompanionAvailable(s,companionId))return false;
  const risk=route==='risk'||route==='spring_risk'||route==='cloud_risk';
  const startZone=route.startsWith('cloud')?(risk?'cloud_roost':'cloud_dock'):route==='risk'?'old_tree_edge':route==='spring_risk'?'ember_edge':
   route==='spring_safe'?'hot_spring_shallows':'herb_path';
@@ -8793,7 +8793,7 @@ const pushMsg=(f,message)=>{f.actionMessage=message;f.actionMessageTTL=2.7;};
 function startActionField(s){
  const f=s.field;if(!f||f.action)return false;
  f.action=true;f.pos={...(f.spawn||{x:4.5,y:9.4})};f.x=f.pos.x;f.y=f.pos.y;
- if(f.companionId==='raccoon'){const offsets=[{x:.8,y:0},{x:-.8,y:0},{x:0,y:-.8},{x:0,y:.8}];const p=offsets.map(d=>({x:f.pos.x+d.x,y:f.pos.y+d.y})).find(p=>!blocked(f,p)&&clearLineOfFire(f,f.pos,p))||f.pos;f.companion={id:'raccoon',x:p.x,y:p.y,facing:{x:0,y:-1},cooldown:.4,attackFx:0,moving:false};}
+ if(['raccoon','boar'].includes(f.companionId)){const offsets=[{x:.8,y:0},{x:-.8,y:0},{x:0,y:-.8},{x:0,y:.8}];const p=offsets.map(d=>({x:f.pos.x+d.x,y:f.pos.y+d.y})).find(p=>!blocked(f,p)&&clearLineOfFire(f,f.pos,p))||f.pos;f.companion={id:f.companionId,x:p.x,y:p.y,facing:{x:0,y:-1},cooldown:.4,attackFx:0,moving:false};}
  f.elapsed=0;f.harvestProgress=0;f.harvestNode=null;f.attackCd=0;f.skillCd??=0;f.damageCd=0;f.guardTime??=0;f.shieldCharge??=(f.weapon?.type==='WOK');f.shieldCooldown??=0;f.shieldFlash??=0;f.activeEvent=null;
  f.impactFx=[];f.combatJolt=0;f.skillOrigin=null;f.potBurst=null;f.steamMist=null;f.projectiles=[];f.playerProjectiles=[];f.attackFx=null;f.skillFx=0;f.hurtFx=0;f.hitFlash=0;f.hitShake=0;f.hitDir=null;f.popFx=[];f.facing={x:0,y:-1};f.moving=false;f.actionMessage='移动寻找食材。靠近目标会自动采集。';f.actionMessageTTL=4;
  const profile=f.biome||{},mix=profile.enemyMix||[f.region==='spring'?'pepper':'chicken'];
@@ -8878,7 +8878,8 @@ function clearLineOfFire(f,a,b){
 }
 // NF04A.1 independent companion behavior; simulation time, not render time.
 function nfStepCompanion(s,dt,c=s.field.companion){
- const f=s.field,escort=c?.id==='boar'&&c.status==='escort';if((!escort&&(f.companionId!=='raccoon'||c?.id!=='raccoon'))||f.finished||f.hp<=0)return;
+ const f=s.field,escort=c?.id==='boar'&&c.status==='escort';if((!escort&&(!['raccoon','boar'].includes(f.companionId)||c?.id!==f.companionId))||f.finished||f.hp<=0)return;
+ const fork=!escort&&c.id==='boar',reach=fork?1.5:1.12;
  const hero=f.pos,gap=dist(c,hero),face=(a,b)=>{const d=dist(a,b)||1;return{x:(b.x-a.x)/d,y:(b.y-a.y)/d};};
  c.cooldown=Math.max(0,(c.cooldown||0)-dt);c.attackFx=Math.max(0,(c.attackFx||0)-dt);c.repath=Math.max(0,(c.repath||0)-dt);c.moving=false;
  const clearMove=(a,b)=>{const length=dist(a,b);if(blocked(f,b))return false;for(let d=.10;d<length;d+=.10)if(blocked(f,{x:a.x+(b.x-a.x)*d/length,y:a.y+(b.y-a.y)*d/length}))return false;return true;};
@@ -8889,7 +8890,7 @@ function nfStepCompanion(s,dt,c=s.field.companion){
   if(gap>3.3){c.swing=null;c.attackFx=0;c.state='return';}
   else{
    c.state=a.time<.22?'windup':a.time<.34?'strike':'recover';
-   if(!a.hit&&a.time>=.22){a.hit=true;if(within(target)&&dist(c,target)<=1.25&&clearLineOfFire(f,c,target)){damageEnemy(s,target,1,'wok',c);c.hitPulse=.16;}}
+   if(!a.hit&&a.time>=.22){a.hit=true;if(within(target)&&dist(c,target)<=reach+.13&&clearLineOfFire(f,c,target)){damageEnemy(s,target,1,fork?'fork_thrust':'wok',c);c.hitPulse=.16;}}
    if(a.time>=.56){c.swing=null;c.attackFx=0;c.state='guard';}
    return;
   }
@@ -8897,8 +8898,8 @@ function nfStepCompanion(s,dt,c=s.field.companion){
  c.hitPulse=Math.max(0,(c.hitPulse||0)-dt);
  const target=!escort&&gap<=3.1?f.enemies.filter(within).filter(e=>clearLineOfFire(f,c,e)).sort((a,b)=>dist(c,a)-dist(c,b)||String(a.id).localeCompare(String(b.id)))[0]:null;
  let goal=null,state='follow';
- if(target&&dist(c,target)<=1.12&&c.cooldown<=0){c.facing=face(c,target);c.swing={id:target.id,time:0,hit:false};c.attackFx=.56;c.cooldown=1.35;c.state='windup';stop();return;}
- if(target&&dist(c,target)>1.05&&c.cooldown<.35){const v=face(target,c);goal={x:target.x+v.x*.85,y:target.y+v.y*.85};state='engage';if(blocked(f,goal))goal=null;}
+ if(target&&dist(c,target)<=reach&&c.cooldown<=0){c.facing=face(c,target);c.swing={id:target.id,time:0,hit:false};c.attackFx=.56;c.cooldown=fork?1.6:1.35;c.state='windup';stop();return;}
+ if(target&&dist(c,target)>reach-.07&&c.cooldown<.35){const v=face(target,c);goal={x:target.x+v.x*(fork?1.18:.85),y:target.y+v.y*(fork?1.18:.85)};state='engage';if(blocked(f,goal))goal=null;}
  if(!goal){
   const h=f.facing||{x:0,y:-1};c.followHeading??={...h};if(f.moving){const k=Math.min(1,dt*6);c.followHeading.x+=(h.x-c.followHeading.x)*k;c.followHeading.y+=(h.y-c.followHeading.y)*k;}
   const len=Math.hypot(c.followHeading.x,c.followHeading.y)||1,dx=c.followHeading.x/len,dy=c.followHeading.y/len;
@@ -12045,7 +12046,7 @@ function drawField(canvas,s,clock){const size=setCanvas(canvas);if(!size||!s.fie
  for(const e of f.enemies||[]){if(e.hurtFx>0&&e.hp>0&&!e.hitResponse){c.save();c.translate(e.x,e.y);c.scale(1/sc,1/sc);if(smoothFx)drawFieldImpact(c,0,-5,e.hurtFx/.36,8);else pixelImpact(c,0,-5,8);c.restore()}}
  }
  for(const fx of f.popFx||[]){if(smoothFx&&fx.text==='💥'){if(!three)drawFieldBurst(c,fx);continue;}if(!three&&smoothFx&&String(fx.text).startsWith('+'))drawFieldCollection(c,fx);c.save();c.translate(fx.x,fx.y-(.76-fx.ttl)*.5);c.scale(1/sc,1/sc);text(c,fx.text,0,-17,fx.color||'#fff1b1',12);c.restore()}
- if(!three&&f.companion?.id==='raccoon'){const p=f.companion;c.save();c.translate(p.x,p.y);c.scale(1/sc,1/sc);pixelActor(c,'raccoon',0,0,1.38,{face:p.facing?.x<0?-1:1,walk:p.moving?clock:0,attack:!!p.swing});if(p.swing){const angle=Math.atan2(p.facing?.y||0,p.facing?.x||1)+(p.swing.time<.22?-1.1:Math.min(1.1,(p.swing.time-.22)*8));c.rotate(angle);c.strokeStyle='#6c4930';c.lineWidth=3;c.beginPath();c.moveTo(5,0);c.lineTo(17,0);c.stroke();c.fillStyle='#737d74';c.beginPath();c.ellipse(21,0,7,5,0,0,Math.PI*2);c.fill();c.rotate(-angle);}text(c,'阿火',0,-24,'#ffe8ae',10);c.restore();}
+ if(!three&&['raccoon','boar'].includes(f.companion?.id)){const p=f.companion;c.save();c.translate(p.x,p.y);c.scale(1/sc,1/sc);pixelActor(c,p.id,0,0,1.38,{face:p.facing?.x<0?-1:1,walk:p.moving?clock:0,attack:!!p.swing});if(p.swing){const angle=Math.atan2(p.facing?.y||0,p.facing?.x||1)+(p.id==='boar'?0:p.swing.time<.22?-1.1:Math.min(1.1,(p.swing.time-.22)*8));c.rotate(angle);c.strokeStyle='#6c4930';c.lineWidth=3;c.beginPath();c.moveTo(5,0);c.lineTo(17,0);c.stroke();c.fillStyle='#737d74';if(p.id==='boar'){c.fillRect(16,-3,9,2);c.fillRect(16,2,9,2);c.fillRect(16,-3,2,7);}else{c.beginPath();c.ellipse(21,0,7,5,0,0,Math.PI*2);c.fill();}c.rotate(-angle);}text(c,p.id==='boar'?'小炭':'阿火',0,-24,'#ffe8ae',10);c.restore();}
  if(!three&&f.nfRescue){const p=f.nfRescue;c.save();c.translate(p.x,p.y);c.scale(1/sc,1/sc);pixelActor(c,'boar',0,0,1.38,{face:p.facing?.x<0?-1:1,walk:p.moving?clock:0});text(c,p.status==='waiting'?'！小炭':'小炭',0,-25,'#ffe8ae',10);c.restore();}
  c.save();c.translate(f.pos.x,f.pos.y);c.scale(1/sc,1/sc);
  const attackPose=fieldAttackPose(f);c.translate(attackPose.x,attackPose.y);
@@ -13339,6 +13340,7 @@ const NF03_EVENTS=Object.freeze([
    {speaker:'阿火',sprite:'raccoon',text:'老板好！我叫阿火，在镇上的厨房帮过忙。听说这儿开张了，能来帮你守锅吗？'},
    nfKett('欢迎！以后厨房就有你的一份了。今晚试试分工吧。')
   ],onComplete:s=>nfStoryJoinCrew(s,'helper')},
+ {id:'hearth.crew.boar.travel',priority:89,eligible:s=>s.phase==='field'&&!s.field&&nfFieldCompanionAvailable(s,'boar'),instance:()=> 'hearth.crew.boar.travel',lines:()=>[{speaker:'小炭',sprite:'boar',text:'新烤叉终于做好了！下次进森林，带上我吧，我能从稍远的地方刺中食材怪。'},{speaker:'主厨',sprite:'chef',text:'太好了！出发时我们就选一位伙伴同行，今晚再一起守灶。'}]},
  {id:'hearth.crew.raccoon.travel',priority:91,eligible:s=>s.phase==='field'&&!s.field&&s.crew?.helper?.hired&&s.crew.helper.ldId==='raccoon'&&(s.cycle-1)*3+s.day===2,
   instance:()=> 'hearth.crew.raccoon.travel',lines:()=>[
    {speaker:'阿火',sprite:'raccoon',text:'老板，今天还去找食材吗？我也想看看那些会跑的蘑菇！'},
@@ -13661,11 +13663,11 @@ function t3Tool(act,glyph,label,kind='utility',disabled=false,detail=''){
 }
 function t3DepartureDock(routes){
  const selected=routes.find(r=>r.id===t3RouteDraft);
- return '<div class="ui2-room-dock t3-dock">'+t3Tool('back-from-departure','home','回食堂','navigate')+t3Tool('departure-notebook','ledger','笔记')+t3Tool('bento','bento','便当')+t3Tool('skip-field','wait','跳过探索','alternate',false,'12:00')+t3Tool('t3-depart','route','正式出发','advance',!selected,!selected?'先选路线':(nfFieldCompanionAvailable(game)&&game.nfCompanionDraft==='raccoon'?'阿火同行':'单独出发'))+'</div>';
+ return '<div class="ui2-room-dock t3-dock">'+t3Tool('back-from-departure','home','回食堂','navigate')+t3Tool('departure-notebook','ledger','笔记')+t3Tool('bento','bento','便当')+t3Tool('skip-field','wait','跳过探索','alternate',false,'12:00')+t3Tool('t3-depart','route','正式出发','advance',!selected,!selected?'先选路线':(nfSelectedCompanion()==='boar'?'小炭同行':nfSelectedCompanion()==='raccoon'?'阿火同行':'单独出发'))+'</div>';
 }
 function t3EnterRoute(id){
  if(game.phase!=='field'||game.field||!departureRoutes().some(r=>r.id===id))return;
- const entered=enterField(game,id,nfFieldCompanionAvailable(game)&&game.nfCompanionDraft==='raccoon'?'raccoon':null);if(entered)startActionField(game);if(entered){t3RouteDraft='';message='出发！';flashUntil=0;if(t1StartTransition('depart'))return;render()}else note('无法进入路线');
+ const entered=enterField(game,id,nfSelectedCompanion());if(entered)startActionField(game);if(entered){t3RouteDraft='';message='出发！';flashUntil=0;if(t1StartTransition('depart'))return;render()}else note('无法进入路线');
 }
 function r45QuietHud(klass){
  const m=r45HudModel(game),line=(icon,value,label)=>`<span class="r45-resource-line" aria-label="${esc(label+' '+value)}" title="${esc(label+' '+value)}">${z2a2Icon(icon)}<b>${esc(value)}</b></span>`;
@@ -13858,6 +13860,7 @@ function overlayMarkup(){if(!overlay)return '';
 }
 
 let growthCameraZ2d2='kitchen';
+function nfSelectedCompanion(){const id=game.nfCompanionDraft;return id&&nfFieldCompanionAvailable(game,id)?id:null;}
 function nfCrewLifeMarker(){
  const e=ldLifeOffer(game),role=nfCrewLifeRole(game,e);if(!role||overlay)return '';
  return '<button type="button" hidden data-nf-crew-actor="home-'+role+'" data-act="ld-life-open" aria-label="'+esc(e.actor.name+' · 有话想说')+'" style="position:absolute;z-index:35;left:0;top:0;transform:translate(-50%,-50%);width:44px;height:44px;min-height:44px;padding:0;background:transparent;border:0;box-shadow:none;pointer-events:auto;text-align:center"><span aria-hidden="true" style="display:inline-grid;place-items:center;width:23px;height:27px;border:1px solid #f6d893;border-radius:7px;background:#324637;color:#ffdf86;font:bold 21px system-ui;box-shadow:0 2px 5px #151b14b0">!</span></button>';
@@ -13964,7 +13967,7 @@ function z2c2Departure(routes,lowStock){
  <div class="z2c4-routes" role="group" aria-label="选择当前地区路线">${routes.map((r,i)=>`<button class="z2c4-route-card ${/risk/.test(r.id)?'danger':'gather'}" data-route="${r.id}" ${formalCBChapter(game)?`aria-pressed="${t3RouteDraft===r.id}"`:``} aria-label="${esc(r.name)} · ${esc(r.subtitle)}"><div class="z2c4-route-head">${z2a2Icon(/risk/.test(r.id)?'wok':'route')}<b>${r.name}</b><i aria-hidden="true">${formalCBChapter(game)?(t3RouteDraft===r.id?'✓':'○'):'›'}</i></div><span class="z2c4-route-food">${supplies[i].map(id=>ingredientIconHtml(id,20)).join('')}</span><small>${/risk/.test(r.id)?'敌人更多 · 战利品':'采集为主 · 仍有敌人'}</small></button>`).join('')}</div>
  <section class="z2c2-rack z2c4-loadout" aria-label="上路厨具"><div class="z2c4-loadout-head"><b>旅厨装备角</b><small${nfDay1Cue(game,'departure')?' data-nf-day1="departure"':''}>${esc(nfDay1Cue(game,'departure')||'点选换装')}</small></div><div class="z2c4-loadout-body"><div class="z2c4-hero" aria-label="当前主角装备预览"><div class="z2c4-hero-fallback z2ed3-room-fallback">${w?z2bCookIcon(w.type):''}<small>${info?.name||''} Lv.${w?.level||1}</small></div></div><div class="z2c2-tools z2c4-tool-list">${choices.map(q=>`<button data-weapon="${q.type}" data-weapon-level="${q.level}" class="z2c2-tool ${q.type===selected?'chosen':''}" aria-pressed="${q.type===selected}" aria-label="${z2c2WeaponText(q.type,q.level).name} Lv${q.level}">${z2bCookIcon(q.type)}<span>${z2c2WeaponText(q.type,q.level).name}<small>Lv.${q.level}</small></span><i aria-hidden="true">${q.type===selected?'✓':'›'}</i></button>`).join('')}</div></div></section>
 
- ${nfFieldCompanionAvailable(game)?`<section class="nf-travel-party" aria-label="同行伙伴"><div class="nf-travel-heading"><b>同行伙伴</b><small>${game.nfCompanionDraft==='raccoon'?'1 / 1':'0 / 1'}</small></div><button type="button" class="nf-travel-card" data-act="nf-companion-toggle" aria-pressed="${game.nfCompanionDraft==='raccoon'}"><span class="nf-travel-portrait">${nfPortraitMarkup('raccoon','阿火')}</span><span class="nf-travel-copy"><b>阿火</b><small>近战协助 · 主动接敌</small><small>晚上照常值守</small></span><i>${game.nfCompanionDraft==='raccoon'?'✓':'＋'}</i></button><button type="button" class="nf-travel-solo" data-act="nf-companion-solo" aria-pressed="${game.nfCompanionDraft!=='raccoon'}">${game.nfCompanionDraft!=='raccoon'?'✓':'○'} 单独出发</button></section>`:''}
+ ${(nfFieldCompanionAvailable(game)||nfFieldCompanionAvailable(game,'boar'))?`<section class="nf-travel-party" aria-label="同行伙伴"><div class="nf-travel-heading"><b>同行伙伴</b><small>${nfSelectedCompanion()?'1 / 1':'0 / 1'}</small></div>${nfFieldCompanionAvailable(game)?`<button type="button" class="nf-travel-card" data-act="nf-companion-toggle" aria-pressed="${game.nfCompanionDraft==='raccoon'}"><span class="nf-travel-portrait">${nfPortraitMarkup('raccoon','阿火')}</span><span class="nf-travel-copy"><b>阿火</b><small>近战协助 · 主动接敌</small><small>晚上照常值守</small></span><i>${game.nfCompanionDraft==='raccoon'?'✓':'＋'}</i></button>`:''}${nfFieldCompanionAvailable(game,'boar')?`<button type="button" class="nf-travel-card" data-act="nf-companion-boar" aria-pressed="${nfSelectedCompanion()==='boar'}"><span class="nf-travel-portrait">${nfPortraitMarkup('boar','小炭')}</span><span class="nf-travel-copy"><b>小炭</b><small>烤叉突刺 · 稍远接敌</small><small>晚上照常值守</small></span><i>${nfSelectedCompanion()==='boar'?'✓':'＋'}</i></button>`:''}<button type="button" class="nf-travel-solo" data-act="nf-companion-solo" aria-pressed="${!nfSelectedCompanion()}">${!nfSelectedCompanion()?'✓':'○'} 单独出发</button></section>`:''}
  </div></div>`;
 }
 
@@ -14619,7 +14622,8 @@ function stepMove(dx,dy){const result=moveExplorer(game,dx,dy);if(result.ok)mess
 function findPath(x,y){const f=game.field;if(!f)return [];const start=[f.x,f.y];const seen=new Set([start.join(',')]);let paths=[[...start,[]]];while(paths.length){const [cx,cy,path]=paths.shift();if(cx===x&&cy===y)return path;for(const [dx,dy] of [[0,-1],[1,0],[0,1],[-1,0]]){const nx=cx+dx,ny=cy+dy,key=`${nx},${ny}`;if(nx<0||ny<0||nx>=f.worldW||ny>=f.worldH||seen.has(key)||f.obstacles.some(o=>o.x===nx&&o.y===ny))continue;seen.add(key);paths.push([nx,ny,[...path,[dx,dy]]]);}}return []}
 function walkTo(x,y){if(walking)clearInterval(walking);const path=findPath(x,y);if(!path.length){note('点击可到达的地图格，或用方向键行走。');return}walking=setInterval(()=>{const step=path.shift();if(!step||game.phase!=='field'||!game.field||game.field.settled){clearInterval(walking);walking=null;return}const old=game.field.nodes.filter(n=>n.claimed).length;stepMove(...step);if(game.phase!=='field'||game.field.nodes.filter(n=>n.claimed).length>old||!path.length){clearInterval(walking);walking=null;}},130)}
 function action(act){
- if(act==='nf-companion-solo'&&game.phase==='field'&&!game.field&&nfFieldCompanionAvailable(game)){game.nfCompanionDraft=null;render();return;}
+ if(act==='nf-companion-solo'&&game.phase==='field'&&!game.field&&(nfFieldCompanionAvailable(game)||nfFieldCompanionAvailable(game,'boar'))){game.nfCompanionDraft=null;render();return;}
+ if(act==='nf-companion-boar'&&game.phase==='field'&&!game.field&&nfFieldCompanionAvailable(game,'boar')){game.nfCompanionDraft=game.nfCompanionDraft==='boar'?null:'boar';render();return;}
  if(act==='nf-companion-toggle'&&game.phase==='field'&&!game.field&&nfFieldCompanionAvailable(game)){game.nfCompanionDraft=game.nfCompanionDraft==='raccoon'?null:'raccoon';render();return;}
  if(act==='ld-mailbox'&&game.phase==='forecast'&&ldMailboxState(game)){readLDMailbox(game);ui2Back='';overlay='ld-mailbox';render();return}
  if(act==='ld-life-open'&&ldLifeOffer(game)){ui2Back=overlay==='ui2-forecast'?'ui2-forecast':'';if(nfDialogueOpen(game,ldLifeOffer(game),ui2Back)){overlay='ld-life';render();}return}
