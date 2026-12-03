@@ -1,6 +1,6 @@
 {
   "batch": "NF02D-core-crew",
-  "status": "rabbit and raccoon v2 approved and staged; boar style recalibration pending; not integrated or published",
+  "status": "all three core crew portraits approved and staged; ready for integration; not integrated or published",
   "canvas": {
     "width": 768,
     "height": 1024,
@@ -89,9 +89,39 @@
           "reason": "earlier anime-like portrait superseded after visual review"
         }
       ]
+    },
+    {
+      "id": "boar",
+      "name": "小炭",
+      "expression": "neutral",
+      "artRevision": 2,
+      "path": "assets/portraits/boar_bust_neutral_v1.webp",
+      "gitBlob": "88ee0fca6f73f480b69293478ac06175b57bc5a1",
+      "bytes": 146932,
+      "sha256": "73ccaf813d6d0ac65c35b51da064abe743a45dc6ed3dece9df4ac9e0d08f79dd",
+      "visibleBounds": [
+        25,
+        16,
+        742,
+        1008
+      ],
+      "transparentPixelRatio": 0.2944602966308594,
+      "sourceDriveId": "1avUj_ime7l372OJJ7HmsqA8596TBQtJK",
+      "runtimeDriveId": "1BBpyPvMfOQ-V6J5VlJKsg0k2Mi-5C8Pb",
+      "sourceSha256": "7f7145694001b5b36cd5cda11d8d5ab97f8f2671720fef6aea157abbf04153fe",
+      "sourceDimensions": [
+        1199,
+        1312
+      ],
+      "referenceArtifact": 15609598077,
+      "referenceRun": 46894537218,
+      "referenceNote": "User approved after seven-character actual-source comparison. Rounded stout body, dark oval eyes, red-brown mane and leather headband retained; apron pocket changed from cream to russet; metal headband buckle obscured by mane. Exact image conditioning unverified.",
+      "approval": "user approved final portrait 2026-12-03",
+      "styleStatus": "approved after style recalibration; staged only",
+      "modelFollowUp": {
+        "status": "deferred; no model changes"
+      }
     }
   ],
-  "pending": [
-    "boar"
-  ]
+  "pending": []
 }
