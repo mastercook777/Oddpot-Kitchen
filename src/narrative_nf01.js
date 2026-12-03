@@ -1,4 +1,4 @@
-import {nfStoryJoinCrew,nfProgressive,nfPrepRecommendation} from './engine.js?v=nf04a';
+import {nfStoryJoinCrew,nfProgressive,nfPrepRecommendation} from './engine.js?v=nf04a1';
 // Narrative presentation is not an alternative transaction engine.
 // All eight scenes are grounded in the already available Living Days offer.
 const NF01_VOICES=Object.freeze({
@@ -133,10 +133,29 @@ const NF03_EVENTS=Object.freeze([
    {speaker:'阿火',sprite:'raccoon',text:'老板好！我叫阿火，在镇上的厨房帮过忙。听说这儿开张了，能来帮你守锅吗？'},
    nfKett('欢迎！以后厨房就有你的一份了。今晚试试分工吧。')
   ],onComplete:s=>nfStoryJoinCrew(s,'helper')},
+ {id:'hearth.crew.raccoon.travel',priority:91,eligible:s=>s.phase==='field'&&!s.field&&s.crew?.helper?.hired&&s.crew.helper.ldId==='raccoon'&&(s.cycle-1)*3+s.day===2,
+  instance:()=> 'hearth.crew.raccoon.travel',lines:()=>[
+   {speaker:'阿火',sprite:'raccoon',text:'老板，今天还去找食材吗？我也想看看那些会跑的蘑菇！'},
+   nfKett('好啊。整装时选上你，我们就一起走。你也可以留在店里，我一个人出发。'),
+   {speaker:'阿火',sprite:'raccoon',text:'遇到附近的食材怪，我会帮忙挥锅。晚上照常回来守灶台！'}
+  ]},
+ {id:'hearth.crew.rabbit.meet',priority:82,eligible:s=>s.phase==='upgrade'&&s.report?.absoluteDay===2&&!s.crew?.waiter?.hired&&s.crew?.helper?.hired,
+  instance:()=> 'hearth.crew.rabbit.meet',lines:()=>[
+   {speaker:'小芽',sprite:'rabbit',text:'请问……打烊了吗？我今天在镇上跑了一整天，连午饭都忘了吃。'},
+   {speaker:'阿火',sprite:'raccoon',text:'你是经常帮商铺送货的小芽吧？整个镇子就数你跑得快！'},
+   {speaker:'小芽',sprite:'rabbit',text:'咦，你认识我？我刚送完最后一单，闻到香味就过来了。'},
+   nfKett('今天已经收工啦。不过可以进来坐坐，歇会儿再走。'),
+   {speaker:'小芽',sprite:'rabbit',text:'谢谢！这里真暖和……我明早能再来看看吗？'},
+   nfKett('当然。明天见，小芽！')
+  ]},
  {id:'hearth.crew.rabbit',priority:80,eligible:s=>s.phase==='forecast'&&(s.cycle-1)*3+s.day>=3&&!s.crew?.waiter?.hired,
-  instance:()=> 'hearth.crew.rabbit',lines:()=>[
-   {speaker:'小芽',sprite:'rabbit',text:'听说这家食堂开张啦！我跑得快，可以替你招呼客人。'},
-   {speaker:'主厨',sprite:'chef',text:'太好了，小芽！以后我们一起把客人照顾好。'}
+  instance:()=> 'hearth.crew.rabbit',lines:s=>[
+   {speaker:'小芽',sprite:'rabbit',text:s.nfStory.completed.includes('hearth.crew.rabbit.meet')?'老板，早！你们这里还缺人吗？':'老板好！我叫小芽，平时在镇上帮商铺送货。听说你们开了食堂？'},
+   nfKett(s.nfStory.completed.includes('hearth.crew.rabbit.meet')?'怎么，今天不去送货了吗？':'是呀，正想把这间小馆好好经营起来。'),
+   {speaker:'小芽',sprite:'rabbit',text:'我一直想找个能安定下来的地方。跑来跑去我很在行，就是也想有个能回来的地方。'},
+   ...(s.crew?.helper?.hired?[{speaker:'阿火',sprite:'raccoon',text:'那来帮我们招呼客人吧！我守灶，你送餐，老板就能腾出手来。'}]:[nfKett('那你愿意来帮忙招呼客人、把热菜送到桌上吗？')]),
+   {speaker:'小芽',sprite:'rabbit',text:'交给我吧！出锅的菜我会帮忙送到客人的桌上，不让他们干等。'},
+   nfKett('欢迎加入怪味食堂，小芽！今晚就一起试试。')
   ],onComplete:s=>nfStoryJoinCrew(s,'waiter')},
  {id:'hearth.market.open',priority:70,eligible:s=>s.phase==='forecast'&&(s.chapterProgress?.stars||0)>=2,
   instance:()=> 'hearth.market.open',lines:()=>[

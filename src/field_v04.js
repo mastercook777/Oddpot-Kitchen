@@ -105,25 +105,55 @@ function clearLineOfFire(f,a,b){
  }
  return true;
 }
+// NF04A.1 independent companion behavior; simulation time, not render time.
 function nfStepCompanion(s,dt){
- const f=s.field,c=f.companion;
- if(f.companionId!=='raccoon'||c?.id!=='raccoon'||f.finished||f.hp<=0)return;
- c.cooldown=Math.max(0,(c.cooldown||0)-dt);c.attackFx=Math.max(0,(c.attackFx||0)-dt);c.moving=false;
- const gap=dist(c,f.pos);
- // Collision uses the same radius as hero motion, not the narrower attack line.
- const clearMove=goal=>{const length=dist(c,goal);if(blocked(f,goal))return false;for(let d=.10;d<length;d+=.10){if(blocked(f,{x:c.x+(goal.x-c.x)*d/length,y:c.y+(goal.y-c.y)*d/length}))return false;}return true;};
- const visible=clearMove(f.pos);
- const target=(f.enemies||[]).filter(e=>e.hp>0&&dist(f.pos,e)<=2.4&&dist(c,e)<=1.20&&clearLineOfFire(f,c,e)).sort((a,b)=>dist(c,a)-dist(c,b)||a.id.localeCompare(b.id))[0];
- if(target&&gap<2.4&&c.cooldown<=0){const d=dist(c,target)||1;c.facing={x:(target.x-c.x)/d,y:(target.y-c.y)/d};c.cooldown=1.35;c.attackFx=.30;damageEnemy(s,target,1,'wok',c);return;}
- if(gap<=.88&&visible)return;
- let goal=f.pos;
- if(!visible){const route=fieldTilePath(f,c,f.pos);if(!route.length)return;goal=route.slice().reverse().find(p=>dist(c,p)>.025&&clearMove(p));if(!goal)return;}
- const dx=goal.x-c.x,dy=goal.y-c.y,d=Math.hypot(dx,dy);if(d<.025)return;
- const speed=Math.min(d,3.2*dt,visible?Math.max(0,gap-.78):d),nx=dx/d,ny=dy/d;
- const before={x:c.x,y:c.y};
- const px={x:c.x+nx*speed,y:c.y};if(!blocked(f,px))c.x=px.x;
- const py={x:c.x,y:c.y+ny*speed};if(!blocked(f,py))c.y=py.y;
- c.moving=dist(before,c)>.001;if(c.moving)c.facing={x:nx,y:ny};
+ const f=s.field,c=f.companion;if(f.companionId!=='raccoon'||c?.id!=='raccoon'||f.finished||f.hp<=0)return;
+ const hero=f.pos,gap=dist(c,hero),face=(a,b)=>{const d=dist(a,b)||1;return{x:(b.x-a.x)/d,y:(b.y-a.y)/d};};
+ c.cooldown=Math.max(0,(c.cooldown||0)-dt);c.attackFx=Math.max(0,(c.attackFx||0)-dt);c.repath=Math.max(0,(c.repath||0)-dt);c.moving=false;
+ const clearMove=(a,b)=>{const length=dist(a,b);if(blocked(f,b))return false;for(let d=.10;d<length;d+=.10)if(blocked(f,{x:a.x+(b.x-a.x)*d/length,y:a.y+(b.y-a.y)*d/length}))return false;return true;};
+ const within=e=>e&&e.hp>0&&dist(hero,e)<=2.8;
+ const stop=()=>{c.speed=Math.max(0,(c.speed||0)-12*dt);c.moving=false;};
+ if(c.swing){
+  const a=c.swing,target=f.enemies.find(e=>e.id===a.id);a.time+=dt;c.attackFx=Math.max(0,.56-a.time);stop();
+  if(gap>3.3){c.swing=null;c.attackFx=0;c.state='return';}
+  else{
+   c.state=a.time<.22?'windup':a.time<.34?'strike':'recover';
+   if(!a.hit&&a.time>=.22){a.hit=true;if(within(target)&&dist(c,target)<=1.25&&clearLineOfFire(f,c,target)){damageEnemy(s,target,1,'wok',c);c.hitPulse=.16;}}
+   if(a.time>=.56){c.swing=null;c.attackFx=0;c.state='guard';}
+   return;
+  }
+ }
+ c.hitPulse=Math.max(0,(c.hitPulse||0)-dt);
+ const target=gap<=3.1?f.enemies.filter(within).filter(e=>clearLineOfFire(f,c,e)).sort((a,b)=>dist(c,a)-dist(c,b)||String(a.id).localeCompare(String(b.id)))[0]:null;
+ let goal=null,state='follow';
+ if(target&&dist(c,target)<=1.12&&c.cooldown<=0){c.facing=face(c,target);c.swing={id:target.id,time:0,hit:false};c.attackFx=.56;c.cooldown=1.35;c.state='windup';stop();return;}
+ if(target&&dist(c,target)>1.05&&c.cooldown<.35){const v=face(target,c);goal={x:target.x+v.x*.85,y:target.y+v.y*.85};state='engage';if(blocked(f,goal))goal=null;}
+ if(!goal){
+  const h=f.facing||{x:0,y:-1};c.followHeading??={...h};if(f.moving){const k=Math.min(1,dt*6);c.followHeading.x+=(h.x-c.followHeading.x)*k;c.followHeading.y+=(h.y-c.followHeading.y)*k;}
+  const len=Math.hypot(c.followHeading.x,c.followHeading.y)||1,dx=c.followHeading.x/len,dy=c.followHeading.y/len;
+  const offsets=[{x:-dx*.86-dy*.75,y:-dy*.86+dx*.75},{x:-dx*.86+dy*.75,y:-dy*.86-dx*.75},{x:-dx*.92,y:-dy*.92}];
+  goal=offsets.map(v=>({x:hero.x+v.x,y:hero.y+v.y})).find(p=>!blocked(f,p)&&clearMove(hero,p))||hero;
+  if(gap>2.65||!clearMove(c,hero)){state='return';if(!clearMove(c,goal))goal=hero;c.idleGoal=null;}
+  else if(!f.moving&&gap<1.65){
+   c.idleClock=(c.idleClock??1.2)-dt;
+   if(c.idleGoal&&dist(c,c.idleGoal)<.13){c.idleGoal=null;c.idleClock=1.4;}
+   if(c.idleClock<=0&&!c.idleGoal){c.idleTurn=(c.idleTurn||0)+1;const a=c.idleTurn*2.399;const p={x:hero.x+Math.cos(a)*1.03,y:hero.y+Math.sin(a)*1.03};if(clearMove(hero,p)&&clearMove(c,p))c.idleGoal=p;else c.idleClock=.8;}
+   if(c.idleGoal&&dist(hero,c.idleGoal)<=1.6){goal=c.idleGoal;state='explore';}else{c.idleGoal=null;state='idle';stop();c.state=state;return;}
+  }else{c.idleGoal=null;c.idleClock=1.2;}
+ }
+ c.state=state;
+ if(!clearMove(c,goal)){
+  if(!c.waypoint||c.repath<=0||!clearMove(c,c.waypoint)||dist(c,c.waypoint)<.12){const path=fieldTilePath(f,c,goal);c.waypoint=path.slice().reverse().find(p=>dist(c,p)>.12&&clearMove(c,p))||null;c.repath=.24;}
+  if(!c.waypoint){stop();return;}goal=c.waypoint;
+ }else c.waypoint=null;
+ const d=dist(c,goal),dead=state==='follow'?(c.speed>.25?.18:.34):.10;
+ if(d<=dead){stop();return;}
+ const v=face(c,goal),max=state==='return'?3.65:state==='explore'?1.25:state==='engage'?3.1:3.05;
+ const desired=Math.min(max,Math.max(.35,(d-dead)*5));c.speed=(c.speed||0)+(desired-(c.speed||0))*Math.min(1,dt*9);
+ const step=Math.min(d-dead,c.speed*dt),before={x:c.x,y:c.y};
+ const px={x:c.x+v.x*step,y:c.y};if(!blocked(f,px))c.x=px.x;
+ const py={x:c.x,y:c.y+v.y*step};if(!blocked(f,py))c.y=py.y;
+ c.moving=dist(before,c)>.001;if(c.moving)c.facing=face(before,c);
 }
 function potLaunch(f,target,damage=1,radius=.65,slow=0){
  f.playerProjectiles??=[];

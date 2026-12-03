@@ -646,7 +646,7 @@ export function nfUpgradeUnlocked(s,type){if(!nfProgressive(s))return true;retur
 export function nfStoryJoinCrew(s,role){
  const event=role==='helper'?'hearth.crew.raccoon':role==='waiter'?'hearth.crew.rabbit':null;
  const day=(s.cycle-1)*3+s.day;
- if(!nfProgressive(s)||!event||s.phase!=='forecast'||day<(role==='helper'?2:3)||s.nfStory.active?.id!==event||s.nfStory.active.cursor!==(role==='helper'&&s.nfStory.completed.includes('hearth.crew.raccoon.meet')?5:1))return false;
+ if(!nfProgressive(s)||!event||s.phase!=='forecast'||day<(role==='helper'?2:3)||s.nfStory.active?.id!==event||s.nfStory.active.cursor!==(role==='helper'?(s.nfStory.completed.includes('hearth.crew.raccoon.meet')?5:1):5))return false;
  const p=ensureCrew(s)[role];if(p.hired)return true;
  if(!transact(s,'nf-story-join-'+role,'crew_hire',{},0))return false;
  p.hired=true;p.onDuty=true;p.ldId=LD_DEFAULT_CREW[role];p.ldJoinedDay=day;p.ldMastery??={};return true;
