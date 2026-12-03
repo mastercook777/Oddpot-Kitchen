@@ -45,3 +45,39 @@ export function nfDialogueCast(d){
  const slots={};for(let i=0;i<=d.cursor;i++){const line=d.lines[i];if(!NF01_SPRITES.has(line.sprite))continue;const side=line.sprite==='chef'?'left':'right';slots[side]={side,sprite:line.sprite,speaker:line.speaker,entered:i===d.cursor&&!slots[side]};}
  return ['left','right'].filter(side=>slots[side]).map(side=>({...slots[side],active:slots[side].sprite===current.sprite&&slots[side].speaker===current.speaker}));
 }
+
+// NF03A: independent story registry; only explicit new journeys opt in.
+const NF03_EVENTS=Object.freeze([
+ {id:'hearth.day1.opening',priority:100,eligible:s=>s.cycle===1&&s.day===1&&s.phase==='forecast',
+  instance:()=> 'hearth.day1.opening',lines:()=>[
+   {speaker:'主厨',sprite:'chef',actorId:'kett',expression:'neutral',text:'师傅出门调查以后，这间食堂就交给我了。也不知道他什么时候才回来。'},
+   {speaker:'主厨',sprite:'chef',actorId:'kett',expression:'neutral',text:'师傅说过，一家好餐馆，隔着半条街都能闻到香味。'},
+   {speaker:'主厨',sprite:'chef',actorId:'kett',expression:'neutral',text:'不过嘛……今天还是先争取有客人进门吧！'},
+   {speaker:'主厨',sprite:'chef',actorId:'kett',expression:'neutral',text:'先看看厨房里有什么，再去林子里找些新鲜食材。怪味食堂，今天开张！'}
+  ]}
+]);
+function nfStoryValid(s){return !!s?.cb3Trial&&s.activeWorld!=='cloud'&&s.nfStory?.version===1&&Array.isArray(s.nfStory.completed);}
+export function nfStoryInit(s){
+ if(!s?.cb3Trial||s.activeWorld==='cloud'||s.nfStory||s.cycle!==1||s.day!==1||s.phase!=='forecast')return false;
+ s.nfStory={version:1,completed:[],active:null};return true;
+}
+export function nfStoryActive(s,registry=NF03_EVENTS){
+ if(!nfStoryValid(s))return null;
+ const a=s.nfStory.active;if(!a)return null;
+ const e=registry.find(x=>x.id===a.id);if(!e||!e.eligible(s)||e.instance(s)!==a.key||s.nfStory.completed.includes(a.key))return null;
+ const lines=e.lines(s);if(!lines.length||!Number.isInteger(a.cursor)||a.cursor<0||a.cursor>=lines.length)return null;
+ return {id:e.id,key:'story:'+a.key,cursor:a.cursor,lines,ready:false,story:true,final:a.cursor===lines.length-1};
+}
+export function nfStorySchedule(s,registry=NF03_EVENTS){
+ if(!nfStoryValid(s))return null;
+ const existing=nfStoryActive(s,registry);if(existing)return existing;
+ s.nfStory.active=null;
+ const e=[...registry].sort((a,b)=>b.priority-a.priority||a.id.localeCompare(b.id)).find(x=>x.eligible(s)&&!s.nfStory.completed.includes(x.instance(s))&&x.lines(s).length);
+ if(!e)return null;
+ s.nfStory.active={id:e.id,key:e.instance(s),cursor:0};return nfStoryActive(s,registry);
+}
+export function nfStoryAdvance(s,registry=NF03_EVENTS){
+ const d=nfStoryActive(s,registry);if(!d)return false;
+ if(d.final){s.nfStory.completed.push(s.nfStory.active.key);s.nfStory.active=null;}else s.nfStory.active.cursor++;
+ return true;
+}
