@@ -629,6 +629,16 @@ export const LD_CREW=Object.freeze({
 const LD_DEFAULT_CREW={helper:'raccoon',helper2:'boar',waiter:'rabbit'};
 // NF03B: explicit story saves use progressive availability; legacy fixtures and other worlds retain their rules.
 export function nfProgressive(s){return !!s?.cb3Trial&&s.activeWorld!=='cloud'&&s.nfStory?.version===1&&Array.isArray(s.nfStory.completed);}
+export function nfFieldCompanionAvailable(s){return nfProgressive(s)&&Object.values(s.crew||{}).some(p=>p?.hired&&p.ldId==='raccoon');}
+export function nfPrepRecommendation(s){
+ if(!nfProgressive(s)||s.cycle!==1||s.day!==1||s.phase!=='prep')return null;
+ const k=ensureKitchen(s);
+ return formalCBRegularMenu(s).filter(id=>s.recipes?.[id]&&!(s.prep?.[id]>0)).map(id=>{
+  const r=RECIPES[id],craft=recipeCraftSnapshot(s,id);if(!r||!craft||!canUse(s,craft.ingredientIds))return null;
+  const times=k.slots.map((slot,i)=>slot.type===recipeCookware(r)?stationDuration(s,KITCHEN_POSITIONS[i],r,null,{craft}):Infinity);
+  const seconds=Math.min(...times);return Number.isFinite(seconds)?{id,seconds,slow:recipeCookware(r)==='POT'||seconds>=10}:null;
+ }).filter(x=>x?.slow).sort((a,b)=>b.seconds-a.seconds||a.id.localeCompare(b.id))[0]||null;
+}
 export function nfSpringUnlocked(s){return !nfProgressive(s)||s.nfStory.mapGate!==true||s.nfStory.completed.includes('hearth.crew.boar.rumor');}
 export function nfMarketUnlocked(s){return !nfProgressive(s)||localStars(s)>=2&&s.nfStory.completed.includes('hearth.market.open');}
 export function nfCrewVisible(s){return !nfProgressive(s)||Object.values(s.crew||{}).some(p=>p?.hired)||nfMarketUnlocked(s)||ldCrewBench(s).length>0;}
@@ -636,7 +646,7 @@ export function nfUpgradeUnlocked(s,type){if(!nfProgressive(s))return true;retur
 export function nfStoryJoinCrew(s,role){
  const event=role==='helper'?'hearth.crew.raccoon':role==='waiter'?'hearth.crew.rabbit':null;
  const day=(s.cycle-1)*3+s.day;
- if(!nfProgressive(s)||!event||s.phase!=='forecast'||day<(role==='helper'?2:3)||s.nfStory.active?.id!==event||s.nfStory.active.cursor!==1)return false;
+ if(!nfProgressive(s)||!event||s.phase!=='forecast'||day<(role==='helper'?2:3)||s.nfStory.active?.id!==event||s.nfStory.active.cursor!==(role==='helper'&&s.nfStory.completed.includes('hearth.crew.raccoon.meet')?5:1))return false;
  const p=ensureCrew(s)[role];if(p.hired)return true;
  if(!transact(s,'nf-story-join-'+role,'crew_hire',{},0))return false;
  p.hired=true;p.onDuty=true;p.ldId=LD_DEFAULT_CREW[role];p.ldJoinedDay=day;p.ldMastery??={};return true;
@@ -944,9 +954,10 @@ export function fieldBranchChoices(f){
     {...zones.finishBoss[0],name:f.region==='spring'?'赤焰断坡':'古树孢巢',description:'危险终点 · 固定 Mini Boss'}
    ]:zones.safe;
 }
-export function enterField(s,route){
+export function enterField(s,route,companionId=null){
  if(s.phase!=='field'||s.field||!(activeWorld(s)==='cloud'?['cloud_safe','cloud_risk']:['safe','risk','spring_safe','spring_risk']).includes(route))return false;
  if(route.startsWith('spring_')&&!nfSpringUnlocked(s))return false;
+ if(companionId!==null&&(companionId!=='raccoon'||!nfFieldCompanionAvailable(s)))return false;
  const risk=route==='risk'||route==='spring_risk'||route==='cloud_risk';
  const startZone=route.startsWith('cloud')?(risk?'cloud_roost':'cloud_dock'):route==='risk'?'old_tree_edge':route==='spring_risk'?'ember_edge':
   route==='spring_safe'?'hot_spring_shallows':'herb_path';
@@ -962,7 +973,7 @@ export function enterField(s,route){
   zoneTitle:route==='cloud_risk'?'雷羽巢缘':route==='cloud_safe'?'云港风道':route==='risk'?'古树兽巢':route==='spring_risk'?'赤焰猎场':
    route==='spring_safe'?'热泉浅滩':'香草小径',
   dangerCommitment:risk,selectedBranches:[],choices:[],weapon:fieldWeaponSnapshot(s),
-  finished:false,...map,...(weatherId?{weatherId,weatherActive}:{}),bento:s.bento?.day===kitchenDayKey(s)?clone(s.bento):null};
+  finished:false,...map,...(companionId?{companionId}:{}),...(weatherId?{weatherId,weatherActive}:{}),bento:s.bento?.day===kitchenDayKey(s)?clone(s.bento):null};
  return true;
 }
 export function completeFieldSegment(s){
@@ -1852,7 +1863,7 @@ if((s.prep[o.recipeId]||0)>0&&(match>=0||!prepared.length)){
   v.salvageStats??={recovered:0,reused:0};
   v.salvageStats.reused++;
   record(s,{type:'salvage_used',order:o.id,recipeId:o.recipeId,sourceOrderId:cooked.sourceOrderId});
- }else if(cooked)o.craft=clone(cooked);
+ }else {if(cooked)o.craft=clone(cooked);record(s,{type:'prep_used',order:o.id,recipeId:o.recipeId});}
  finishOrder(s,o,cooked?.salvaged?cooked.cookedQuality:(o.craft?.quality||s.recipes[o.recipeId]));continue;
 }
 const materialIds=o.craft?.ingredientIds||r.ids;
