@@ -34,6 +34,7 @@ export function nfVisitAdvance(s,offer,dt,skip=false){
  if(v.stage==='leave'){v.elapsed+=Math.max(0,dt);if(v.elapsed>=2.4){delete s.nfVisit;return 'left';}return '';}
  if(!nfRegularVisitIdentity(s,offer)||offer.key!==v.key)return '';
  if(v.stage==='arrival'){v.elapsed=Math.min(3,v.elapsed+Math.max(0,dt));if(skip||v.elapsed>=3){v.stage='talk';v.elapsed=0;return 'talk';}}
+ if(v.stage==='waiting'&&skip){v.stage='talk';return 'talk';}
  if(v.stage==='talk'&&!s.nfDialogue)return 'talk';
  return '';
 }
