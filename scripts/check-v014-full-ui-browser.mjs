@@ -124,7 +124,7 @@ try{
     }
     await page.locator('[data-act="settings"]').first().click();assert.equal(await page.locator('[data-act="stick-mode:floating"]').getAttribute('aria-pressed'),'true');await page.locator('[data-act="stick-mode:fixed"]').click();assert.equal(await page.locator('[data-act="stick-mode:fixed"]').getAttribute('aria-pressed'),'true');assert.equal(await page.evaluate(()=>localStorage.getItem('oddpot-ui-joystick-mode')),'fixed');await page.keyboard.press('Escape');await page.reload({waitUntil:'networkidle'});await page.locator('[data-act="settings"]').first().click();assert.equal(await page.locator('[data-act="stick-mode:fixed"]').getAttribute('aria-pressed'),'true');await page.locator('[data-act="stick-mode:floating"]').click();await page.keyboard.press('Escape');
     const door=page.locator('.ui2-spot[data-act="to-field"]');assert.ok(await door.isVisible());assert.equal(await scene.locator('.v076-home-primary').count(),0);assert.ok((await door.boundingBox()).height>=44);await page.screenshot({path:`${output}/z2c2-home-${width}.png`});
-    await door.click();assert.ok(await page.locator('.z2c-hud').isVisible());assert.equal(await page.locator('.z2c4-routes [data-route]').count(),2);assert.equal(await page.locator('.z2c2-map-art').count(),1);assert.equal(await page.locator('.region-tabs,.route-options').count(),0);const map=await page.locator('.z2c2-map').boundingBox();assert.ok(map.height>=layout.stageHeight*.35,`departure map ${width}×${height}: ${map.height}px / stage ${layout.stageHeight}px (min ${layout.stageHeight*.35}px)`);await page.locator('[data-region="spring"]').click();assert.ok(await page.locator('[data-route="spring_safe"]').isVisible());await page.locator('[data-weapon="POT"]').click();assert.equal(await page.locator('[data-weapon="POT"]').getAttribute('aria-pressed'),'true');await page.screenshot({path:output+'/z2c2-expedition-'+width+'.png'});
+    await door.click();assert.ok(await page.locator('.z2c-hud').isVisible());assert.equal(await page.locator('.z2c4-routes [data-route]').count(),2);assert.equal(await page.locator('.z2c2-map-art').count(),1);assert.equal(await page.locator('.region-tabs,.route-options').count(),0);const map=await page.locator('.z2c2-map').boundingBox();assert.ok(map.height>=125&&map.height<=Math.max(126,height*.30)+2,`compact departure map ${width}×${height}: ${map.height}px; expected readable 126px minimum and at most 30% of viewport`);await page.locator('[data-region="spring"]').click();assert.ok(await page.locator('[data-route="spring_safe"]').isVisible());await page.locator('[data-weapon="POT"]').click();assert.equal(await page.locator('[data-weapon="POT"]').getAttribute('aria-pressed'),'true');await page.screenshot({path:output+'/z2c2-expedition-'+width+'.png'});
     assert.equal(await page.locator('.stage.field').count(),1,'door opens the real field preparation');
     const departure=page.locator('.z2ed3-departure');assert.ok(await departure.isVisible());const travelLayout=await departure.evaluate(el=>({client:el.clientHeight,scroll:el.scrollHeight}));assert.ok(travelLayout.scroll<=travelLayout.client+2,JSON.stringify(travelLayout));for(const act of ['back-from-departure','departure-notebook','bento','skip-field'])assert.ok(await page.locator('[data-act="'+act+'"]').isVisible());await page.locator('[data-act="departure-notebook"]').click();assert.ok(await page.locator('.sheet .v013h-supply-hint').isVisible());assert.ok(await page.locator('.sheet .z2ed3-travel-details').isVisible());await page.keyboard.press('Escape');await page.locator('[data-act="back-from-departure"]').click();assert.equal(await page.locator('.stage.forecast').count(),1);await page.locator('.ui2-spot[data-act="to-field"]').click();assert.equal(await page.locator('[data-weapon="POT"]').getAttribute('aria-pressed'),'true');
     await page.locator('[data-route="spring_safe"]').click();
@@ -455,6 +455,24 @@ try{
     assert.equal(await page.locator('[data-act^="growth-buy:"]').count(),0);
    }
    assert.deepEqual(errors,[]);
+  }finally{await page.close();}
+ }
+ // NF04A1: actual recruited companion selection, compact map and scroll-safe controls.
+ for(const [width,height] of [[320,568],[375,667],[390,844]]){
+  const s=newCB3Trial(15742);s.day=2;s.phase='field';s.onboarding.enabled=false;s.crew.helper.hired=true;s.crew.helper.ldId='raccoon';s.nfStory={version:1,completed:['hearth.day1.opening','hearth.crew.raccoon','hearth.crew.raccoon.travel'],active:null};
+  const page=await browser.newPage({viewport:{width,height},isMobile:true,hasTouch:true,locale:'zh-CN'}),errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  try{
+   await page.addInitScript(v=>localStorage.setItem('oddpot-cb3-trial-v1',JSON.stringify(v)),s);
+   await page.goto(url+'?cb3=1&title=skip',{waitUntil:'networkidle'});await page.waitForFunction(()=>globalThis.__oddpotBuild?.boot==='ready');
+   const party=page.locator('.nf-travel-party'),mate=page.locator('[data-act="nf-companion-toggle"]'),solo=page.locator('[data-act="nf-companion-solo"]');
+   await party.waitFor();assert.equal(await mate.getAttribute('aria-pressed'),'false');assert.equal(await solo.getAttribute('aria-pressed'),'true');
+   const map=await page.locator('.z2c2-map').boundingBox();assert.ok(map.height>=125&&map.height<=Math.max(126,height*.30)+2);
+   await mate.click();assert.equal(await mate.getAttribute('aria-pressed'),'true');assert.equal(await solo.getAttribute('aria-pressed'),'false');assert.ok((await mate.boundingBox()).height>=44&&(await solo.boundingBox()).height>=44);
+   await solo.click();assert.equal(await mate.getAttribute('aria-pressed'),'false');assert.equal(await solo.getAttribute('aria-pressed'),'true');
+   await page.locator('[data-route="safe"]').click();await mate.click();assert.equal(await mate.getAttribute('aria-pressed'),'true');assert.ok(await page.locator('[data-act="t3-depart"]').isEnabled());assert.match(await page.locator('[data-act="t3-depart"]').innerText(),/阿火同行/);
+   assert.ok(await party.evaluate(el=>el.scrollWidth<=el.clientWidth+2));assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+   await page.screenshot({path:output+'/nf04a1-companion-'+width+'.png'});assert.deepEqual(errors,[]);
   }finally{await page.close();}
  }
  // NF02B: real named guest dialogue, three mobile widths, local online and standalone.
