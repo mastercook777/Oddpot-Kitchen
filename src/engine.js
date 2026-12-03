@@ -491,7 +491,7 @@ export function reassignIdleCooks(v,s=null){
   v.events?.push({type:'crew_move',role,from:key,to:stationId(next),t:v.time});
  }
 }
-export function thirdKitchenBundleAvailable(s){return s.phase==='upgrade'&&!s.kitchen?.thirdUnlocked&&localStars(s)>=1&&(s.dining?.tableCount||2)>=4&&s.coins>=THIRD_KITCHEN_BUNDLE_COST;}
+export function thirdKitchenBundleAvailable(s){return s.phase==='upgrade'&&nfBoarKnown(s)&&!s.kitchen?.thirdUnlocked&&localStars(s)>=1&&(s.dining?.tableCount||2)>=4&&s.coins>=THIRD_KITCHEN_BUNDLE_COST;}
 export function buyThirdKitchenBundle(s){
  if(!thirdKitchenBundleAvailable(s))return false;
  if(!transact(s,'third-kitchen-crew-bundle','room_staff_upgrade',{},-THIRD_KITCHEN_BUNDLE_COST))return false;
@@ -554,7 +554,7 @@ export function buySteamer(s){
  if(!steamerAvailable(s)||!transact(s,'cloud-steamer','upgrade',{},-STEAMER_COST))return false;
  ensureKitchen(s).steamerOwned=true;return true;
 }
-export function grillAvailable(s){return s.phase==='upgrade'&&localStars(s)>=2&&ensureKitchen(s).thirdUnlocked&&!s.kitchen.grillOwned&&s.coins>=GRILL_COST}
+export function grillAvailable(s){return s.phase==='upgrade'&&nfBoarKnown(s)&&localStars(s)>=2&&ensureKitchen(s).thirdUnlocked&&!s.kitchen.grillOwned&&s.coins>=GRILL_COST}
 export function buyGrill(s){
  if(!grillAvailable(s)||!transact(s,'grill-fork-bundle','upgrade',{},-GRILL_COST))return false;
  s.kitchen.grillOwned=true;return true;
@@ -640,6 +640,27 @@ export function nfPrepRecommendation(s){
  }).filter(x=>x?.slow).sort((a,b)=>b.seconds-a.seconds||a.id.localeCompare(b.id))[0]||null;
 }
 export function nfSpringUnlocked(s){return !nfProgressive(s)||s.nfStory.mapGate!==true||s.nfStory.completed.includes('hearth.crew.boar.rumor');}
+// NF04B: story identity and knowledge are independent of purchased workstations.
+export function nfBoarKnown(s){return !nfProgressive(s)||s.nfStory.mapGate!==true||s.nfStory.boarJoined===true||!!s.kitchen?.thirdUnlocked||!!s.kitchen?.grillOwned||!!s.crew?.helper2?.hired;}
+export function nfBoarRescuePending(s){return nfProgressive(s)&&!nfBoarKnown(s)&&!s.nfStory.boarRescued&&localStars(s)>=1&&s.nfStory.completed.includes('hearth.crew.boar.rumor');}
+export function nfBoarSpawn(s,enemy){
+ const f=s.field;if(!nfBoarRescuePending(s)||s.phase!=='field'||!f?.action||f.settled||f.finished||f.region!=='spring'||f.segmentIndex!==3||f.nfRescue||!enemy?.isBoss||enemy.kind!=='boss_ember'||enemy.hp!==0||f.bossDefeated!==enemy.id||!f.enemies.includes(enemy))return false;
+ f.nfRescue={id:'boar',x:enemy.x,y:enemy.y,facing:{x:0,y:1},status:'waiting',moving:false};return true;
+}
+export function nfBoarContact(s){
+ const f=s.field,p=f?.nfRescue;if(!nfBoarRescuePending(s)||s.phase!=='field'||!f||f.settled||f.finished||f.hp<=0||p?.status!=='waiting'||!f.pos||Math.hypot(p.x-f.pos.x,p.y-f.pos.y)>.95)return false;
+ p.status='talking';return true;
+}
+export function nfBoarEscort(s){
+ const f=s.field,p=f?.nfRescue;if(!nfBoarRescuePending(s)||s.phase!=='field'||f.settled||f.hp<=0||p?.status!=='talking'||s.nfStory.active?.id!=='hearth.crew.boar.rescue'||s.nfStory.active.cursor!==2)return false;
+ p.status='escort';return true;
+}
+export function nfBoarJoin(s){
+ if(!nfProgressive(s)||!s.nfStory.boarRescued||s.nfStory.active?.id!=='hearth.crew.boar.join'||s.nfStory.active.cursor!==3||!['research','forecast'].includes(s.phase))return false;
+ if(s.nfStory.boarJoined)return true;
+ if(!transact(s,'nf-story-join-boar','crew_hire',{},0))return false;
+ s.nfStory.boarJoined=true;return true;
+}
 export function nfMarketUnlocked(s){return !nfProgressive(s)||localStars(s)>=2&&s.nfStory.completed.includes('hearth.market.open');}
 export function nfCrewVisible(s){return !nfProgressive(s)||Object.values(s.crew||{}).some(p=>p?.hired)||nfMarketUnlocked(s)||ldCrewBench(s).length>0;}
 export function nfUpgradeUnlocked(s,type){if(!nfProgressive(s))return true;return type==='POT'?localStars(s)>=1:type==='WOK'||type==='bag'?(s.history?.length||0)>=2:true;}
@@ -985,7 +1006,7 @@ export function completeFieldSegment(s){
   return settleField(s,'completed');
  }
  recordEcologySegment(f,'continued');
- f.segmentStatus='choice';f.choices=fieldBranchChoices(f).map((a,i)=>({...a,choiceId:f.segmentIndex+'-'+i}));
+ f.segmentStatus='choice';f.choices=fieldBranchChoices(f).map((a,i)=>({...a,...(nfBoarRescuePending(s)&&f.region==='spring'&&f.segmentIndex===2&&a.danger?{description:a.description+' · 寻找小炭'}:{}),choiceId:f.segmentIndex+'-'+i}));
  return true;
 }
 export function chooseFieldBranch(s,choiceId){
@@ -1023,6 +1044,7 @@ function recordEcologySegment(f,reason){
 }
 export function settleField(s,reason='retreat'){const f=s.field;if(!f||f.settled)return false;let items={...f.bag};if(reason==='faint')for(const id of Object.keys(items)){items[id]=Math.ceil(items[id]/2);if(items[id]===0)delete items[id]};f.settled=true;f.reason=reason;f.winnings=items;const settled=transact(s,`field-${s.cycle}-${s.day}`,'exploration',items);
  if(activeWorld(s)==='cloud'&&settled){s.cloudProgress??={explored:false,servedLocal:0};s.cloudProgress.explored=true;}
+ if(settled&&nfBoarRescuePending(s)&&f.nfRescue?.status==='escort'&&f.hp>0&&['retreat','completed'].includes(reason))s.nfStory.boarRescued=true;
  if(settled){recordEcologySegment(f,reason);
   if(f.encounterPlan?.version==='0.11-C'){
    s.encounterProgress??={misses:0};

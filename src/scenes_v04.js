@@ -352,6 +352,7 @@ export function drawField(canvas,s,clock){const size=setCanvas(canvas);if(!size|
  }
  for(const fx of f.popFx||[]){if(smoothFx&&fx.text==='💥'){if(!three)drawFieldBurst(c,fx);continue;}if(!three&&smoothFx&&String(fx.text).startsWith('+'))drawFieldCollection(c,fx);c.save();c.translate(fx.x,fx.y-(.76-fx.ttl)*.5);c.scale(1/sc,1/sc);text(c,fx.text,0,-17,fx.color||'#fff1b1',12);c.restore()}
  if(!three&&f.companion?.id==='raccoon'){const p=f.companion;c.save();c.translate(p.x,p.y);c.scale(1/sc,1/sc);pixelActor(c,'raccoon',0,0,1.38,{face:p.facing?.x<0?-1:1,walk:p.moving?clock:0,attack:!!p.swing});if(p.swing){const angle=Math.atan2(p.facing?.y||0,p.facing?.x||1)+(p.swing.time<.22?-1.1:Math.min(1.1,(p.swing.time-.22)*8));c.rotate(angle);c.strokeStyle='#6c4930';c.lineWidth=3;c.beginPath();c.moveTo(5,0);c.lineTo(17,0);c.stroke();c.fillStyle='#737d74';c.beginPath();c.ellipse(21,0,7,5,0,0,Math.PI*2);c.fill();c.rotate(-angle);}text(c,'阿火',0,-24,'#ffe8ae',10);c.restore();}
+ if(!three&&f.nfRescue){const p=f.nfRescue;c.save();c.translate(p.x,p.y);c.scale(1/sc,1/sc);pixelActor(c,'boar',0,0,1.38,{face:p.facing?.x<0?-1:1,walk:p.moving?clock:0});text(c,p.status==='waiting'?'！小炭':'小炭',0,-25,'#ffe8ae',10);c.restore();}
  c.save();c.translate(f.pos.x,f.pos.y);c.scale(1/sc,1/sc);
  const attackPose=fieldAttackPose(f);c.translate(attackPose.x,attackPose.y);
  if(!three){
