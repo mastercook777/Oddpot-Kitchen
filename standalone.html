@@ -13106,7 +13106,7 @@ function nfDialogueCast(d){
  return ['left','right'].filter(side=>slots[side]).map(side=>({...slots[side],active:slots[side].sprite===current.sprite&&slots[side].speaker===current.speaker}));
 }
 
-// NF03D: narrative cues are read-only and share the existing phase and result state.
+// NF03C: narrative cues are read-only and share the existing phase and result state.
 function nfDay1Cue(s,step=s?.phase){
  if(!nfProgressive(s)||s.cycle!==1||s.day!==1||s.onboarding?.enabled===false||!s.nfStory.completed.includes('hearth.day1.opening'))return '';
  if(step==='forecast'&&s.phase==='forecast')return '师傅的库存还在。先看看今天需要什么，再出门找食材。';
