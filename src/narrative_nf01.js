@@ -47,6 +47,28 @@ export function nfDialogueCast(d){
  return ['left','right'].filter(side=>slots[side]).map(side=>({...slots[side],active:slots[side].sprite===current.sprite&&slots[side].speaker===current.speaker}));
 }
 
+// NF03C: narrative cues are read-only and share the existing phase and result state.
+export function nfDay1Cue(s,step=s?.phase){
+ if(!nfProgressive(s)||s.cycle!==1||s.day!==1||s.onboarding?.enabled===false||!s.nfStory.completed.includes('hearth.day1.opening'))return '';
+ if(step==='forecast'&&s.phase==='forecast')return '师傅的库存还在。先看看今天需要什么，再出门找食材。';
+ if(step==='departure'&&s.phase==='field'&&!s.field)return '先选路线，再挑厨具';
+ if(step==='harvest'&&s.phase==='research'&&s.field?.settled){
+  const n=Object.values(s.field.winnings||{}).reduce((a,b)=>a+b,0);
+  return s.field.reason==='faint'?'还好回来了。先用剩下的食材，今晚照常开门。':n?'带回新鲜食材了！去厨房试试新味道。':'空手回来了也没关系，先用库里的食材。';
+ }
+ if(step==='research'&&s.phase==='research'&&!s.cook&&!s.researchReceipt){
+  if(s.lastCook?.cbCollected)return '新工艺已收藏';
+  if(s.lastCook&&!s.lastCook.sellable)return '再试一次，或先用旧菜';
+  if(s.lastCook?.sellable)return '再试一道，或去上架';
+  return s.field?.settled?'用手头食材试做':'先用库存试做';
+ }
+ if(step==='receipt'&&s.phase==='research'&&s.researchReceipt&&s.lastCook)return s.lastCook.cbCollected?'好，把这道菜记在手记里了。':s.lastCook.sellable?'闻起来不错！先收藏工艺，今晚就能试着卖给客人。':'火候还没掌握好。没关系，旧菜也能开店。';
+ if(step==='menu'&&s.phase==='menu')return s.lastCook?.cbCollected?'试试新工艺':'先定今晚三道菜';
+ if(step==='prep'&&s.phase==='prep')return '检查库存与厨位';
+ if(step==='report'&&s.phase==='report'&&s.report)return s.report.served>0?'第一晚总算有人吃上饭了。看看有哪些地方明天还能做得更好。':'今天还没能让客人吃上饭，先看看哪里出了问题。明天再试！';
+ return '';
+}
+
 // NF03A: independent story registry; only explicit new journeys opt in.
 const NF03_EVENTS=Object.freeze([
  {id:'hearth.day1.opening',priority:100,eligible:s=>s.cycle===1&&s.day===1&&s.phase==='forecast',
@@ -54,7 +76,12 @@ const NF03_EVENTS=Object.freeze([
    {speaker:'主厨',sprite:'chef',actorId:'kett',expression:'neutral',text:'师傅出门调查以后，这间食堂就交给我了。也不知道他什么时候才回来。'},
    {speaker:'主厨',sprite:'chef',actorId:'kett',expression:'neutral',text:'师傅说过，一家好餐馆，隔着半条街都能闻到香味。'},
    {speaker:'主厨',sprite:'chef',actorId:'kett',expression:'neutral',text:'不过嘛……今天还是先争取有客人进门吧！'},
-   {speaker:'主厨',sprite:'chef',actorId:'kett',expression:'neutral',text:'先看看厨房里有什么，再去林子里找些新鲜食材。怪味食堂，今天开张！'}
+   {speaker:'主厨',sprite:'chef',actorId:'kett',expression:'neutral',text:'先看看门边的公告牌，再到林子里找些新鲜食材。怪味食堂，今天开张！'}
+  ]},
+ {id:'hearth.day1.closing',priority:95,eligible:s=>s.cycle===1&&s.day===1&&s.phase==='upgrade'&&s.report?.absoluteDay===1&&s.nfStory.completed.includes('hearth.day1.opening'),
+  instance:()=> 'hearth.day1.closing',lines:s=>[
+   {speaker:'主厨',sprite:'chef',actorId:'kett',text:s.report.served>0?'今天终于把师傅的小馆重新开起来了！'+(s.report.profit<0?'不过账本可还得好好算算。':'看来我的厨艺还不算白学。'):'第一天比想象中难啊……明天得换个办法。'},
+   {speaker:'主厨',sprite:'chef',actorId:'kett',text:'做菜、取餐、招呼客人，一个人真有点忙不过来。要是有人愿意一起守着这间小馆就好了。'}
   ]},
  {id:'hearth.crew.raccoon',priority:90,eligible:s=>s.phase==='forecast'&&(s.cycle-1)*3+s.day>=2&&!s.crew?.helper?.hired,
   instance:()=> 'hearth.crew.raccoon',lines:()=>[
