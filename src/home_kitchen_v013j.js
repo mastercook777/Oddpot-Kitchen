@@ -5,7 +5,7 @@ export function homeKitchenActors(s,time,reducedMotion=false){
  const crew=s.crew||{};
  const moving=!reducedMotion;
  const sway=(phase,span)=>moving?Math.sin(time*.68+phase)*span:0;
- if(s.cb3Trial&&s.activeWorld!=='cloud')return ldHomeActors(s,time,reducedMotion);
+ if(s.cb3Trial&&s.activeWorld!=='cloud')return nfVisitActors(s,ldHomeActors(s,time,reducedMotion),reducedMotion);
  const actors=[{id:'home-chef',kind:'chef',x:.50+sway(0,.095),y:.314+sway(1,.018),walk:moving,working:moving&&Math.sin(time*.68)>0}];
  if(crew.helper?.hired){
   const station=Math.min(2,crew.helper.station||0),base=[.16,.84,.42][station];
@@ -85,6 +85,27 @@ export function ldHomeActors(s,time,reduced=false){
  return actors;
 }
 
+// NF04D: actual visitor and chef share the safe central aisle, with no order or reward.
+export function nfVisitActors(s,actors,reduced=false){
+ const v=s.nfVisit;if(!v||s.phase!=='forecast'||!s.cb3Trial||s.activeWorld==='cloud')return actors;
+ const hero=actors.find(a=>a.kind==='chef');if(!hero)return actors;
+ const lerp=(a,b,q)=>a+(b-a)*Math.max(0,Math.min(1,q));
+ const h={x:.5,y:.615},g={x:.5,y:.725},door={x:.5,y:1.025};
+ let guest={...g,walk:false,direction:'up',activity:'chat'},hp={...h,walk:false,direction:'down',activity:'chat'};
+ const t=Math.max(0,v.elapsed||0),origin=v.origin||{x:.5,y:.474};
+ if(v.stage==='arrival'&&!reduced){
+  const p=Math.min(1,t/2.5);guest={x:g.x,y:lerp(door.y,g.y,p),walk:p<1,direction:'up',activity:p<1?'walk':'chat'};
+  const x=lerp(origin.x,h.x,t/.9),y=t<.9?origin.y:lerp(origin.y,h.y,(t-.9)/1.5);
+  hp={x,y,walk:t<2.4,direction:t<.9?(origin.x<h.x?'right':'left'):'down',activity:t<2.4?'walk':'chat'};
+ }else if(v.stage==='leave'){
+  if(reduced)return actors;
+  const p=Math.min(1,t/2.4);guest={x:g.x,y:lerp(g.y,door.y,p),walk:true,direction:'down',activity:'walk'};
+  const q=Math.min(1,t/1.3);hp={x:lerp(h.x,hero.x,Math.max(0,(t-1.3)/1.1)),y:lerp(h.y,hero.y,q),walk:true,direction:q<1?'up':hero.x<h.x?'left':'right',activity:'walk'};
+ }
+ Object.assign(hero,hp,{working:false,activityTime:t});
+ actors.push({id:'home-regular-visitor',guestId:v.guestId,kind:v.kind,name:v.name,...guest,activityTime:t});
+ return actors;
+}
 // Presentation-only read receipt; never changes the daily goal or ledger.
 export function ldNoticeboardUnread(s){
  return !!s.cb3Trial&&s.activeWorld!=='cloud'&&s.phase==='forecast'&&s.ldNoticeboardReadDay!==((s.cycle||1)+':'+(s.day||1));
@@ -106,7 +127,7 @@ export function ldMorningThought(s,time,actors=ldHomeActors(s,time,false)){
  return {actor:'home-chef',text,kind:'thought'};
 }
 export function homeKitchenChatter(s,time,reducedMotion=false){
- if(reducedMotion||s?.nfDialogue)return null;
+ if(reducedMotion||s?.nfDialogue||s?.nfVisit)return null;
  if(s.cb3Trial&&s.activeWorld!=='cloud'){
   // Bubbles derive from visible activity, never from an unrelated clock.
   const actors=ldHomeActors(s,time,false),partner=actors.find(a=>a.kind.startsWith('helper')&&a.activity==='chat');

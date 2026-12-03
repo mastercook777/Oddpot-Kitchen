@@ -662,6 +662,13 @@ export function nfBoarJoin(s){
  s.nfStory.boarJoined=true;return true;
 }
 export function nfMarketUnlocked(s){return !nfProgressive(s)||localStars(s)>=2&&s.nfStory.completed.includes('hearth.market.open');}
+export const NF04D_MARKET_ORDER=['otter','owl','mushroom','red_panda','dwarf','deer'];
+export function nfMarketNextEncounter(s){
+ if(!nfProgressive(s)||s.nfStory.marketGate!==true||!nfMarketUnlocked(s)||s.phase!=='forecast')return null;
+ const day=totalBusinessDay(s);if(s.nfStory.marketMeetDay===day)return null;
+ return NF04D_MARKET_ORDER.find(id=>!s.nfStory.completed.includes('hearth.market.meet.'+id))||null;
+}
+export function nfMarketMeet(s,id){if(nfMarketNextEncounter(s)!==id||s.nfStory.active?.id!=='hearth.market.meet.'+id||s.nfStory.active.cursor!==2)return false;s.nfStory.marketMeetDay=totalBusinessDay(s);return true;}
 export function nfCrewVisible(s){return !nfProgressive(s)||Object.values(s.crew||{}).some(p=>p?.hired)||nfMarketUnlocked(s)||ldCrewBench(s).length>0;}
 export function nfUpgradeUnlocked(s,type){if(!nfProgressive(s))return true;return type==='POT'?localStars(s)>=1:type==='WOK'||type==='bag'?(s.history?.length||0)>=2:true;}
 export function nfStoryJoinCrew(s,role){
@@ -684,10 +691,11 @@ export function ldCrewMarket(s){
  const owned=new Set([...Object.keys(LD_DEFAULT_CREW).map(role=>ldCrewId(s,role)),...ldCrewBench(s).map(p=>p.ldId)]);
  const hash=id=>{let n=((Number(s.seed)||0)^Math.imul(period+1,0x9e3779b1))>>>0;for(const c of id)n=Math.imul(n^c.charCodeAt(0),16777619)>>>0;return n;};
  const alumniIds=new Set(ldCrewAlumni(s).map(p=>p.ldId));
- const candidates=Object.keys(LD_CREW).filter(id=>!Object.values(LD_DEFAULT_CREW).includes(id)||alumniIds.has(id));
+ const gated=nfProgressive(s)&&s.nfStory.marketGate===true;
+ const candidates=Object.keys(LD_CREW).filter(id=>alumniIds.has(id)||(!Object.values(LD_DEFAULT_CREW).includes(id)&&(!gated||s.nfStory.completed.includes('hearth.market.meet.'+id))));
  const sort=(a,b)=>hash(a)-hash(b)||a.localeCompare(b),normal=candidates.filter(id=>LD_CREW[id].tier==='普通').sort(sort);
  const elite=candidates.filter(id=>LD_CREW[id].tier==='优秀').sort();
- const selected=localStars(s)>=1?[...normal.slice(0,2),elite[(((Number(s.seed)||0)>>>0)+period)%elite.length]]:normal.slice(0,3);
+ const selected=localStars(s)>=1?[...normal.slice(0,2),...(elite.length?[elite[(((Number(s.seed)||0)>>>0)+period)%elite.length]]:[])]:normal.slice(0,3);
  return selected.filter(id=>!owned.has(id));
 }
 export function ldCrewCanPlace(s,role,id){
@@ -1450,7 +1458,7 @@ export function ldLifeOffer(s){
  const g=guests.length?guests[ldEventHash(seed^39)%guests.length]:null;
  const role=['helper','helper2','waiter','waiter2'].find(r=>s.crew?.[r]?.hired&&ldCrewProfile(s,r));const staff=role?ldCrewProfile(s,role).name:null;const staffActor=staff?{name:staff,sprite:ldCrewProfile(s,role).species,level:s.crew[role]?.level||1}:null;
  if(phase==='forecast'){
-  if(g)add('regular_visit','熟客清晨来访',g.name+'路过食堂，顺手带来林边采到的菌菇。','收下幽光蘑菇 ×1',{mushroom:1},0,{name:g.name,sprite:g.segment});
+  if(g)add('regular_visit','熟客清晨来访',g.name+'路过食堂，顺手带来林边采到的菌菇。','收下幽光蘑菇 ×1',{mushroom:1},0,{name:g.name,sprite:g.segment,guestId:g.guestId||REGULAR_GUESTS[g.segment]?.id});
   if(staff)add('forage_tip','伙伴的采集建议',staff+'提醒你，今天出门可以留心菜圃和林边的食材。','记下建议：根据今日天气与路线选择采集点',{},0,staffActor);
   if(ldWeatherId(s)==='rain')add('rain_shelter','屋檐下避雨的街坊','一位当地街坊在屋檐下等雨小一点，聊起林地最近的收成。','聊几句，送别街坊');
  }
