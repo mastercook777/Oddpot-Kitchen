@@ -15,6 +15,7 @@ const NF01_ANONYMOUS={rain_shelter:'街坊',neighbor_swap:'邻居'};
 const NF01_SPRITES=new Set(['chef','adventurer','family','regular','raccoon','rabbit','boar','otter','mushroom','owl','red_panda','dwarf','deer']);
 // NF04C: only genuine hired staff can own a scene interaction marker.
 const NF04C_CREW_EVENTS=new Set(['forage_tip','recipe_idea','staff_prep','crew_supper']);
+export function nfCrewLifeEvent(s,offer){return !!s?.cb3Trial&&s.activeWorld!=='cloud'&&NF04C_CREW_EVENTS.has(offer?.id);}
 export function nfCrewLifeRole(s,offer){
  if(!s?.cb3Trial||s.activeWorld==='cloud'||!NF04C_CREW_EVENTS.has(offer?.id)||!offer.actor)return null;
  return ['helper','helper2','waiter','waiter2'].find(role=>{const p=s.crew?.[role];if(!p?.hired)return false;const q=ldCrewProfile(s,role);return q?.name===offer.actor.name&&q?.species===offer.actor.sprite;})||null;

@@ -1,6 +1,6 @@
 import {DEV_SAVE_KEY,devConfig,devMakeState,devSavedState} from './devtools_01.js?v=devtools01';
 import {nfPortraitMarkup} from './nf_portrait_art.js?v=nf03a1';
-import {nfDialogueActive,nfDialogueOpen,nfDialogueStep,nfDialogueClose,nfDialogueCast,nfStoryInit,nfStoryActive,nfStorySchedule,nfStoryAdvance,nfDay1Cue,nfCrewLifeRole,nfCompleteCrewLife} from './narrative_nf01.js?v=nf04c';
+import {nfDialogueActive,nfDialogueOpen,nfDialogueStep,nfDialogueClose,nfDialogueCast,nfStoryInit,nfStoryActive,nfStorySchedule,nfStoryAdvance,nfDay1Cue,nfCrewLifeRole,nfCrewLifeEvent,nfCompleteCrewLife} from './narrative_nf01.js?v=nf04c';
 import {ldNoticeboardUnread,ldReadNoticeboard} from './home_kitchen_v013j.js?v=nf04c';
 import {oddpotCelestialAt,oddpotPhaseHour} from './celestial_clock.js?v=cb3-nf04a1';
 import {CB_FORMULAS,resolveCBFormula} from './cooking_formulas_p1.js?v=cb2p1';
@@ -179,7 +179,7 @@ function ldMorningUI(s){return s.phase==='forecast'&&ldSceneFirstRoom(s);}
 function shell(stage,dock){
  const life=ldLifeOffer(game);
  const walk=game.phase==='service'&&game.service?.walkable,home=game.phase==='forecast',fieldLive=game.phase==='field'&&game.field?.action&&game.field.segmentStatus!=='choice';
- return `<div class="game-shell ${formalCBChapter(game)?'r45-hud-shell':''} ${t3Workstation()?'t3-temporal':''} ${formalCBChapter(game)?'t3b-hearthcraft':''} ${activeWorld(game)==='cloud'?'world-cloud':''} ${ldSceneFirstRoom(game)?'ld-scene-first':''} ${ldMorningUI(game)?'ld-morning':''} ${walk?'v075-game-shell is-diner-playing z2a-live z2a-diner':''} ${fieldLive?'z2a-live z2a-field':game.phase==='field'?'z2c-route':''} ${home?'v076-home-shell z2c-home':''} ${z2bPhase()?'z2b-shell z2b-'+game.phase:''} ${r42aPreparing()?'r42a-prep-shell':''} ${game.phase==='field'&&game.field?.action?'is-field-playing':''}">${hud()}<main class="stage ${game.phase}${game.cook?' wok-active':''}">${stage}${life&&!overlay&&!ldMorningUI(game)&&!nfCrewLifeRole(game,life)?ldLifeChip(life):''}${playablePhase()&&!walk?sceneNotice():''}</main>${ldMorningUI(game)?(message&&message!=='今天会有怎样的客人上门呢？'?toast():''):r42aPreparing()||playablePhase()||home||game.phase==='menu'||game.phase==='prep'||(game.phase==='research'&&['v063-live','v014c-grill'].includes(game.cook?.mode))?'':toast()}${walk?'':`<nav class="dock">${dock}</nav>`}${overlayMarkup()}</div>`;
+ return `<div class="game-shell ${formalCBChapter(game)?'r45-hud-shell':''} ${t3Workstation()?'t3-temporal':''} ${formalCBChapter(game)?'t3b-hearthcraft':''} ${activeWorld(game)==='cloud'?'world-cloud':''} ${ldSceneFirstRoom(game)?'ld-scene-first':''} ${ldMorningUI(game)?'ld-morning':''} ${walk?'v075-game-shell is-diner-playing z2a-live z2a-diner':''} ${fieldLive?'z2a-live z2a-field':game.phase==='field'?'z2c-route':''} ${home?'v076-home-shell z2c-home':''} ${z2bPhase()?'z2b-shell z2b-'+game.phase:''} ${r42aPreparing()?'r42a-prep-shell':''} ${game.phase==='field'&&game.field?.action?'is-field-playing':''}">${hud()}<main class="stage ${game.phase}${game.cook?' wok-active':''}">${stage}${life&&!overlay&&!ldMorningUI(game)&&!nfCrewLifeEvent(game,life)?ldLifeChip(life):''}${playablePhase()&&!walk?sceneNotice():''}</main>${ldMorningUI(game)?(message&&message!=='今天会有怎样的客人上门呢？'?toast():''):r42aPreparing()||playablePhase()||home||game.phase==='menu'||game.phase==='prep'||(game.phase==='research'&&['v063-live','v014c-grill'].includes(game.cook?.mode))?'':toast()}${walk?'':`<nav class="dock">${dock}</nav>`}${overlayMarkup()}</div>`;
 }
 function earnedPromotions(){
  return Object.keys(CREW_ROLES).map(role=>({role,name:crewRoleName(game,role),promotion:crewPromotion(game,role)}))
@@ -330,7 +330,7 @@ let growthCameraZ2d2='kitchen';
 function nfSelectedCompanion(){const id=game.nfCompanionDraft;return id&&nfFieldCompanionAvailable(game,id)?id:null;}
 function nfCrewLifeMarker(){
  const e=ldLifeOffer(game),role=nfCrewLifeRole(game,e);if(!role||overlay)return '';
- return '<button type="button" hidden data-nf-crew-actor="home-'+role+'" data-act="ld-life-open" aria-label="'+esc(e.actor.name+' · 有话想说')+'" style="position:absolute;z-index:35;left:0;top:0;transform:translate(-50%,-50%);width:44px;height:44px;min-height:44px;padding:0;background:transparent;border:0;box-shadow:none;pointer-events:auto;text-align:center"><span aria-hidden="true" style="display:inline-grid;place-items:center;width:23px;height:27px;border:1px solid #f6d893;border-radius:7px;background:#324637;color:#ffdf86;font:bold 21px system-ui;box-shadow:0 2px 5px #151b14b0">!</span></button>';
+ return '<button type="button" hidden data-nf-crew-actor="home-'+role+'" data-act="ld-life-open" aria-label="'+esc(e.actor.name+' · 有话想说')+'" style="visibility:hidden;position:absolute;z-index:35;left:0;top:0;transform:translate(-50%,-50%);width:44px;height:44px;min-height:44px;padding:0;background:transparent;border:0;box-shadow:none;pointer-events:auto;text-align:center"><span aria-hidden="true" style="display:inline-grid;place-items:center;width:23px;height:27px;border:1px solid #f6d893;border-radius:7px;background:#324637;color:#ffdf86;font:bold 21px system-ui;box-shadow:0 2px 5px #151b14b0">!</span></button>';
 }
 function restaurantView(interactive=false){
  const v=['report','upgrade'].includes(game.phase)?null:game.service;
@@ -455,12 +455,12 @@ function ldMailboxSpot(s){
  return '<button type="button" class="ld-mailbox ld-mailbox-object" data-act="ld-mailbox" data-ui2-anchor=".70,1.02" data-ld-mail-unread="'+(box.unread?'1':'0')+'" style="left:70%;top:86%" aria-label="'+(box.unread?'信箱 · 有未读来信':'信箱')+'"><span class="ld-mailbox-fallback" aria-hidden="true"><i></i></span>'+(box.unread?'<span class="ld-mailbox-envelope" aria-hidden="true">✉</span>':'<span class="ld-mailbox-fallback-halo" aria-hidden="true"></span>')+'</button>';
 }
 function ldNoticeboardSpot(s){
- const offer=ldLifeOffer(s),e=nfCrewLifeRole(s,offer)?null:offer,unread=ldNoticeboardUnread(s);
+ const offer=ldLifeOffer(s),e=nfCrewLifeEvent(s,offer)?null:offer,unread=ldNoticeboardUnread(s);
  return '<button type="button" class="ld-noticeboard-object" data-act="ui2-forecast" data-ui2-anchor=".30,1.02" data-ld-notice-event="'+(e?'1':'0')+'" data-ld-notice-unread="'+(unread?'1':'0')+'" style="left:30%;top:86%" aria-label="'+(unread?'公告牌 · 查看今日目标（未读）':e?'公告牌 · 今日目标 · 有日常事件':'公告牌 · 今日目标与预报')+'"><span class="ld-noticeboard-fallback" aria-hidden="true"></span>'+((unread||!e)?'<span class="ld-noticeboard-fallback-halo" aria-hidden="true"></span>':'')+(unread?'<span class="ld-noticeboard-primary" aria-hidden="true"><span class="ld-noticeboard-title">查看今日目标</span><span class="ld-noticeboard-bang">!</span></span>':e?'<span class="ld-noticeboard-marker" aria-hidden="true">!</span>':'')+'</button>';
 }
 function ldNoticeboardEvent(s){
  const e=ldMorningUI(s)&&ldLifeOffer(s);
- return e&&!nfCrewLifeRole(s,e)?'<section class="ld-guest-letter" style="padding:10px;margin:8px 0;border:1px solid #ad915d;border-radius:7px"><h3>今日的小插曲</h3><button type="button" class="game-btn secondary wide" data-act="ld-life-open" data-ld-life-chip="'+esc(e.id)+'">'+esc(e.title)+' ›</button></section>':'';
+ return e&&!nfCrewLifeEvent(s,e)?'<section class="ld-guest-letter" style="padding:10px;margin:8px 0;border:1px solid #ad915d;border-radius:7px"><h3>今日的小插曲</h3><button type="button" class="game-btn secondary wide" data-act="ld-life-open" data-ld-life-chip="'+esc(e.id)+'">'+esc(e.title)+' ›</button></section>':'';
 }
 function ldLifeChip(e){
  return '<button type="button" data-act="ld-life-open" data-ld-life-chip="'+esc(e.id)+'" aria-label="'+esc('日常小插曲：'+e.title)+'" style="position:absolute;z-index:12;top:8px;right:8px;max-width:62%;min-height:44px;padding:6px 10px;border:1px solid #d4b777;border-radius:8px;background:#403d2cf5;color:#fff0ce;box-shadow:0 2px 6px #2228;font-size:12px">✉ '+esc(e.title)+' <b>›</b></button>';

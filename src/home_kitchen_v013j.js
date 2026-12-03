@@ -128,7 +128,7 @@ export function homeKitchenChatter(s,time,reducedMotion=false){
 // NF04C marker positioning is presentation-only and shared by both renderers.
 export function nfSyncCrewMarker(parent,anchors,w,h){
  const el=parent?.querySelector('[data-nf-crew-actor]');if(!el)return null;
- const a=anchors.find(p=>p.id===el.dataset.nfCrewActor);if(!a||!Number.isFinite(a.x)||!Number.isFinite(a.y)||w<=0||h<=0){el.hidden=true;return null;}
+ const a=anchors.find(p=>p.id===el.dataset.nfCrewActor);if(!a||!Number.isFinite(a.x)||!Number.isFinite(a.y)||w<=0||h<=0){el.hidden=true;el.style.visibility='hidden';return null;}
  const x=Math.max(22,Math.min(w-22,a.x)),y=Math.max(22,Math.min(h-22,a.y-17));
- el.style.left=(100*x/w)+'%';el.style.top=(100*y/h)+'%';el.hidden=false;return el.dataset.nfCrewActor;
+ el.style.left=(100*x/w)+'%';el.style.top=(100*y/h)+'%';el.hidden=false;el.style.visibility='visible';return el.dataset.nfCrewActor;
 }
