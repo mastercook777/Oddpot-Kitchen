@@ -1,6 +1,6 @@
 {
   "batch": "second-crew-portraits",
-  "status": "otter and mushroom approved and staged; owl pending; not integrated or published",
+  "status": "all three second crew portraits approved and staged; ready for integration; not integrated or published",
   "canvas": {
     "width": 768,
     "height": 1024,
@@ -78,9 +78,43 @@
       "approval": "user approved final portrait and archive 2026-12-03",
       "styleStatus": "approved; staged only",
       "technicalNote": "Source PNG preserved; Drive readback SHA-256 matches original. Alpha below 8 cleared, proportional resize, bottom-center placement, quality 92 WebP; decoded RGBA and light/dark previews checked."
+    },
+    {
+      "id": "owl",
+      "name": "咕咕",
+      "expression": "neutral",
+      "artRevision": 1,
+      "path": "assets/portraits/owl_bust_neutral_v1.webp",
+      "gitBlob": "c4953c6319b0e9bb412c8dd45de80ad8de18035b",
+      "bytes": 173352,
+      "sha256": "6f3b8892ef9c7c68833d13c1ce42d89685184d18d6a343f761c190ffa426435a",
+      "visibleBounds": [
+        16,
+        27,
+        752,
+        1008
+      ],
+      "transparentPixelRatio": 0.3328361511230469,
+      "sourceDriveId": "1IvRpRlL-EEtBEzJtr8XOEKYCA-2JqfWp",
+      "runtimeDriveId": "1Byj61Zs7J4561E9w4SxhxpqO_JI3I41Z",
+      "sourceSha256": "ab12ed0106611eaaa43e047d9d66968f5240765f98ab2b22cc02f29328c510d1",
+      "sourceBytes": 1864362,
+      "sourceDimensions": [
+        1199,
+        1312
+      ],
+      "referenceArtifact": 15609598077,
+      "referenceRun": 46894537218,
+      "referenceFiles": [
+        "owl_front_gray.png",
+        "owl_threequarter_gray.png",
+        "owl_full_gray.png"
+      ],
+      "referenceNote": "Actual production owl references viewed; exact image conditioning unverified. Approved original candidate with cream facial discs, brown ear tufts, golden beak, folded wings and blue-gray apron; no additional eye, beak or tuft refinements. Generated comparison was incomplete and not used as source.",
+      "approval": "user approved final portrait and archive 2026-12-03",
+      "styleStatus": "approved; staged only",
+      "technicalNote": "Original PNG retained locally unchanged; proportional resize and bottom-center placement, alpha below 8 cleared, quality 92 WebP, decoded RGBA and light/dark previews checked; Drive readback size verified."
     }
   ],
-  "pending": [
-    "owl"
-  ]
+  "pending": []
 }
