@@ -1,0 +1,127 @@
+{
+  "batch": "NF02D-core-crew",
+  "status": "integrated candidate; publication pending",
+  "canvas": {
+    "width": 768,
+    "height": 1024,
+    "anchor": "bottom-center"
+  },
+  "assets": [
+    {
+      "id": "raccoon",
+      "name": "阿火",
+      "expression": "neutral",
+      "path": "assets/portraits/raccoon_bust_neutral_v1.webp",
+      "gitBlob": "9ae8a7811654a94ed433bf2f30136780a5568b34",
+      "bytes": 118260,
+      "sha256": "4970722b78192c4bbaf68416eb0f9b9d7208b2c78f32f2543007d3178ed244ed",
+      "visibleBounds": [
+        52,
+        16,
+        715,
+        1008
+      ],
+      "transparentPixelRatio": 0.40991465250651044,
+      "sourceDriveId": "1yHOdKDilXKAJL_azfr_WcmyInHc3C3YO",
+      "runtimeDriveId": "19ZMuKAG5fLPZ09QXfMddRF18iTa3ubWF",
+      "sourceSha256": "ab1af288cd8107d01d424ce326514271e07e71cfafd30a9b0fb0c8ae11b24abc",
+      "sourceDimensions": [
+        1086,
+        1448
+      ],
+      "referenceArtifact": 15609598077,
+      "referenceRun": 46894537218,
+      "referenceNote": "Final revision of raccoon portrait after visual style calibration; official portraits and actual model references inspected in preceding workflow; exact image conditioning unverified.",
+      "approval": "user approved final revised portrait 2026-12-03",
+      "styleStatus": "approved after style recalibration; staged only",
+      "artRevision": 2,
+      "supersedes": [
+        {
+          "artRevision": 1,
+          "gitBlob": "7f62a50f656faa276e5c070c70c49627c315257c",
+          "sha256": "180ad75372b1240e0dc0dd733cc35f0612490e75151295713d52a632ed6e1de1",
+          "sourceDriveId": "1hUorgRFFYaofx6oFJJBaz3KoZtSgj9Do",
+          "runtimeDriveId": "1YVndcz5HugdP_kgCa0Z8Mf3LQxZClPE3",
+          "commit": "33e65cdf6446031abc1db533857b467ac92fbd29",
+          "reason": "earlier anime-like portrait superseded by unified storybook design"
+        }
+      ]
+    },
+    {
+      "id": "rabbit",
+      "name": "小芽",
+      "expression": "neutral",
+      "path": "assets/portraits/rabbit_bust_neutral_v1.webp",
+      "gitBlob": "491c51cd64038fb8d010944eee48b9bf7399be1a",
+      "bytes": 84654,
+      "sha256": "7abd845d4e814a06e849ae99b984c329bab02bf18aaf35496ee568c5221cac1e",
+      "visibleBounds": [
+        133,
+        16,
+        635,
+        1008
+      ],
+      "transparentPixelRatio": 0.5908533732096354,
+      "sourceDriveId": "1rkcF2RzP1OLIhzQJalf8fpsbh1duTkN2",
+      "runtimeDriveId": "10xpLmN76gtGLyt_UBtC9CuBlzRpi1v1T",
+      "sourceSha256": "97845909dc1fa517f26156b9c34898c6b8e7eaafd1bfacddfca67c6b23a88de2",
+      "sourceDimensions": [
+        1086,
+        1448
+      ],
+      "referenceArtifact": 15609598077,
+      "referenceRun": 46894537218,
+      "referenceNote": "Four official portraits and actual rabbit model reference inspected; exact image conditioning unverified. Final single-highlight simplified dark oval eyes; richer warm gold/green contrast, preserved long ears. Existing runtime filename retained for stable integration.",
+      "approval": "user approved replacement 2026-12-03 after style, contrast and eye refinement",
+      "modelFollowUp": {
+        "status": "deferred; reassess earlier anthropomorphic model proposal against approved v2; no model changes"
+      },
+      "artRevision": 2,
+      "styleStatus": "approved after style recalibration; staged only",
+      "supersedes": [
+        {
+          "artRevision": 1,
+          "gitBlob": "408d6baf0b678cf397ece8f5fbe676080516d88a",
+          "sha256": "171433586ccc5ba9ece16e30e2949f0b887025981049f502f4ad1144cc3a1ccc",
+          "sourceDriveId": "1u7scOzbK8rjJbsrLELyLgtotsDR-0t2W",
+          "runtimeDriveId": "1A4UpgDpdWfSir9a63VSxes4uBYALz0u5",
+          "commit": "7df163fab83c102033ccef4ebe1aa5597cf25689",
+          "reason": "earlier anime-like portrait superseded after visual review"
+        }
+      ]
+    },
+    {
+      "id": "boar",
+      "name": "小炭",
+      "expression": "neutral",
+      "artRevision": 2,
+      "path": "assets/portraits/boar_bust_neutral_v1.webp",
+      "gitBlob": "88ee0fca6f73f480b69293478ac06175b57bc5a1",
+      "bytes": 146932,
+      "sha256": "73ccaf813d6d0ac65c35b51da064abe743a45dc6ed3dece9df4ac9e0d08f79dd",
+      "visibleBounds": [
+        25,
+        16,
+        742,
+        1008
+      ],
+      "transparentPixelRatio": 0.2944602966308594,
+      "sourceDriveId": "1avUj_ime7l372OJJ7HmsqA8596TBQtJK",
+      "runtimeDriveId": "1BBpyPvMfOQ-V6J5VlJKsg0k2Mi-5C8Pb",
+      "sourceSha256": "7f7145694001b5b36cd5cda11d8d5ab97f8f2671720fef6aea157abbf04153fe",
+      "sourceDimensions": [
+        1199,
+        1312
+      ],
+      "referenceArtifact": 15609598077,
+      "referenceRun": 46894537218,
+      "referenceNote": "User approved after seven-character actual-source comparison. Rounded stout body, dark oval eyes, red-brown mane and leather headband retained; apron pocket changed from cream to russet; metal headband buckle obscured by mane. Exact image conditioning unverified.",
+      "approval": "user approved final portrait 2026-12-03",
+      "styleStatus": "approved after style recalibration; staged only",
+      "modelFollowUp": {
+        "status": "deferred; no model changes"
+      }
+    }
+  ],
+  "pending": []
+}
