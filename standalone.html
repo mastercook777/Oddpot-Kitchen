@@ -4935,7 +4935,7 @@ function homeKitchenChatter(s,time,reducedMotion=false){
  return {actor:'home-chef',text:'锅已经热起来啦！'};
 }
 
-// NF04D marker positioning is presentation-only and shared by both renderers.
+// NF04C marker positioning is presentation-only and shared by both renderers.
 function nfSyncCrewMarker(parent,anchors,w,h){
  const el=parent?.querySelector('[data-nf-crew-actor]');if(!el)return null;
  const a=anchors.find(p=>p.id===el.dataset.nfCrewActor);if(!a||!Number.isFinite(a.x)||!Number.isFinite(a.y)||w<=0||h<=0){el.hidden=true;el.style.visibility='hidden';return null;}
@@ -13224,9 +13224,9 @@ const NF01_VOICES=Object.freeze({
 });
 const NF01_ANONYMOUS={rain_shelter:'街坊',neighbor_swap:'邻居'};
 const NF01_SPRITES=new Set(['chef','adventurer','family','regular','raccoon','rabbit','boar','otter','mushroom','owl','red_panda','dwarf','deer']);
-// NF04D: only genuine hired staff can own a scene interaction marker.
-const NF04D_CREW_EVENTS=new Set(['forage_tip','recipe_idea','staff_prep','crew_supper']);
-function nfCrewLifeEvent(s,offer){return !!s?.cb3Trial&&s.activeWorld!=='cloud'&&NF04D_CREW_EVENTS.has(offer?.id);}
+// NF04C: only genuine hired staff can own a scene interaction marker.
+const NF04C_CREW_EVENTS=new Set(['forage_tip','recipe_idea','staff_prep','crew_supper']);
+function nfCrewLifeEvent(s,offer){return !!s?.cb3Trial&&s.activeWorld!=='cloud'&&NF04C_CREW_EVENTS.has(offer?.id);}
 function nfRegularVisitIdentity(s,offer){
  if(!s?.cb3Trial||s.activeWorld==='cloud'||s.phase!=='forecast'||offer?.id!=='regular_visit'||offer.phase!=='forecast')return null;
  const g=Object.values(REGULAR_GUESTS).find(g=>g.name===offer.actor?.name&&g.segment===offer.actor?.sprite&&(!offer.actor.guestId||offer.actor.guestId===g.id));
@@ -13245,11 +13245,12 @@ function nfVisitAdvance(s,offer,dt,skip=false){
  if(v.stage==='leave'){v.elapsed+=Math.max(0,dt);if(v.elapsed>=2.4){delete s.nfVisit;return 'left';}return '';}
  if(!nfRegularVisitIdentity(s,offer)||offer.key!==v.key)return '';
  if(v.stage==='arrival'){v.elapsed=Math.min(3,v.elapsed+Math.max(0,dt));if(skip||v.elapsed>=3){v.stage='talk';v.elapsed=0;return 'talk';}}
+ if(v.stage==='waiting'&&skip){v.stage='talk';return 'talk';}
  if(v.stage==='talk'&&!s.nfDialogue)return 'talk';
  return '';
 }
 function nfCrewLifeRole(s,offer){
- if(!s?.cb3Trial||s.activeWorld==='cloud'||!NF04D_CREW_EVENTS.has(offer?.id)||!offer.actor)return null;
+ if(!s?.cb3Trial||s.activeWorld==='cloud'||!NF04C_CREW_EVENTS.has(offer?.id)||!offer.actor)return null;
  return ['helper','helper2','waiter','waiter2'].find(role=>{const p=s.crew?.[role];if(!p?.hired)return false;const q=ldCrewProfile(s,role);return q?.name===offer.actor.name&&q?.species===offer.actor.sprite;})||null;
 }
 function nfCompleteCrewLife(s,offer){
@@ -14735,7 +14736,7 @@ function action(act){
  if(act==='ui2-discard-confirm'&&overlay==='ui2-discard'){const ok=discardFieldStack(game,ui2DiscardId);ui2DiscardId='';ui2Back='';overlay='field-bag';note(ok?'已丢弃本次探索的食材格，仓库库存未受影响。':'无法丢弃该材料。');return}
  if(act==='ui2-star-confirm'&&overlay==='ui2-star'){overlay='';ui2Back='';render();return}
  if(act==='harvest-confirm'&&overlay==='harvest-result'){overlay='';ui2Back='';render();return}
- if(act==='close-sheet'){if(['harvest-result','ui2-star'].includes(overlay)||overlay==='ld-life'&&nfStoryActive(game))return;if(overlay==='ld-life')nfDialogueClose(game);overlay=ui2Back;ui2Back='';render();return}
+ if(act==='close-sheet'){if(['harvest-result','ui2-star'].includes(overlay)||overlay==='ld-life'&&nfStoryActive(game))return;if(overlay==='ld-life'){if(game.nfVisit?.stage==='talk'){game.nfVisit.stage='waiting';}nfDialogueClose(game);}overlay=ui2Back;ui2Back='';render();return}
  if(act==='service-ledger'&&game.phase==='service'&&game.service?.walkable){releaseStick();overlay='service-ledger';render();return}
  if(act==='crew'){if(!nfCrewVisible(game))return;ui2Back=overlay==='ui2-prep'?'ui2-prep':'';overlay='crew';render();return}
  if(act.startsWith('promo:')){note(chooseCampaign(game,act.slice(6))?'揽客方案已选好，将于开门时生效。':'该活动尚未解锁或不能更改。');return}
