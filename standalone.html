@@ -8827,7 +8827,9 @@ function nfStepCompanion(s,dt){
  const f=s.field,c=f.companion;
  if(f.companionId!=='raccoon'||c?.id!=='raccoon'||f.finished||f.hp<=0)return;
  c.cooldown=Math.max(0,(c.cooldown||0)-dt);c.attackFx=Math.max(0,(c.attackFx||0)-dt);c.moving=false;
- const gap=dist(c,f.pos),visible=clearLineOfFire(f,c,f.pos);
+ const gap=dist(c,f.pos);let visible=true;
+ // Collision uses the same radius as hero motion, not the narrower attack line.
+ for(let d=.10;d<gap;d+=.10){if(blocked(f,{x:c.x+(f.pos.x-c.x)*d/gap,y:c.y+(f.pos.y-c.y)*d/gap})){visible=false;break;}}
  const target=(f.enemies||[]).filter(e=>e.hp>0&&dist(f.pos,e)<=2.4&&dist(c,e)<=1.20&&clearLineOfFire(f,c,e)).sort((a,b)=>dist(c,a)-dist(c,b)||a.id.localeCompare(b.id))[0];
  if(target&&gap<2.4&&c.cooldown<=0){const d=dist(c,target)||1;c.facing={x:(target.x-c.x)/d,y:(target.y-c.y)/d};c.cooldown=1.35;c.attackFx=.30;damageEnemy(s,target,1,'wok',c);return;}
  if(gap<=.88&&visible)return;
