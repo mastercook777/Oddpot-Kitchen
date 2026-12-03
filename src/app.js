@@ -1145,7 +1145,7 @@ function action(act){
  if(act==='ui2-discard-confirm'&&overlay==='ui2-discard'){const ok=discardFieldStack(game,ui2DiscardId);ui2DiscardId='';ui2Back='';overlay='field-bag';note(ok?'已丢弃本次探索的食材格，仓库库存未受影响。':'无法丢弃该材料。');return}
  if(act==='ui2-star-confirm'&&overlay==='ui2-star'){overlay='';ui2Back='';render();return}
  if(act==='harvest-confirm'&&overlay==='harvest-result'){overlay='';ui2Back='';render();return}
- if(act==='close-sheet'){if(['harvest-result','ui2-star'].includes(overlay)||overlay==='ld-life'&&nfStoryActive(game))return;if(overlay==='ld-life')nfDialogueClose(game);overlay=ui2Back;ui2Back='';render();return}
+ if(act==='close-sheet'){if(['harvest-result','ui2-star'].includes(overlay)||overlay==='ld-life'&&nfStoryActive(game))return;if(overlay==='ld-life'){if(game.nfVisit?.stage==='talk'){game.nfVisit.stage='waiting';}nfDialogueClose(game);}overlay=ui2Back;ui2Back='';render();return}
  if(act==='service-ledger'&&game.phase==='service'&&game.service?.walkable){releaseStick();overlay='service-ledger';render();return}
  if(act==='crew'){if(!nfCrewVisible(game))return;ui2Back=overlay==='ui2-prep'?'ui2-prep':'';overlay='crew';render();return}
  if(act.startsWith('promo:')){note(chooseCampaign(game,act.slice(6))?'揽客方案已选好，将于开门时生效。':'该活动尚未解锁或不能更改。');return}
