@@ -1,4 +1,4 @@
-import {nfStoryJoinCrew,nfProgressive,nfPrepRecommendation,nfBoarEscort,nfBoarJoin} from './engine.js?v=nf04b';
+import {nfStoryJoinCrew,nfProgressive,nfPrepRecommendation,nfBoarEscort,nfBoarJoin,ldCrewProfile,resolveLDLife} from './engine.js?v=nf04b';
 // Narrative presentation is not an alternative transaction engine.
 // All eight scenes are grounded in the already available Living Days offer.
 const NF01_VOICES=Object.freeze({
@@ -13,6 +13,16 @@ const NF01_VOICES=Object.freeze({
 });
 const NF01_ANONYMOUS={rain_shelter:'街坊',neighbor_swap:'邻居'};
 const NF01_SPRITES=new Set(['chef','adventurer','family','regular','raccoon','rabbit','boar','otter','mushroom','owl','red_panda','dwarf','deer']);
+// NF04C: only genuine hired staff can own a scene interaction marker.
+const NF04C_CREW_EVENTS=new Set(['forage_tip','recipe_idea','staff_prep','crew_supper']);
+export function nfCrewLifeRole(s,offer){
+ if(!s?.cb3Trial||s.activeWorld==='cloud'||!NF04C_CREW_EVENTS.has(offer?.id)||!offer.actor)return null;
+ return ['helper','helper2','waiter','waiter2'].find(role=>{const p=s.crew?.[role];if(!p?.hired)return false;const q=ldCrewProfile(s,role);return q?.name===offer.actor.name&&q?.species===offer.actor.sprite;})||null;
+}
+export function nfCompleteCrewLife(s,offer){
+ const d=nfDialogueActive(s,offer);if(!d?.ready||!d.linear||!resolveLDLife(s,'accept',offer.key))return false;
+ nfDialogueClose(s);return true;
+}
 export function nfDialogueScene(offer){
  const pair=offer&&NF01_VOICES[offer.id];if(!pair||!offer.key||!offer.text)return null;
  const actor=offer.actor?.name?offer.actor:null;
@@ -27,7 +37,9 @@ function nfEligible(s,offer){return !!s?.cb3Trial&&s.activeWorld!=='cloud'&&!!of
 export function nfDialogueActive(s,offer){
  const d=s?.nfDialogue,scene=nfDialogueScene(offer);
  if(!nfEligible(s,offer)||!d||d.key!==scene.key||d.id!==scene.id||!Number.isInteger(d.cursor)||d.cursor<0||d.cursor>=scene.lines.length)return null;
- return {...scene,cursor:d.cursor,returnTo:d.returnTo==='ui2-forecast'&&s.phase==='forecast'?'ui2-forecast':'',ready:d.cursor===scene.lines.length-1};
+ const linear=!!nfCrewLifeRole(s,offer);
+ if(linear){const line=scene.lines[1];if(offer.id==='recipe_idea')line.text='老板，我想到一个新搭配！'+offer.detail.replace('记下组合：','')+'，下次不妨试试。';scene.lines[2].text={forage_tip:'谢谢提醒！出门时我会留心的。',recipe_idea:'好主意，谢谢！下次研发就试试看。',staff_prep:'谢谢你！这份蒜瓣正好能用上。',crew_supper:'今天辛苦了，谢谢你陪我一起守着这间小馆。'}[offer.id];}
+ return {...scene,linear,cursor:d.cursor,returnTo:d.returnTo==='ui2-forecast'&&s.phase==='forecast'?'ui2-forecast':'',ready:d.cursor===scene.lines.length-1};
 }
 export function nfDialogueOpen(s,offer,returnTo=''){
  if(!nfEligible(s,offer))return false;
