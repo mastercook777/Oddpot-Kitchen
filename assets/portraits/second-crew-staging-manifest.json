@@ -1,6 +1,6 @@
 {
   "batch": "second-crew-portraits",
-  "status": "otter approved and staged; mushroom and owl pending; not integrated or published",
+  "status": "otter and mushroom approved and staged; owl pending; not integrated or published",
   "canvas": {
     "width": 768,
     "height": 1024,
@@ -42,10 +42,45 @@
       "approval": "user approved archive and staging 2026-12-03",
       "styleStatus": "approved; staged only",
       "technicalNote": "Original PNG retained byte-identical in Drive. Alpha values below 8 cleared in runtime conversion to remove faint stray pixels, proportional resize and bottom-center placement; quality 92 WebP."
+    },
+    {
+      "id": "mushroom",
+      "name": "伞伞",
+      "expression": "neutral",
+      "artRevision": 1,
+      "path": "assets/portraits/mushroom_bust_neutral_v1.webp",
+      "gitBlob": "ce9293a1629a4c849934d491a7b2c601213e5c41",
+      "bytes": 81996,
+      "sha256": "7cfdb2e6f90b463b432ae19fd5a0e1a838e60c1d30c2aca5c8feb6675f580159",
+      "visibleBounds": [
+        16,
+        219,
+        752,
+        1008
+      ],
+      "transparentPixelRatio": 0.5425974527994791,
+      "sourceDriveId": "1l9iLhtC7wHOZE8OUOcYnur4KkI7Es-xt",
+      "runtimeDriveId": "1Xl491ftDWN9sBtKHTe6e3ADyAQmX9Nb0",
+      "sourceSha256": "f8e55f76f99b89c9036e58d8a203565589d36309daf9a3ac0fb85ccde5cd4d74",
+      "sourceBytes": 1178034,
+      "sourceDimensions": [
+        1086,
+        1448
+      ],
+      "referenceArtifact": 15609598077,
+      "referenceRun": 46894537218,
+      "referenceFiles": [
+        "mushroom_front_gray.png",
+        "mushroom_threequarter_gray.png",
+        "mushroom_full_gray.png"
+      ],
+      "referenceNote": "Actual mushroom model and approved Ami portrait consulted during design; exact image conditioning unverified. Approved species structure follows Ami rather than procedural humanoid joints; burgundy cap with two cream spots, cream face and arms, moss-green apron, subtle blush, neutral smile, slight left-facing dialogue pose. Final approved image retains cream arms rather than red arms proposed earlier; no redraw during technical conversion.",
+      "approval": "user approved final portrait and archive 2026-12-03",
+      "styleStatus": "approved; staged only",
+      "technicalNote": "Source PNG preserved; Drive readback SHA-256 matches original. Alpha below 8 cleared, proportional resize, bottom-center placement, quality 92 WebP; decoded RGBA and light/dark previews checked."
     }
   ],
   "pending": [
-    "mushroom",
     "owl"
   ]
 }
