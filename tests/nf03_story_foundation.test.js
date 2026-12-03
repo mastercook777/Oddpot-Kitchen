@@ -13,7 +13,7 @@ test('NF03A explicit new journey, once-only story, resume and real economy uncha
 });
 test('NF03A scope, phase and extensible priority/day-instance scheduling',()=>{
  const s=newCB3Trial(22);assert.equal(nfStoryInit({...s,cb3Trial:false}),false);assert.equal(nfStoryInit({...s,activeWorld:'cloud'}),false);assert.equal(nfStoryInit({...s,day:2}),false);
- nfStoryInit(s);s.day=2;assert.equal(nfStorySchedule(s),null);
+ nfStoryInit(s);s.day=2;s.phase='prep';assert.equal(nfStorySchedule(s),null);s.phase='forecast';assert.equal(nfStorySchedule(s)?.id,'hearth.crew.raccoon');
  const make=(id,priority)=>({id,priority,eligible:x=>x.phase==='forecast',instance:x=>id+':'+x.day,lines:()=>[{speaker:'主厨',sprite:'chef',text:'早上好！'}]});
  const events=[make('daily',1),make('main',2)];assert.equal(nfStorySchedule(s,events).id,'main');nfStoryAdvance(s,events);assert.equal(nfStorySchedule(s,events).id,'daily');nfStoryAdvance(s,events);assert.equal(nfStorySchedule(s,events),null);s.day=3;assert.equal(nfStorySchedule(s,events).id,'main');
 });

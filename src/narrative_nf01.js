@@ -1,3 +1,4 @@
+import {nfStoryJoinCrew,nfProgressive} from './engine.js?v=nf03b';
 // Narrative presentation is not an alternative transaction engine.
 // All eight scenes are grounded in the already available Living Days offer.
 const NF01_VOICES=Object.freeze({
@@ -54,9 +55,24 @@ const NF03_EVENTS=Object.freeze([
    {speaker:'主厨',sprite:'chef',actorId:'kett',expression:'neutral',text:'师傅说过，一家好餐馆，隔着半条街都能闻到香味。'},
    {speaker:'主厨',sprite:'chef',actorId:'kett',expression:'neutral',text:'不过嘛……今天还是先争取有客人进门吧！'},
    {speaker:'主厨',sprite:'chef',actorId:'kett',expression:'neutral',text:'先看看厨房里有什么，再去林子里找些新鲜食材。怪味食堂，今天开张！'}
+  ]},
+ {id:'hearth.crew.raccoon',priority:90,eligible:s=>s.phase==='forecast'&&(s.cycle-1)*3+s.day>=2&&!s.crew?.helper?.hired,
+  instance:()=> 'hearth.crew.raccoon',lines:()=>[
+   {speaker:'阿火',sprite:'raccoon',text:'昨天闻到这儿的香味了！我懂点火候，能来帮你守锅吗？'},
+   {speaker:'主厨',sprite:'chef',text:'欢迎！以后厨房就有你的一份了。今晚试试分工吧。'}
+  ],onComplete:s=>nfStoryJoinCrew(s,'helper')},
+ {id:'hearth.crew.rabbit',priority:80,eligible:s=>s.phase==='forecast'&&(s.cycle-1)*3+s.day>=3&&!s.crew?.waiter?.hired,
+  instance:()=> 'hearth.crew.rabbit',lines:()=>[
+   {speaker:'小芽',sprite:'rabbit',text:'听说这家食堂开张啦！我跑得快，可以替你招呼客人。'},
+   {speaker:'主厨',sprite:'chef',text:'太好了，小芽！以后我们一起把客人照顾好。'}
+  ],onComplete:s=>nfStoryJoinCrew(s,'waiter')},
+ {id:'hearth.market.open',priority:70,eligible:s=>s.phase==='forecast'&&(s.chapterProgress?.stars||0)>=2,
+  instance:()=> 'hearth.market.open',lines:()=>[
+   {speaker:'主厨',sprite:'chef',text:'两枚万味星章！这间小馆总算有些名气了。'},
+   {speaker:'主厨',sprite:'chef',text:'森林人才市场也愿意为我们介绍伙伴了。以后可以去伙伴名册看看。'}
   ]}
 ]);
-function nfStoryValid(s){return !!s?.cb3Trial&&s.activeWorld!=='cloud'&&s.nfStory?.version===1&&Array.isArray(s.nfStory.completed);}
+function nfStoryValid(s){return nfProgressive(s);}
 export function nfStoryInit(s){
  if(!s?.cb3Trial||s.activeWorld==='cloud'||s.nfStory||s.cycle!==1||s.day!==1||s.phase!=='forecast')return false;
  s.nfStory={version:1,completed:[],active:null};return true;
@@ -78,6 +94,6 @@ export function nfStorySchedule(s,registry=NF03_EVENTS){
 }
 export function nfStoryAdvance(s,registry=NF03_EVENTS){
  const d=nfStoryActive(s,registry);if(!d)return false;
- if(d.final){s.nfStory.completed.push(s.nfStory.active.key);s.nfStory.active=null;}else s.nfStory.active.cursor++;
+ if(d.final){const e=registry.find(x=>x.id===d.id);if(e?.onComplete&&!e.onComplete(s))return false;s.nfStory.completed.push(s.nfStory.active.key);s.nfStory.active=null;}else s.nfStory.active.cursor++;
  return true;
 }

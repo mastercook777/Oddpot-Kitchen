@@ -562,7 +562,7 @@ export function buyGrill(s){
 export const COOKWARE_UPGRADE_COST={WOK:60,POT:75,GRILL:90,STEAM:95};
 export function cookwareUpgradeCost(s,type){
  const k=ensureKitchen(s);
- return ['WOK','POT','GRILL','STEAM'].includes(type)&&(type!=='GRILL'||k.grillOwned)&&(type!=='STEAM'||activeWorld(s)==='cloud'&&k.steamerOwned)&&k.mastery[type]<2?COOKWARE_UPGRADE_COST[type]:null;
+ return nfUpgradeUnlocked(s,type)&&['WOK','POT','GRILL','STEAM'].includes(type)&&(type!=='GRILL'||k.grillOwned)&&(type!=='STEAM'||activeWorld(s)==='cloud'&&k.steamerOwned)&&k.mastery[type]<2?COOKWARE_UPGRADE_COST[type]:null;
 }
 export function buyCookwareUpgrade(s,type){
  if(s.phase!=='upgrade')return false;
@@ -627,6 +627,19 @@ export const LD_CREW=Object.freeze({
  deer:{personality:'认真温柔',name:'苔芽',species:'deer',title:'苔角鹿学徒',group:'cook',tier:'优秀',price:75,trait:'细致入味',specialty:'POT'}
 });
 const LD_DEFAULT_CREW={helper:'raccoon',helper2:'boar',waiter:'rabbit'};
+// NF03B: explicit story saves use progressive availability; legacy fixtures and other worlds retain their rules.
+export function nfProgressive(s){return !!s?.cb3Trial&&s.activeWorld!=='cloud'&&s.nfStory?.version===1&&Array.isArray(s.nfStory.completed);}
+export function nfMarketUnlocked(s){return !nfProgressive(s)||localStars(s)>=2&&s.nfStory.completed.includes('hearth.market.open');}
+export function nfCrewVisible(s){return !nfProgressive(s)||Object.values(s.crew||{}).some(p=>p?.hired)||nfMarketUnlocked(s)||ldCrewBench(s).length>0;}
+export function nfUpgradeUnlocked(s,type){if(!nfProgressive(s))return true;return type==='POT'?localStars(s)>=1:type==='WOK'||type==='bag'?(s.history?.length||0)>=2:true;}
+export function nfStoryJoinCrew(s,role){
+ const event=role==='helper'?'hearth.crew.raccoon':role==='waiter'?'hearth.crew.rabbit':null;
+ const day=(s.cycle-1)*3+s.day;
+ if(!nfProgressive(s)||!event||s.phase!=='forecast'||day<(role==='helper'?2:3)||s.nfStory.active?.id!==event||s.nfStory.active.cursor!==1)return false;
+ const p=ensureCrew(s)[role];if(p.hired)return true;
+ if(!transact(s,'nf-story-join-'+role,'crew_hire',{},0))return false;
+ p.hired=true;p.onDuty=true;p.ldId=LD_DEFAULT_CREW[role];p.ldJoinedDay=day;p.ldMastery??={};return true;
+}
 export function ldCrewEnabled(s){return !!s?.cb3Trial&&s.activeWorld!=='cloud';}
 export function ldCrewId(s,role){if(!ldCrewEnabled(s))return null;const id=s.crew?.[role]?.ldId;return Object.hasOwn(LD_CREW,id)?id:LD_DEFAULT_CREW[role]||null;}
 export function ldCrewProfile(s,role){const id=ldCrewId(s,role);return id?LD_CREW[id]:null;}
@@ -634,7 +647,7 @@ export function ldCrewBench(s){return ldCrewEnabled(s)&&Array.isArray(s.ldBench)
 export function ldCrewAlumni(s){return ldCrewEnabled(s)&&Array.isArray(s.ldAlumni)?s.ldAlumni:[];}
 export function ldCrewSendHome(s,id){if(!ldCrewEnabled(s)||!['forecast','prep','upgrade'].includes(s.phase)||s.phase!=='upgrade'&&s.service)return false;const bench=ldCrewBench(s).slice(),i=bench.findIndex(p=>p.ldId===id);if(i<0)return false;const p=bench.splice(i,1)[0];s.ldBench=bench;s.ldAlumni=[...ldCrewAlumni(s),{...p,onDuty:false,feed:null}];return true;}
 export function ldCrewMarket(s){
- if(!ldCrewEnabled(s))return [];
+ if(!ldCrewEnabled(s)||!nfMarketUnlocked(s))return [];
  const day=(Math.max(1,s.cycle||1)-1)*3+Math.max(1,s.day||1),period=Math.floor((day-1)/2);
  const owned=new Set([...Object.keys(LD_DEFAULT_CREW).map(role=>ldCrewId(s,role)),...ldCrewBench(s).map(p=>p.ldId)]);
  const hash=id=>{let n=((Number(s.seed)||0)^Math.imul(period+1,0x9e3779b1))>>>0;for(const c of id)n=Math.imul(n^c.charCodeAt(0),16777619)>>>0;return n;};
@@ -681,7 +694,7 @@ export function ensureCrew(s){
  return s.crew;
 }
 export function hireCrew(s,role){
- if(!(['prep','upgrade'].includes(s.phase)||ldCrewEnabled(s)&&s.phase==='forecast')||!CREW_ROLES[role]||role==='helper2'||role==='waiter2'&&(activeWorld(s)!=='cloud'||localStars(s)<1))return false;
+ if(nfProgressive(s)||!(['prep','upgrade'].includes(s.phase)||ldCrewEnabled(s)&&s.phase==='forecast')||!CREW_ROLES[role]||role==='helper2'||role==='waiter2'&&(activeWorld(s)!=='cloud'||localStars(s)<1))return false;
  const c=ensureCrew(s)[role],price=CREW_ROLES[role].hireCost;
  if(c.hired||s.coins<price||!transact(s,`crew-hire-${role}`,'crew_hire',{},-price))return false;
  c.hired=true;c.onDuty=true;if(ldCrewEnabled(s)){c.ldId=ldCrewId(s,role);c.ldJoinedDay=(s.cycle-1)*3+s.day;c.ldMastery??={};}return true;
@@ -1916,7 +1929,7 @@ s.report={...(v.dailyRequest?{dailyRequest:ldRequestResult(v.dailyRequest,v.orde
  nextPhase(s,'report');return s.report}
 export function advanceDay(s){if(s.phase!=='upgrade')return false;const day=s.day;s.day=day===3?1:day+1;if(day===3)s.cycle++;s.phase='forecast';delete s.ldLifePending;ensureChapterProgress(s).requestDay=null;ensureSecondAppraisal(s).requestDay=null;ensureThirdAppraisal(s).requestDay=null;s.premiumMenu=null;const formal=formalCBChapter(s);if(formal){const deck=formalCBDeck(s,formal.deck);if(deck.valid)formal.crafts=compileCBDeck(deck.variants);}s.market=null;s.route=null;s.field=null;s.bento=null;s.cook=null;s.report=null;s.lastCook=null;s.researchReceipt=false;s.prep={};s.prepVariants={};s.prepCost=0;s.manualCost=0;s.service=null;s.step++;ensureManagement(s);return true}
 export function buyUpgrade(s){return buyKitchenUpgrade(s,0)}
-export function bagUpgradePrice(s){return (s.bagSlots||8)>=12?null:(s.bagSlots||8)<=8?60:110}
+export function bagUpgradePrice(s){return !nfUpgradeUnlocked(s,'bag')||(s.bagSlots||8)>=12?null:(s.bagSlots||8)<=8?60:110}
 export function buyBagUpgrade(s){const price=bagUpgradePrice(s);if(s.phase!=='upgrade'||price===null||s.coins<price)return false;const next=Math.min(12,(s.bagSlots||8)+2);if(!transact(s,`bag-upgrade-${next}`,'upgrade',{},-price))return false;s.bagSlots=next;return true}
 
 // v0.3 walkable, deterministic field. Each node is claimed once, and nothing

@@ -437,6 +437,26 @@ try{
   if(await page.locator('.cb3-atlas-entry h3').isVisible())assert.ok(await contrast(page,'.cb3-atlas-entry h3')>=4.5,'atlas title contrast');
   await page.screenshot({path:output+'/cb3-r2-atlas-'+width+'.png'});assert.deepEqual(errors,[]);await page.close();
  }
+ // NF03B: first-day story save conceals secondary UI, not just dock entries.
+ for(const phase of ['prep','upgrade']){
+  const s=newCB3Trial(15742);s.phase=phase;s.onboarding.enabled=false;s.nfStory={version:1,completed:['hearth.day1.opening'],active:null};
+  const page=await browser.newPage({viewport:{width:375,height:667},isMobile:true,hasTouch:true,locale:'zh-CN'}),errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  try{
+   await page.addInitScript(v=>localStorage.setItem('oddpot-cb3-trial-v1',JSON.stringify(v)),s);
+   await page.goto(url+'?cb3=1&title=skip',{waitUntil:'networkidle'});await page.waitForFunction(()=>globalThis.__oddpotBuild?.boot==='ready');
+   assert.equal(await page.locator('.stage.'+phase).count(),1);
+   assert.equal(await page.locator('.dock [data-act="crew"]').count(),0);
+   if(phase==='prep'){
+    await page.locator('.dock [data-act="ui2-prep"]').click();assert.equal(await page.locator('.staff-open-prep').count(),0);
+    assert.equal(await page.locator('.v12c-marketing-title span').count(),0);
+   }else{
+    await page.locator('[data-act="growth-overview"]').click();assert.equal(await page.locator('[data-ld-growth-item]').count(),0);
+    assert.equal(await page.locator('[data-act^="growth-buy:"]').count(),0);
+   }
+   assert.deepEqual(errors,[]);
+  }finally{await page.close();}
+ }
  // NF02B: real named guest dialogue, three mobile widths, local online and standalone.
  for(const [width,height] of [[320,568],[375,667],[390,844]]){
   for(const mode of ['online','offline']){
