@@ -1,4 +1,4 @@
-import {nfStoryJoinCrew,nfProgressive,nfPrepRecommendation,nfFieldCompanionAvailable,nfBoarEscort,nfBoarJoin,ldCrewProfile,resolveLDLife} from './engine.js?v=nf04c';
+import {nfStoryJoinCrew,nfProgressive,nfPrepRecommendation,nfFieldCompanionAvailable,nfBoarEscort,nfBoarJoin,ldCrewProfile,resolveLDLife,REGULAR_GUESTS,LD_CREW,nfMarketNextEncounter,nfMarketMeet,NF04D_MARKET_ORDER} from './engine.js?v=nf04d';
 // Narrative presentation is not an alternative transaction engine.
 // All eight scenes are grounded in the already available Living Days offer.
 const NF01_VOICES=Object.freeze({
@@ -16,12 +16,34 @@ const NF01_SPRITES=new Set(['chef','adventurer','family','regular','raccoon','ra
 // NF04C: only genuine hired staff can own a scene interaction marker.
 const NF04C_CREW_EVENTS=new Set(['forage_tip','recipe_idea','staff_prep','crew_supper']);
 export function nfCrewLifeEvent(s,offer){return !!s?.cb3Trial&&s.activeWorld!=='cloud'&&NF04C_CREW_EVENTS.has(offer?.id);}
+export function nfRegularVisitIdentity(s,offer){
+ if(!s?.cb3Trial||s.activeWorld==='cloud'||s.phase!=='forecast'||offer?.id!=='regular_visit'||offer.phase!=='forecast')return null;
+ const g=Object.values(REGULAR_GUESTS).find(g=>g.name===offer.actor?.name&&g.segment===offer.actor?.sprite&&(!offer.actor.guestId||offer.actor.guestId===g.id));
+ const rel=g&&s.guestRelationships?.[g.id];return rel?.happyMeals>=1&&rel.lastMeal?g:null;
+}
+export function nfSceneLifeEvent(s,offer){return nfCrewLifeEvent(s,offer)||!!nfRegularVisitIdentity(s,offer);}
+export function nfVisitSync(s,offer,hero){
+ const g=nfRegularVisitIdentity(s,offer),v=s.nfVisit;
+ if(s.phase!=='forecast'||s.activeWorld==='cloud'||!s.cb3Trial){delete s.nfVisit;return null;}
+ if(!g){if(v?.stage==='leave'&&s.ledger?.some(x=>x.id===v.key))return v;delete s.nfVisit;return null;}
+ if(v?.key!==offer.key)s.nfVisit={key:offer.key,guestId:g.id,kind:g.segment,name:g.name,stage:s.nfDialogue?.key===offer.key?'talk':'arrival',elapsed:0,origin:{x:hero?.x??.5,y:hero?.y??.474}};
+ return s.nfVisit;
+}
+export function nfVisitAdvance(s,offer,dt,skip=false){
+ const v=s.nfVisit;if(!v)return '';
+ if(v.stage==='leave'){v.elapsed+=Math.max(0,dt);if(v.elapsed>=2.4){delete s.nfVisit;return 'left';}return '';}
+ if(!nfRegularVisitIdentity(s,offer)||offer.key!==v.key)return '';
+ if(v.stage==='arrival'){v.elapsed=Math.min(3,v.elapsed+Math.max(0,dt));if(skip||v.elapsed>=3){v.stage='talk';v.elapsed=0;return 'talk';}}
+ if(v.stage==='talk'&&!s.nfDialogue)return 'talk';
+ return '';
+}
 export function nfCrewLifeRole(s,offer){
  if(!s?.cb3Trial||s.activeWorld==='cloud'||!NF04C_CREW_EVENTS.has(offer?.id)||!offer.actor)return null;
  return ['helper','helper2','waiter','waiter2'].find(role=>{const p=s.crew?.[role];if(!p?.hired)return false;const q=ldCrewProfile(s,role);return q?.name===offer.actor.name&&q?.species===offer.actor.sprite;})||null;
 }
 export function nfCompleteCrewLife(s,offer){
  const d=nfDialogueActive(s,offer);if(!d?.ready||!d.linear||!resolveLDLife(s,'accept',offer.key))return false;
+ if(s.nfVisit?.key===offer.key&&offer.id==='regular_visit'){s.nfVisit.stage='leave';s.nfVisit.elapsed=0;}
  nfDialogueClose(s);return true;
 }
 export function nfDialogueScene(offer){
@@ -38,8 +60,9 @@ function nfEligible(s,offer){return !!s?.cb3Trial&&s.activeWorld!=='cloud'&&!!of
 export function nfDialogueActive(s,offer){
  const d=s?.nfDialogue,scene=nfDialogueScene(offer);
  if(!nfEligible(s,offer)||!d||d.key!==scene.key||d.id!==scene.id||!Number.isInteger(d.cursor)||d.cursor<0||d.cursor>=scene.lines.length)return null;
- const linear=!!nfCrewLifeRole(s,offer);
- if(linear){const line=scene.lines[1];if(offer.id==='recipe_idea')line.text='老板，我想到一个新搭配！'+offer.detail.replace('记下组合：','')+'，下次不妨试试。';scene.lines[2].text={forage_tip:'谢谢提醒！出门时我会留心的。',recipe_idea:'好主意，谢谢！下次研发就试试看。',staff_prep:'谢谢你！这份蒜瓣正好能用上。',crew_supper:'今天辛苦了，谢谢你陪我一起守着这间小馆。'}[offer.id];}
+ const crew=!!nfCrewLifeRole(s,offer),regular=!!nfRegularVisitIdentity(s,offer),linear=crew||regular;
+ if(regular){scene.lines[0].text=offer.actor.name+'走进食堂，主厨迎上前去。';scene.lines[1].text='早呀！路过林边时多采了一点蘑菇，想着你一定用得上。';scene.lines[2].text='谢谢！下次来，我给你试试新的菌菇料理。';}
+ if(crew){const line=scene.lines[1];if(offer.id==='recipe_idea')line.text='老板，我想到一个新搭配！'+offer.detail.replace('记下组合：','')+'，下次不妨试试。';scene.lines[2].text={forage_tip:'谢谢提醒！出门时我会留心的。',recipe_idea:'好主意，谢谢！下次研发就试试看。',staff_prep:'谢谢你！这份蒜瓣正好能用上。',crew_supper:'今天辛苦了，谢谢你陪我一起守着这间小馆。'}[offer.id];}
  return {...scene,linear,cursor:d.cursor,returnTo:d.returnTo==='ui2-forecast'&&s.phase==='forecast'?'ui2-forecast':'',ready:d.cursor===scene.lines.length-1};
 }
 export function nfDialogueOpen(s,offer,returnTo=''){
@@ -187,13 +210,17 @@ const NF03_EVENTS=Object.freeze([
  {id:'hearth.market.open',priority:70,eligible:s=>s.phase==='forecast'&&(s.chapterProgress?.stars||0)>=2,
   instance:()=> 'hearth.market.open',lines:()=>[
    {speaker:'主厨',sprite:'chef',text:'两枚万味星章！这间小馆总算有些名气了。'},
-   {speaker:'主厨',sprite:'chef',text:'森林人才市场也愿意为我们介绍伙伴了。以后可以去伙伴名册看看。'}
-  ]}
+   {speaker:'主厨',sprite:'chef',text:'森林人才市场愿意介绍伙伴了。先认识他们，再去伙伴名册商量招募吧。'}
+  ],onComplete:s=>{s.nfStory.marketGate=true;return true;}},
+ ...NF04D_MARKET_ORDER.map(id=>({id:'hearth.market.meet.'+id,priority:60,eligible:s=>nfMarketNextEncounter(s)===id,instance:()=> 'hearth.market.meet.'+id,lines:()=>[
+ {speaker:LD_CREW[id].name,sprite:id,text:'你好！听市场的朋友说，你的小馆正在找伙伴。我叫'+LD_CREW[id].name+'，最擅长'+LD_CREW[id].trait+'。'},
+ nfKett('很高兴认识你！以后要是需要帮手，我就去人才市场找你。'),
+ {speaker:LD_CREW[id].name,sprite:id,text:'好啊，期待哪天能一起工作！'}],onComplete:s=>nfMarketMeet(s,id)}))
 ]);
 function nfStoryValid(s){return nfProgressive(s);}
 export function nfStoryInit(s){
  if(!s?.cb3Trial||s.activeWorld==='cloud'||s.nfStory||s.cycle!==1||s.day!==1||s.phase!=='forecast')return false;
- s.nfStory={version:1,completed:[],active:null,mapGate:true};return true;
+ s.nfStory={version:1,completed:[],active:null,mapGate:true,marketGate:true};return true;
 }
 export function nfStoryActive(s,registry=NF03_EVENTS){
  if(!nfStoryValid(s))return null;
