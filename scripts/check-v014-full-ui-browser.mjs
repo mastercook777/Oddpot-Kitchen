@@ -124,7 +124,7 @@ try{
     }
     await page.locator('[data-act="settings"]').first().click();assert.equal(await page.locator('[data-act="stick-mode:floating"]').getAttribute('aria-pressed'),'true');await page.locator('[data-act="stick-mode:fixed"]').click();assert.equal(await page.locator('[data-act="stick-mode:fixed"]').getAttribute('aria-pressed'),'true');assert.equal(await page.evaluate(()=>localStorage.getItem('oddpot-ui-joystick-mode')),'fixed');await page.keyboard.press('Escape');await page.reload({waitUntil:'networkidle'});await page.locator('[data-act="settings"]').first().click();assert.equal(await page.locator('[data-act="stick-mode:fixed"]').getAttribute('aria-pressed'),'true');await page.locator('[data-act="stick-mode:floating"]').click();await page.keyboard.press('Escape');
     const door=page.locator('.ui2-spot[data-act="to-field"]');assert.ok(await door.isVisible());assert.equal(await scene.locator('.v076-home-primary').count(),0);assert.ok((await door.boundingBox()).height>=44);await page.screenshot({path:`${output}/z2c2-home-${width}.png`});
-    await door.click();assert.ok(await page.locator('.z2c-hud').isVisible());assert.equal(await page.locator('.z2c4-routes [data-route]').count(),2);assert.equal(await page.locator('.z2c2-map-art').count(),1);assert.equal(await page.locator('.region-tabs,.route-options').count(),0);const map=await page.locator('.z2c2-map').boundingBox();assert.ok(map.height>=125&&map.height<=Math.max(126,height*.30)+2,`compact departure map ${width}×${height}: ${map.height}px; expected readable 126px minimum and at most 30% of viewport`);await page.locator('[data-region="spring"]').click();assert.ok(await page.locator('[data-route="spring_safe"]').isVisible());await page.locator('[data-weapon="POT"]').click();assert.equal(await page.locator('[data-weapon="POT"]').getAttribute('aria-pressed'),'true');await page.screenshot({path:output+'/z2c2-expedition-'+width+'.png'});
+    await door.click();assert.ok(await page.locator('.z2c-hud').isVisible());assert.equal(await page.locator('.z2c4-routes [data-route]').count(),2);assert.equal(await page.locator('.z2c2-map-art').count(),1);assert.equal(await page.locator('.region-tabs,.route-options').count(),0);const map=await page.locator('.z2c2-map').boundingBox();assert.ok(map.height>=125,`departure map ${width}×${height}: ${map.height}px; expected readable minimum`);await page.locator('[data-region="spring"]').click();assert.ok(await page.locator('[data-route="spring_safe"]').isVisible());await page.locator('[data-weapon="POT"]').click();assert.equal(await page.locator('[data-weapon="POT"]').getAttribute('aria-pressed'),'true');await page.screenshot({path:output+'/z2c2-expedition-'+width+'.png'});
     assert.equal(await page.locator('.stage.field').count(),1,'door opens the real field preparation');
     const departure=page.locator('.z2ed3-departure');assert.ok(await departure.isVisible());const travelLayout=await departure.evaluate(el=>({client:el.clientHeight,scroll:el.scrollHeight}));assert.ok(travelLayout.scroll<=travelLayout.client+2,JSON.stringify(travelLayout));for(const act of ['back-from-departure','departure-notebook','bento','skip-field'])assert.ok(await page.locator('[data-act="'+act+'"]').isVisible());await page.locator('[data-act="departure-notebook"]').click();assert.ok(await page.locator('.sheet .v013h-supply-hint').isVisible());assert.ok(await page.locator('.sheet .z2ed3-travel-details').isVisible());await page.keyboard.press('Escape');await page.locator('[data-act="back-from-departure"]').click();assert.equal(await page.locator('.stage.forecast').count(),1);await page.locator('.ui2-spot[data-act="to-field"]').click();assert.equal(await page.locator('[data-weapon="POT"]').getAttribute('aria-pressed'),'true');
     await page.locator('[data-route="spring_safe"]').click();
@@ -457,6 +457,31 @@ try{
    assert.deepEqual(errors,[]);
   }finally{await page.close();}
  }
+ // NF04A2: compare the real departure layout with/without recruited companion, including desktop.
+ for(const [width,height] of [[320,568],[375,667],[390,844],[1280,900]]){
+  const sizes=[];
+  for(const recruited of [false,true]){
+   const s=newCB3Trial(15742);s.day=recruited?4:1;s.phase='field';s.onboarding.enabled=false;s.crew.helper.hired=recruited;if(recruited)s.crew.helper.ldId='raccoon';
+   s.nfStory={version:1,completed:['hearth.day1.opening','hearth.crew.raccoon','hearth.crew.raccoon.travel'],active:null};
+   const page=await browser.newPage({viewport:{width,height},isMobile:width<500,hasTouch:width<500,locale:'zh-CN'});
+   try{
+    await page.addInitScript(v=>localStorage.setItem('oddpot-cb3-trial-v1',JSON.stringify(v)),s);
+    await page.goto(url+'?cb3=1&title=skip',{waitUntil:'networkidle'});await page.waitForFunction(()=>globalThis.__oddpotBuild?.boot==='ready');
+    const panel=page.locator('.z2ed3-departure');await panel.waitFor();
+    assert.equal(await page.locator('.nf-travel-party').count(),recruited?1:0);
+    const g=await panel.evaluate(el=>{
+     const b=el.getBoundingClientRect(),children=[...el.children].map(c=>c.getBoundingClientRect()),map=el.querySelector('.z2c2-map').getBoundingClientRect(),hero=el.querySelector('.z2c4-hero').getBoundingClientRect();
+     return {client:el.clientHeight,scroll:el.scrollHeight,blank:b.bottom-children.at(-1).bottom,map:map.height,hero:hero.height,overlap:children.some((c,i)=>i>0&&c.top<children[i-1].bottom-1),horizontal:el.scrollWidth>el.clientWidth+2};
+    });
+    assert.ok(g.map>=125&&g.hero>=142&&!g.overlap&&!g.horizontal,JSON.stringify({width,height,recruited,g}));
+    assert.ok(g.blank<=14, 'unused departure space '+JSON.stringify({width,height,recruited,g}));
+    if(height>=844)assert.ok(g.scroll<=g.client+2&&g.map>180, 'tall viewport must expand visual map '+JSON.stringify(g));
+    assert.ok(await page.locator('[data-act="t3-depart"]').isVisible());sizes.push(g);
+    await page.screenshot({path:output+'/nf04a2-'+width+'-'+(recruited?'party':'solo')+'.png'});
+   }finally{await page.close();}
+  }
+  if(height>=844)assert.ok(sizes[0].map+sizes[0].hero>sizes[1].map+sizes[1].hero+50,'locked party space must be reclaimed '+JSON.stringify(sizes));
+ }
  // NF04A1: actual recruited companion selection, compact map and scroll-safe controls.
  for(const [width,height] of [[320,568],[375,667],[390,844]]){
   const s=newCB3Trial(15742);s.day=2;s.phase='field';s.onboarding.enabled=false;s.crew.helper.hired=true;s.crew.helper.ldId='raccoon';s.nfStory={version:1,completed:['hearth.day1.opening','hearth.crew.raccoon','hearth.crew.raccoon.travel'],active:null};
@@ -467,7 +492,7 @@ try{
    await page.goto(url+'?cb3=1&title=skip',{waitUntil:'networkidle'});await page.waitForFunction(()=>globalThis.__oddpotBuild?.boot==='ready');
    const party=page.locator('.nf-travel-party'),mate=page.locator('[data-act="nf-companion-toggle"]'),solo=page.locator('[data-act="nf-companion-solo"]');
    await party.waitFor();assert.equal(await mate.getAttribute('aria-pressed'),'false');assert.equal(await solo.getAttribute('aria-pressed'),'true');
-   const map=await page.locator('.z2c2-map').boundingBox();assert.ok(map.height>=125&&map.height<=Math.max(126,height*.30)+2);
+   const map=await page.locator('.z2c2-map').boundingBox();assert.ok(map.height>=125);
    await mate.click();assert.equal(await mate.getAttribute('aria-pressed'),'true');assert.equal(await solo.getAttribute('aria-pressed'),'false');assert.ok((await mate.boundingBox()).height>=44&&(await solo.boundingBox()).height>=44);
    await solo.click();assert.equal(await mate.getAttribute('aria-pressed'),'false');assert.equal(await solo.getAttribute('aria-pressed'),'true');
    await page.locator('[data-route="safe"]').click();await mate.click();assert.equal(await mate.getAttribute('aria-pressed'),'true');assert.ok(await page.locator('[data-act="t3-depart"]').isEnabled());assert.match(await page.locator('[data-act="t3-depart"]').innerText(),/阿火同行/);
