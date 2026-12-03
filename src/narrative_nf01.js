@@ -1,4 +1,4 @@
-import {nfStoryJoinCrew,nfProgressive} from './engine.js?v=nf03b';
+import {nfStoryJoinCrew,nfProgressive} from './engine.js?v=nf03d';
 // Narrative presentation is not an alternative transaction engine.
 // All eight scenes are grounded in the already available Living Days offer.
 const NF01_VOICES=Object.freeze({
@@ -70,7 +70,44 @@ export function nfDay1Cue(s,step=s?.phase){
 }
 
 // NF03A: independent story registry; only explicit new journeys opt in.
+const nfDay1Story=s=>s.cycle===1&&s.day===1&&s.nfStory.completed.includes('hearth.day1.opening')&&(s.nfStory.mapGate===true||s.onboarding?.enabled!==false);
+const nfKett=text=>({speaker:'主厨',sprite:'chef',actorId:'kett',text});
+const nfLesson=(id,eligible,lines,priority=94)=>({id:'hearth.day1.'+id,priority,eligible:s=>nfDay1Story(s)&&eligible(s),instance:()=> 'hearth.day1.'+id,lines:s=>lines(s).map(nfKett)});
 const NF03_EVENTS=Object.freeze([
+ nfLesson('departure',s=>s.phase==='field'&&!s.field,()=>[
+  '今天先去晨露森林。采集路线比较安稳，狩猎路线则有机会找到更多肉类。先从这两条里选一条吧！',
+  '还得挑一件顺手的厨具当武器。选好路线和装备，再按正式出发。']),
+ nfLesson('field',s=>s.phase==='field'&&!!s.field?.action&&!s.field.settled&&s.field.segmentIndex===1,()=>[
+  '呼……好久没来林子里了！师傅不只教我做菜，还教过我怎么带着厨具在野外保护自己。',
+  '拖动摇杆就能走路，靠近食材会自动采集；遇到怪物会自动攻击。右下角还有厨具技能，记得躲开敌人的招式。',
+  '拿到想要的食材就能回店，也可以继续深入。可别把背包塞满才想起回家！']),
+ nfLesson('research',s=>s.phase==='research'&&!s.cook&&!s.researchReceipt,s=>[
+  s.field?.settled?(s.field.reason==='faint'?'刚才真险！还好仓库里的食材没丢，今晚仍然能开门。':Object.values(s.field.winnings||{}).some(n=>n>0)?'新鲜食材带回来了！师傅说，食材到了厨房才算真正开始冒险。':'今天没带回新食材，先用库存也能做菜。'):'今天先用库里的食材吧，不一定每天都要去冒险。',
+  '选两三种食材和合适的厨具，开锅后亲手下料、掌握火候。成功的工艺要记进手记，才有机会在菜单里用上。']),
+ nfLesson('menu',s=>s.phase==='menu',s=>[
+  s.lastCook?.cbCollected?'新工艺已经记好了，看看能不能把它放进今晚的菜单！':'手记里的旧菜也能营业，今天就先从熟悉的味道开始。',
+  '点菜单换菜，看看食材够不够、预算是否超限。不同的菜需要不同厨具，别让所有订单都挤在一口锅上。']),
+ nfLesson('prep',s=>s.phase==='prep',()=>[
+  '开门前最后检查一下厨房。每道菜都要有对应的厨位，库存也得够。',
+  '有余料的话，可以先做几份备餐，等客人点单就能更快送出去。准备好，就开始营业！']),
+ nfLesson('service',s=>s.phase==='service'&&!!s.service&&!s.service.done,()=>[
+  '终于开门啦！今天只有我一个人，得一边做菜一边招呼客人。',
+  '用摇杆走到有订单的厨位，停留就能做菜。出锅后到左侧出餐台取盘，再送去高亮的正确餐桌。',
+  '留意客人的耐心和厨房提示。遇到忙不过来的时候，可以用主厨技能救场。先让第一位客人吃上热菜吧！']),
+ nfLesson('report',s=>s.phase==='report'&&s.report?.absoluteDay===1,s=>[
+  s.report.served>0?'第一天打烊了！总算有客人吃到了我的料理。':'第一天不太顺利……不过明天还有机会！',
+  '看看账本里的收入、利润、上菜数和满意度。今天的问题，就是明天该找什么食材、改什么菜的线索。']),
+ {id:'hearth.crew.raccoon.meet',priority:93,eligible:s=>nfDay1Story(s)&&s.phase==='upgrade'&&s.report?.absoluteDay===1&&!s.crew?.helper?.hired,
+  instance:()=> 'hearth.crew.raccoon.meet',lines:()=>[
+   {speaker:'阿火',sprite:'raccoon',text:'老板，还没关门吧？我路过好几次了，这间小馆的锅可真有意思！'},
+   nfKett('你也喜欢研究火候？今天已经打烊了，明早过来聊聊怎么样？'),
+   {speaker:'阿火',sprite:'raccoon',text:'好啊！我叫阿火，明早见。'}
+  ]},
+ {id:'hearth.crew.boar.rumor',priority:60,eligible:s=>s.phase==='forecast'&&s.nfStory.mapGate===true&&(s.chapterProgress?.stars||0)>=1,
+  instance:()=> 'hearth.crew.boar.rumor',lines:()=>[
+   nfKett('拿到一枚万味星章了！刚才听街坊说，热泉峡谷有个懂炭火的旅厨，最近却没见他回来。'),
+   nfKett('那边的路比森林难走。现在有些经验了，可以去峡谷找找他的消息。热泉峡谷，开放！')
+  ]},
  {id:'hearth.day1.opening',priority:100,eligible:s=>s.cycle===1&&s.day===1&&s.phase==='forecast',
   instance:()=> 'hearth.day1.opening',lines:()=>[
    {speaker:'主厨',sprite:'chef',actorId:'kett',expression:'neutral',text:'师傅出门调查以后，这间食堂就交给我了。也不知道他什么时候才回来。'},
@@ -102,7 +139,7 @@ const NF03_EVENTS=Object.freeze([
 function nfStoryValid(s){return nfProgressive(s);}
 export function nfStoryInit(s){
  if(!s?.cb3Trial||s.activeWorld==='cloud'||s.nfStory||s.cycle!==1||s.day!==1||s.phase!=='forecast')return false;
- s.nfStory={version:1,completed:[],active:null};return true;
+ s.nfStory={version:1,completed:[],active:null,mapGate:true};return true;
 }
 export function nfStoryActive(s,registry=NF03_EVENTS){
  if(!nfStoryValid(s))return null;
