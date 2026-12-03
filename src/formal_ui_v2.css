@@ -846,3 +846,10 @@ html[data-oddpot-dev="1"] body:has(.ui2-shell) #oddpot-build-label{left:auto;rig
 .ui2-shell[data-ui2-scene=departure] .z2ed3-departure .z2c4-loadout-body{flex:0 0 auto;height:auto;min-height:110px}
 .ui2-shell[data-ui2-scene=departure] .z2ed3-departure .z2c4-hero{height:auto;min-height:110px;overflow:hidden}
 .ui2-shell[data-ui2-scene=departure] .z2ed3-departure .z2c4-hero-fallback{pointer-events:none}
+
+/* NF04A2: allocate actual remaining panel height to the two visual previews.
+   Routes and the optional party keep their intrinsic height. Small screens scroll. */
+.ui2-shell[data-ui2-scene=departure] .z2ed3-departure .z2c2-map{flex:2 0 clamp(126px,23dvh,200px);min-height:126px!important;height:auto;max-height:none;aspect-ratio:auto}
+.ui2-shell[data-ui2-scene=departure] .z2ed3-departure .z2c4-loadout{flex:1 0 170px;min-height:170px;display:flex;flex-direction:column}
+.ui2-shell[data-ui2-scene=departure] .z2ed3-departure .z2c4-loadout-body{flex:1 0 auto;min-height:143px;height:auto}
+.ui2-shell[data-ui2-scene=departure] .z2ed3-departure .z2c4-hero{min-height:143px;height:auto;align-self:stretch}
