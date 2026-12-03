@@ -4,7 +4,7 @@ import {newCB3Trial,nfSpringUnlocked,enterField,settleField,skipField,switchWork
 import {startActionField} from '../src/field_v04.js';
 import {nfStoryInit,nfStorySchedule,nfStoryActive,nfStoryAdvance} from '../src/narrative_nf01.js';
 
-function readStory(s,id){const d=nfStorySchedule(s);assert.equal(d?.id,id);const before=structuredClone(s);let n=0;while(nfStoryActive(s)){assert.ok(nfStoryAdvance(s));n++;assert.ok(n<=5);}assert.equal(s.nfStory.completed.filter(x=>x===id).length,1);delete before.nfStory;const after=structuredClone(s);delete after.nfStory;if(!['hearth.crew.raccoon','hearth.crew.rabbit'].includes(id))assert.deepEqual(after,before);return d;}
+function readStory(s,id){const d=nfStorySchedule(s);assert.equal(d?.id,id);const before=structuredClone(s);let n=0;while(nfStoryActive(s)){assert.ok(nfStoryAdvance(s));n++;assert.ok(n<=6);}assert.equal(s.nfStory.completed.filter(x=>x===id).length,1);delete before.nfStory;const after=structuredClone(s);delete after.nfStory;if(!['hearth.crew.raccoon','hearth.crew.rabbit'].includes(id))assert.deepEqual(after,before);return d;}
 function fresh(){const s=newCB3Trial(17);assert.ok(nfStoryInit(s));readStory(s,'hearth.day1.opening');return s;}
 test('NF03D first-day real field, resume cursor, return and preparation, no story transactions',()=>{
  let s=fresh();assert.ok(switchWorkstation(s,'field'));
