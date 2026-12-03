@@ -59,10 +59,21 @@ try{
 
    await boot(page,url.href);assert.ok(await page.locator('[data-t1="continue"]').isEnabled());await page.locator('[data-t1="continue"]').click();await page.locator('.stage.forecast').waitFor();
    const resumed=await page.evaluate(()=>JSON.parse(localStorage.getItem('oddpot-cb3-trial-v1')));assert.equal(resumed.day,saved.day);assert.equal(resumed.coins,saved.coins);assert.deepEqual(errors,[]);
-   await page.locator('[data-act="ui2-depart"]').click();await page.waitForFunction(()=>{const c=document.querySelector('canvas[data-oddpot-departure="landscape"]');return c?.dataset.ldWeather==='clear'&&c.dataset.ldWeatherFx==='clear'&&Number(c.dataset.frames)>0;},null,{timeout:45000});
+   const nf03dFinish=async(id,count)=>{const lesson=page.locator('[data-nf-story="'+id+'"]');await lesson.waitFor({timeout:45000});for(let i=0;i<count;i++){assert.equal(await lesson.getAttribute('data-nf-step'),String(i));await page.locator('.nf-stage-dialogue[data-nf-revealed="1"]').waitFor();await page.locator('.nf-passage').click();}await lesson.waitFor({state:'hidden'});};
+   await page.locator('[data-act="ui2-depart"]').click();await nf03dFinish('hearth.day1.departure',2);assert.equal(await page.locator('[data-region="spring"]').count(),0);assert.equal(await page.locator('[data-route]').count(),2);await page.waitForFunction(()=>{const c=document.querySelector('canvas[data-oddpot-departure="landscape"]');return c?.dataset.ldWeather==='clear'&&c.dataset.ldWeatherFx==='clear'&&Number(c.dataset.frames)>0;},null,{timeout:45000});
    assert.equal(await page.locator('.z2ed3-departure > .ld-weather-note').count(),0);assert.match(await page.locator('[data-nf-day1="departure"]').innerText(),/路线/);
    await page.locator('[data-weapon="POT"]').click();await page.waitForFunction(()=>document.querySelector('canvas[data-oddpot-departure="equipment"]')?.dataset.selected==='POT',null,{timeout:45000});
    await page.screenshot({path:out+'/departure-'+width+'.png'});assert.deepEqual(errors,[]);
+   // NF03D real public first-day field and service; no simulated tutorial fixture.
+   if(width===375){
+    const readJourney=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('oddpot-cb3-trial-v1')));
+    await page.locator('[data-route="safe"]').click();await page.locator('[data-act="t3-depart"]').click();
+    await page.locator('[data-nf-story="hearth.day1.field"]').waitFor({timeout:45000});const fieldBefore=await readJourney();await page.waitForTimeout(1800);const fieldHeld=await readJourney();assert.equal(fieldHeld.field.elapsed,fieldBefore.field.elapsed);assert.equal(fieldHeld.field.hp,fieldBefore.field.hp);await page.screenshot({path:out+'/nf03d-field-dialogue.png'});await nf03dFinish('hearth.day1.field',3);
+    await page.waitForFunction(t=>JSON.parse(localStorage.getItem('oddpot-cb3-trial-v1')).field.elapsed>t,fieldBefore.field.elapsed,{timeout:15000});
+    await page.locator('[data-act="retreat"]').click();await page.locator('[data-act="harvest-confirm"]').waitFor({timeout:45000});await page.locator('[data-act="harvest-confirm"]').click();await nf03dFinish('hearth.day1.research',2);
+    await page.locator('[data-act="to-menu"]').click();await nf03dFinish('hearth.day1.menu',2);await page.locator('[data-act="to-prep"]').click();await nf03dFinish('hearth.day1.prep',2);
+    await page.locator('[data-act="open"]').click();await page.locator('[data-nf-story="hearth.day1.service"]').waitFor({timeout:45000});const serviceBefore=await readJourney();await page.waitForTimeout(1800);assert.equal((await readJourney()).service.time,serviceBefore.service.time);await page.screenshot({path:out+'/nf03d-service-dialogue.png'});await nf03dFinish('hearth.day1.service',3);await page.waitForFunction(t=>JSON.parse(localStorage.getItem('oddpot-cb3-trial-v1')).service.time>t,serviceBefore.service.time,{timeout:15000});report.nf03dFieldAndService=true;assert.deepEqual(errors,[]);
+   }
    report.scenes.push({width,height,title3d:true,restaurant3d:true,noticeboard:true,mailbox:true,framing,continue:true,isolatedSave:true,departureWeather:true,celestial,errors});
   }catch(e){await page.screenshot({path:out+'/failure-'+width+'.png'}).catch(()=>{});throw e;}finally{await ctx.close();}
  }
