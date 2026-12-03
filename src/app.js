@@ -1287,7 +1287,7 @@ function frame(now){
  safeSceneFrame('loop',()=>advanceFrame(now));
 }
 function advanceFrame(now){if(t1Mode){if(!document.hidden)t1Frame(now);lastFrame=now;return;}if(t2FadeAt){const p=Math.min(1,(now-t2FadeAt)/450);t2Curtain(1-p);if(p>=1)t2FadeAt=0;}const elapsed=Math.max(0,(now-(lastFrame||now))/1000),delta=Math.min(.045,elapsed);lastFrame=now;gameClock+=delta;
- if(game.nfVisit&&!document.hidden&&!overlay&&!t2FadeAt&&app.querySelector('#diner-canvas')){const e=ldLifeOffer(game),result=nfVisitAdvance(game,e,delta,globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches||false);if(result==='talk'&&nfDialogueOpen(game,e)){overlay='ld-life';ui2Back='';render();return;}if(result==='left'){render();return;}}
+ if(game.nfVisit&&!document.hidden&&!overlay&&!t2FadeAt&&app.querySelector('#diner-canvas')){const e=ldLifeOffer(game),result=nfVisitAdvance(game,e,Math.min(1,elapsed),globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches||false);const visitCanvas=app.querySelector('#diner-canvas');if(visitCanvas){visitCanvas.dataset.nfVisitStage=game.nfVisit?.stage||'';visitCanvas.dataset.nfVisitElapsed=String(game.nfVisit?.elapsed||0);}if(result==='talk'&&nfDialogueOpen(game,e)){overlay='ld-life';ui2Back='';render();return;}if(result==='left'){render();return;}}
  if(game.phase==='field'&&game.field?.action&&game.field.segmentStatus!=='choice'&&!document.hidden&&!overlay){
   const [dx,dy]=analogAxis(),evt=stepActionField(game,dx,dy,delta);
   if(evt==='harvest'&&game.field?.nodes?.some(n=>n.key==='target'&&n.claimed)){releaseStick();render();}
