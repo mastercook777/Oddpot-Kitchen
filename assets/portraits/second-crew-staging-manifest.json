@@ -1,0 +1,51 @@
+{
+  "batch": "second-crew-portraits",
+  "status": "otter approved and staged; mushroom and owl pending; not integrated or published",
+  "canvas": {
+    "width": 768,
+    "height": 1024,
+    "anchor": "bottom-center"
+  },
+  "assets": [
+    {
+      "id": "otter",
+      "name": "泡泡",
+      "expression": "neutral",
+      "artRevision": 1,
+      "path": "assets/portraits/otter_bust_neutral_v1.webp",
+      "gitBlob": "f6d825547bfbdd5185c16df37116833c4ec2b592",
+      "bytes": 114014,
+      "sha256": "0fbf55ea50b8ee6cb075a32adb6af2122d04f428f074a9d76fadf28d06869b9c",
+      "visibleBounds": [
+        16,
+        117,
+        752,
+        1008
+      ],
+      "transparentPixelRatio": 0.43235524495442706,
+      "sourceDriveId": "11qA3TAsAToa-xXrWOqoSPVVMrk9_WPeZ",
+      "runtimeDriveId": "1iZCc9V7v9284ev-zCID6p9J2uIL_WYky",
+      "sourceSha256": "d0ea98d2593dba46c93cfd62b3613182ff9db9fde78a83a969691307eaff0d1c",
+      "sourceBytes": 1380237,
+      "sourceDimensions": [
+        1199,
+        1312
+      ],
+      "referenceArtifact": 15609598077,
+      "referenceRun": 46894537218,
+      "referenceFiles": [
+        "otter_front_gray.png",
+        "otter_threequarter_gray.png",
+        "otter_full_gray.png"
+      ],
+      "referenceNote": "Actual production otter reference viewed during candidate iteration; exact image conditioning unverified. Final approved transformation of preceding otter candidate: half-body, tapered unringed brown tail, both ear interiors warm brown, no red ear patch, single-highlight oval eyes, teal apron and cream pocket.",
+      "approval": "user approved archive and staging 2026-12-03",
+      "styleStatus": "approved; staged only",
+      "technicalNote": "Original PNG retained byte-identical in Drive. Alpha values below 8 cleared in runtime conversion to remove faint stray pixels, proportional resize and bottom-center placement; quality 92 WebP."
+    }
+  ],
+  "pending": [
+    "mushroom",
+    "owl"
+  ]
+}
