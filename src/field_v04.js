@@ -8,7 +8,7 @@ import {steamPulseStats,steamPulseTargets,startSteamMist,steamMistContains,stepS
 import {fieldHarvestTargetSuffix} from './field_target_v012f.js?v=0.13.0-alpha.9';
 import {meleeProfile,meleeAttackWouldHit} from './field_combat_feedback_v084.js?v=0.8.4';
 import {clamp, rand, settleField,addFieldBag,resolveSpecialFieldEvent} from './engine.js?v=ld02';
-import {hazardPhase} from './field_rules_v011a.js';
+import {hazardPhase,fieldTilePath} from './field_rules_v011a.js';
 import {fieldEnemySpawnCandidates} from './field_world_v011b1.js';
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 export const FORK_FLAME={range:2.7,halfAngle:35*Math.PI/180,damage:2};
@@ -22,6 +22,7 @@ const pushMsg=(f,message)=>{f.actionMessage=message;f.actionMessageTTL=2.7;};
 export function startActionField(s){
  const f=s.field;if(!f||f.action)return false;
  f.action=true;f.pos={...(f.spawn||{x:4.5,y:9.4})};f.x=f.pos.x;f.y=f.pos.y;
+ if(f.companionId==='raccoon'){const offsets=[{x:.8,y:0},{x:-.8,y:0},{x:0,y:-.8},{x:0,y:.8}];const p=offsets.map(d=>({x:f.pos.x+d.x,y:f.pos.y+d.y})).find(p=>!blocked(f,p)&&clearLineOfFire(f,f.pos,p))||f.pos;f.companion={id:'raccoon',x:p.x,y:p.y,facing:{x:0,y:-1},cooldown:.4,attackFx:0,moving:false};}
  f.elapsed=0;f.harvestProgress=0;f.harvestNode=null;f.attackCd=0;f.skillCd??=0;f.damageCd=0;f.guardTime??=0;f.shieldCharge??=(f.weapon?.type==='WOK');f.shieldCooldown??=0;f.shieldFlash??=0;f.activeEvent=null;
  f.impactFx=[];f.combatJolt=0;f.skillOrigin=null;f.potBurst=null;f.steamMist=null;f.projectiles=[];f.playerProjectiles=[];f.attackFx=null;f.skillFx=0;f.hurtFx=0;f.hitFlash=0;f.hitShake=0;f.hitDir=null;f.popFx=[];f.facing={x:0,y:-1};f.moving=false;f.actionMessage='移动寻找食材。靠近目标会自动采集。';f.actionMessageTTL=4;
  const profile=f.biome||{},mix=profile.enemyMix||[f.region==='spring'?'pepper':'chicken'];
@@ -103,6 +104,26 @@ function clearLineOfFire(f,a,b){
   if(f.obstacles.some(o=>Math.abs(q.x-(o.x+.5))<.43&&Math.abs(q.y-(o.y+.5))<.43))return false;
  }
  return true;
+}
+function nfStepCompanion(s,dt){
+ const f=s.field,c=f.companion;
+ if(f.companionId!=='raccoon'||c?.id!=='raccoon'||f.finished||f.hp<=0)return;
+ c.cooldown=Math.max(0,(c.cooldown||0)-dt);c.attackFx=Math.max(0,(c.attackFx||0)-dt);c.moving=false;
+ const gap=dist(c,f.pos);
+ // Collision uses the same radius as hero motion, not the narrower attack line.
+ const clearMove=goal=>{const length=dist(c,goal);if(blocked(f,goal))return false;for(let d=.10;d<length;d+=.10){if(blocked(f,{x:c.x+(goal.x-c.x)*d/length,y:c.y+(goal.y-c.y)*d/length}))return false;}return true;};
+ const visible=clearMove(f.pos);
+ const target=(f.enemies||[]).filter(e=>e.hp>0&&dist(f.pos,e)<=2.4&&dist(c,e)<=1.20&&clearLineOfFire(f,c,e)).sort((a,b)=>dist(c,a)-dist(c,b)||a.id.localeCompare(b.id))[0];
+ if(target&&gap<2.4&&c.cooldown<=0){const d=dist(c,target)||1;c.facing={x:(target.x-c.x)/d,y:(target.y-c.y)/d};c.cooldown=1.35;c.attackFx=.30;damageEnemy(s,target,1,'wok',c);return;}
+ if(gap<=.88&&visible)return;
+ let goal=f.pos;
+ if(!visible){const route=fieldTilePath(f,c,f.pos);if(!route.length)return;goal=route.slice().reverse().find(p=>dist(c,p)>.025&&clearMove(p));if(!goal)return;}
+ const dx=goal.x-c.x,dy=goal.y-c.y,d=Math.hypot(dx,dy);if(d<.025)return;
+ const speed=Math.min(d,3.2*dt,visible?Math.max(0,gap-.78):d),nx=dx/d,ny=dy/d;
+ const before={x:c.x,y:c.y};
+ const px={x:c.x+nx*speed,y:c.y};if(!blocked(f,px))c.x=px.x;
+ const py={x:c.x,y:c.y+ny*speed};if(!blocked(f,py))c.y=py.y;
+ c.moving=dist(before,c)>.001;if(c.moving)c.facing={x:nx,y:ny};
 }
 function potLaunch(f,target,damage=1,radius=.65,slow=0){
  f.playerProjectiles??=[];
@@ -386,6 +407,7 @@ export function stepActionField(s,axisX,axisY,dt){
    }
   }
  }
+ nfStepCompanion(s,dt);
  const nearby=f.nodes.find(n=>!n.claimed&&dist(f.pos,n)<.86&&n.type!=='combat');
  if(nearby){if(nearby.type==='event'){
   f.activeEvent=nearby.key;pushMsg(f,nearby.kind==='merchant'?'遇见神秘商人':nearby.kind==='traveler'?'遇见采蜜旅人':nearby.kind==='ecology'?'发现一处奇异馈赠':'遇见流浪调味师：你要如何处理？');event='field_event';

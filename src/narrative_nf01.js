@@ -1,4 +1,4 @@
-import {nfStoryJoinCrew,nfProgressive} from './engine.js?v=nf03d';
+import {nfStoryJoinCrew,nfProgressive,nfPrepRecommendation} from './engine.js?v=nf04a';
 // Narrative presentation is not an alternative transaction engine.
 // All eight scenes are grounded in the already available Living Days offer.
 const NF01_VOICES=Object.freeze({
@@ -87,9 +87,10 @@ const NF03_EVENTS=Object.freeze([
  nfLesson('menu',s=>s.phase==='menu',s=>[
   s.lastCook?.cbCollected?'新工艺已经记好了，看看能不能把它放进今晚的菜单！':'手记里的旧菜也能营业，今天就先从熟悉的味道开始。',
   '点菜单换菜，看看食材够不够、预算是否超限。不同的菜需要不同厨具，别让所有订单都挤在一口锅上。']),
- nfLesson('prep',s=>s.phase==='prep',()=>[
+ nfLesson('prep',s=>s.phase==='prep',s=>[
   '开门前最后检查一下厨房。每道菜都要有对应的厨位，库存也得够。',
-  '有余料的话，可以先做几份备餐，等客人点单就能更快送出去。准备好，就开始营业！']),
+  '师傅以前说过，炒菜可以等客人来了再做，但炖菜可急不得。',
+  nfPrepRecommendation(s)?'趁现在还没开门，先做一份耗时长的菜吧。客人点单时就能省去现场制作。不过卖不完可就浪费了。':'如果有食材和合适的厨位，可以先做一份耗时长的菜。卖不完就浪费了，没有合适的备餐也可以直接开门。']),
  nfLesson('service',s=>s.phase==='service'&&!!s.service&&!s.service.done,()=>[
   '终于开门啦！今天只有我一个人，得一边做菜一边招呼客人。',
   '用摇杆走到有订单的厨位，停留就能做菜。出锅后到左侧出餐台取盘，再送去高亮的正确餐桌。',
@@ -121,9 +122,16 @@ const NF03_EVENTS=Object.freeze([
    {speaker:'主厨',sprite:'chef',actorId:'kett',text:'做菜、取餐、招呼客人，一个人真有点忙不过来。要是有人愿意一起守着这间小馆就好了。'}
   ]},
  {id:'hearth.crew.raccoon',priority:90,eligible:s=>s.phase==='forecast'&&(s.cycle-1)*3+s.day>=2&&!s.crew?.helper?.hired,
-  instance:()=> 'hearth.crew.raccoon',lines:()=>[
-   {speaker:'阿火',sprite:'raccoon',text:'昨天闻到这儿的香味了！我懂点火候，能来帮你守锅吗？'},
-   {speaker:'主厨',sprite:'chef',text:'欢迎！以后厨房就有你的一份了。今晚试试分工吧。'}
+  instance:()=> 'hearth.crew.raccoon',lines:s=>s.nfStory.completed.includes('hearth.crew.raccoon.meet')?[
+   {speaker:'阿火',sprite:'raccoon',text:'老板！我来赴约啦！昨晚回去以后，我满脑子都是你那口锅。'},
+   nfKett('早啊，阿火！昨晚没来得及细聊，你以前也在厨房干过活吗？'),
+   {speaker:'阿火',sprite:'raccoon',text:'嘿嘿，我以前也在镇上的厨房帮过忙。别看我个子小，守火可是我的拿手好戏！'},
+   {speaker:'阿火',sprite:'raccoon',text:'我一直想试试那些从森林里带回来的奇怪食材。要不……让我在这儿帮忙吧？'},
+   nfKett('正好，我一个人又要做菜又要招呼客人。那以后厨房就拜托你了。'),
+   {speaker:'阿火',sprite:'raccoon',text:'包在我身上！总有一天，我们的食堂会成为镇上最香的地方！'}
+  ]:[
+   {speaker:'阿火',sprite:'raccoon',text:'老板好！我叫阿火，在镇上的厨房帮过忙。听说这儿开张了，能来帮你守锅吗？'},
+   nfKett('欢迎！以后厨房就有你的一份了。今晚试试分工吧。')
   ],onComplete:s=>nfStoryJoinCrew(s,'helper')},
  {id:'hearth.crew.rabbit',priority:80,eligible:s=>s.phase==='forecast'&&(s.cycle-1)*3+s.day>=3&&!s.crew?.waiter?.hired,
   instance:()=> 'hearth.crew.rabbit',lines:()=>[
