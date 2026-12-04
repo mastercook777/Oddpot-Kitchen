@@ -28,6 +28,13 @@ export function classifyRaw(raw){
   return {mode:'docs',reason:'only regular Markdown documents',changes};
  }catch{return {mode:'full',reason:'unreadable diff',changes:[]};}
 }
+export function plainMarkdown(raw){
+ try{
+  const value=decoder.decode(raw);
+  // Pages may process YAML front matter as route/layout configuration.
+  return !value.includes('\0')&&!/^\s*---(?:\r?\n|$)/.test(value);
+ }catch{return false;}
+}
 export function determineScope({event,head,before,cwd=process.cwd()}){
  const full=reason=>({mode:'full',reason,head,base:null,changes:[]});
  try{
@@ -45,7 +52,14 @@ export function determineScope({event,head,before,cwd=process.cwd()}){
   if(base===head)return full('empty change');
   git(['merge-base','--is-ancestor',base,head],cwd);
   const raw=git(['diff','--raw','--no-renames','--abbrev=40','-z',base,head,'--'],cwd);
-  return {...classifyRaw(raw),base,head};
+  const scope=classifyRaw(raw);
+  if(scope.mode==='docs'){
+   for(const {path,status} of scope.changes){
+    if(status!=='A'&&!plainMarkdown(git(['show',base+':'+path],cwd)))return full('old Markdown may affect Pages generation');
+    if(status!=='D'&&!plainMarkdown(git(['show',head+':'+path],cwd)))return full('new Markdown may affect Pages generation');
+   }
+  }
+  return {...scope,base,head};
  }catch{return full('baseline or Git diff unavailable');}
 }
 export function validateDocuments(scope,cwd=process.cwd()){
