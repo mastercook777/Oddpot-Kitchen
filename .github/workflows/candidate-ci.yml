@@ -1,0 +1,79 @@
+name: Oddpot candidate checks
+on:
+  push:
+    branches: ['checkpoint/**']
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: Targeted candidate checks (not a release gate)
+        required: true
+        type: choice
+        options: [rules, ui, 3d, field, management, cooking]
+permissions:
+  contents: read
+concurrency:
+  group: candidate-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  checkpoint:
+    name: Candidate checkpoint (not released)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - id: profile
+        name: Select explicit checkpoint profile
+        env:
+          REQUESTED: ${{ inputs.profile }}
+        run: |
+          set -euo pipefail
+          profile="$REQUESTED"
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            ref="${GITHUB_REF#refs/heads/checkpoint/}"
+            profile="${ref%%/*}"
+          fi
+          case "$profile" in rules|ui|3d|field|management|cooking) ;; *) echo "Invalid profile"; exit 1;; esac
+          echo "name=$profile" >> "$GITHUB_OUTPUT"
+          echo "Candidate only: $profile / $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - name: Deterministic regression and production build
+        run: |
+          set -euo pipefail
+          mkdir -p candidate-evidence
+          npm test 2>&1 | tee candidate-evidence/node.tap
+          npm run build
+      - name: Install browser dependencies for selected profile
+        if: steps.profile.outputs.name != 'rules'
+        run: |
+          bash scripts/ensure-ci-cjk-fonts.sh
+          npm install --no-save --package-lock=false playwright@1.56.1 three@0.170.0
+      - name: Targeted browser checks
+        env:
+          PROFILE: ${{ steps.profile.outputs.name }}
+        run: |
+          set -euo pipefail
+          (
+            set -e
+            case "$PROFILE" in
+              rules) echo "Rules and build only" ;;
+              ui) node scripts/check-v014-full-ui-browser.mjs ;;
+              3d) node scripts/check-y4c-3d.mjs ;;
+              field) node scripts/check-v013h-ecology-browser.mjs; node scripts/check-v014b-grill-browser.mjs ;;
+              management) node scripts/check-v012c-management-browser.mjs; node scripts/check-v012e-queue-growth-browser.mjs ;;
+              cooking) node scripts/check-cooking-build-workshop.mjs; node scripts/check-v014b-grill-browser.mjs ;;
+              *) exit 1 ;;
+            esac
+          ) 2>&1 | tee candidate-evidence/profile.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: candidate-evidence
+          path: |
+            candidate-evidence/
+            docs/screenshots/**/*.png
+          if-no-files-found: warn
