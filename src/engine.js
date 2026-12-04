@@ -1444,21 +1444,33 @@ export function retireLDLegacyServiceEvents(s){
  return true;
 }
 // Independent, reproducible night lottery. No event is manufactured if the live context is absent.
+// NF04D.1: schedule social visits independently of the general lottery, with one daily ledger key.
+export function ldRegularVisitOffer(s){
+ if(!ldMemoryEnabled(s)||s.phase!=='forecast'||totalBusinessDay(s)<=1||firstChallenge(s)||s.cook||s.researchReceipt)return null;
+ const day=totalBusinessDay(s),key='ld04-life-'+kitchenDayKey(s);
+ if(s.ledger.some(x=>x.id===key))return null;
+ const guests=Object.values(REGULAR_GUESTS).filter(g=>{const rel=s.guestRelationships?.[g.id];return rel?.happyMeals>=1&&rel.lastMeal&&rel.lastMeal.day<day;});
+ if(!guests.length)return null;
+ const last=s.ledger.filter(x=>x.type==='ld_life'&&x.life?.id==='regular_visit').at(-1);
+ const lastDay=Number(last?.life?.day)||0,interval=2+ldEventHash((s.seed^Math.imul(lastDay,0x85ebca6b)^0x56495349)>>>0)%3;
+ if(lastDay&&day-lastDay<interval)return null;
+ const others=guests.filter(g=>g.id!==last?.life?.guestId),choices=others.length?others:guests;
+ const g=choices[ldEventHash((s.seed^Math.imul(day,0x9e3779b1)^0x52454755)>>>0)%choices.length];
+ return {id:'regular_visit',key,title:'熟客清晨来访',text:g.name+'路过食堂，顺手带来林边采到的菌菇。',detail:'收下幽光蘑菇 ×1',items:{mushroom:1},cost:0,phase:'forecast',actor:{name:g.name,sprite:g.segment,guestId:g.id}};
+}
 // One optional daytime encounter per business day; a pure plan until a player responds.
 export function ldLifeOffer(s){
  if(!ldMemoryEnabled(s)||totalBusinessDay(s)<=1||firstChallenge(s)||s.cook||s.researchReceipt||!['forecast','research','prep','upgrade'].includes(s.phase))return null;
  const day=totalBusinessDay(s),key='ld04-life-'+kitchenDayKey(s);
  if(s.ledger.some(x=>x.id===key))return null;
  if(s.ldLifePending?.key===key)return s.ldLifePending.phase===s.phase?clone(s.ldLifePending):null;
+ const visit=ldRegularVisitOffer(s);if(visit)return visit;
  const seed=ldEventHash((s.seed^Math.imul(day,0x85ebca6b)^0x4c444c46)>>>0);
  if(seed%100>=45)return null;
  const phase=['forecast','research','prep','upgrade'][ldEventHash(seed^19)%4];if(s.phase!==phase)return null;
  const pool=[],add=(id,title,text,detail,items={},cost=0,actor=null)=>pool.push({id,key,title,text,detail,items,cost,phase,...(actor?{actor}:{})});
- const guests=Object.values(s.guestRelationships||{}).filter(r=>r.happyMeals>=1&&r.lastMeal&&r.lastMeal.day<day);
- const g=guests.length?guests[ldEventHash(seed^39)%guests.length]:null;
  const role=['helper','helper2','waiter','waiter2'].find(r=>s.crew?.[r]?.hired&&ldCrewProfile(s,r));const staff=role?ldCrewProfile(s,role).name:null;const staffActor=staff?{name:staff,sprite:ldCrewProfile(s,role).species,level:s.crew[role]?.level||1}:null;
  if(phase==='forecast'){
-  if(g)add('regular_visit','熟客清晨来访',g.name+'路过食堂，顺手带来林边采到的菌菇。','收下幽光蘑菇 ×1',{mushroom:1},0,{name:g.name,sprite:g.segment,guestId:g.guestId||REGULAR_GUESTS[g.segment]?.id});
   if(staff)add('forage_tip','伙伴的采集建议',staff+'提醒你，今天出门可以留心菜圃和林边的食材。','记下建议：根据今日天气与路线选择采集点',{},0,staffActor);
   if(ldWeatherId(s)==='rain')add('rain_shelter','屋檐下避雨的街坊','一位当地街坊在屋檐下等雨小一点，聊起林地最近的收成。','聊几句，送别街坊');
  }
@@ -1486,7 +1498,7 @@ export function resolveLDLife(s,choice,expectedKey){
  const items=choice==='accept'?e.items:{},cost=choice==='accept'?e.cost:0;
  if(s.coins<cost||Object.entries(items).some(([id,n])=>n<0&&!canUse(s,Array(-n).fill(id))))return false;
  if(!transact(s,e.key,'ld_life',items,-cost))return false;
- const entry=s.ledger.at(-1);entry.life={id:e.id,title:e.title,detail:choice==='accept'?e.detail:'婉拒，照常度过今天',choice,phase:e.phase,day:totalBusinessDay(s)};delete s.ldLifePending;return true;
+ const entry=s.ledger.at(-1);entry.life={id:e.id,title:e.title,detail:choice==='accept'?e.detail:'婉拒，照常度过今天',choice,phase:e.phase,day:totalBusinessDay(s),...(e.id==='regular_visit'&&e.actor?{guestId:e.actor.guestId||REGULAR_GUESTS[e.actor.sprite]?.id}: {})};delete s.ldLifePending;return true;
 }
 // Read-only persistent display state: never award anything just by rendering.
 export function ldRestaurantGrowth(s){

@@ -1,0 +1,120 @@
+{
+  "batch": "second-crew-portraits",
+  "status": "approved staged assets integrated in NF04D.1 candidate; publish/CI pending",
+  "canvas": {
+    "width": 768,
+    "height": 1024,
+    "anchor": "bottom-center"
+  },
+  "assets": [
+    {
+      "id": "otter",
+      "name": "泡泡",
+      "expression": "neutral",
+      "artRevision": 1,
+      "path": "assets/portraits/otter_bust_neutral_v1.webp",
+      "gitBlob": "f6d825547bfbdd5185c16df37116833c4ec2b592",
+      "bytes": 114014,
+      "sha256": "0fbf55ea50b8ee6cb075a32adb6af2122d04f428f074a9d76fadf28d06869b9c",
+      "visibleBounds": [
+        16,
+        117,
+        752,
+        1008
+      ],
+      "transparentPixelRatio": 0.43235524495442706,
+      "sourceDriveId": "11qA3TAsAToa-xXrWOqoSPVVMrk9_WPeZ",
+      "runtimeDriveId": "1iZCc9V7v9284ev-zCID6p9J2uIL_WYky",
+      "sourceSha256": "d0ea98d2593dba46c93cfd62b3613182ff9db9fde78a83a969691307eaff0d1c",
+      "sourceBytes": 1380237,
+      "sourceDimensions": [
+        1199,
+        1312
+      ],
+      "referenceArtifact": 15609598077,
+      "referenceRun": 46894537218,
+      "referenceFiles": [
+        "otter_front_gray.png",
+        "otter_threequarter_gray.png",
+        "otter_full_gray.png"
+      ],
+      "referenceNote": "Actual production otter reference viewed during candidate iteration; exact image conditioning unverified. Final approved transformation of preceding otter candidate: half-body, tapered unringed brown tail, both ear interiors warm brown, no red ear patch, single-highlight oval eyes, teal apron and cream pocket.",
+      "approval": "user approved archive and staging 2026-12-03",
+      "styleStatus": "approved; staged only",
+      "technicalNote": "Original PNG retained byte-identical in Drive. Alpha values below 8 cleared in runtime conversion to remove faint stray pixels, proportional resize and bottom-center placement; quality 92 WebP."
+    },
+    {
+      "id": "mushroom",
+      "name": "伞伞",
+      "expression": "neutral",
+      "artRevision": 1,
+      "path": "assets/portraits/mushroom_bust_neutral_v1.webp",
+      "gitBlob": "ce9293a1629a4c849934d491a7b2c601213e5c41",
+      "bytes": 81996,
+      "sha256": "7cfdb2e6f90b463b432ae19fd5a0e1a838e60c1d30c2aca5c8feb6675f580159",
+      "visibleBounds": [
+        16,
+        219,
+        752,
+        1008
+      ],
+      "transparentPixelRatio": 0.5425974527994791,
+      "sourceDriveId": "1l9iLhtC7wHOZE8OUOcYnur4KkI7Es-xt",
+      "runtimeDriveId": "1Xl491ftDWN9sBtKHTe6e3ADyAQmX9Nb0",
+      "sourceSha256": "f8e55f76f99b89c9036e58d8a203565589d36309daf9a3ac0fb85ccde5cd4d74",
+      "sourceBytes": 1178034,
+      "sourceDimensions": [
+        1086,
+        1448
+      ],
+      "referenceArtifact": 15609598077,
+      "referenceRun": 46894537218,
+      "referenceFiles": [
+        "mushroom_front_gray.png",
+        "mushroom_threequarter_gray.png",
+        "mushroom_full_gray.png"
+      ],
+      "referenceNote": "Actual mushroom model and approved Ami portrait consulted during design; exact image conditioning unverified. Approved species structure follows Ami rather than procedural humanoid joints; burgundy cap with two cream spots, cream face and arms, moss-green apron, subtle blush, neutral smile, slight left-facing dialogue pose. Final approved image retains cream arms rather than red arms proposed earlier; no redraw during technical conversion.",
+      "approval": "user approved final portrait and archive 2026-12-03",
+      "styleStatus": "approved; staged only",
+      "technicalNote": "Source PNG preserved; Drive readback SHA-256 matches original. Alpha below 8 cleared, proportional resize, bottom-center placement, quality 92 WebP; decoded RGBA and light/dark previews checked."
+    },
+    {
+      "id": "owl",
+      "name": "咕咕",
+      "expression": "neutral",
+      "artRevision": 1,
+      "path": "assets/portraits/owl_bust_neutral_v1.webp",
+      "gitBlob": "c4953c6319b0e9bb412c8dd45de80ad8de18035b",
+      "bytes": 173352,
+      "sha256": "6f3b8892ef9c7c68833d13c1ce42d89685184d18d6a343f761c190ffa426435a",
+      "visibleBounds": [
+        16,
+        27,
+        752,
+        1008
+      ],
+      "transparentPixelRatio": 0.3328361511230469,
+      "sourceDriveId": "1IvRpRlL-EEtBEzJtr8XOEKYCA-2JqfWp",
+      "runtimeDriveId": "1Byj61Zs7J4561E9w4SxhxpqO_JI3I41Z",
+      "sourceSha256": "ab12ed0106611eaaa43e047d9d66968f5240765f98ab2b22cc02f29328c510d1",
+      "sourceBytes": 1864362,
+      "sourceDimensions": [
+        1199,
+        1312
+      ],
+      "referenceArtifact": 15609598077,
+      "referenceRun": 46894537218,
+      "referenceFiles": [
+        "owl_front_gray.png",
+        "owl_threequarter_gray.png",
+        "owl_full_gray.png"
+      ],
+      "referenceNote": "Actual production owl references viewed; exact image conditioning unverified. Approved original candidate with cream facial discs, brown ear tufts, golden beak, folded wings and blue-gray apron; no additional eye, beak or tuft refinements. Generated comparison was incomplete and not used as source.",
+      "approval": "user approved final portrait and archive 2026-12-03",
+      "styleStatus": "approved; staged only",
+      "technicalNote": "Original PNG retained locally unchanged; proportional resize and bottom-center placement, alpha below 8 cleared, quality 92 WebP, decoded RGBA and light/dark previews checked; Drive readback size verified."
+    }
+  ],
+  "pending": []
+}

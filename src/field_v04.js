@@ -7,7 +7,7 @@ import {ING} from './data.js?v=0.15.0-alpha.3';
 import {steamPulseStats,steamPulseTargets,startSteamMist,steamMistContains,stepSteamMist,STEAM_COMBAT} from './field_steam_v015e.js?v=0.15.0-alpha.5';
 import {fieldHarvestTargetSuffix} from './field_target_v012f.js?v=0.13.0-alpha.9';
 import {meleeProfile,meleeAttackWouldHit} from './field_combat_feedback_v084.js?v=0.8.4';
-import {clamp, rand, settleField,addFieldBag,resolveSpecialFieldEvent,nfBoarSpawn,nfBoarContact} from './engine.js?v=nf04c';
+import {clamp, rand, settleField,addFieldBag,resolveSpecialFieldEvent,nfBoarSpawn,nfBoarContact} from './engine.js?v=nf04d1';
 import {hazardPhase,fieldTilePath} from './field_rules_v011a.js';
 import {fieldEnemySpawnCandidates} from './field_world_v011b1.js';
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
@@ -105,29 +105,47 @@ function clearLineOfFire(f,a,b){
  }
  return true;
 }
+// NF04D.1: explicit long-fork chamber, axial thrust, hold and recovery; actual strike is synchronized.
+export const NF_BOAR_SWING=Object.freeze({chamber:.20,hit:.36,hold:.46,end:.82});
+export function nfBoarThrustPose(time=null){
+ const m=NF_BOAR_SWING,t=time==null?null:Math.max(0,Number(time)||0),ease=q=>{q=Math.max(0,Math.min(1,q));return q*q*(3-2*q);};
+ let extension=.30,phase='carry';
+ if(t!==null){
+  if(t<m.chamber){phase='chamber';extension=.30*(1-ease(t/m.chamber));}
+  else if(t<m.hit){phase='thrust';extension=ease((t-m.chamber)/(m.hit-m.chamber));}
+  else if(t<m.hold){phase='hold';extension=1;}
+  else if(t<m.end){phase='recover';extension=1-.70*ease((t-m.hold)/(m.end-m.hold));}
+ }
+ const shift=.17*extension,y=.63+.025*extension;
+ return {phase,extension,yaw:.82,lean:t===null?.035:-.08+.25*extension,front:[-.12-.73*shift,y,.14+.68*shift],rear:[.17-.73*shift,y,-.13+.68*shift]};
+}
+export function nfBoarGait(c){
+ const speed=c?.moving?Math.max(0,Number(c.gaitSpeed)||Number(c.speed)||0):0;
+ return {phase:Math.max(0,Number(c?.gaitDistance)||0)*Math.PI*2/.60,amplitude:Math.min(1,speed/2.8),speed};
+}
 // NF04A.1 independent companion behavior; simulation time, not render time.
 function nfStepCompanion(s,dt,c=s.field.companion){
  const f=s.field,escort=c?.id==='boar'&&c.status==='escort';if((!escort&&(!['raccoon','boar'].includes(f.companionId)||c?.id!==f.companionId))||f.finished||f.hp<=0)return;
- const fork=!escort&&c.id==='boar',reach=fork?1.5:1.12;
+ const fork=!escort&&c.id==='boar',reach=fork?1.5:1.12,motion=fork?NF_BOAR_SWING:{hit:.22,hold:.34,end:.56};
  const hero=f.pos,gap=dist(c,hero),face=(a,b)=>{const d=dist(a,b)||1;return{x:(b.x-a.x)/d,y:(b.y-a.y)/d};};
- c.cooldown=Math.max(0,(c.cooldown||0)-dt);c.attackFx=Math.max(0,(c.attackFx||0)-dt);c.repath=Math.max(0,(c.repath||0)-dt);c.moving=false;
+ c.cooldown=Math.max(0,(c.cooldown||0)-dt);c.attackFx=Math.max(0,(c.attackFx||0)-dt);c.repath=Math.max(0,(c.repath||0)-dt);c.moving=false;if(c.id==='boar')c.gaitSpeed=0;
  const clearMove=(a,b)=>{const length=dist(a,b);if(blocked(f,b))return false;for(let d=.10;d<length;d+=.10)if(blocked(f,{x:a.x+(b.x-a.x)*d/length,y:a.y+(b.y-a.y)*d/length}))return false;return true;};
  const within=e=>e&&e.hp>0&&dist(hero,e)<=2.8;
  const stop=()=>{c.speed=Math.max(0,(c.speed||0)-12*dt);c.moving=false;};
  if(c.swing){
-  const a=c.swing,target=f.enemies.find(e=>e.id===a.id);a.time+=dt;c.attackFx=Math.max(0,.56-a.time);stop();
+  const a=c.swing,target=f.enemies.find(e=>e.id===a.id);a.time+=dt;c.attackFx=Math.max(0,motion.end-a.time);stop();
   if(gap>3.3){c.swing=null;c.attackFx=0;c.state='return';}
   else{
-   c.state=a.time<.22?'windup':a.time<.34?'strike':'recover';
-   if(!a.hit&&a.time>=.22){a.hit=true;if(within(target)&&dist(c,target)<=reach+.13&&clearLineOfFire(f,c,target)){damageEnemy(s,target,1,fork?'fork_thrust':'wok',c);c.hitPulse=.16;}}
-   if(a.time>=.56){c.swing=null;c.attackFx=0;c.state='guard';}
+   c.state=a.time<motion.hit?'windup':a.time<motion.hold?'strike':'recover';
+   if(!a.hit&&a.time>=motion.hit){a.hit=true;if(within(target)&&dist(c,target)<=reach+.13&&clearLineOfFire(f,c,target)){damageEnemy(s,target,1,fork?'fork_thrust':'wok',c);c.hitPulse=.16;}}
+   if(a.time>=motion.end){c.swing=null;c.attackFx=0;c.state='guard';}
    return;
   }
  }
  c.hitPulse=Math.max(0,(c.hitPulse||0)-dt);
  const target=!escort&&gap<=3.1?f.enemies.filter(within).filter(e=>clearLineOfFire(f,c,e)).sort((a,b)=>dist(c,a)-dist(c,b)||String(a.id).localeCompare(String(b.id)))[0]:null;
  let goal=null,state='follow';
- if(target&&dist(c,target)<=reach&&c.cooldown<=0){c.facing=face(c,target);c.swing={id:target.id,time:0,hit:false};c.attackFx=.56;c.cooldown=fork?1.6:1.35;c.state='windup';stop();return;}
+ if(target&&dist(c,target)<=reach&&c.cooldown<=0){c.facing=face(c,target);c.swing={id:target.id,time:0,hit:false};c.attackFx=motion.end;c.cooldown=fork?1.6:1.35;c.state='windup';stop();return;}
  if(target&&dist(c,target)>reach-.07&&c.cooldown<.35){const v=face(target,c);goal={x:target.x+v.x*(fork?1.18:.85),y:target.y+v.y*(fork?1.18:.85)};state='engage';if(blocked(f,goal))goal=null;}
  if(!goal){
   const h=f.facing||{x:0,y:-1};c.followHeading??={...h};if(f.moving){const k=Math.min(1,dt*6);c.followHeading.x+=(h.x-c.followHeading.x)*k;c.followHeading.y+=(h.y-c.followHeading.y)*k;}
@@ -155,7 +173,7 @@ function nfStepCompanion(s,dt,c=s.field.companion){
  const step=Math.min(d-dead,c.speed*dt),before={x:c.x,y:c.y};
  const px={x:c.x+v.x*step,y:c.y};if(!blocked(f,px))c.x=px.x;
  const py={x:c.x,y:c.y+v.y*step};if(!blocked(f,py))c.y=py.y;
- c.moving=dist(before,c)>.001;if(c.moving)c.facing=face(before,c);
+ const travelled=dist(before,c);c.moving=travelled>.001;if(c.moving){c.facing=face(before,c);if(c.id==='boar'){c.gaitDistance=(Number(c.gaitDistance)||0)+travelled;c.gaitSpeed=travelled/Math.max(.001,dt);}}
 }
 function potLaunch(f,target,damage=1,radius=.65,slow=0){
  f.playerProjectiles??=[];

@@ -1,4 +1,4 @@
-import {nfStoryJoinCrew,nfProgressive,nfPrepRecommendation,nfFieldCompanionAvailable,nfBoarEscort,nfBoarJoin,ldCrewProfile,resolveLDLife,REGULAR_GUESTS,LD_CREW,nfMarketNextEncounter,nfMarketMeet,NF04D_MARKET_ORDER} from './engine.js?v=nf04d';
+import {nfStoryJoinCrew,nfProgressive,nfPrepRecommendation,nfFieldCompanionAvailable,nfBoarEscort,nfBoarJoin,ldCrewProfile,resolveLDLife,REGULAR_GUESTS,LD_CREW,nfMarketNextEncounter,nfMarketMeet,NF04D_MARKET_ORDER} from './engine.js?v=nf04d1';
 // Narrative presentation is not an alternative transaction engine.
 // All eight scenes are grounded in the already available Living Days offer.
 const NF01_VOICES=Object.freeze({
@@ -63,7 +63,7 @@ export function nfDialogueActive(s,offer){
  if(!nfEligible(s,offer)||!d||d.key!==scene.key||d.id!==scene.id||!Number.isInteger(d.cursor)||d.cursor<0||d.cursor>=scene.lines.length)return null;
  const crew=!!nfCrewLifeRole(s,offer),regular=!!nfRegularVisitIdentity(s,offer),linear=crew||regular;
  if(regular){scene.lines[0].text=offer.actor.name+'走进食堂，主厨迎上前去。';scene.lines[1].text='早呀！路过林边时多采了一点蘑菇，想着你一定用得上。';scene.lines[2].text='谢谢！下次来，我给你试试新的菌菇料理。';}
- if(crew){const line=scene.lines[1];if(offer.id==='recipe_idea')line.text='老板，我想到一个新搭配！'+offer.detail.replace('记下组合：','')+'，下次不妨试试。';scene.lines[2].text={forage_tip:'谢谢提醒！出门时我会留心的。',recipe_idea:'好主意，谢谢！下次研发就试试看。',staff_prep:'谢谢你！这份蒜瓣正好能用上。',crew_supper:'今天辛苦了，谢谢你陪我一起守着这间小馆。'}[offer.id];}
+ if(crew){scene.lines[0].text=offer.actor.name+'好像有话想对你说。';const line=scene.lines[1];if(offer.id==='recipe_idea')line.text='老板，我想到一个新搭配！'+offer.detail.replace('记下组合：','')+'，下次不妨试试。';scene.lines[2].text={forage_tip:'谢谢提醒！出门时我会留心的。',recipe_idea:'好主意，谢谢！下次研发就试试看。',staff_prep:'谢谢你！这份蒜瓣正好能用上。',crew_supper:'今天辛苦了，谢谢你陪我一起守着这间小馆。'}[offer.id];}
  return {...scene,linear,cursor:d.cursor,returnTo:d.returnTo==='ui2-forecast'&&s.phase==='forecast'?'ui2-forecast':'',ready:d.cursor===scene.lines.length-1};
 }
 export function nfDialogueOpen(s,offer,returnTo=''){
