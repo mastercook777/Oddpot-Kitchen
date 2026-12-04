@@ -326,6 +326,20 @@ await checkPortraitCapture(browser,url,out+'/portrait-capture',{local:true});
    await page.locator('[data-act="nf04d2-weapon"]').click();assert.equal(await page.locator('[data-act^="nf04d2-pick:"]').count(),3);await page.locator('[data-act="nf04d2-pick:GRILL"]').click();await page.locator('[data-act="nf04d2-confirm"]').click();
    await page.waitForFunction(()=>document.querySelector('canvas[data-oddpot-departure="equipment"]')?.dataset.selected==='GRILL',null,{timeout:15000});
    assert.equal(await tools.getAttribute('data-models'),'3');
+   await page.emulateMedia({reducedMotion:'reduce'});
+   await page.waitForTimeout(150);
+   const initialProjection=await tools.getAttribute('data-nf04d3-projection');
+   const initialAnchors=JSON.parse(await tools.getAttribute('data-nf04d3-anchors'));
+   for(const type of ['WOK','POT','GRILL']){
+    await page.locator('[data-act="nf04d2-weapon"]').click();
+    await page.locator('[data-act="nf04d2-pick:'+type+'"]').click();
+    await page.locator('[data-act="nf04d2-confirm"]').click();
+    await page.waitForFunction(v=>document.querySelector('canvas[data-oddpot-departure="equipment"]')?.dataset.selected===v,type);
+    assert.equal(await tools.getAttribute('data-nf04d3-projection'),initialProjection);
+    const anchors=JSON.parse(await tools.getAttribute('data-nf04d3-anchors'));
+    for(let i=0;i<anchors.length;i++)assert.ok(Math.hypot(anchors[i][0]-initialAnchors[i][0],anchors[i][1]-initialAnchors[i][1])<=1,JSON.stringify({type,anchors,initialAnchors}));
+   }
+   await page.emulateMedia({reducedMotion:'no-preference'});
    for(const id of ['raccoon','boar','solo']){
     await page.locator('[data-act="nf04d2-party"]').click();await page.locator('[data-act="nf04d2-pick:'+id+'"]').click();await page.locator('[data-act="nf04d2-confirm"]').click();
     await page.waitForFunction(v=>{const c=document.querySelector('canvas[data-oddpot-departure="equipment"]');return c?.dataset.companion===v&&c.dataset.partyActors===(v?'2':'1')&&Number(c.dataset.drawCalls)>20;},id==='solo'?'':id,{timeout:15000});

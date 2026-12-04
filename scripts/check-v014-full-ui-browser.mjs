@@ -472,10 +472,11 @@ try{
     const g=await panel.evaluate(el=>{
      const b=el.getBoundingClientRect(),children=[...el.children].map(c=>c.getBoundingClientRect()),map=el.querySelector('.z2c2-map').getBoundingClientRect(),hero=el.querySelector('.z2c4-hero').getBoundingClientRect();
      const buttons=[...el.querySelectorAll('button')].map(c=>{const q=c.getBoundingClientRect(),hit=document.elementFromPoint(q.x+q.width/2,q.y+q.height/2);return {label:c.getAttribute('aria-label'),h:q.height,inside:q.top>=b.top-1&&q.bottom<=b.bottom+1,hit:c.contains(hit)}});
-     return {client:el.clientHeight,scroll:el.scrollHeight,blank:b.bottom-children.at(-1).bottom,map:map.height,hero:hero.height,overlap:children.some((c,i)=>i>0&&c.top<children[i-1].bottom-1),horizontal:el.scrollWidth>el.clientWidth+2,buttons};
+     return {client:el.clientHeight,scroll:el.scrollHeight,blank:b.bottom-children.at(-1).bottom,map:map.height,hero:hero.height,mapArea:map.width*map.height,heroArea:hero.width*hero.height,overlap:children.some((c,i)=>i>0&&c.top<children[i-1].bottom-1),horizontal:el.scrollWidth>el.clientWidth+2,buttons};
     });
     assert.ok(g.map>=99&&g.hero>=65&&!g.overlap&&!g.horizontal&&g.scroll<=g.client+2&&g.blank<=14,JSON.stringify({width,height,recruited,g}));
     assert.ok(g.buttons.every(b=>b.h>=43&&b.inside&&b.hit),JSON.stringify(g.buttons));
+    const share=g.mapArea/(g.mapArea+g.heroArea);assert.ok(share>=.60&&g.map>g.hero,JSON.stringify({width,height,recruited,share,g}));console.log('NF04D3 layout',JSON.stringify({width,height,recruited,share,g}));
     for(const act of ['back-from-departure','departure-notebook','bento','skip-field','t3-depart']){const b=await page.locator('[data-act="'+act+'"]').boundingBox();assert.ok(b&&b.height>=44&&b.y>=0&&b.y+b.height<=height+1,act);}
     const first=await hero.getAttribute('data-nf04d2-weapon'),other=first==='WOK'?'POT':'WOK';
     await weapon.click();await page.locator('[data-act="nf04d2-pick:'+other+'"]').click();assert.equal(await hero.getAttribute('data-nf04d2-weapon'),first);await page.keyboard.press('Escape');assert.equal(await hero.getAttribute('data-nf04d2-weapon'),first);

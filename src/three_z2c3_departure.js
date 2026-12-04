@@ -130,24 +130,26 @@ function makeDiorama(T){
   const pan=group(raccoon.rig.grips[1]);box(pan,wood,0,-.075,0,.055,.15,.055);const panHead=cyl(pan,iron,0,-.21,0,.14,.14,.045);panHead.rotation.x=Math.PI/2;
   const fork=group(boar.root);box(fork,wood,0,0,.40,.054,.054,1.28);box(fork,iron,0,0,1.035,.16,.047,.07);for(const x of [-.060,.060]){box(fork,iron,x,0,1.17,.031,.038,.30);box(fork,cream,x,0,1.34,.023,.027,.07);}
   const fill=new T.DirectionalLight('#fff2d8',1.15);fill.position.set(1,2,5);scene.add(fill);
-  let previous='',changedAt=0,gripError=0,frameKey='',frame=null;
-  // Cached projected bounds of visible actor meshes, including real held cookware.
-  // Recompute on loadout change, not per animation frame; margin covers idle sway.
+  let previous='',changedAt=0,gripError=0,frame=null,fixedFrame=null;
+  // Measure the union of legal display poses once, never the current selection.
+  // All weapon types share two visual mastery tiers (level 1 and level >1).
   function measure(actors){camera.updateMatrixWorld(true);root.updateMatrixWorld(true);const view=new T.Box3();for(const actor of actors)actor.root.traverseVisible(o=>{if(!o.isMesh||!o.geometry)return;if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();const m=new T.Matrix4().multiplyMatrices(camera.matrixWorldInverse,o.matrixWorld);view.union(o.geometry.boundingBox.clone().applyMatrix4(m));});const center=view.getCenter(new T.Vector3()),size=view.getSize(new T.Vector3());return {x:center.x,y:center.y,halfWidth:size.x*.5+.14,halfHeight:size.y*.5+.12};}
   const shadowData=new Uint8Array(32*32*4);for(let y=0;y<32;y++)for(let x=0;x<32;x++){const i=(y*32+x)*4;shadowData[i]=39;shadowData[i+1]=29;shadowData[i+2]=22;shadowData[i+3]=Math.round(94*Math.max(0,1-Math.hypot((x-15.5)/15.5,(y-15.5)/15.5))**1.6);}
   const shadowTex=new T.DataTexture(shadowData,32,32,T.RGBAFormat);shadowTex.needsUpdate=true;
   const shadowMat=new T.MeshBasicMaterial({map:shadowTex,transparent:true,depthWrite:false});mats.add(shadowMat);
   const contactShadows=[mesh(root,new T.PlaneGeometry(.9,.62),shadowMat,0,.025,0),mesh(root,new T.PlaneGeometry(.75,.56),shadowMat,0,.025,0)];for(const s of contactShadows){s.rotation.x=-Math.PI/2;s.castShadow=false;s.receiveShadow=false;}
-  return {scene,camera,hero,rig,update(type,level,t,party='',compact=false){
+  function pose(type,level,t,party='',compact=false){
    const reduced=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
    const time=reduced?0:t;fill.visible=compact;
    if(party!==previous){previous=party;changedAt=t;}
    const mate=party==='raccoon'?raccoon:party==='boar'?boar:null;
    raccoon.root.visible=mate===raccoon;boar.root.visible=mate===boar;
    hero.root.position.set(mate?-.63:0,0,0);hero.update(time,{facing:'front',moving:false,working:false,carrying:false});
-   rig.update({weapon:{type,level},moving:false,facing:{x:0,y:1}},time);hero.root.rotation.y=Math.sin(time*.85)*.035;
+   rig.update({weapon:{type,level},moving:false,facing:{x:0,y:1}},time);
+   if(compact){hero.rig.body.rotation.set(0,0,0);hero.rig.body.position.y=Math.sin(time*2.1)*.008;}
+   hero.root.rotation.y=(compact?.10:0)+Math.sin(time*.85)*.035;
    if(mate){
-    const settle=reduced?0:Math.max(0,1-(t-changedAt)/.55);mate.root.position.set(.62+settle*.15,0,-.07);
+    const settle=reduced||compact?0:Math.max(0,1-(t-changedAt)/.55);mate.root.position.set(.62+settle*.15,0,-.07);
     mate.update(time+1.17,{facing:'front',moving:false,working:false,carrying:false});
     mate.root.rotation.y=-.12+Math.sin(time*.74+1.2)*.035;
     if(mate===raccoon){const q=mate.rig;q.arms[1].rotation.x=-.48;q.arms[1].rotation.z=.32;q.elbows[1].rotation.x=-.38;pan.visible=true;}
@@ -156,9 +158,26 @@ function makeDiorama(T){
      fork.position.copy(rear);fork.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),axis);gripError=front.clone().sub(rear).cross(axis).length();}
    }
    // Keep legacy room framing outside the CB3 compact stage.
-   camera.position.set(.12,compact?1.95:2.48,6.25);camera.lookAt(0,compact?.77:.88,0);
+   camera.position.set(compact?2.85:.12,compact?2.35:2.48,6.25);camera.lookAt(0,compact?.77:.88,0);
+   room.visible=!compact;scene.background.set(compact?'#655c46':'#67543e');
    contactShadows[0].visible=compact;contactShadows[0].position.x=hero.root.position.x;contactShadows[1].visible=compact&&!!mate;if(mate){contactShadows[1].position.x=mate.root.position.x;contactShadows[1].position.z=mate.root.position.z;}
-   const key=compact?[type,level,party].join(':'):'';if(key!==frameKey){frameKey=key;frame=compact?measure(mate?[hero,mate]:[hero]):null;}
+  }
+  function calibrate(){
+   let halfWidth=0,halfHeight=0;
+   // Fixed common envelope across both companions, solo, all rig types and
+   // both mastery geometries. Sample idle phases; add sway safety margin.
+   for(const party of ['','raccoon','boar'])for(const type of ['WOK','POT','GRILL','STEAM'])for(const level of [1,2])for(const t of [0,.75,1.5,2.25]){
+    pose(type,level,t,party,true);
+    const mate=party==='raccoon'?raccoon:party==='boar'?boar:null;
+    const m=measure(mate?[hero,mate]:[hero]);
+    halfWidth=Math.max(halfWidth,Math.abs(m.x)+m.halfWidth);
+    halfHeight=Math.max(halfHeight,Math.abs(m.y)+m.halfHeight);
+   }
+   return {x:0,y:0,halfWidth:halfWidth+.10,halfHeight:halfHeight+.10};
+  }
+  return {scene,camera,hero,rig,update(type,level,t,party='',compact=false){
+   if(compact&&!fixedFrame)fixedFrame=calibrate();
+   pose(type,level,t,party,compact);frame=compact?fixedFrame:null;
   },frame:()=>frame,gripError:()=>gripError,dispose(){shadowTex.dispose();const gs=new Set(),ms=new Set();for(const actor of [hero,raccoon,boar])actor.root.traverse(o=>{if(o.geometry)gs.add(o.geometry);if(o.material)for(const v of Array.isArray(o.material)?o.material:[o.material])ms.add(v);});for(const g of gs)if(!geo.has(g))g.dispose();for(const v of ms)if(!mats.has(v))v.dispose();}};
  }
 
@@ -167,8 +186,8 @@ function makeDiorama(T){
   if(!mapCanvas)mapCanvas=document.createElement('canvas');if(!rackCanvas)rackCanvas=document.createElement('canvas');
   for(const [host,c,kind] of [[map,mapCanvas,'landscape'],[rack,rackCanvas,'equipment']]){c.className='z2c3-render';c.dataset.oddpotDeparture=kind;c.setAttribute('aria-hidden','true');host.prepend(c);if(c.dataset.drawCalls&&(kind==='equipment'||c.dataset.region===host.dataset.departureRegion))host.dataset.z2c3Active='1';}
  }
- function paint(canvas,scene,camera,rect,halfWidth,halfHeight,frame=null){
-  const {w,h,x,y}=rect,aspect=w/h,half=Math.max(frame?.halfHeight??halfHeight,(frame?.halfWidth??halfWidth)/aspect),cx=frame?.x??0,cy=frame?.y??0;camera.left=cx-half*aspect;camera.right=cx+half*aspect;camera.top=cy+half;camera.bottom=cy-half;camera.updateProjectionMatrix();
+ function paint(canvas,scene,camera,rect,halfWidth,halfHeight,frame=null,aspectOverride=null){
+  const {w,h,x,y}=rect,aspect=aspectOverride||w/h,half=Math.max(frame?.halfHeight??halfHeight,(frame?.halfWidth??halfWidth)/aspect),cx=frame?.x??0,cy=frame?.y??0;camera.left=cx-half*aspect;camera.right=cx+half*aspect;camera.top=cy+half;camera.bottom=cy-half;camera.updateProjectionMatrix();
   renderer.setViewport(x,y,w,h);renderer.setScissor(x,y,w,h);renderer.setScissorTest(true);renderer.render(scene,camera);
   if(canvas.width!==w)canvas.width=w;if(canvas.height!==h)canvas.height=h;const ctx=canvas.getContext('2d');if(!ctx||ctx.isContextLost?.())throw Error('departure display canvas unavailable');
   ctx.drawImage(renderer.domElement,x,atlasH-y-h,w,h,0,0,w,h);return renderer.info.render.calls;
@@ -185,7 +204,7 @@ function makeDiorama(T){
   const showLand=onscreen(a)||!mapCanvas.dataset.drawCalls||mapCanvas.dataset.region!==region||mapCanvas.dataset.ldWeather!==(weather||'')||resized,showHero=onscreen(b)||!rackCanvas.dataset.drawCalls||rackCanvas.dataset.selected!==selected||rackCanvas.dataset.level!==String(level)||rackCanvas.dataset.companion!==party||resized;
   let landCalls=Number(mapCanvas.dataset.drawCalls)||0,benchCalls=Number(rackCanvas.dataset.drawCalls)||0;
   if(showLand){land.update(t,weather);mapCanvas.dataset.ldWeather=weather||'';mapCanvas.dataset.ldWeatherFx=land.weatherFx.lines.visible?'rain':land.weatherFx.mist.visible?'mist':land.weatherFx.leaves.visible?'breeze':'clear';mapCanvas.dataset.ldSplashCount=String(land.weatherFx.splashes.count);mapCanvas.dataset.ldWeatherParticles=String(weather==='rain'?land.weatherFx.lines.geometry.drawRange.count:weather==='mist'?land.weatherFx.mist.count:weather==='breeze'?land.weatherFx.leaves.count:0);mapCanvas.dataset.ldRainSample=land.weatherFx.lines.visible?Array.from(land.weatherFx.lines.geometry.attributes.position.array.slice(0,6),x=>x.toFixed(3)).join(','):'';landCalls=paint(mapCanvas,land.scene,land.camera,atlas.land,5.55,3.7);mapCanvas.dataset.frames=String((Number(mapCanvas.dataset.frames)||0)+1);}
-  if(showHero){bench.update(selected,level,t,party,compact);benchCalls=paint(rackCanvas,bench.scene,bench.camera,atlas.hero,compact?(party?1.42:1.10):1.55,compact?.94:1.13,bench.frame());rackCanvas.dataset.frames=String((Number(rackCanvas.dataset.frames)||0)+1);}
+  if(showHero){bench.update(selected,level,t,party,compact);benchCalls=paint(rackCanvas,bench.scene,bench.camera,atlas.hero,compact?(party?1.42:1.10):1.55,compact?.94:1.13,bench.frame(),compact?b.clientWidth/Math.max(1,b.clientHeight):null);if(compact){const project=o=>{const v=o.getWorldPosition(new T.Vector3()).project(bench.camera);return [(v.x+1)*b.clientWidth/2,(1-v.y)*b.clientHeight/2];};rackCanvas.dataset.nf04d3Projection=JSON.stringify(bench.camera.projectionMatrix.elements);rackCanvas.dataset.nf04d3Anchors=JSON.stringify([project(bench.hero.root),project(bench.hero.rig.head)]);}rackCanvas.dataset.frames=String((Number(rackCanvas.dataset.frames)||0)+1);}
   frames++;mapCanvas.dataset.targetFps=String(target);mapCanvas.dataset.atlasResizes=String(atlasResizes);rackCanvas.dataset.portrait='z2c12';rackCanvas.dataset.room='z2ed3a';
   mapCanvas.dataset.region=region;mapCanvas.dataset.drawCalls=String(landCalls);mapCanvas.dataset.landscape='y5d';mapCanvas.dataset.enemies=land.ecology.enemies.join(',');rackCanvas.dataset.drawCalls=String(benchCalls);rackCanvas.dataset.selected=selected;rackCanvas.dataset.level=String(level);rackCanvas.dataset.upgradeParts=String(bench.rig.masteryParts());rackCanvas.dataset.models=b.dataset.nf04d2WeaponCount||String(buttons.length);rackCanvas.dataset.companion=party;rackCanvas.dataset.partyActors=party?'2':'1';rackCanvas.dataset.companionGripError=party==='boar'?String(bench.gripError()):'';rackCanvas.dataset.partyFrame=compact?JSON.stringify(bench.frame()):'';
   a.dataset.z2c3Active='1';b.dataset.z2c3Active='1';
