@@ -80,10 +80,10 @@ function makeDiorama(T){
   const shadowTex=new T.DataTexture(shadowPixels,32,32,T.RGBAFormat);shadowTex.needsUpdate=true;
   const contact=new T.MeshBasicMaterial({map:shadowTex,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1});
   mats.add(contact);
-  const homes=[[2.3,5.6],[7.2,5.3],[5.0,7.0]],critters=ecology.enemies.map((kind,i)=>{const model=createFieldEnemyModel(T,actors,{kind},{group,ball:ell,cyl,box,branch},enemyMats);model.scale.setScalar(kind==='boar'?1.5:1.85);model.traverse(o=>{if(o.isMesh)o.castShadow=false;});const shadow=mesh(root,new T.PlaneGeometry(kind==='boar'?2.2:1.55,kind==='boar'?2.0:1.55),contact,0,.021,0);shadow.rotation.x=-Math.PI/2;shadow.castShadow=false;shadow.receiveShadow=false;return {kind,model,shadow,x:homes[i%3][0],z:homes[i%3][1]};});
+  const homes=[[2.3,4.65],[7.2,4.65],[5.0,5.45]],critters=ecology.enemies.map((kind,i)=>{const model=createFieldEnemyModel(T,actors,{kind},{group,ball:ell,cyl,box,branch},enemyMats);model.scale.setScalar(kind==='boar'?1.5:1.85);model.traverse(o=>{if(o.isMesh)o.castShadow=false;});const shadow=mesh(root,new T.PlaneGeometry(kind==='boar'?2.2:1.55,kind==='boar'?2.0:1.55),contact,0,.021,0);shadow.rotation.x=-Math.PI/2;shadow.castShadow=false;shadow.receiveShadow=false;return {kind,model,shadow,x:homes[i%3][0],z:homes[i%3][1]};});
   for(let i=0;i<14;i++){const a=i*2.399,x=(i%2?7.9:2.1)+Math.sin(a)*1.1,z=3.3+Math.cos(a)*.95;if(spring)ell(root,rock,x,.16,z,.24,.20,.30);else {cyl(root,woodLight,x,.08,z,.035,.045,.16,8);ell(root,i%3?red:cream,x,.19,z,.13,.07,.12);}}
 
-  const camera=new T.OrthographicCamera(-6,6,5,-5,.1,70);camera.position.set(5,14,17);camera.lookAt(5,0,5.2);
+  const camera=new T.OrthographicCamera(-6,6,5,-5,.1,70);camera.position.set(5,14,17);camera.lookAt(5,0,5.55);
   return {scene,root,camera,sun,landscape,critters,ecology,weatherFx,update(t,weather){const wet=weather==='rain',fog=weather==='mist';sun.intensity=wet?1.25:fog?1.75:3.1;sun.color.set(wet?'#b3cfe0':fog?'#d9e3c8':'#ffe0ac');scene.background.copy(sky);if(wet)scene.background.lerp(new T.Color('#71899a'),.6);scene.fog.color.copy(scene.background);scene.fog.near=fog?12:20;scene.fog.far=fog?30:37;weatherFx.update(weather,t,{x:0,z:0,w:10,d:10},{reduced:globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches||false,density:.85,maxDrops:140});landscape.update(t);for(const [i,v] of critters.entries()){
    const p=ecologyIdle(v.kind,t,i);v.model.position.set(v.x+p.x,p.y,v.z+p.z);v.model.rotation.y=p.yaw;v.shadow.position.set(v.x+p.x,.021,v.z+p.z);
    const d=v.model.userData;d.body.position.y=p.bodyY;d.body.rotation.x=p.pitch;d.body.scale.set(p.sxz,p.sy,p.sxz);
@@ -176,13 +176,20 @@ function makeDiorama(T){
    return {x:0,y:0,halfWidth:halfWidth+.10,halfHeight:halfHeight+.10};
   }
   // NF04D4: one authoritative scene party; no independent compact viewport.
-  let sceneLand=null,sceneTime=null;const walkers=[{actor:raccoon,id:'raccoon',x:-.76,z:.28,at:1},{actor:boar,id:'boar',x:.83,z:.35,at:1}];
+  let sceneLand=null,sceneTime=null;const walkers=[{actor:raccoon,id:'raccoon',x:-1.30,z:.35,at:1},{actor:boar,id:'boar',x:1.43,z:.42,at:1}];
+  // Presentation-only idle: foot-anchored body sway and staggered head scans.
+  function idleActor(actor,t,phase,reduced,walking=false){
+   const a=t+phase,still=reduced||walking;
+   actor.root.rotation.z=still?0:Math.sin(a*1.35)*.032;
+   actor.rig.head.rotation.y=still?0:Math.sin(a*.78)*.19+Math.sin(a*1.43)*.045;
+   if(!still){actor.rig.head.rotation.x+=Math.sin(a*1.12)*.027;actor.rig.head.rotation.z+=Math.sin(a*.93)*.036;}
+  }
   function scenePose(land,type,level,t,party){
    const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches||false,time=reduced?0:t;
-   const first=sceneLand!==land;if(first){sceneLand=land;land.root.add(root);root.position.set(5,0,8.65);root.scale.setScalar(1.04);sceneTime=t;}
+   const first=sceneLand!==land;if(first){sceneLand=land;land.root.add(root);root.position.set(5,0,8.95);root.scale.setScalar(1.04);sceneTime=t;}
    const dt=Math.min(.12,Math.max(0,t-(sceneTime??t)));sceneTime=t;room.visible=false;
    hero.root.position.set(0,0,0);hero.update(time,{facing:'back',moving:false,working:false,carrying:false});
-   hero.root.rotation.y=2.72+Math.sin(time*.75)*.035;rig.update({weapon:{type,level},moving:false,facing:{x:0,y:-1}},time);
+   hero.root.rotation.y=2.93+(reduced?0:Math.sin(time*.75)*.035);rig.update({weapon:{type,level},moving:false,facing:{x:0,y:-1}},time);idleActor(hero,time,0,reduced);
    contactShadows[0].visible=true;contactShadows[0].position.set(0,.025,0);
    contactShadows[1].visible=false;
    for(const q of walkers){const wanted=q.id===party;
@@ -191,7 +198,7 @@ function makeDiorama(T){
     if(!mate.root.visible)continue;
     mate.root.position.set(q.x+Math.sign(q.x)*q.at*.28,0,q.z+q.at*1.05);
     mate.update(time+1.17,{facing:walk&&!wanted?'front':'back',moving:walk,working:false,carrying:false,gait:q.id==='boar'?nfBoarGait({moving:walk,gaitSpeed:walk?1.1:0,gaitDistance:(wanted?1-q.at:q.at)*1.09}):null});
-    mate.root.rotation.y=walk&&!wanted?.15:2.85;
+    mate.root.rotation.y=walk&&!wanted?.15:(q.id==='raccoon'?3.10:2.94);idleActor(mate,time,q.id==='raccoon'?2.35:4.10,reduced,walk);
     if(mate===raccoon){const r=mate.rig;r.arms[1].rotation.x=-.48;r.arms[1].rotation.z=.32;r.elbows[1].rotation.x=-.38;pan.visible=true;}
     else {const p=nfBoarThrustPose(null),r=mate.rig;r.body.rotation.y=p.yaw;r.body.rotation.x=p.lean;r.body.rotation.z=0;applyArm(T,r,0,p.front,[-1,-.4,.3]);applyArm(T,r,1,p.rear,[1,-.4,.3]);mate.root.updateWorldMatrix(true,true);
      const front=mate.root.worldToLocal(r.grips[0].getWorldPosition(new T.Vector3())),rear=mate.root.worldToLocal(r.grips[1].getWorldPosition(new T.Vector3())),axis=front.clone().sub(rear).normalize();fork.position.copy(rear);fork.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),axis);gripError=front.clone().sub(rear).cross(axis).length();}
@@ -199,8 +206,8 @@ function makeDiorama(T){
    }
    return walkers.filter(q=>q.actor.root.visible).length+1;
   }
-  function leaveScene(){if(sceneLand){scene.add(root);root.position.set(0,0,0);root.scale.setScalar(1);sceneLand=null;sceneTime=null;}}
-  return {scene,camera,hero,rig,scenePose,leaveScene,scenePartyRoots:()=>[hero.root,...walkers.filter(q=>q.actor.root.visible).map(q=>q.actor.root)],update(type,level,t,party='',compact=false){
+  function leaveScene(){if(sceneLand){scene.add(root);root.position.set(0,0,0);root.scale.setScalar(1);for(const a of [hero,raccoon,boar]){a.root.rotation.z=0;a.rig.head.rotation.y=0;}sceneLand=null;sceneTime=null;}}
+  return {scene,camera,hero,rig,scenePose,leaveScene,scenePartyRoots:()=>[hero.root,...walkers.filter(q=>q.actor.root.visible).map(q=>q.actor.root)],sceneIdle:()=>[hero,...walkers.filter(q=>q.actor.root.visible).map(q=>q.actor)].map(a=>[a.root.rotation.z,a.rig.head.rotation.y]),update(type,level,t,party='',compact=false){
    leaveScene();
    if(compact&&!fixedFrame)fixedFrame=calibrate();
    pose(type,level,t,party,compact);frame=compact?fixedFrame:null;
@@ -234,7 +241,7 @@ function makeDiorama(T){
    mapCanvas.dataset.region=region;mapCanvas.dataset.drawCalls=String(calls);mapCanvas.dataset.landscape='y5d';mapCanvas.dataset.enemies=land.ecology.enemies.join(',');
    mapCanvas.dataset.ldWeather=weather||'';mapCanvas.dataset.ldWeatherFx=land.weatherFx.lines.visible?'rain':land.weatherFx.mist.visible?'mist':land.weatherFx.leaves.visible?'breeze':'clear';mapCanvas.dataset.ldSplashCount=String(land.weatherFx.splashes.count);mapCanvas.dataset.ldWeatherParticles=String(weather==='rain'?land.weatherFx.lines.geometry.drawRange.count:weather==='mist'?land.weatherFx.mist.count:weather==='breeze'?land.weatherFx.leaves.count:0);mapCanvas.dataset.ldRainSample=land.weatherFx.lines.visible?Array.from(land.weatherFx.lines.geometry.attributes.position.array.slice(0,6),x=>x.toFixed(3)).join(','):'';
    mapCanvas.dataset.frames=String((Number(mapCanvas.dataset.frames)||0)+1);mapCanvas.dataset.targetFps=String(target);mapCanvas.dataset.atlasResizes=String(atlasResizes);
-   mapCanvas.dataset.selected=selected;mapCanvas.dataset.level=String(level);mapCanvas.dataset.upgradeParts=String(bench.rig.masteryParts());mapCanvas.dataset.models=a.dataset.nf04d2WeaponCount||'1';mapCanvas.dataset.companion=party;mapCanvas.dataset.partyActors=String(actors);mapCanvas.dataset.nf04d4Projection=JSON.stringify(land.camera.projectionMatrix.elements);const project=o=>{const p=o.getWorldPosition(new T.Vector3()).project(land.camera);return [p.x,p.y];};mapCanvas.dataset.nf04d4Anchors=JSON.stringify([project(bench.hero.root)]);mapCanvas.dataset.nf04d4Actors=JSON.stringify(bench.scenePartyRoots().map(project));mapCanvas.dataset.companionGripError=party==='boar'?String(bench.gripError()):'';a.dataset.z2c3Active='1';return;
+   mapCanvas.dataset.selected=selected;mapCanvas.dataset.level=String(level);mapCanvas.dataset.upgradeParts=String(bench.rig.masteryParts());mapCanvas.dataset.models=a.dataset.nf04d2WeaponCount||'1';mapCanvas.dataset.companion=party;mapCanvas.dataset.partyActors=String(actors);mapCanvas.dataset.nf04d4Projection=JSON.stringify(land.camera.projectionMatrix.elements);const project=o=>{const p=o.getWorldPosition(new T.Vector3()).project(land.camera);return [p.x,p.y];};mapCanvas.dataset.nf04d4Anchors=JSON.stringify([project(bench.hero.root)]);mapCanvas.dataset.nf04d4Actors=JSON.stringify(bench.scenePartyRoots().map(project));mapCanvas.dataset.nf04d5Idle=JSON.stringify(bench.sceneIdle());const partyPoints=bench.scenePartyRoots().map(o=>o.getWorldPosition(new T.Vector3()));const enemyPoints=land.critters.map(v=>v.model.getWorldPosition(new T.Vector3()));mapCanvas.dataset.nf04d5Clearance=JSON.stringify({party:partyPoints.length>1?Math.hypot(partyPoints[0].x-partyPoints[1].x,partyPoints[0].z-partyPoints[1].z):null,enemy:Math.min(...partyPoints.flatMap(p=>enemyPoints.map(e=>Math.hypot(p.x-e.x,p.z-e.z))))});mapCanvas.dataset.companionGripError=party==='boar'?String(bench.gripError()):'';a.dataset.z2c3Active='1';return;
   }
   const next=a.dataset.departureRegion||'forest',buttons=[...b.parentElement.querySelectorAll('[data-weapon]')],selectedButton=buttons.find(x=>x.getAttribute('aria-pressed')==='true')||buttons[0],selected=b.dataset.nf04d2Weapon||selectedButton?.dataset.weapon||'WOK',level=Number(b.dataset.nf04d2Level||selectedButton?.dataset.weaponLevel)||1,party=b.dataset.nf04d2Companion||'',compact=b.hasAttribute('data-nf04d2-companion');
   if(next!==region){if(!lands.has(next))lands.set(next,buildLand(next));land=lands.get(next);region=next;}
