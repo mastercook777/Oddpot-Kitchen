@@ -3,7 +3,7 @@ import {ldWeatherId} from './restaurant_scene_v075.js?v=y4d-ld02d';
 import {makeChefY2} from './three_y2b_chef.js?v=z2c12-nf04d3';
 import {makeLivingCrew} from './three_ld01_crew.js?v=nf04d2';
 import {applyArm} from './three_y3d_pose.js?v=y5c3';
-import {nfBoarThrustPose} from './field_v04.js?v=nf04b-nf04d1';
+import {nfBoarThrustPose,nfBoarGait} from './field_v04.js?v=nf04b-nf04d1';
 import {previewCadence,previewAtlas,ecologyIdle} from './three_z2c5_preview_motion.js?v=z2c5';
 import {createWeaponRig} from './three_y3b_weapon_pose.js?v=z2c4';
 import {createFieldEnemyModel} from './three_y3_enemy_models.js?v=z2c4';
@@ -190,7 +190,7 @@ function makeDiorama(T){
     const mate=q.actor,walk=q.at>0&&q.at<1&&!reduced;mate.root.visible=q.at<1;
     if(!mate.root.visible)continue;
     mate.root.position.set(q.x+Math.sign(q.x)*q.at*.28,0,q.z+q.at*1.05);
-    mate.update(time+1.17,{facing:walk&&!wanted?'front':'back',moving:walk,working:false,carrying:false});
+    mate.update(time+1.17,{facing:walk&&!wanted?'front':'back',moving:walk,working:false,carrying:false,gait:q.id==='boar'?nfBoarGait({moving:walk,gaitSpeed:walk?1.1:0,gaitDistance:(wanted?1-q.at:q.at)*1.09}):null});
     mate.root.rotation.y=walk&&!wanted?.15:2.85;
     if(mate===raccoon){const r=mate.rig;r.arms[1].rotation.x=-.48;r.arms[1].rotation.z=.32;r.elbows[1].rotation.x=-.38;pan.visible=true;}
     else {const p=nfBoarThrustPose(null),r=mate.rig;r.body.rotation.y=p.yaw;r.body.rotation.x=p.lean;r.body.rotation.z=0;applyArm(T,r,0,p.front,[-1,-.4,.3]);applyArm(T,r,1,p.rear,[1,-.4,.3]);mate.root.updateWorldMatrix(true,true);

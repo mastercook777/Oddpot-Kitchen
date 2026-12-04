@@ -3,6 +3,10 @@ import {oddpotCelestialAt} from './celestial_clock.js?v=cb3-t23d';
 import {sharedThree,createRecovery,visibleHost} from './three_y6a_recovery.js?v=y6a';
 import {roundedFactory} from './three_y1_models.js?v=y1';
 import {makeChefY2} from './three_y2b_chef.js?v=z2c12-nf04d3';
+import {makeLivingCrew} from './three_ld01_crew.js?v=nf04d2';
+import {createWeaponRig} from './three_y3b_weapon_pose.js?v=z2c4';
+import {applyArm} from './three_y3d_pose.js?v=y5c3';
+import {nfBoarThrustPose,nfBoarGait} from './field_v04.js?v=nf04b-nf04d1';
 // T2.3: T2.1 canopy language; chapter-scale forest and thermal canyon; authored day/door performances.
 export function makeT1World(T){
  const scene=new T.Scene(),camera=new T.OrthographicCamera(-4,4,5,-5,.1,160),rounded=roundedFactory(T);
@@ -253,6 +257,14 @@ export function makeT1World(T){
 
  const motes=[];const moteMat=new T.MeshBasicMaterial({color:'#fff2a8',transparent:true,opacity:.5});for(let i=0;i<18;i++)motes.push(ell(moteMat,0,0,0,.027,.027,.027));
  const chef=makeChefY2(T,rounded,true);chef.root.name='t2-chef';chef.root.scale.setScalar(.88);scene.add(chef.root);
+ let departureRig=null;const departureMates=new Map();
+ function departureMate(id){
+  if(!departureMates.has(id)){
+   const actor=makeLivingCrew(T,rounded,id);actor.root.name='nf04d4-departure-'+id;actor.root.scale.setScalar(.82);actor.root.visible=false;scene.add(actor.root);
+   let fork=null;if(id==='boar'){fork=group(0,0,0,actor.root);box(wood,0,0,.40,.054,.054,1.28,fork);box(metal,0,0,1.035,.16,.047,.07,fork);for(const x of [-.060,.060]){box(metal,x,0,1.17,.031,.038,.30,fork);box(metal,x,0,1.34,.023,.027,.07,fork);}}
+   departureMates.set(id,{actor,fork});
+  }return departureMates.get(id);
+ }
  const slime=new T.Group();scene.add(slime);const slimeBody=ell(material('#83c7a2'),0,.27,0,.32,.31,.29,slime);for(const x of [-.10,.1])ell(wood,x,.33,.25,.035,.04,.025,slime);
  const mushroom=new T.Group();scene.add(mushroom);ell(plaster,0,.19,0,.12,.23,.12,mushroom);ell(material('#b96c51'),0,.40,0,.27,.15,.26,mushroom);for(const x of [-.10,.10])ell(plaster,x,.51,.04,.055,.035,.06,mushroom);
  const cloudMat=material('#fff0d5'),clouds=[];for(let i=0;i<3;i++){const g=new T.Group();scene.add(g);for(let k=0;k<4;k++)ell(cloudMat,(k-1.5)*.48,Math.sin(k*2)*.12,0,.55,.27,.35,g);clouds.push(g);}
@@ -292,6 +304,9 @@ export function makeT1World(T){
  const clamp=x=>Math.max(0,Math.min(1,x)),smooth=x=>{x=clamp(x);return x*x*(3-2*x);};
  function update(t,night,reduced=false,presentation={}){const time=reduced?0:t,mode=presentation.mode||'title',hour=presentation.hour??(night?20.5:8.5),progress=presentation.progress||0;
   if(mode!==modeBefore&&mode==='enter'){entryX=chef.root.position.x;entryZ=chef.root.position.z||2.95;}modeBefore=mode;
+  const partyId=mode==='depart'&&['raccoon','boar'].includes(presentation.companionId)?presentation.companionId:'';
+  for(const q of departureMates.values())q.actor.root.visible=false;
+  if(departureRig)departureRig.hide();
   if(mode==='enter'||mode==='noon'&&presentation.returning!==false){
    const x=mode==='enter'?entryX:.42,z=mode==='enter'?entryZ:5.55;
    const approach=smooth(progress/.42),cross=smooth((progress-.52)/.35);chef.root.position.set(x*(1-approach),.12,z+(1.96-z)*approach-1.28*cross);
@@ -299,8 +314,19 @@ export function makeT1World(T){
    if(progress>.35&&progress<.52)chef.rig.arms[0].rotation.x=-1.25;chef.root.visible=progress<.84;
   }else if(mode==='depart'){
    const cross=smooth((progress-.20)/.30),walk=smooth((progress-.50)/.42);chef.root.position.set(.38*walk,.12*(1-walk),.68+1.32*cross+5.2*walk);
-   door.rotation.y=Math.PI*.57*smooth((progress-.09)/.20)*(1-smooth((progress-.53)/.15));chef.root.visible=progress>.18;
+   door.rotation.y=Math.PI*.57*smooth((progress-.09)/.20)*(1-smooth((progress-(partyId?.67:.53))/.15));chef.root.visible=progress>.18;
    chef.update(time,{moving:progress>.20&&progress<.92,facing:'front',working:progress>.10&&progress<.20,carrying:false});
+   // Only the actual started field run supplies party and cookware. Keep the
+   // door-crossing silhouette narrow; ready the real tool on the path.
+   if(presentation.weapon&&progress>.51){if(!departureRig)departureRig=createWeaponRig(T,chef,rounded);departureRig.update({weapon:presentation.weapon,moving:progress<.92,facing:{x:0,y:1}},time);}
+   if(partyId){
+    const {actor,fork}=departureMate(partyId),q=Math.max(0,progress-.14),cross=smooth((q-.20)/.30),walk=smooth((q-.50)/.42);
+    actor.root.visible=q>.18;actor.root.position.set(-.12*walk,.12*(1-walk),.68+1.32*cross+5.2*walk);
+    const moving=!reduced&&q>.20&&q<.92,gait=partyId==='boar'?nfBoarGait({moving,gaitSpeed:moving?2:0,gaitDistance:Math.max(0,actor.root.position.z-.68)}):null;
+    actor.update(time,{moving,facing:'front',working:false,carrying:false,gait});actor.root.rotation.y=0;
+    if(fork){const p=nfBoarThrustPose(null),r=actor.rig;r.body.rotation.y=p.yaw;r.body.rotation.x=p.lean;applyArm(T,r,0,p.front,[-1,-.4,.3]);applyArm(T,r,1,p.rear,[1,-.4,.3]);actor.root.updateWorldMatrix(true,true);
+     const front=actor.root.worldToLocal(r.grips[0].getWorldPosition(new T.Vector3())),rear=actor.root.worldToLocal(r.grips[1].getWorldPosition(new T.Vector3()));fork.position.copy(rear);fork.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),front.clone().sub(rear).normalize());}
+   }
   }else if(mode==='title'){
    const cycle=time%18,walk=cycle<5||cycle>=9&&cycle<14,p=cycle<5?cycle/5:cycle<9?1:cycle<14?1-(cycle-9)/5:0;chef.root.visible=true;door.rotation.y=0;chef.root.position.set(-.65+2.25*p,.04,3.05);chef.update(time*.64,{moving:walk&&!reduced,facing:cycle<9?'right':'left',working:false,carrying:false});
   }else{chef.root.visible=false;door.rotation.y=0;chef.update(time,{moving:false,facing:'front',working:false,carrying:false});}
@@ -364,7 +390,7 @@ export function makeT1World(T){
   }
   return {before,after};
  }
- return {scene,camera,update,resize,weatherFx,door,chef,sun,sunOrb,moonOrb,crown,chimney,smoke,smokeOrigin,trees,roofPlanes,ridgeLayers,groves,forest,canyon,canyonWalls,pool,waterSections,rockDetails,canyonSteam,ventOrigins,surfaceY,canopyGeo,farCanopyGeo,ground,terrainHeight,ridgeHeight,landDepth,landAcross,compactStatic};
+ return {scene,camera,update,resize,weatherFx,door,chef,departureMates,sun,sunOrb,moonOrb,crown,chimney,smoke,smokeOrigin,trees,roofPlanes,ridgeLayers,groves,forest,canyon,canyonWalls,pool,waterSections,rockDetails,canyonSteam,ventOrigins,surfaceY,canopyGeo,farCanopyGeo,ground,terrainHeight,ridgeHeight,landDepth,landAcross,compactStatic};
 }
 export function enableT1(){
  let state=null,pending=false;const recovery=createRecovery();

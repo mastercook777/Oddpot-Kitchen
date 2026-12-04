@@ -907,3 +907,5 @@ html[data-oddpot-dev="1"] body:has(.ui2-shell) #oddpot-build-label{left:auto;rig
 .ui2-shell[data-ui2-scene=departure] .nf04d2-departure .z2c4-routes{flex:0 0 auto}
 .nf04d2-departure .z2c2-map[data-nf04d4-scene] .z2c2-region{min-height:44px}
 @media(max-width:340px){.nf04d4-loadout .nf04d2-summary>svg,.nf04d4-loadout .nf04d2-summary>img,.nf04d4-loadout .nf04d2-summary>.nf-raster-fallback{width:22px;height:22px}.nf04d4-loadout .nf04d2-summary span{font-size:11px}.nf04d4-loadout .nf04d2-summary small{font-size:10px}}
+
+.t1-world[data-t1-renderer=3d] .nf04d4-t1-mate{display:none!important}
