@@ -12,7 +12,34 @@ concurrency:
   group: release-ci-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 jobs:
+  scope:
+    name: Change scope
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      mode: ${{ steps.classify.outputs.mode }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: classify
+        run: node scripts/devops-change-scope.mjs
+  documents:
+    name: Document checks
+    needs: scope
+    if: needs.scope.outputs.mode == 'docs'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: node scripts/devops-change-scope.mjs --check-docs
   core:
+    needs: scope
+    if: needs.scope.outputs.mode == 'full'
     name: Core build and rules
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -49,6 +76,8 @@ jobs:
           path: ci-evidence/
           if-no-files-found: warn
   suites:
+    needs: scope
+    if: needs.scope.outputs.mode == 'full'
     name: ${{ matrix.name }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -275,12 +304,13 @@ jobs:
   release-gate:
     name: Release Gate
     if: always()
-    needs: [core, suites]
+    needs: [scope, documents, core, suites]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
         with:
+          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -288,6 +318,9 @@ jobs:
       - name: Collect exact run evidence
         env:
           GH_TOKEN: ${{ github.token }}
+          CHANGE_MODE: ${{ needs.scope.outputs.mode }}
+          SCOPE_RESULT: ${{ needs.scope.result }}
+          DOCS_RESULT: ${{ needs.documents.result }}
           CORE_RESULT: ${{ needs.core.result }}
           SUITES_RESULT: ${{ needs.suites.result }}
           CANDIDATE_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
