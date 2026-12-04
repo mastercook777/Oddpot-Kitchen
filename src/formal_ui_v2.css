@@ -931,3 +931,6 @@ html[data-oddpot-dev="1"] body:has(.ui2-shell) #oddpot-build-label{left:auto;rig
  #app .ui2-shell[data-ui2-scene=departure] .nf04d2-departure .z2c4-route-card{padding:6px 8px}
  #app .ui2-shell[data-ui2-scene=departure] .nf04d4-loadout .nf04d2-summary{padding:5px 4px;gap:4px}
 }
+
+/* NF05A: old cookbook page inside the existing atlas. */
+.nf05a-book{display:grid;gap:12px;padding:6px 4px}.nf05a-book article{padding:14px 16px;border:1px solid #b99a66;border-radius:8px;background:#f0ddb5;color:#493729;box-shadow:inset 0 0 20px #9c733322}.nf05a-book h3{margin:6px 0 10px;font-size:17px}.nf05a-book small{color:#785c3d;font-size:11px}.nf05a-book p{font-size:14px;line-height:1.65;margin:0}

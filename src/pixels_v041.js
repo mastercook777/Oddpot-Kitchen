@@ -190,7 +190,10 @@ export function pixelActor(c,kind,x,y,scale=2.4,options={}){
  c.save();c.translate(Math.round(x),Math.round(y));const face=options.face??1;
  c.scale((face<0?-1:1)*scale,scale);c.translate(-9,-12);
  if(options.hurt&&Math.floor(options.hurt*20)%2===0)c.globalAlpha=.44;
- person(c,kind,options.walk||0,options.attack||false,crewAppearance(kind,options.level)?.level||1);
+ if(kind==='appraiser'){const walk=Math.round(Math.sin((options.walk||0)*8));
+  r(c,3,19,5,4+walk,'#594a36');r(c,11,19,5,4-walk,'#594a36');r(c,2,10,15,12,'#29382f');r(c,4,11,11,10,'#65734e');r(c,8,12,3,9,'#bca879');r(c,12,13,3,3,'#d2af60');r(c,2,16,5,5,'#785139');r(c,3,16,4,3,'#ecdab0');
+  r(c,2,2,15,10,'#594a36');r(c,2,0,3,5,'#80664e');r(c,14,0,3,5,'#80664e');r(c,3,4,13,7,'#80664e');r(c,4,5,5,5,'#e8d6af');r(c,10,5,5,5,'#e8d6af');r(c,5,6,3,3,'#a8894b');r(c,11,6,3,3,'#a8894b');r(c,6,7,1,2,'#29282a');r(c,12,7,1,2,'#29282a');r(c,8,9,3,3,'#c9964b');
+ }else person(c,kind,options.walk||0,options.attack||false,crewAppearance(kind,options.level)?.level||1);
  c.restore();
 }
 export function pixelEnemy(c,kind,x,y,scale=2.4,options={}){

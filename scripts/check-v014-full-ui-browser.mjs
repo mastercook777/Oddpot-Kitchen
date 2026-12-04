@@ -498,6 +498,24 @@ try{
    }finally{await page.close();}
   }
  }
+ // NF05A real game UI: isolated acceptance state, actual request/cancel, old book, reload.
+ for(const [width,height] of [[320,568],[375,667],[390,844]]){
+  const page=await browser.newPage({viewport:{width,height},isMobile:true,hasTouch:true,locale:'zh-CN'}),errors=[];page.on('pageerror',e=>errors.push(e.message));
+  try{
+   const u=new URL(width===320?'standalone.html':'index.html',url);for(const [k,v] of Object.entries({render:'2d',cb3:'1',dev:'1',devCase:'story-appraiser',devReset:'1'}))u.searchParams.set(k,v);
+   await page.goto(u.href,{waitUntil:'domcontentloaded'});
+   const story=page.locator('[data-nf-story="hearth.appraiser.intro"]');await story.waitFor({timeout:30000});assert.equal(await story.getAttribute('data-nf-step'),'0');
+   const portrait=page.locator('svg[data-nf-portrait="appraiser"]');assert.ok(await portrait.isVisible());assert.equal(await page.locator('img[data-nf-asset="owl"]').count(),0);
+   const read=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('oddpot-devtools-v1'))),before=await read();
+   await page.screenshot({path:output+'/nf05a-appraiser-'+width+'.png'});
+   for(let i=0;i<3;i++){assert.equal(await story.getAttribute('data-nf-step'),String(i));await page.locator('.nf-stage-dialogue[data-nf-revealed="1"]').waitFor();await page.locator('.nf-passage').click();if(i===0&&width===375){await page.reload({waitUntil:'domcontentloaded'});await story.waitFor({timeout:30000});assert.equal(await story.getAttribute('data-nf-step'),'1');}}
+   await story.waitFor({state:'hidden'});await page.waitForFunction(()=>!JSON.parse(localStorage.getItem('oddpot-devtools-v1')).nfVisit?.storyAppraiser,null,{timeout:20000});
+   const after=await read();assert.equal(after.coins,before.coins);assert.deepEqual(after.inventory,before.inventory);assert.equal(after.chapterProgress.stars,0);assert.equal(after.chapterProgress.requestDay,null);
+   await page.locator('.dock [data-act="book"]').click();await page.locator('[data-book-tab="story"]').click();assert.match(await page.locator('.nf05a-book').innerText(),/师傅的旧食谱/);assert.doesNotMatch(await page.locator('.nf05a-book').innerText(),/评鉴师的旧识/);await auditSheet(page,'NF05A cookbook '+width);await page.keyboard.press('Escape');
+   await page.locator('[data-act="ui2-forecast"]').click();const request=page.locator('[data-act="first-star-request"]');await request.click();assert.equal((await read()).chapterProgress.requestDay,'2-1');await request.click();assert.equal((await read()).chapterProgress.requestDay,null);
+   assert.deepEqual(await page.evaluate(()=>[localStorage.getItem('oddpot-cb3-trial-v1'),localStorage.getItem('oddpot-prototype-v04')]),[null,null]);assert.deepEqual(errors,[]);
+  }finally{await page.close();}
+ }
  // NF02B: real named guest dialogue, three mobile widths, local online and standalone.
  for(const [width,height] of [[320,568],[375,667],[390,844]]){
   for(const mode of ['online','offline']){

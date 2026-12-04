@@ -72,6 +72,16 @@ function nfAnimalBust(kind,staff=true){const [fur,dark,cream,coat]=NF_BUST_PALET
  return a.join('');
 }
 
+function nfAppraiserBust(){return [
+ nfP('M8 220 Q11 166 44 151 L57 140 H104 L120 153 Q149 170 153 220Z','#394b3c'),nfP('M12 219 L27 173 43 158 54 219Z','#29382f'),nfP('M148 219 L132 173 117 158 104 219Z','#29382f'),
+ nfP('M49 149 L80 173 111 149 100 213 59 213Z','#bca879'),nfP('M45 151 L62 149 79 174 57 195 38 165Z','#677451'),nfP('M115 151 L98 149 81 174 103 195 122 165Z','#677451'),
+ nfP('M31 95 Q23 69 36 47 L31 25 59 44 Q80 29 101 44 L129 25 124 47 Q139 69 130 98 L121 134 Q104 154 80 155 Q49 154 37 131Z','#80664e'),
+ nfE(59,92,24,28,'#e8d6af'),nfE(101,92,24,28,'#e8d6af'),nfP('M38 75 L55 63 73 74 M122 75 L105 63 87 74','none','#544638',5),
+ nfEyes(94,80,20),nfE(59,94,21,18,'none','#a8894b',3),nfE(101,94,21,18,'none','#a8894b',3),nfP('M79 94 L81 94','none','#a8894b',4),
+ nfP('M73 112 L87 112 80 128Z','#c9964b'),nfP('M38 123 L48 137 61 147 M122 123 L112 137 99 147','none','#bda381',3),
+ nfC(109,176,8,'#c5a361'),nfP('M109 170 L111 175 117 176 112 179 109 184 106 179 101 176 107 175Z','#f0d89b','none'),
+ nfP('M23 188 L62 180 70 218 31 220Z','#755038'),nfP('M27 187 L59 183 63 212 32 218Z','#e7d4aa'),nfP('M30 192 L57 187 M32 198 L58 193 M34 204 L60 199','none','#90784e',1.5),nfE(26,207,12,8,'#80664e','#4a392e')
+ ].join('');}
 // NF02B: named, approved raster portraits; species alone never implies identity.
 const NF02B_URLS={kett:new URL('../assets/portraits/kett_bust_neutral_v1.webp',import.meta.url).href,ami:new URL('../assets/portraits/ami_bust_neutral_v1.webp',import.meta.url).href,boro:new URL('../assets/portraits/boro_bust_neutral_v1.webp',import.meta.url).href,bobo:new URL('../assets/portraits/bobo_bust_neutral_v1.webp',import.meta.url).href,raccoon:new URL('../assets/portraits/raccoon_bust_neutral_v1.webp',import.meta.url).href,rabbit:new URL('../assets/portraits/rabbit_bust_neutral_v1.webp',import.meta.url).href,boar:new URL('../assets/portraits/boar_bust_neutral_v1.webp',import.meta.url).href,otter:new URL('../assets/portraits/otter_bust_neutral_v1.webp',import.meta.url).href,owl:new URL('../assets/portraits/owl_bust_neutral_v1.webp',import.meta.url).href,mushroom:new URL('../assets/portraits/mushroom_bust_neutral_v1.webp',import.meta.url).href};
 const NF02B_IDENTITIES=Object.freeze({chef:['主厨','kett'],family:['阿米','ami'],adventurer:['伯罗','boro'],regular:['啵啵','bobo'],raccoon:['阿火','raccoon'],rabbit:['小芽','rabbit'],boar:['小炭','boar'],otter:['泡泡','otter'],owl:['咕咕','owl'],mushroom:['伞伞','mushroom']});
@@ -80,7 +90,7 @@ export function nfPortraitAsset(kind,speaker){
  return p&&speaker===p[0]?p[1]:null;
 }
 export function nfPortraitMarkup(kind,speaker){
- let art='';if(kind==='chef')art=nfKettBust();else if(kind==='family')art=nfMushroomBust();else if(kind==='regular')art=nfSlimeBust();else if(kind==='adventurer')art=nfAnimalBust('dwarf',false);else if(kind==='mushroom')art=nfMushroomBust(true);else if(Object.hasOwn(NF_BUST_PALETTES,kind))art=nfAnimalBust(kind);else return '';
+ let art='';if(kind==='appraiser'&&speaker==='评鉴师')art=nfAppraiserBust();else if(kind==='chef')art=nfKettBust();else if(kind==='family')art=nfMushroomBust();else if(kind==='regular')art=nfSlimeBust();else if(kind==='adventurer')art=nfAnimalBust('dwarf',false);else if(kind==='mushroom')art=nfMushroomBust(true);else if(Object.hasOwn(NF_BUST_PALETTES,kind))art=nfAnimalBust(kind);else return '';
  const fallback='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 220" data-nf-portrait="'+kind+'" aria-hidden="true" focusable="false">'+art+'</svg>';
  const asset=nfPortraitAsset(kind,speaker);if(!asset)return fallback;
  return '<img data-nf-portrait="'+kind+'" data-nf-asset="'+asset+'" src="'+NF02B_URLS[asset]+'" alt="" width="768" height="1024" decoding="async" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span class="nf-raster-fallback" hidden>'+fallback+'</span>';

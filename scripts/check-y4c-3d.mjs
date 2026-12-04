@@ -469,7 +469,7 @@ await checkPortraitCapture(browser,url,out+'/portrait-capture',{local:true});
 {
  const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true});const errors=[];page.on('pageerror',e=>errors.push(e.message));
  try{
-  await page.goto(url+'developer.html',{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>document.documentElement.dataset.devReady==='1');assert.equal(await page.locator('[data-dev-case]').count(),34);
+  await page.goto(url+'developer.html',{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>document.documentElement.dataset.devReady==='1');assert.equal(await page.locator('[data-dev-case]').count(),36);
   const normal=JSON.stringify(newCB3Trial(1337)),legacy=JSON.stringify({marker:'legacy-do-not-change'});await page.evaluate(([a,b])=>{localStorage.setItem('oddpot-cb3-trial-v1',a);localStorage.setItem('oddpot-prototype-v04',b)},[normal,legacy]);
   await page.locator('#dev-render').selectOption('2d');await page.locator('[data-dev-case="guest-family"]').click();await page.waitForFunction(()=>globalThis.__oddpotBuild?.boot==='ready',null,{timeout:25000});
   const sheet=page.locator('[data-ld-life-offer="regular_visit"]');await sheet.waitFor({timeout:15000});assert.equal(await sheet.getAttribute('data-nf-step'),'1');assert.equal(await page.locator('img[data-nf-asset="ami"]').count(),1);assert.equal(new URL(page.url()).searchParams.has('devReset'),false);assert.ok(await page.locator('#oddpot-dev-return').isVisible());
@@ -481,6 +481,12 @@ await checkPortraitCapture(browser,url,out+'/portrait-capture',{local:true});
   const configured=await page.evaluate(()=>JSON.parse(localStorage.getItem('oddpot-devtools-v1')));assert.equal(configured.day,1);assert.equal(configured.cycle,4);assert.equal(configured.chapterProgress.stars,2);assert.equal(configured.ldWeatherView,'rain');
   await page.waitForFunction(()=>document.querySelector('canvas[data-ld-weather="rain"]')||Array.from(document.querySelectorAll('canvas')).some(c=>c.dataset.ldWeatherFx==='rain'),null,{timeout:25000});
   assert.deepEqual(await page.evaluate(()=>[localStorage.getItem('oddpot-cb3-trial-v1'),localStorage.getItem('oddpot-prototype-v04')]),[normal,legacy]);assert.deepEqual(errors,[]);await page.screenshot({path:out+'/devtools-rain.png'});
+  // NF05A actual WebGL visitor, distinct identity and no extra order/transaction.
+  const wanwei=new URL('index.html',url);for(const [k,v] of Object.entries({render:'3d',cb3:'1',dev:'1',devCase:'story-appraiser',devReset:'1'}))wanwei.searchParams.set(k,v);
+  await page.goto(wanwei.href,{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>globalThis.__oddpotBuild?.boot==='ready',null,{timeout:25000});
+  await page.waitForFunction(()=>Array.from(document.querySelectorAll('canvas')).some(c=>c.dataset.nfVisitActor==='hearth_appraiser'),null,{timeout:25000});
+  await page.locator('[data-nf-story="hearth.appraiser.intro"]').waitFor({timeout:30000});assert.ok(await page.locator('svg[data-nf-portrait="appraiser"]').isVisible());await page.screenshot({path:out+'/nf05a-appraiser-3d.png'});assert.deepEqual(errors,[]);
+
  }finally{await page.close();}
  console.log('DEVTOOLS01 console, direct NF, reload, real reward, fresh replay, day/star/weather and exact isolated saves');
 }
