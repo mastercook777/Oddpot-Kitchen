@@ -58,7 +58,7 @@ test('LD01 all identities construct distinct model landmarks and corresponding p
  class Group{constructor(){this.children=[];this.position=new Vec;this.rotation=new Vec;this.scale=new Vec;this.visible=true;}add(x){this.children.push(x);x.parent=this;}}
  class Mesh extends Group{constructor(g,m){super();this.geometry=g;this.material=m;}}
  class Material{constructor(props){Object.assign(this,props);}}
- const T={Group,Mesh,MeshStandardMaterial:Material,SphereGeometry:class{}};
+ const T={Group,Mesh,MeshStandardMaterial:Material,SphereGeometry:class{},Vector3:class extends Vec{constructor(x,y,z){super();this.set(x,y,z);}},CatmullRomCurve3:class{constructor(points){this.points=points;}},TubeGeometry:class{constructor(curve){assert.equal(curve.points.length,5);assert.ok(curve.points.every(p=>[p.x,p.y,p.z].every(Number.isFinite)));}}};
  const landmarks={raccoon:'eye-mask',rabbit:'rabbit-ear',boar:'tusk',otter:'otter-tail',mushroom:'mushroom-cap',owl:'beak',red_panda:'white-brow',dwarf:'beard-lock',deer:'antler'};
  const flatten=root=>[root,...root.children.flatMap(flatten)];
  for(const id of Object.keys(LD_CREW)){const m=makeLivingCrew(T,()=>({}),id),all=flatten(m.root);assert.ok(all.some(x=>x.name===landmarks[id]),id);
