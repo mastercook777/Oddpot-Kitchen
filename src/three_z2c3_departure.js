@@ -200,7 +200,7 @@ function makeDiorama(T){
    return walkers.filter(q=>q.actor.root.visible).length+1;
   }
   function leaveScene(){if(sceneLand){scene.add(root);root.position.set(0,0,0);root.scale.setScalar(1);sceneLand=null;sceneTime=null;}}
-  return {scene,camera,hero,rig,scenePose,leaveScene,update(type,level,t,party='',compact=false){
+  return {scene,camera,hero,rig,scenePose,leaveScene,scenePartyRoots:()=>[hero.root,...walkers.filter(q=>q.actor.root.visible).map(q=>q.actor.root)],update(type,level,t,party='',compact=false){
    leaveScene();
    if(compact&&!fixedFrame)fixedFrame=calibrate();
    pose(type,level,t,party,compact);frame=compact?fixedFrame:null;
@@ -234,7 +234,7 @@ function makeDiorama(T){
    mapCanvas.dataset.region=region;mapCanvas.dataset.drawCalls=String(calls);mapCanvas.dataset.landscape='y5d';mapCanvas.dataset.enemies=land.ecology.enemies.join(',');
    mapCanvas.dataset.ldWeather=weather||'';mapCanvas.dataset.ldWeatherFx=land.weatherFx.lines.visible?'rain':land.weatherFx.mist.visible?'mist':land.weatherFx.leaves.visible?'breeze':'clear';mapCanvas.dataset.ldSplashCount=String(land.weatherFx.splashes.count);mapCanvas.dataset.ldWeatherParticles=String(weather==='rain'?land.weatherFx.lines.geometry.drawRange.count:weather==='mist'?land.weatherFx.mist.count:weather==='breeze'?land.weatherFx.leaves.count:0);mapCanvas.dataset.ldRainSample=land.weatherFx.lines.visible?Array.from(land.weatherFx.lines.geometry.attributes.position.array.slice(0,6),x=>x.toFixed(3)).join(','):'';
    mapCanvas.dataset.frames=String((Number(mapCanvas.dataset.frames)||0)+1);mapCanvas.dataset.targetFps=String(target);mapCanvas.dataset.atlasResizes=String(atlasResizes);
-   mapCanvas.dataset.selected=selected;mapCanvas.dataset.level=String(level);mapCanvas.dataset.upgradeParts=String(bench.rig.masteryParts());mapCanvas.dataset.models=a.dataset.nf04d2WeaponCount||'1';mapCanvas.dataset.companion=party;mapCanvas.dataset.partyActors=String(actors);mapCanvas.dataset.nf04d4Projection=JSON.stringify(land.camera.projectionMatrix.elements);a.dataset.z2c3Active='1';return;
+   mapCanvas.dataset.selected=selected;mapCanvas.dataset.level=String(level);mapCanvas.dataset.upgradeParts=String(bench.rig.masteryParts());mapCanvas.dataset.models=a.dataset.nf04d2WeaponCount||'1';mapCanvas.dataset.companion=party;mapCanvas.dataset.partyActors=String(actors);mapCanvas.dataset.nf04d4Projection=JSON.stringify(land.camera.projectionMatrix.elements);const project=o=>{const p=o.getWorldPosition(new T.Vector3()).project(land.camera);return [p.x,p.y];};mapCanvas.dataset.nf04d4Anchors=JSON.stringify([project(bench.hero.root)]);mapCanvas.dataset.nf04d4Actors=JSON.stringify(bench.scenePartyRoots().map(project));mapCanvas.dataset.companionGripError=party==='boar'?String(bench.gripError()):'';a.dataset.z2c3Active='1';return;
   }
   const next=a.dataset.departureRegion||'forest',buttons=[...b.parentElement.querySelectorAll('[data-weapon]')],selectedButton=buttons.find(x=>x.getAttribute('aria-pressed')==='true')||buttons[0],selected=b.dataset.nf04d2Weapon||selectedButton?.dataset.weapon||'WOK',level=Number(b.dataset.nf04d2Level||selectedButton?.dataset.weaponLevel)||1,party=b.dataset.nf04d2Companion||'',compact=b.hasAttribute('data-nf04d2-companion');
   if(next!==region){if(!lands.has(next))lands.set(next,buildLand(next));land=lands.get(next);region=next;}

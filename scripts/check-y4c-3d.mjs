@@ -323,40 +323,41 @@ await checkPortraitCapture(browser,url,out+'/portrait-capture',{local:true});
    await page.addInitScript(s=>localStorage.setItem('oddpot-cb3-trial-v1',JSON.stringify(s)),state);
    await page.goto(url+'?cb3=1&render=3d&title=skip',{waitUntil:'domcontentloaded'});
    await page.waitForFunction(()=>globalThis.__oddpotBuild?.boot==='ready',null,{timeout:25000});
-   const map=page.locator('.z2c2-map'),art=page.locator('canvas[data-oddpot-departure="landscape"]'),tools=page.locator('canvas[data-oddpot-departure="equipment"]');
+   const map=page.locator('.z2c2-map'),art=page.locator('canvas[data-oddpot-departure="landscape"]'),tools=art;
    await page.waitForFunction(w=>{const c=document.querySelector('canvas[data-oddpot-departure="landscape"]');return c?.dataset.ldWeather===w&&c.dataset.ldWeatherFx===w&&Number(c.dataset.frames)>0&&(w==='clear'?c.dataset.ldWeatherParticles==='0':Number(c.dataset.ldWeatherParticles)>0);},expected,{timeout:25000});
    assert.equal(await map.getAttribute('data-ld-departure-weather'),expected);
    assert.equal(await page.locator('.z2ed3-departure > .ld-weather-note').count(),0);
    assert.equal(await page.locator('[data-act="nf04d2-weapon"]').count(),1);assert.equal(await tools.getAttribute('data-models'),'3');
-   const rack=page.locator('.z2c4-loadout');
+   assert.equal(await page.locator('canvas[data-oddpot-departure="equipment"]').count(),0);
+   const rack=page.locator('.nf04d4-loadout');
    const bounds=await rack.evaluate(el=>{const r=el.getBoundingClientRect();return [...el.querySelectorAll('[data-act="nf04d2-weapon"]')].map(b=>{const q=b.getBoundingClientRect();return [q.top>=r.top,q.bottom<=r.bottom+1,q.height>=44,q.left>=r.left,q.right<=r.right+1]})});
    assert.ok(bounds.every(a=>a.every(Boolean)),JSON.stringify(bounds));
    if(expected==='rain'){const sample=await art.getAttribute('data-ld-rain-sample');await page.waitForFunction(x=>{const c=document.querySelector('canvas[data-oddpot-departure="landscape"]');return c?.dataset.ldRainSample&&c.dataset.ldRainSample!==x&&Number(c.dataset.ldSplashCount)>0;},sample,{timeout:12000});}
    await page.locator('button[data-region="spring"]').click();
    await page.waitForFunction(w=>{const c=document.querySelector('canvas[data-oddpot-departure="landscape"]');return c?.dataset.region==='spring'&&c.dataset.ldWeather===w;},expected,{timeout:15000});
    await page.locator('[data-act="nf04d2-weapon"]').click();assert.equal(await page.locator('[data-act^="nf04d2-pick:"]').count(),3);await page.locator('[data-act="nf04d2-pick:GRILL"]').click();await page.locator('[data-act="nf04d2-confirm"]').click();
-   await page.waitForFunction(()=>document.querySelector('canvas[data-oddpot-departure="equipment"]')?.dataset.selected==='GRILL',null,{timeout:15000});
+   await page.waitForFunction(()=>document.querySelector('canvas[data-oddpot-departure="landscape"]')?.dataset.selected==='GRILL',null,{timeout:15000});
    assert.equal(await tools.getAttribute('data-models'),'3');
    await page.emulateMedia({reducedMotion:'reduce'});
    await page.waitForTimeout(150);
-   const initialProjection=await tools.getAttribute('data-nf04d3-projection');
-   const initialAnchors=JSON.parse(await tools.getAttribute('data-nf04d3-anchors'));
+   const initialProjection=await tools.getAttribute('data-nf04d4-projection');
+   const initialAnchors=JSON.parse(await tools.getAttribute('data-nf04d4-anchors'));
    for(const type of (day===5?Array.from({length:20},(_,i)=>['WOK','POT','GRILL'][i%3]):['WOK','POT','GRILL'])){
     await page.locator('[data-act="nf04d2-weapon"]').click();
     await page.locator('[data-act="nf04d2-pick:'+type+'"]').click();
     await page.locator('[data-act="nf04d2-confirm"]').click();
-    await page.waitForFunction(v=>document.querySelector('canvas[data-oddpot-departure="equipment"]')?.dataset.selected===v,type);
-    assert.equal(await tools.getAttribute('data-nf04d3-projection'),initialProjection);
-    const anchors=JSON.parse(await tools.getAttribute('data-nf04d3-anchors'));
+    await page.waitForFunction(v=>document.querySelector('canvas[data-oddpot-departure="landscape"]')?.dataset.selected===v,type);
+    assert.equal(await tools.getAttribute('data-nf04d4-projection'),initialProjection);
+    const anchors=JSON.parse(await tools.getAttribute('data-nf04d4-anchors'));
     for(let i=0;i<anchors.length;i++)assert.ok(Math.hypot(anchors[i][0]-initialAnchors[i][0],anchors[i][1]-initialAnchors[i][1])<=1,JSON.stringify({type,anchors,initialAnchors}));
    }
    await page.emulateMedia({reducedMotion:'no-preference'});
    for(const id of ['raccoon','boar','solo']){
     await page.locator('[data-act="nf04d2-party"]').click();await page.locator('[data-act="nf04d2-pick:'+id+'"]').click();await page.locator('[data-act="nf04d2-confirm"]').click();
-    await page.waitForFunction(v=>{const c=document.querySelector('canvas[data-oddpot-departure="equipment"]');return c?.dataset.companion===v&&c.dataset.partyActors===(v?'2':'1')&&Number(c.dataset.drawCalls)>20;},id==='solo'?'':id,{timeout:15000});
-    const frame=JSON.parse(await tools.getAttribute('data-party-frame'));assert.ok(Object.values(frame).every(Number.isFinite)&&frame.halfHeight>.35&&frame.halfWidth>.2);
+    await page.waitForFunction(v=>{const c=document.querySelector('canvas[data-oddpot-departure="landscape"]');return c?.dataset.companion===v&&c.dataset.partyActors===(v?'2':'1')&&Number(c.dataset.drawCalls)>20;},id==='solo'?'':id,{timeout:15000});
+    const positions=JSON.parse(await tools.getAttribute('data-nf04d4-actors'));assert.equal(positions.length,id==='solo'?1:2);assert.ok(positions.every(p=>p.every(Number.isFinite)&&Math.abs(p[0])<=1&&Math.abs(p[1])<=1),JSON.stringify(positions));assert.equal(await tools.getAttribute('data-nf04d4-projection'),initialProjection);
     if(id==='boar')assert.ok(Number(await tools.getAttribute('data-companion-grip-error'))<.001);
-    await page.screenshot({path:out+'/nf04d2-party-'+id+'-'+width+'.png'});
+    await page.screenshot({path:out+'/nf04d4-party-'+id+'-'+width+'.png'});
    }
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
    await page.screenshot({path:out+'/ld04d-equipment-'+expected+'-'+width+'.png'});
