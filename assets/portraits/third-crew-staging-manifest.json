@@ -1,0 +1,44 @@
+{
+  "batch": "third-crew-portraits",
+  "status": "red panda approved and staged; dwarf and deer pending; not integrated or published",
+  "canvas": {
+    "width": 768,
+    "height": 1024,
+    "anchor": "bottom-center"
+  },
+  "assets": [
+    {
+      "id": "red_panda",
+      "name": "栗栗",
+      "expression": "neutral",
+      "artRevision": 1,
+      "path": "assets/portraits/red_panda_bust_neutral_v1.webp",
+      "gitBlob": "a4782dc1754a6ef26f1373f3054c451564a9d99d",
+      "bytes": 132004,
+      "sha256": "dd0d82cc1f11433f741e119c542f4d1067851d2245df4fde2efd0c5a5046aac3",
+      "visibleBounds": [
+        16,
+        72,
+        752,
+        1008
+      ],
+      "transparentPixelRatio": 0.33093007405598956,
+      "sourceDriveId": "1keuM4_tsezMfO1NWhRj7J5whgtG3Bogw",
+      "runtimeDriveId": "1k4AH69zNjQf28UPX4HUECvd6xOFUcG97",
+      "sourceSha256": "dfe60bc5232e9c67742f8a75391eaaa0f2d784836f14c1b57c34f0303b018d8c",
+      "sourceBytes": 1831491,
+      "sourceDimensions": [
+        1086,
+        1448
+      ],
+      "referenceNote": "Approved final half-body portrait based on user-selected proportion candidate; reddish orange fur, cream face markings, reddish chest, dark paws, moss-green apron and banded tail. Actual model and A-Huo V2 consulted in preceding design; exact image conditioning unverified.",
+      "approval": "user approved final portrait and archive 2026-12-04",
+      "styleStatus": "approved; staged only",
+      "technicalNote": "Original PNG copied unchanged; alpha below 8 cleared in runtime conversion, proportional resize and bottom-center placement, quality 92 WebP; decoded RGBA and light/dark preview checked. Drive PNG size and folder verified; runtime Git blob matches local file."
+    }
+  ],
+  "pending": [
+    "dwarf",
+    "deer"
+  ]
+}
