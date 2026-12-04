@@ -162,7 +162,7 @@ for(const type of ['WOK','POT','GRILL','STEAM'])for(const level of [1,2])for(let
 console.log('Z2c9b actual Three rig samples',poseSamples,'max fork grip error',maxForkError);
 // Production hero detail fix: keep the original rig, verify staff isolation and finite mesh geometry.
 const original=makeChefY2(T,roundedFactory(T),true),staff=makeChefY2(T,roundedFactory(T),false);
-for(const name of ['chef-continuous-face','chef-smile','chef-scarf-collar','chef-scarf-bib','chef-curved-satchel-strap']){
+for(const name of ['chef-soft-cap-crown','chef-continuous-face','chef-smile','chef-scarf-collar','chef-scarf-bib','chef-curved-satchel-strap']){
  const o=original.root.getObjectByName(name);assert.ok(o?.isMesh,name);assert.ok(o.geometry.attributes.position.array.every(Number.isFinite),name+' finite');assert.equal(staff.root.getObjectByName(name),undefined);
 }
 assert.equal(original.rig.head.position.y,.96);
@@ -291,7 +291,18 @@ await checkPortraitCapture(browser,url,out+'/portrait-capture',{local:true});
    await page.goto(url+'?cb3=1'+(phase==='forecast'?'&render=3d':''),{waitUntil:'domcontentloaded'});
    await page.waitForFunction(()=>globalThis.__oddpotBuild?.boot==='ready',null,{timeout:25000});await page.locator('[data-t1="continue"]').click();
    await page.locator('.stage.'+phase).waitFor({timeout:20000});
-   if(phase==='forecast'){const mailbox=page.locator('[data-act="ld-mailbox"]');assert.equal(await mailbox.getAttribute('data-ld-mail-unread'),'1');assert.equal(await mailbox.locator('.ld-mailbox-envelope').count(),1);await page.waitForFunction(()=>!!document.querySelector('canvas[data-ld-mailbox="1"][data-ld-mailbox-unread="1"]'),null,{timeout:25000});await page.screenshot({path:out+'/ld04d-mailbox-unread.png'});await mailbox.click();assert.equal(await mailbox.getAttribute('data-ld-mail-unread'),'0');assert.equal(await mailbox.locator('.ld-mailbox-envelope').count(),0);await page.waitForFunction(()=>document.querySelector('canvas[data-ld-mailbox="1"][data-ld-mailbox-halo="1"]'),null,{timeout:10000});const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('oddpot-cb3-trial-v1')));assert.equal(saved.ldReadLetterId,request.id);}
+   if(phase==='forecast'){
+    // This genuine day-2 fixture also schedules Ami's NF04D regular visit.
+    // Finish the real arrival/dialogue before the independent mailbox interaction;
+    // otherwise the automatically opened dialogue races the mailbox pointer click.
+    assert.equal(ldLifeOffer(state)?.id,'regular_visit');
+    const visit=page.locator('[data-sheet-kind="ld-life"] [data-ld-life-offer="regular_visit"]');
+    await visit.waitFor({state:'visible',timeout:25000});
+    for(let i=0;i<12&&await visit.isVisible();i++)await visit.locator('button[data-act="nf-next"]').click();
+    await visit.waitFor({state:'hidden',timeout:10000});
+    const afterVisit=await page.evaluate(()=>JSON.parse(localStorage.getItem('oddpot-cb3-trial-v1')));
+    assert.equal(afterVisit.nfVisit?.stage==='leave'||afterVisit.ledger?.some(x=>x.id==='ld04-life-1-2'),true,'real visitor settled before mailbox');
+    const mailbox=page.locator('[data-act="ld-mailbox"]');assert.equal(await mailbox.getAttribute('data-ld-mail-unread'),'1');assert.equal(await mailbox.locator('.ld-mailbox-envelope').count(),1);await page.waitForFunction(()=>!!document.querySelector('canvas[data-ld-mailbox="1"][data-ld-mailbox-unread="1"]'),null,{timeout:25000});await page.screenshot({path:out+'/ld04d-mailbox-unread.png'});await mailbox.click();assert.equal(await mailbox.getAttribute('data-ld-mail-unread'),'0');assert.equal(await mailbox.locator('.ld-mailbox-envelope').count(),0);await page.waitForFunction(()=>document.querySelector('canvas[data-ld-mailbox="1"][data-ld-mailbox-halo="1"]'),null,{timeout:10000});const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('oddpot-cb3-trial-v1')));assert.equal(saved.ldReadLetterId,request.id);}
    if(phase==='menu')await page.locator('.ui2-room-dock [data-act="ui2-menu"]').click();
    if(phase==='prep')await page.locator('.ui2-room-dock [data-act="ui2-prep"]').click();
    const letter=page.locator(phase==='report'?'[data-ld-request-result="fulfilled"]':'[data-ld-request="'+request.id+'"]');
@@ -306,7 +317,7 @@ await checkPortraitCapture(browser,url,out+'/portrait-capture',{local:true});
  // three real equipment targets including GRILL on mobile short and tall screens.
 {
  for(const [width,height,day,expected] of [[320,568,2,'mist'],[375,667,3,'breeze'],[390,844,5,'rain'],[390,844,1,'clear']]){
-  const state=newCB3Trial(15741);state.onboarding.enabled=false;state.cycle=Math.floor((day-1)/3)+1;state.day=(day-1)%3+1;state.phase='field';state.kitchen.grillOwned=true;state.crew.helper.hired=true;state.crew.helper.ldId='raccoon';state.nfStory={version:1,completed:['hearth.day1.opening','hearth.crew.raccoon','hearth.crew.raccoon.travel','hearth.crew.boar.travel'],active:null,boarJoined:true};
+  const state=newCB3Trial(15741);state.onboarding.enabled=false;state.cycle=Math.floor((day-1)/3)+1;state.day=(day-1)%3+1;state.phase='field';state.kitchen.grillOwned=true;if(day>=5)state.kitchen.mastery={WOK:2,POT:2,GRILL:2};state.crew.helper.hired=true;state.crew.helper.ldId='raccoon';state.nfStory={version:1,completed:['hearth.day1.opening','hearth.crew.raccoon','hearth.crew.raccoon.travel','hearth.crew.boar.travel'],active:null,boarJoined:true};
   const page=await browser.newPage({viewport:{width,height},deviceScaleFactor:1,isMobile:true,hasTouch:true});const errors=[];page.on('pageerror',e=>errors.push(e.message));
   try{
    await page.addInitScript(s=>localStorage.setItem('oddpot-cb3-trial-v1',JSON.stringify(s)),state);
@@ -326,6 +337,20 @@ await checkPortraitCapture(browser,url,out+'/portrait-capture',{local:true});
    await page.locator('[data-act="nf04d2-weapon"]').click();assert.equal(await page.locator('[data-act^="nf04d2-pick:"]').count(),3);await page.locator('[data-act="nf04d2-pick:GRILL"]').click();await page.locator('[data-act="nf04d2-confirm"]').click();
    await page.waitForFunction(()=>document.querySelector('canvas[data-oddpot-departure="equipment"]')?.dataset.selected==='GRILL',null,{timeout:15000});
    assert.equal(await tools.getAttribute('data-models'),'3');
+   await page.emulateMedia({reducedMotion:'reduce'});
+   await page.waitForTimeout(150);
+   const initialProjection=await tools.getAttribute('data-nf04d3-projection');
+   const initialAnchors=JSON.parse(await tools.getAttribute('data-nf04d3-anchors'));
+   for(const type of (day===5?Array.from({length:20},(_,i)=>['WOK','POT','GRILL'][i%3]):['WOK','POT','GRILL'])){
+    await page.locator('[data-act="nf04d2-weapon"]').click();
+    await page.locator('[data-act="nf04d2-pick:'+type+'"]').click();
+    await page.locator('[data-act="nf04d2-confirm"]').click();
+    await page.waitForFunction(v=>document.querySelector('canvas[data-oddpot-departure="equipment"]')?.dataset.selected===v,type);
+    assert.equal(await tools.getAttribute('data-nf04d3-projection'),initialProjection);
+    const anchors=JSON.parse(await tools.getAttribute('data-nf04d3-anchors'));
+    for(let i=0;i<anchors.length;i++)assert.ok(Math.hypot(anchors[i][0]-initialAnchors[i][0],anchors[i][1]-initialAnchors[i][1])<=1,JSON.stringify({type,anchors,initialAnchors}));
+   }
+   await page.emulateMedia({reducedMotion:'no-preference'});
    for(const id of ['raccoon','boar','solo']){
     await page.locator('[data-act="nf04d2-party"]').click();await page.locator('[data-act="nf04d2-pick:'+id+'"]').click();await page.locator('[data-act="nf04d2-confirm"]').click();
     await page.waitForFunction(v=>{const c=document.querySelector('canvas[data-oddpot-departure="equipment"]');return c?.dataset.companion===v&&c.dataset.partyActors===(v?'2':'1')&&Number(c.dataset.drawCalls)>20;},id==='solo'?'':id,{timeout:15000});

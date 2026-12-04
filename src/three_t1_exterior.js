@@ -2,7 +2,7 @@ import {makeLD02Weather} from './three_ld02_weather.js?v=cb3-ld02d';
 import {oddpotCelestialAt} from './celestial_clock.js?v=cb3-t23d';
 import {sharedThree,createRecovery,visibleHost} from './three_y6a_recovery.js?v=y6a';
 import {roundedFactory} from './three_y1_models.js?v=y1';
-import {makeChefY2} from './three_y2b_chef.js?v=z2c12';
+import {makeChefY2} from './three_y2b_chef.js?v=z2c12-nf04d3';
 // T2.3: T2.1 canopy language; chapter-scale forest and thermal canyon; authored day/door performances.
 export function makeT1World(T){
  const scene=new T.Scene(),camera=new T.OrthographicCamera(-4,4,5,-5,.1,160),rounded=roundedFactory(T);

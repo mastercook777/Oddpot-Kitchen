@@ -856,12 +856,16 @@ html[data-oddpot-dev="1"] body:has(.ui2-shell) #oddpot-build-label{left:auto;rig
 
 /* NF04D2 A1 candidate: current selections only, transaction dialog uses existing focus trap. */
 .ui2-shell[data-ui2-scene=departure] .z2ed3-departure.nf04d2-departure{gap:6px;padding-bottom:4px!important}
-.ui2-shell[data-ui2-scene=departure] .nf04d2-departure .z2c2-map{flex:1 1 110px;min-height:100px!important}
-.ui2-shell[data-ui2-scene=departure] .nf04d2-departure .nf04d2-loadout{flex:2 1 190px;min-height:116px}
-.ui2-shell[data-ui2-scene=departure] .nf04d2-departure .z2c4-loadout-body{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(66px,1fr) auto;min-height:0;flex:1 1 auto;gap:4px}
+.ui2-shell[data-ui2-scene=departure] .nf04d2-departure .z2c2-map{flex:1.35 1 110px;min-height:100px!important}
+.ui2-shell[data-ui2-scene=departure] .nf04d2-departure .nf04d2-loadout{flex:1 1 116px;min-height:116px}
+.ui2-shell[data-ui2-scene=departure] .nf04d2-departure .z2c4-loadout-body{display:grid;grid-template-columns:minmax(0,54fr) minmax(0,46fr);grid-template-rows:minmax(66px,1fr);min-height:0;flex:1 1 auto;gap:5px}
 .ui2-shell[data-ui2-scene=departure] .nf04d2-departure .z2c4-hero{min-height:66px;align-self:stretch}
-.nf04d2-loadout-controls{display:flex;gap:4px;min-width:0}
-.nf04d2-loadout-controls>*{flex:1 1 0;min-width:0}
+.nf04d2-loadout-controls{display:flex;flex-direction:column;justify-content:center;gap:4px;min-width:0}
+.nf04d2-loadout-controls>*{flex:0 0 auto;min-width:0}
+.nf04d2-departure .nf04d2-summary{justify-content:flex-start}
+.nf04d2-departure .z2c4-hero{background:#655c46}
+.nf04d2-departure .z2c2-map[data-z2c3-active] .ld-departure-weather-fallback{display:block;font-size:11px;bottom:24px}
+.nf04d2-departure .nf04d2-fallback{background:#655c46;box-shadow:none;border:0}
 .nf04d2-party.nf-travel-party{display:block;border:0;padding:0;background:none}
 .nf04d2-summary{width:100%;min-height:44px;display:flex;align-items:center;justify-content:center;gap:5px;text-align:left;background:#4b7049;color:#fff1c9;border:1px solid #e4c584;border-radius:7px;padding:3px 5px;font:inherit;cursor:pointer}
 .nf04d2-summary>svg,.nf04d2-summary>img{width:30px;height:30px;object-fit:contain;flex:none}

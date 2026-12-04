@@ -1,7 +1,7 @@
 # Oddpot Kitchen · 当前开发路线
 2026-12-04；现行流程 [AGENTS](../AGENTS.md)，历史不作新授权。
 ## 当前优先级
-1. **NF04D.3（设计确认，待实装）**：[生态主视觉与轻量整装](NF04D3_ECOLOGY_FIRST_DEPARTURE_SPEC.md)。地图优先、角色功能预览、镜头稳定及主厨有限精修，一次 L2 正式发布。
+1. **NF04D.3（实装候选，待 L2 实际发布验收）**：[生态主视觉与轻量整装](NF04D3_ECOLOGY_FIRST_DEPARTURE_SPEC.md)。地图优先、角色功能预览、镜头稳定及主厨有限精修，一次 L2 正式发布。
 2. Narrative Foundation 整体验收（场景化伙伴/熟客、首日节奏与渐进开放）；修真正阻塞，不无限迭代非关键美术。
 3. 第一章毕业：Chapter 1A 三星经营毕业、1B 专属迷宫/Boss/稳定通路、1C 章节整合。双重毕业不可互相替代；前期系统冻结后 FTUE、第一章 Alpha，再云港；[Narrative Bible](NARRATIVE_BIBLE.md) 权威。长线经济/完整迁移/第二章不阻塞首章。工程优化仅实际瓶颈且玩家授权。
 ## 当前/历史边界
