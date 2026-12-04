@@ -1,7 +1,7 @@
 # Oddpot Kitchen · 当前实现与技术边界
-**2026-12-04 正式游戏基线** v0.16-CB3-NF04D2 / [PR #242](https://github.com/mastercook777/Oddpot-Kitchen/pull/242) / 627e01d：[PR CI](https://github.com/mastercook777/Oddpot-Kitchen/actions/runs/47281313303)、[main CI](https://github.com/mastercook777/Oddpot-Kitchen/actions/runs/47282746540) 各22项成功，848/848 Node；[Pages](https://github.com/mastercook777/Oddpot-Kitchen/actions/runs/47282745703)、[同 SHA 公网验收](https://github.com/mastercook777/Oddpot-Kitchen/actions/runs/47282746572) 成功（三宽、39/39文件指纹），候选/正式 Git tree 一致；主观画面与真机手感待玩家验收。DEVOPS-03 工程专项已完成。
-## NF04D.3 发布候选（正式状态以同 SHA 公网验收为准）
-地图主视觉/左侧轻量同框/右侧配置；固定正交联合安全包络，不按厨具重取景；主厨连续帽冠及面部局部收敛，无业务规则变化。A/B 候选 UI 和 3D 专项通过，最终树需 L2。详见 [规格](NF04D3_ECOLOGY_FIRST_DEPARTURE_SPEC.md)。
+**2026-12-04 已合并、同 SHA 公网验收成功的游戏基线** v0.16-CB3-NF04D3 / [PR #245](https://github.com/mastercook777/Oddpot-Kitchen/pull/245) / ed32035：[PR CI](https://github.com/mastercook777/Oddpot-Kitchen/actions/runs/47301364630) 22项成功、[main CI](https://github.com/mastercook777/Oddpot-Kitchen/actions/runs/47302818365)（完整结论见 Release Gate）；848/848 Node，候选与 squash main Git tree 均为 1062c6ca94576dfca1eed22e774d958e2d5db76b；[Pages](https://github.com/mastercook777/Oddpot-Kitchen/actions/runs/47302817165)、[同 SHA 公网验收](https://github.com/mastercook777/Oddpot-Kitchen/actions/runs/47302818241) 成功（三宽、39/39 文件指纹、旧入口、首日探索与营业、角色导出）。主观画面与真机手感待玩家验收。DEVOPS-03 工程专项已完成。
+## NF04D.3 实装
+地图主视觉/左侧轻量同框/右侧配置；固定正交联合安全包络，不按厨具重取景；主厨连续帽冠及面部局部收敛，无业务规则变化。实际地图/人物画面面积约72:28；旧档、2D回退、路线与真实配置原规则保留。详见 [规格](NF04D3_ECOLOGY_FIRST_DEPARTURE_SPEC.md)。
 ## 当前真实可玩范围
 - 首章 CB3：3D/2D 正式入口与旧入口，清晨→整装→真实探索→研发/菜单→备餐→营业→结算/跨日；真实订单、库存、金币、声望、厨位与员工；同工作时段往返不推进时间。正式界面 build 独立于历史 package.json。在线与生成 standalone 同源；旧档兼容，不清数据。
 - Hearthcraft / Scene First UI、微缩3D外景/餐厅与出归门/昼夜演出；天气与生态、营业和熟客日常，已具名员工日程、角色对白、真实一次性交易。[3D 规范](ODDPOT_3D_STYLE_STANDARD.md)、[Living Days 收尾](LD04_LIVING_SERVICE_EVENTS.md)、[真实熟客记忆](LD03A_REGULAR_MEMORIES.md)。
