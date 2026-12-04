@@ -7,6 +7,7 @@ const DEV_SCENES={forecast:'清晨食堂',departure:'出发整装',explore:'森�
 const DEV_EVENTS={rain_shelter:'屋檐下避雨',neighbor_swap:'邻居交换食材',recipe_idea:'伙伴料理灵感',staff_prep:'备料小发现',thank_you:'打烊感谢信',crew_supper:'伙伴收工时光'};
 export const DEV_CASES=Object.freeze([
  ...Object.entries(DEV_SCENES).map(([id,label])=>({id:'scene-'+id,label,group:'scene'})),
+ ...['solo','raccoon','boar','both'].map((id,i)=>({id:'party-'+id,label:['整装 · 独行（未解锁）','整装 · 阿火同行','整装 · 小炭同行','整装 · 双候选'][i],group:'scene'})),
  ...Object.values(REGULAR_GUESTS).map(g=>({id:'guest-'+g.segment,label:g.name+' · 对白验收',group:'guest'})),
  ...Object.values(REGULAR_GUESTS).map(g=>({id:'visit-'+g.segment,label:g.name+' · 完整登门演出',group:'guest'})),
  ...Object.entries(LD_CREW).map(([id,p])=>({id:'staff-'+id,label:p.name+' · '+p.title,group:'staff'})),
@@ -79,5 +80,12 @@ function devEvent(config){
  }
  throw Error('dev case not found: '+config.id);
 }
-export function devMakeState(config){return config.id.startsWith('scene-')?devScene(config):devEvent(config);}
+function devParty(config){
+ const s=devBase(42,config),id=config.id.slice(6);s.phase='field';
+ s.nfStory={version:1,completed:['hearth.day1.opening','hearth.day1.departure','hearth.crew.raccoon','hearth.crew.raccoon.travel','hearth.crew.boar.travel'],active:null,boarJoined:id==='boar'||id==='both'};
+ if(id==='raccoon'||id==='both')devStaff(s,'raccoon');
+ if(s.nfStory.boarJoined){s.kitchen.grillOwned=true;s.crew.helper2={...s.crew.helper2,hired:true,onDuty:true,ldId:'boar'};}
+ s.nfCompanionDraft=id==='raccoon'||id==='boar'?id:null;return s;
+}
+export function devMakeState(config){return config.id.startsWith('party-')?devParty(config):config.id.startsWith('scene-')?devScene(config):devEvent(config);}
 export function devSavedState(saved,config,fresh){return !fresh&&saved?.cb3Trial===true&&saved._oddpotDev===devSignature(config)?saved:null;}
