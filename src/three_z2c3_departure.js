@@ -1,6 +1,9 @@
 import {makeLD02Weather} from './three_ld02_weather.js?v=cb3-ld02d';
 import {ldWeatherId} from './restaurant_scene_v075.js?v=y4d-ld02d';
 import {makeChefY2} from './three_y2b_chef.js?v=z2c12';
+import {makeLivingCrew} from './three_ld01_crew.js?v=nf04d2';
+import {applyArm} from './three_y3d_pose.js?v=y5c3';
+import {nfBoarThrustPose} from './field_v04.js?v=nf04b-nf04d1';
 import {previewCadence,previewAtlas,ecologyIdle} from './three_z2c5_preview_motion.js?v=z2c5';
 import {createWeaponRig} from './three_y3b_weapon_pose.js?v=z2c4';
 import {createFieldEnemyModel} from './three_y3_enemy_models.js?v=z2c4';
@@ -120,7 +123,43 @@ function makeDiorama(T){
   scene.background=new T.Color('#67543e');
   const hero=makeChefY2(T,rounded,true);root.add(hero.root);const rig=createWeaponRig(T,hero,rounded);
   const camera=new T.OrthographicCamera(-1,1,1,-1,.1,40);camera.position.set(.12,2.48,6.25);camera.lookAt(0,.88,0);
-  return {scene,camera,hero,rig,update(type,level,t){hero.update(t,{facing:'front',moving:false,working:false,carrying:false});rig.update({weapon:{type,level},moving:false,facing:{x:0,y:1}},t);hero.root.rotation.y=Math.sin(t*.85)*.035;},dispose(){const gs=new Set(),ms=new Set();hero.root.traverse(o=>{if(o.geometry)gs.add(o.geometry);if(o.material)for(const v of Array.isArray(o.material)?o.material:[o.material])ms.add(v);});for(const g of gs)if(!geo.has(g))g.dispose();for(const v of ms)if(!mats.has(v))v.dispose();}};
+  // Same production crew factory, one shared scene and atlas, pre-built actors
+  // reused for all swaps. Weapon geometry follows the field companion geometry.
+  const raccoon=makeLivingCrew(T,rounded,'raccoon'),boar=makeLivingCrew(T,rounded,'boar');
+  for(const mate of [raccoon,boar]){root.add(mate.root);mate.root.visible=false;}
+  const pan=group(raccoon.rig.grips[1]);box(pan,wood,0,-.075,0,.055,.15,.055);const panHead=cyl(pan,iron,0,-.21,0,.14,.14,.045);panHead.rotation.x=Math.PI/2;
+  const fork=group(boar.root);box(fork,wood,0,0,.40,.054,.054,1.28);box(fork,iron,0,0,1.035,.16,.047,.07);for(const x of [-.060,.060]){box(fork,iron,x,0,1.17,.031,.038,.30);box(fork,cream,x,0,1.34,.023,.027,.07);}
+  const fill=new T.DirectionalLight('#fff2d8',1.15);fill.position.set(1,2,5);scene.add(fill);
+  let previous='',changedAt=0,gripError=0,frameKey='',frame=null;
+  // Cached projected bounds of visible actor meshes, including real held cookware.
+  // Recompute on loadout change, not per animation frame; margin covers idle sway.
+  function measure(actors){camera.updateMatrixWorld(true);root.updateMatrixWorld(true);const view=new T.Box3();for(const actor of actors)actor.root.traverseVisible(o=>{if(!o.isMesh||!o.geometry)return;if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();const m=new T.Matrix4().multiplyMatrices(camera.matrixWorldInverse,o.matrixWorld);view.union(o.geometry.boundingBox.clone().applyMatrix4(m));});const center=view.getCenter(new T.Vector3()),size=view.getSize(new T.Vector3());return {x:center.x,y:center.y,halfWidth:size.x*.5+.14,halfHeight:size.y*.5+.12};}
+  const shadowData=new Uint8Array(32*32*4);for(let y=0;y<32;y++)for(let x=0;x<32;x++){const i=(y*32+x)*4;shadowData[i]=39;shadowData[i+1]=29;shadowData[i+2]=22;shadowData[i+3]=Math.round(94*Math.max(0,1-Math.hypot((x-15.5)/15.5,(y-15.5)/15.5))**1.6);}
+  const shadowTex=new T.DataTexture(shadowData,32,32,T.RGBAFormat);shadowTex.needsUpdate=true;
+  const shadowMat=new T.MeshBasicMaterial({map:shadowTex,transparent:true,depthWrite:false});mats.add(shadowMat);
+  const contactShadows=[mesh(root,new T.PlaneGeometry(.9,.62),shadowMat,0,.025,0),mesh(root,new T.PlaneGeometry(.75,.56),shadowMat,0,.025,0)];for(const s of contactShadows){s.rotation.x=-Math.PI/2;s.castShadow=false;s.receiveShadow=false;}
+  return {scene,camera,hero,rig,update(type,level,t,party='',compact=false){
+   const reduced=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+   const time=reduced?0:t;fill.visible=compact;
+   if(party!==previous){previous=party;changedAt=t;}
+   const mate=party==='raccoon'?raccoon:party==='boar'?boar:null;
+   raccoon.root.visible=mate===raccoon;boar.root.visible=mate===boar;
+   hero.root.position.set(mate?-.63:0,0,0);hero.update(time,{facing:'front',moving:false,working:false,carrying:false});
+   rig.update({weapon:{type,level},moving:false,facing:{x:0,y:1}},time);hero.root.rotation.y=Math.sin(time*.85)*.035;
+   if(mate){
+    const settle=reduced?0:Math.max(0,1-(t-changedAt)/.55);mate.root.position.set(.62+settle*.15,0,-.07);
+    mate.update(time+1.17,{facing:'front',moving:false,working:false,carrying:false});
+    mate.root.rotation.y=-.12+Math.sin(time*.74+1.2)*.035;
+    if(mate===raccoon){const q=mate.rig;q.arms[1].rotation.x=-.48;q.arms[1].rotation.z=.32;q.elbows[1].rotation.x=-.38;pan.visible=true;}
+    else {const pose=nfBoarThrustPose(null),q=mate.rig;q.body.rotation.y=pose.yaw;q.body.rotation.x=pose.lean;q.body.rotation.z=0;applyArm(T,q,0,pose.front,[-1,-.4,.3]);applyArm(T,q,1,pose.rear,[1,-.4,.3]);mate.root.updateWorldMatrix(true,true);
+     const front=mate.root.worldToLocal(q.grips[0].getWorldPosition(new T.Vector3())),rear=mate.root.worldToLocal(q.grips[1].getWorldPosition(new T.Vector3())),axis=front.clone().sub(rear).normalize();
+     fork.position.copy(rear);fork.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),axis);gripError=front.clone().sub(rear).cross(axis).length();}
+   }
+   // Keep legacy room framing outside the CB3 compact stage.
+   camera.position.set(.12,compact?1.95:2.48,6.25);camera.lookAt(0,compact?.77:.88,0);
+   contactShadows[0].visible=compact;contactShadows[0].position.x=hero.root.position.x;contactShadows[1].visible=compact&&!!mate;if(mate){contactShadows[1].position.x=mate.root.position.x;contactShadows[1].position.z=mate.root.position.z;}
+   const key=compact?[type,level,party].join(':'):'';if(key!==frameKey){frameKey=key;frame=compact?measure(mate?[hero,mate]:[hero]):null;}
+  },frame:()=>frame,gripError:()=>gripError,dispose(){shadowTex.dispose();const gs=new Set(),ms=new Set();for(const actor of [hero,raccoon,boar])actor.root.traverse(o=>{if(o.geometry)gs.add(o.geometry);if(o.material)for(const v of Array.isArray(o.material)?o.material:[o.material])ms.add(v);});for(const g of gs)if(!geo.has(g))g.dispose();for(const v of ms)if(!mats.has(v))v.dispose();}};
  }
 
  function clearHost(host,canvas){canvas?.remove();if(host)host.removeAttribute('data-z2c3-active');}
@@ -128,8 +167,8 @@ function makeDiorama(T){
   if(!mapCanvas)mapCanvas=document.createElement('canvas');if(!rackCanvas)rackCanvas=document.createElement('canvas');
   for(const [host,c,kind] of [[map,mapCanvas,'landscape'],[rack,rackCanvas,'equipment']]){c.className='z2c3-render';c.dataset.oddpotDeparture=kind;c.setAttribute('aria-hidden','true');host.prepend(c);if(c.dataset.drawCalls&&(kind==='equipment'||c.dataset.region===host.dataset.departureRegion))host.dataset.z2c3Active='1';}
  }
- function paint(canvas,scene,camera,rect,halfWidth,halfHeight){
-  const {w,h,x,y}=rect,aspect=w/h,half=Math.max(halfHeight,halfWidth/aspect);camera.left=-half*aspect;camera.right=half*aspect;camera.top=half;camera.bottom=-half;camera.updateProjectionMatrix();
+ function paint(canvas,scene,camera,rect,halfWidth,halfHeight,frame=null){
+  const {w,h,x,y}=rect,aspect=w/h,half=Math.max(frame?.halfHeight??halfHeight,(frame?.halfWidth??halfWidth)/aspect),cx=frame?.x??0,cy=frame?.y??0;camera.left=cx-half*aspect;camera.right=cx+half*aspect;camera.top=cy+half;camera.bottom=cy-half;camera.updateProjectionMatrix();
   renderer.setViewport(x,y,w,h);renderer.setScissor(x,y,w,h);renderer.setScissorTest(true);renderer.render(scene,camera);
   if(canvas.width!==w)canvas.width=w;if(canvas.height!==h)canvas.height=h;const ctx=canvas.getContext('2d');if(!ctx||ctx.isContextLost?.())throw Error('departure display canvas unavailable');
   ctx.drawImage(renderer.domElement,x,atlasH-y-h,w,h,0,0,w,h);return renderer.info.render.calls;
@@ -138,17 +177,17 @@ function makeDiorama(T){
 
  function releaseScene(s){if(!s)return;s.dispose?.();s.scene.traverse(o=>{if(o.geometry&&!geo.has(o.geometry))o.geometry.dispose();});}
  return {same:(a,b)=>map===a&&rack===b,rebind:attach,draw(a,b,t,quality,target,weather=null){
-  attach(a,b);const next=a.dataset.departureRegion||'forest',buttons=[...b.parentElement.querySelectorAll('[data-weapon]')],selectedButton=buttons.find(x=>x.getAttribute('aria-pressed')==='true')||buttons[0],selected=selectedButton?.dataset.weapon||'WOK',level=Number(selectedButton?.dataset.weaponLevel)||1;
+  attach(a,b);const next=a.dataset.departureRegion||'forest',buttons=[...b.parentElement.querySelectorAll('[data-weapon]')],selectedButton=buttons.find(x=>x.getAttribute('aria-pressed')==='true')||buttons[0],selected=b.dataset.nf04d2Weapon||selectedButton?.dataset.weapon||'WOK',level=Number(b.dataset.nf04d2Level||selectedButton?.dataset.weaponLevel)||1,party=b.dataset.nf04d2Companion||'',compact=b.hasAttribute('data-nf04d2-companion');
   if(next!==region){if(!lands.has(next))lands.set(next,buildLand(next));land=lands.get(next);region=next;}
   if(!bench)bench=buildBench();
   const atlas=previewAtlas(a.clientWidth,a.clientHeight,b.clientWidth,b.clientHeight,quality);const resized=atlas.width!==atlasW||atlas.height!==atlasH;
   if(resized){atlasW=atlas.width;atlasH=atlas.height;renderer.setSize(atlasW,atlasH,false);atlasResizes++;}
-  const showLand=onscreen(a)||!mapCanvas.dataset.drawCalls||mapCanvas.dataset.region!==region||mapCanvas.dataset.ldWeather!==(weather||'')||resized,showHero=onscreen(b)||!rackCanvas.dataset.drawCalls||rackCanvas.dataset.selected!==selected||rackCanvas.dataset.level!==String(level)||resized;
+  const showLand=onscreen(a)||!mapCanvas.dataset.drawCalls||mapCanvas.dataset.region!==region||mapCanvas.dataset.ldWeather!==(weather||'')||resized,showHero=onscreen(b)||!rackCanvas.dataset.drawCalls||rackCanvas.dataset.selected!==selected||rackCanvas.dataset.level!==String(level)||rackCanvas.dataset.companion!==party||resized;
   let landCalls=Number(mapCanvas.dataset.drawCalls)||0,benchCalls=Number(rackCanvas.dataset.drawCalls)||0;
   if(showLand){land.update(t,weather);mapCanvas.dataset.ldWeather=weather||'';mapCanvas.dataset.ldWeatherFx=land.weatherFx.lines.visible?'rain':land.weatherFx.mist.visible?'mist':land.weatherFx.leaves.visible?'breeze':'clear';mapCanvas.dataset.ldSplashCount=String(land.weatherFx.splashes.count);mapCanvas.dataset.ldWeatherParticles=String(weather==='rain'?land.weatherFx.lines.geometry.drawRange.count:weather==='mist'?land.weatherFx.mist.count:weather==='breeze'?land.weatherFx.leaves.count:0);mapCanvas.dataset.ldRainSample=land.weatherFx.lines.visible?Array.from(land.weatherFx.lines.geometry.attributes.position.array.slice(0,6),x=>x.toFixed(3)).join(','):'';landCalls=paint(mapCanvas,land.scene,land.camera,atlas.land,5.55,3.7);mapCanvas.dataset.frames=String((Number(mapCanvas.dataset.frames)||0)+1);}
-  if(showHero){bench.update(selected,level,t);benchCalls=paint(rackCanvas,bench.scene,bench.camera,atlas.hero,1.55,1.13);rackCanvas.dataset.frames=String((Number(rackCanvas.dataset.frames)||0)+1);}
+  if(showHero){bench.update(selected,level,t,party,compact);benchCalls=paint(rackCanvas,bench.scene,bench.camera,atlas.hero,compact?(party?1.42:1.10):1.55,compact?.94:1.13,bench.frame());rackCanvas.dataset.frames=String((Number(rackCanvas.dataset.frames)||0)+1);}
   frames++;mapCanvas.dataset.targetFps=String(target);mapCanvas.dataset.atlasResizes=String(atlasResizes);rackCanvas.dataset.portrait='z2c12';rackCanvas.dataset.room='z2ed3a';
-  mapCanvas.dataset.region=region;mapCanvas.dataset.drawCalls=String(landCalls);mapCanvas.dataset.landscape='y5d';mapCanvas.dataset.enemies=land.ecology.enemies.join(',');rackCanvas.dataset.drawCalls=String(benchCalls);rackCanvas.dataset.selected=selected;rackCanvas.dataset.level=String(level);rackCanvas.dataset.upgradeParts=String(bench.rig.masteryParts());rackCanvas.dataset.models=String(buttons.length);
+  mapCanvas.dataset.region=region;mapCanvas.dataset.drawCalls=String(landCalls);mapCanvas.dataset.landscape='y5d';mapCanvas.dataset.enemies=land.ecology.enemies.join(',');rackCanvas.dataset.drawCalls=String(benchCalls);rackCanvas.dataset.selected=selected;rackCanvas.dataset.level=String(level);rackCanvas.dataset.upgradeParts=String(bench.rig.masteryParts());rackCanvas.dataset.models=b.dataset.nf04d2WeaponCount||String(buttons.length);rackCanvas.dataset.companion=party;rackCanvas.dataset.partyActors=party?'2':'1';rackCanvas.dataset.companionGripError=party==='boar'?String(bench.gripError()):'';rackCanvas.dataset.partyFrame=compact?JSON.stringify(bench.frame()):'';
   a.dataset.z2c3Active='1';b.dataset.z2c3Active='1';
  },dispose(){disposed=true;clearHost(map,mapCanvas);clearHost(rack,rackCanvas);for(const v of lands.values())releaseScene(v);lands.clear();bench?.dispose();for(const g of geo)g.dispose();for(const mat of mats)mat.dispose();renderer.dispose();renderer.forceContextLoss();}};
 }

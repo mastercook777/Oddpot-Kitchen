@@ -18,7 +18,7 @@ test('departure restores original Y2 chef and keeps rig and version marker',()=>
  const src=readFileSync(new URL('../src/three_z2c3_departure.js',import.meta.url),'utf8');
  const index=readFileSync(new URL('../index.html',import.meta.url),'utf8');
  assert.match(src,/makeChefY2\(T,rounded,true\)/);
- assert.match(src,/hero.update\(t,\{facing:'front',moving:false,working:false,carrying:false\}\);rig.update/);
+ assert.match(src,/hero.update\(time,\{facing:'front',moving:false,working:false,carrying:false\}\);\s*rig.update/);
  assert.match(src,/createWeaponRig\(T,hero,rounded\)/);
  assert.match(src,/dataset.portrait='z2c12'/);
  assert.ok(index.includes('当前构建版本">'+publishedBuild()+' · Loading'));

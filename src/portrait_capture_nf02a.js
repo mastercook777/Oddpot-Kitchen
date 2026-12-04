@@ -4,7 +4,7 @@ import {makeChefY2} from './three_y2b_chef.js?v=z2c12';
 import {makeGuestFactory} from './three_y6_guests.js?v=y6';
 import {dinerIdentity} from './three_y6_life.js?v=y6';
 import {sharedThree} from './three_y6a_recovery.js?v=y6a';
-import {makeLivingCrew} from './three_ld01_crew.js?v=ld01a2';
+import {makeLivingCrew} from './three_ld01_crew.js?v=nf04d2';
 import {REGULAR_GUESTS,LD_CREW} from './engine.js?v=nf01-rpg';
 import {devMakeState} from './devtools_01.js?v=devtools01';
 
