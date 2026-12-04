@@ -864,6 +864,8 @@ html[data-oddpot-dev="1"] body:has(.ui2-shell) #oddpot-build-label{left:auto;rig
 .nf04d2-loadout-controls>*{flex:0 0 auto;min-width:0}
 .nf04d2-departure .nf04d2-summary{justify-content:flex-start}
 .nf04d2-departure .z2c4-hero{background:#655c46}
+.nf04d2-departure .z2c2-map[data-z2c3-active] .ld-departure-weather-fallback{display:block;font-size:11px;bottom:24px}
+.nf04d2-departure .nf04d2-fallback{background:#655c46;box-shadow:none;border:0}
 .nf04d2-party.nf-travel-party{display:block;border:0;padding:0;background:none}
 .nf04d2-summary{width:100%;min-height:44px;display:flex;align-items:center;justify-content:center;gap:5px;text-align:left;background:#4b7049;color:#fff1c9;border:1px solid #e4c584;border-radius:7px;padding:3px 5px;font:inherit;cursor:pointer}
 .nf04d2-summary>svg,.nf04d2-summary>img{width:30px;height:30px;object-fit:contain;flex:none}

@@ -162,7 +162,7 @@ for(const type of ['WOK','POT','GRILL','STEAM'])for(const level of [1,2])for(let
 console.log('Z2c9b actual Three rig samples',poseSamples,'max fork grip error',maxForkError);
 // Production hero detail fix: keep the original rig, verify staff isolation and finite mesh geometry.
 const original=makeChefY2(T,roundedFactory(T),true),staff=makeChefY2(T,roundedFactory(T),false);
-for(const name of ['chef-continuous-face','chef-smile','chef-scarf-collar','chef-scarf-bib','chef-curved-satchel-strap']){
+for(const name of ['chef-soft-cap-crown','chef-continuous-face','chef-smile','chef-scarf-collar','chef-scarf-bib','chef-curved-satchel-strap']){
  const o=original.root.getObjectByName(name);assert.ok(o?.isMesh,name);assert.ok(o.geometry.attributes.position.array.every(Number.isFinite),name+' finite');assert.equal(staff.root.getObjectByName(name),undefined);
 }
 assert.equal(original.rig.head.position.y,.96);
@@ -306,7 +306,7 @@ await checkPortraitCapture(browser,url,out+'/portrait-capture',{local:true});
  // three real equipment targets including GRILL on mobile short and tall screens.
 {
  for(const [width,height,day,expected] of [[320,568,2,'mist'],[375,667,3,'breeze'],[390,844,5,'rain'],[390,844,1,'clear']]){
-  const state=newCB3Trial(15741);state.onboarding.enabled=false;state.cycle=Math.floor((day-1)/3)+1;state.day=(day-1)%3+1;state.phase='field';state.kitchen.grillOwned=true;state.crew.helper.hired=true;state.crew.helper.ldId='raccoon';state.nfStory={version:1,completed:['hearth.day1.opening','hearth.crew.raccoon','hearth.crew.raccoon.travel','hearth.crew.boar.travel'],active:null,boarJoined:true};
+  const state=newCB3Trial(15741);state.onboarding.enabled=false;state.cycle=Math.floor((day-1)/3)+1;state.day=(day-1)%3+1;state.phase='field';state.kitchen.grillOwned=true;if(day>=5)state.kitchen.mastery={WOK:2,POT:2,GRILL:2};state.crew.helper.hired=true;state.crew.helper.ldId='raccoon';state.nfStory={version:1,completed:['hearth.day1.opening','hearth.crew.raccoon','hearth.crew.raccoon.travel','hearth.crew.boar.travel'],active:null,boarJoined:true};
   const page=await browser.newPage({viewport:{width,height},deviceScaleFactor:1,isMobile:true,hasTouch:true});const errors=[];page.on('pageerror',e=>errors.push(e.message));
   try{
    await page.addInitScript(s=>localStorage.setItem('oddpot-cb3-trial-v1',JSON.stringify(s)),state);
@@ -330,7 +330,7 @@ await checkPortraitCapture(browser,url,out+'/portrait-capture',{local:true});
    await page.waitForTimeout(150);
    const initialProjection=await tools.getAttribute('data-nf04d3-projection');
    const initialAnchors=JSON.parse(await tools.getAttribute('data-nf04d3-anchors'));
-   for(const type of ['WOK','POT','GRILL']){
+   for(const type of (day===5?Array.from({length:20},(_,i)=>['WOK','POT','GRILL'][i%3]):['WOK','POT','GRILL'])){
     await page.locator('[data-act="nf04d2-weapon"]').click();
     await page.locator('[data-act="nf04d2-pick:'+type+'"]').click();
     await page.locator('[data-act="nf04d2-confirm"]').click();

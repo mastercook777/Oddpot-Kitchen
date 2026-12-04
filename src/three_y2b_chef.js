@@ -41,7 +41,7 @@ export function makeChefY2(T,rounded,signature=true){
   if(signature){
    const x=k*.101,y=.015,eye=ell(head,ink,x,y,faceZ(x,y)+.003,.024,.036,.013);eye.rotation.y=k*.22;eye.name='chef-eye';
    const glint=ell(head,hat,x-.007,y+.012,faceZ(x,y)+.015,.006,.008,.004);glint.name='chef-eye-glint';
-   const blush=ell(head,cheek,k*.153,-.061,faceZ(k*.153,-.061)+.001,.034,.012,.008);blush.rotation.y=k*.40;
+   const blush=ell(head,cheek,k*.153,-.061,faceZ(k*.153,-.061)+.001,.034,.011,.005);blush.rotation.y=k*.40;
    const brow=ell(head,hair,x,.073,faceZ(x,.073)+.003,.038,.010,.010);brow.rotation.z=-k*.08;
   }else{ell(head,ink,k*.103,.015,.286,.030,.044,.014);ell(head,hat,k*.103-.009,.031,.297,.009,.010,.006);ell(head,cheek,k*.165,-.072,.266,.050,.019,.009);
    ell(head,hair,k*.103,.083,.274,.046,.013,.015).rotation.z=-k*.11;}
@@ -68,14 +68,16 @@ export function makeChefY2(T,rounded,signature=true){
   for(const o of [...head.children])if(o.material===hat||o.material===fold){if(o.position.y>.16)head.remove(o);}
   const cap=group(head,-.035,.23,-.015);cap.rotation.z=-.15;
   lathe(cap,fold,[[0,0],[.28,0],[.30,.025],[.29,.10],[.27,.12],[0,.12]],0,0,0);
-  ell(cap,hat,-.035,.22,-.015,.365,.225,.30);ell(cap,hat,-.16,.22,-.025,.23,.20,.27);
-  ell(cap,fold,.24,.12,.015,.12,.12,.25);
+  // One continuous soft crown eliminates the overlapping sphere seams.
+  const crown=new T.SphereGeometry(1,48,32),cp=crown.attributes.position;
+  for(let i=0;i<cp.count;i++){const x=cp.getX(i),y=cp.getY(i),z=cp.getZ(i);cp.setXYZ(i,x*.372-.045-.028*Math.max(0,y),y*.225+.205,z*.302-.015);}
+  crown.computeVertexNormals();mesh(cap,crown,hat,0,0,0).name='chef-soft-cap-crown';
   const badge=mesh(cap,new T.CylinderGeometry(.073,.073,.025,24),copper,.09,.083,.30);badge.rotation.x=Math.PI/2;
   const inset=mesh(cap,new T.CylinderGeometry(.051,.051,.027,20),gold,.09,.083,.315);inset.rotation.x=Math.PI/2;
   box(cap,copper,.09,.083,.337,.056,.018,.014);
   // Thick swept fringe, leather sash and apron buttons readable at game scale.
   for(let i=0;i<3;i++){const lock=ell(head,hair,-.13+i*.105,.165-i*.019,.235,.105,.095,.08);lock.rotation.z=-.45;}
-  ell(head,mat('#a6754e'),-.17,.181,.278,.060,.04,.022);
+  // Keep the swept brown fringe without the detached highlight bead.
   // Follow the actual torso over the left shoulder and into the right hip bag.
   const path=[ [.252,.46,.086],[.202,.49,.216],[.101,.56,.282],[-.006,.636,.293],[-.104,.708,.231],[-.165,.766,.139],[-.173,.785,.015],[-.166,.752,-.142],[-.090,.659,-.247],[.021,.574,-.285],[.146,.497,-.229],[.246,.449,-.117] ];
   const curve=new T.CatmullRomCurve3(path.map(p=>new T.Vector3(...p))),verts=[],indices=[],n=48;
