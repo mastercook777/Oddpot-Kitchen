@@ -1,6 +1,6 @@
 {
   "batch": "third-crew-portraits",
-  "status": "red panda approved and staged; dwarf and deer pending; not integrated or published",
+  "status": "red panda and dwarf approved and staged; deer pending; not integrated or published",
   "canvas": {
     "width": 768,
     "height": 1024,
@@ -35,10 +35,53 @@
       "approval": "user approved final portrait and archive 2026-12-04",
       "styleStatus": "approved; staged only",
       "technicalNote": "Original PNG copied unchanged; alpha below 8 cleared in runtime conversion, proportional resize and bottom-center placement, quality 92 WebP; decoded RGBA and light/dark preview checked. Drive PNG size and folder verified; runtime Git blob matches local file."
+    },
+    {
+      "id": "dwarf",
+      "name": "铁栗",
+      "expression": "neutral",
+      "artRevision": 1,
+      "path": "assets/portraits/dwarf_bust_neutral_v1.webp",
+      "gitBlob": "9e272068bef5d72d57f6c8df5d5f0a6e4ce88db6",
+      "bytes": 137872,
+      "sha256": "ccde54a0017e87e37c2d811797887611aeb14da88099915a1e18e207e4e4b2dd",
+      "visibleBounds": [
+        62,
+        152,
+        706,
+        1007
+      ],
+      "transparentPixelRatio": 0.4554634094238281,
+      "sourceDriveId": "1b_1F3qIW6T02ZmhgSL9yl6MhvuTkk3ix",
+      "runtimeDriveId": "1USBC4MJvu50DF_Lsvmsgh0PfvfoXF2lH",
+      "sourceSha256": "0ae6a8bae1b9fb7d82f69bee2f248fff8608482217b2f7868e490109d16d7424",
+      "sourceBytes": 2361743,
+      "sourceDimensions": [
+        1086,
+        1448
+      ],
+      "referenceNote": "Original approved darker apron and leather cap revision, not later unintended image generation. Boro actual WebP used as visible-height reference.",
+      "approval": "user approved portrait, size calibration and archive 2026-12-04",
+      "styleStatus": "approved; staged only",
+      "sizeCalibration": {
+        "reference": "boro_bust_neutral_v1.webp",
+        "referenceVisibleBounds": [
+          16,
+          152,
+          752,
+          1008
+        ],
+        "scaleRelativeToWidthFit": 0.875,
+        "subjectDimensions": [
+          644,
+          856
+        ],
+        "anchor": "bottom-center"
+      },
+      "technicalNote": "Original PNG copied unchanged; alpha below 8 cleared for runtime conversion, proportional resize to Boro visible height, quality 92 WebP; decoded RGBA checked. Drive PNG size and directory verified, runtime Git blob matches local."
     }
   ],
   "pending": [
-    "dwarf",
     "deer"
   ]
 }
