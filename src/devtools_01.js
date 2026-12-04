@@ -1,13 +1,14 @@
 // DEVTOOLS-01. Explicit isolated local acceptance harness.
-import {newCB3Trial,REGULAR_GUESTS,LD_CREW,enterField,addFieldBag,settleField,createService,setServicePaused,tick,resumeBreak,closeService,prepareLDLife,ldLifeOffer,prepDish} from './engine.js?v=nf01-rpg';
+import {newCB3Trial,REGULAR_GUESTS,LD_CREW,enterField,addFieldBag,settleField,createService,setServicePaused,tick,resumeBreak,closeService,prepareLDLife,ldLifeOffer,prepDish} from './engine.js?v=nf04d1';
 import {startActionField} from './field_v04.js?v=y5c-ld02';
-import {nfDialogueOpen,nfDialogueStep} from './narrative_nf01.js?v=nf01-rpg';
+import {nfDialogueOpen,nfDialogueStep} from './narrative_nf01.js?v=nf04d1';
 export const DEV_SAVE_KEY='oddpot-devtools-v1';
 const DEV_SCENES={forecast:'清晨食堂',departure:'出发整装',explore:'森林实战',research:'料理研发',menu:'今晚菜单',prep:'备餐厨位',service:'营业实战（暂停）',report:'收工结算',upgrade:'食堂成长'};
 const DEV_EVENTS={rain_shelter:'屋檐下避雨',neighbor_swap:'邻居交换食材',recipe_idea:'伙伴料理灵感',staff_prep:'备料小发现',thank_you:'打烊感谢信',crew_supper:'伙伴收工时光'};
 export const DEV_CASES=Object.freeze([
  ...Object.entries(DEV_SCENES).map(([id,label])=>({id:'scene-'+id,label,group:'scene'})),
- ...Object.values(REGULAR_GUESTS).map(g=>({id:'guest-'+g.segment,label:g.name+' · 熟客来访',group:'guest'})),
+ ...Object.values(REGULAR_GUESTS).map(g=>({id:'guest-'+g.segment,label:g.name+' · 对白验收',group:'guest'})),
+ ...Object.values(REGULAR_GUESTS).map(g=>({id:'visit-'+g.segment,label:g.name+' · 完整登门演出',group:'guest'})),
  ...Object.entries(LD_CREW).map(([id,p])=>({id:'staff-'+id,label:p.name+' · '+p.title,group:'staff'})),
  ...Object.entries(DEV_EVENTS).map(([id,label])=>({id:'event-'+id,label,group:'event'}))
 ]);
@@ -53,12 +54,12 @@ function devScene(config){
  return s;
 }
 function devEvent(config){
- const group=config.id.split('-')[0],key=config.id.slice(group.length+1),wanted=group==='guest'?'regular_visit':group==='staff'?'forage_tip':key;
+ const group=config.id.split('-')[0],key=config.id.slice(group.length+1),wanted=['guest','visit'].includes(group)?'regular_visit':group==='staff'?'forage_tip':key;
  const phase=({regular_visit:'forecast',forage_tip:'forecast',rain_shelter:'forecast',neighbor_swap:'research',recipe_idea:'prep',staff_prep:'prep',thank_you:'upgrade',crew_supper:'upgrade'})[wanted];
  // Bounded deterministic search through the real lottery and contextual prerequisites.
  for(let seed=1;seed<=1000;seed++){
   const s=devBase(seed,config);
-  if(group==='guest')devGuest(s,key);
+  if(['guest','visit'].includes(group))devGuest(s,key);
   if(group==='staff')devStaff(s,key);
   if(['recipe_idea','staff_prep','crew_supper'].includes(wanted))devStaff(s,'raccoon');
   if(wanted==='rain_shelter')s.ldWeatherView='rain';
@@ -72,7 +73,8 @@ function devEvent(config){
   }
   s.phase=phase;
   const offer=ldLifeOffer(s);if(offer?.id!==wanted)continue;
-  if(!prepareLDLife(s)||!nfDialogueOpen(s,offer)||!nfDialogueStep(s,offer))throw Error('dev dialogue preset unavailable');
+  if(!prepareLDLife(s))throw Error('dev event preset unavailable');
+  if(group!=='visit'&&(!nfDialogueOpen(s,offer)||!nfDialogueStep(s,offer)))throw Error('dev dialogue preset unavailable');
   return s;
  }
  throw Error('dev case not found: '+config.id);
