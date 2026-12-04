@@ -1,11 +1,11 @@
 import {makeLD02Weather} from './three_ld02_weather.js?v=cb3-ld02d';
 import {ldWeatherId} from './restaurant_scene_v075.js?v=y4d-ld02d';
-import {makeChefY2} from './three_y2b_chef.js?v=z2c12-nf04d3';
+import {makeChefY2} from './three_y2b_chef.js?v=z2c12-nf04d4';
 import {makeLivingCrew} from './three_ld01_crew.js?v=nf04d2';
 import {applyArm} from './three_y3d_pose.js?v=y5c3';
 import {nfBoarThrustPose,nfBoarGait} from './field_v04.js?v=nf04b-nf04d1';
 import {previewCadence,previewAtlas,ecologyIdle} from './three_z2c5_preview_motion.js?v=z2c5';
-import {createWeaponRig} from './three_y3b_weapon_pose.js?v=z2c4';
+import {createWeaponRig} from './three_y3b_weapon_pose.js?v=z2c4-nf04d4';
 import {createFieldEnemyModel} from './three_y3_enemy_models.js?v=z2c4';
 import {departureEcologyZ2c4} from './field_ecology_v011b2.js?v=z2c4';
 import {createRecovery,sharedThree,visibleHost} from './three_y6a_recovery.js?v=y6a';
@@ -248,5 +248,5 @@ function makeDiorama(T){
   frames++;mapCanvas.dataset.targetFps=String(target);mapCanvas.dataset.atlasResizes=String(atlasResizes);rackCanvas.dataset.portrait='z2c12';rackCanvas.dataset.room='z2ed3a';
   mapCanvas.dataset.region=region;mapCanvas.dataset.drawCalls=String(landCalls);mapCanvas.dataset.landscape='y5d';mapCanvas.dataset.enemies=land.ecology.enemies.join(',');rackCanvas.dataset.drawCalls=String(benchCalls);rackCanvas.dataset.selected=selected;rackCanvas.dataset.level=String(level);rackCanvas.dataset.upgradeParts=String(bench.rig.masteryParts());rackCanvas.dataset.models=b.dataset.nf04d2WeaponCount||String(buttons.length);rackCanvas.dataset.companion=party;rackCanvas.dataset.partyActors=party?'2':'1';rackCanvas.dataset.companionGripError=party==='boar'?String(bench.gripError()):'';rackCanvas.dataset.partyFrame=compact?JSON.stringify(bench.frame()):'';
   a.dataset.z2c3Active='1';b.dataset.z2c3Active='1';
- },dispose(){disposed=true;clearHost(map,mapCanvas);clearHost(rack,rackCanvas);bench?.leaveScene();for(const v of lands.values())releaseScene(v);lands.clear();bench?.dispose();for(const g of geo)g.dispose();for(const mat of mats)mat.dispose();renderer.dispose();renderer.forceContextLoss();}};
+ },dispose(){disposed=true;clearHost(map,mapCanvas);clearHost(rack,rackCanvas);bench?.leaveScene();bench?.leaveScene();for(const v of lands.values())releaseScene(v);lands.clear();bench?.dispose();for(const g of geo)g.dispose();for(const mat of mats)mat.dispose();renderer.dispose();renderer.forceContextLoss();}};
 }
