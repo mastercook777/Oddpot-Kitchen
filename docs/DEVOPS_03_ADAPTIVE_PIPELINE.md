@@ -3,7 +3,7 @@
 ## 问题与目标
 旧 release-ci 对 PR/main 均无路径分流，纯 Markdown 也跑 Core+19 专项+Gate，main 还独立公网验收。#240 为纯四文件文档 PR，触发全套检查。新流程：L0 纯文档快速通道；L1 同一批次分支连续开发与相关测试；L2 正式发布保留全量严格门禁与同 SHA 公网验证。
 ## 实施规则
-- 固定 required check 名称 Release Gate，绝不使用整个 required workflow 的 paths-ignore，避免永久 pending。检查实际 Git 树差异：PR 用真实测试合并提交第一父与该提交；push 用 event.before 与实际 HEAD（必须为祖先）；完整 git history、非零 SHA、实际 commit，无法比较则按 full。只允许根 AGENTS/README/CHANGELOG 和 docs/ 下普通非隐藏 .md 文件（增删改，非执行位/符号链接/子模块；重命名拆成删增）。未知路径、CI/脚本/测试/资源/源码或混合变化、手动运行一律 full。分类不可由 PR 标签、标题或玩家参数控制。
+- 固定 required check 名称 Release Gate，绝不使用整个 required workflow 的 paths-ignore，避免永久 pending。检查实际 Git 树差异：PR 用真实测试合并提交第一父与该提交；push 用 event.before 与实际 HEAD（必须为祖先）；完整 git history、非零 SHA、实际 commit，无法比较则按 full。只允许根 AGENTS/README/CHANGELOG 和 docs/ 下普通非隐藏 .md 文件（增删改，非执行位/符号链接/子模块；重命名拆成删增）。未知路径、CI/脚本/测试/资源/源码或混合变化、手动运行一律 full。仓库未设置 .nojekyll；旧/新 Markdown 含 YAML front matter 或不可读时同样 full，防止误跳过 Pages 路由配置变更。分类不可由 PR 标签、标题或玩家参数控制。
 - L0 执行独立文档检查：实际 diff whitespace/conflict 检查及改动后 Markdown UTF-8 非空；固定 Gate 独立重算类别、检查分类及文档 job 成功、游戏 job 依赖明确 skipped，记录准确模式、SHA、结果；失败禁止合并。full 保留全部20个真实游戏检查与原 evaluateReleaseGate 的严格语义，加上分类检查；不改原专项命令、超时或通过标准。拒绝缺失、重复、取消、失败、错误分流。保留原生 auto-merge。
 - main 纯文档独立公网 workflow 跳过游戏验收；仍保留 GitHub Pages 当前分支自动部署（未获证据前不改部署来源，不宣称阻止其内部重建）。运行时或未知变更继续等待同 SHA Pages、浏览器和指纹。full 在 PR/main 两次全量暂保留；同树证据复用/切换 Pages 来源属于后续单独安全评估，不能用推测的同树跳过。
 - L1 子任务在同一 dev 分支、按功能提交并针对实际风险跑相关测试；无需每项创建 PR/升级版本/更新三份主文档。可通过非 required 的候选专项 workflow 进行 UI、WebGL、经营等选定验证；正式 PR 仍自动 full。高风险/共享模型升级范围；候选不是线上交付，不替代正式发布。玩家明确需要某个中间版则独立 L2。
