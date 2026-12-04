@@ -5,7 +5,7 @@ import {CB3_TRIAL_SAVE_KEY,nfFieldCompanionAvailable,ldLifeOffer,resolveLDLife,t
 import {nfDialogueActive,nfVisitSync,nfVisitAdvance,nfDialogueOpen,nfDialogueStep,nfCompleteCrewLife} from '../src/narrative_nf01.js';
 const config=(id,other={})=>devConfig(new URLSearchParams({devCase:id,...other}));
 test('DEVTOOLS01 whitelist, direct launch and isolated save key',()=>{
- assert.equal(DEV_CASES.length,36);assert.equal(new Set(DEV_CASES.map(x=>x.id)).size,36);assert.notEqual(DEV_SAVE_KEY,CB3_TRIAL_SAVE_KEY);assert.notEqual(DEV_SAVE_KEY,'oddpot-prototype-v04');
+ assert.equal(DEV_CASES.length,37);assert.equal(new Set(DEV_CASES.map(x=>x.id)).size,37);assert.notEqual(DEV_SAVE_KEY,CB3_TRIAL_SAVE_KEY);assert.notEqual(DEV_SAVE_KEY,'oddpot-prototype-v04');
  assert.deepEqual(config('invalid',{devDay:'999',devStars:'4',devWeather:'bad'}),{id:'scene-forecast',day:2,stars:0,weather:'clear'});
  const c=config('scene-prep',{devDay:'10',devStars:'2',devWeather:'rain'}),u=new URL(devGameUrl(c,'2d'),'https://example.test/');
  assert.equal(u.searchParams.get('dev'),'1');assert.equal(u.searchParams.get('devReset'),'1');assert.equal(u.searchParams.get('render'),'2d');assert.equal(u.searchParams.get('devDay'),'10');
@@ -39,4 +39,4 @@ test('NF04D.1 complete arrival presets use real pending guest, animation state a
 
 test('NF04D2 isolated departure presets use actual eligibility and selected companion state',()=>{for(const [id,raccoon,boar,selected] of [['solo',false,false,null],['raccoon',true,false,'raccoon'],['boar',false,true,'boar'],['both',true,true,null]]){const s=devMakeState(config('party-'+id));assert.equal(s.phase,'field');assert.equal(s.field,null);assert.equal(nfFieldCompanionAvailable(s,'raccoon'),raccoon);assert.equal(nfFieldCompanionAvailable(s,'boar'),boar);assert.equal(s.nfCompanionDraft,selected);}});
 
-test('NF05A isolated Wanwei presets use existing progress and do not fabricate a prior report',()=>{for(const [id,day,stars] of [['story-appraiser',4,0],['story-oldfriend',5,1]]){const c=config(id),s=devMakeState(c);assert.equal(s._oddpotDev,devSignature(c));assert.equal(totalBusinessDay(s),day);assert.equal(s.chapterProgress.stars,stars);assert.equal(s.nfStory.wanwei,true);assert.equal(s.report,null);assert.equal(s.nfStory.active,null);}});
+test('NF05A isolated Wanwei presets use existing progress and do not fabricate a prior report',()=>{for(const [id,day,stars] of [['story-appraiser',4,0],['story-oldfriend',5,1],['story-emblem',6,1]]){const c=config(id),s=devMakeState(c);assert.equal(s._oddpotDev,devSignature(c));assert.equal(totalBusinessDay(s),day);assert.equal(s.chapterProgress.stars,stars);assert.equal(s.nfStory.wanwei,true);assert.equal(s.report,null);assert.equal(s.nfStory.active,null);}});
