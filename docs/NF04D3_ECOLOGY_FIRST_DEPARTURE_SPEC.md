@@ -1,5 +1,5 @@
 # NF04D.3 · 生态主视觉与轻量整装
-日期：2026-12-04。状态：玩家授权实施；v0.16-CB3-NF04D3 已合并、同 SHA 公网验收成功。最终发布门禁见第9节。
+日期：2026-12-04。状态：玩家授权实施；v0.16-CB3-NF04D3 已正式发布，PR/main 全量和同 SHA 公网验收全部成功。最终发布证据见第9节。
 基线：NF04D.2 正式游戏 627e01d / [PR242](https://github.com/mastercook777/Oddpot-Kitchen/pull/242)，文档 main 00f3334；PR/main 各22项、848 Node、同 SHA Pages/公网三宽及39文件指纹通过。玩家 iPhone Safari 第13天二星实机反馈：WOK/POT 换装时构图微变；人物大面积正面展示暴露主厨及伙伴模型精度。玩家明确同意角色是功能区而非主视觉，地图环境因天气、地貌、怪物和优势视角应获更高权重。
 ## 1. 目标与范围
 Scene First：让玩家期待即将进入的世界；看地图→理解生态与天气→选路线→确认装备/同行→出发。保留 NF04D.2 一屏、二级配置窗口、真实3D同框、合法性与2D回退，不退回纵向候选卡片，不把近景角色秀场作为主要体验。遵守 [AGENTS](../AGENTS.md)、[NF04D.2](NF04D2_DEPARTURE_PARTY_SPEC.md)、[3D标准](ODDPOT_3D_STYLE_STANDARD.md)。本规格覆盖前版整装画幅和自动取景规则，其他规则继续有效。
@@ -29,7 +29,7 @@ app.js z2c2Departure / nf04d2DepartureActive / nf04d2Config 与 t3DepartureDock 
 | 功能 | NF04D.2 两窗口确认/取消/焦点、资格、未选路线、实际出发、真实同行、回食堂/跳过/便当/笔记、首日/旧档/旧入口、无 WebGL；保持原 Node 和浏览器回归。 |
 | 性能/发布 | 记录基线/候选同条件耗时及资源，不提高无意义渲染成本；规则及 UI/3D/field 针对性检查，全量 L2、原生 squash auto-merge、同树、main CI、同 SHA Pages/真实公网三宽与指纹。 |
 实施入口：先复用 NF04D.2 开发台四个整装预设与 check-v014-full-ui-browser.mjs、check-y4c-3d.mjs；必要时新增固定相机投影/截图断言，保留真实业务断言，更新因明确设计变更而过时的布局断言。不依靠主观承诺或 DOM 标签当真实画面通过。
-## 7. 决策及待验证
+## 7. 原设计阶段决策及待验证（历史记录）
 玩家确认角色功能区、地图主视觉。面积70:30、左小舞台右配置、3/4角度及有限精修是本规格提出的实施参数，需实测校准。已阅读 NF04D.2 正式源码/规范，未修改游戏源码、未生成候选、未运行本轮游戏测试。当前正式版本仍 NF04D.2。玩家本次选择方案2（规格），按 L0 合并文档；后续授权实施时一次完成 A/B/C 的 L2 发布及公网验收，未授权不启动额外开发。
 
 ## 8. 实施与候选证据（2026-12-04）
@@ -37,7 +37,7 @@ app.js z2c2Departure / nf04d2DepartureActive / nf04d2Config 与 t3DepartureDock 
 - 最终候选进一步添加实际天气名称、去除2D装备角房间装饰、主厨连续帽冠（消除叠球接缝）、轻薄面颊与去除独立刘海高光球；保留现有骨架/持械/员工模型，更新所有直接调用与入口缓存；补充肩部锚点、Lv2 样本、20次切换。版本和 standalone 同源生成，本地 Node 848/848、Vite 生产构建通过，离线包 blob 与本地生成一致。候选后续 L2 全量验证，不能用 A/B 证据替代最终树。容器本地 Chromium 访问本地页面报 ERR_BLOCKED_BY_ADMINISTRATOR，视觉验收用实际 GitHub 浏览器 CI；精修前正面/3/4及整装截图已看，其他角度和最终主观视觉尚待验证，不宣称性能收益。规则、库存、存档与旧入口不变。
 
 ## 9. 实际发布证据与验收边界（2026-12-04）
-- v0.16-CB3-NF04D3 / [PR #245](https://github.com/mastercook777/Oddpot-Kitchen/pull/245) / ed32035；最终候选 06be1a4、正式 ed32035 的 Git tree 实际 API 核对均为 `1062c6ca94576dfca1eed22e774d958e2d5db76b`；原生 squash auto-merge。[PR CI](https://github.com/mastercook777/Oddpot-Kitchen/actions/runs/47301364630) 22项成功、[main CI](https://github.com/mastercook777/Oddpot-Kitchen/actions/runs/47302818365)（完整结论见 Release Gate）；848/848 Node，候选与 squash main Git tree 均为 1062c6ca94576dfca1eed22e774d958e2d5db76b；[Pages](https://github.com/mastercook777/Oddpot-Kitchen/actions/runs/47302817165)、[同 SHA 公网验收](https://github.com/mastercook777/Oddpot-Kitchen/actions/runs/47302818241) 成功（三宽、39/39 文件指纹、旧入口、首日探索与营业、角色导出）。
+- v0.16-CB3-NF04D3 / [PR #245](https://github.com/mastercook777/Oddpot-Kitchen/pull/245) / ed32035；最终候选 06be1a4、正式 ed32035 的 Git tree 实际 API 核对均为 `1062c6ca94576dfca1eed22e774d958e2d5db76b`；原生 squash auto-merge。[PR CI](https://github.com/mastercook777/Oddpot-Kitchen/actions/runs/47301364630) 22项成功、[main CI](https://github.com/mastercook777/Oddpot-Kitchen/actions/runs/47302818365) 22项成功（Release Gate PASS）；848/848 Node，候选与 squash main Git tree 均为 1062c6ca94576dfca1eed22e774d958e2d5db76b；[Pages](https://github.com/mastercook777/Oddpot-Kitchen/actions/runs/47302817165)、[同 SHA 公网验收](https://github.com/mastercook777/Oddpot-Kitchen/actions/runs/47302818241) 成功（三宽、39/39 文件指纹、旧入口、首日探索与营业、角色导出）。
 - 首次 PR CI 47300686405 的 WebGL 用例因第二天熟客实际登门对白自动打开、遮挡信箱而超时。06be1a4 仅修正测试顺序：真实完成来访及账本后继续原信箱断言，不关闭剧情、不删除断言、不改运行时。完整 PR 重跑成功。 `npm test` 848/848，生产构建及 standalone 一致性通过；构建仍有约501 kB 主包提示，未扩大工程范围。
 - 实际 Three CPU 几何安全区补充 1728 个采样（四画幅、四厨具、两等级、三队伍、不同待机）；最大绝对 NDC 0.8634，未裁切。288 次冻结待机换装根/头/肩锚点 0 CSS px；阿火/小炭切换稳定，模型/几何/材质数量332/142/54不变。真实浏览器投影及锚点断言通过；CPU 几何验证不是 GPU draw calls/FPS/显存实测。
 - 已实际查看 [公网证据截图](https://github.com/mastercook777/Oddpot-Kitchen/actions/runs/47302818241/artifacts/15825327892) 的三宽门前整装、[角色导出](https://github.com/mastercook777/Oddpot-Kitchen/actions/runs/47302818241/artifacts/15825796254) 的主厨正面/3/4新旧对照（连续帽冠、刘海/面颊局部改善，其他角度独立视觉对照未完成）。本地 Chromium 有管理策略限制，使用 GitHub 真实浏览器完成公网验证，未绕过限制。真机 Safari 手感、帧率、主观视觉、独立侧/俯视对照仍待验；不宣称性能收益。
