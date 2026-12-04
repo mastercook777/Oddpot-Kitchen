@@ -3,7 +3,7 @@
 **Narrative First（永久）：** 玩家可感知的新玩法、能力、角色或解锁必须以符合世界观的剧情/互动引出；列触发、动机、对白、解锁、首次真实操作与反馈、跳过/续读/旧档处理。入口与真实资格一致，纯工程修复例外。Scene First：场景优先、按需配置、渐进开放。风格见 [3D 标准](docs/ODDPOT_3D_STYLE_STANDARD.md)，世界观见 [Narrative Bible](docs/NARRATIVE_BIBLE.md)。
 ## 1. 授权与分级
 玩家确认范围或要求落地/继续/优化/修复，即授权该范围设计、实装、测试、修复、合并、部署、验收；不逐阶段确认。重大产品方向/核心玩法重构、不可逆存档或不能自行解决的实质风险才需确认。纯文档/规划、明确实验或暂不发布按玩家限制。
-- **L0 文档**：仅非运行时普通 Markdown（根 AGENTS/README/CHANGELOG、docs/ 下非隐藏 .md）；实际 Git 差异自动判别，未知、源码/资源/测试/脚本/CI/配置混合或模式异常一律 full。简明规格/记录→文档检查→受保护 main PR 原生 squash Auto-merge→确认 Gate 成功且实际合并。无游戏版本变化、不要求游戏公网验收；Pages 默认分支部署可能仍触发，不能声称禁止。不得通过标题/标签、文件伪装、路径忽略绕 required check。
+- **L0 文档**：仅非运行时普通 Markdown（根 AGENTS/README/CHANGELOG、docs/ 下非隐藏 .md）；实际 Git 差异自动判别，未知、源码/资源/测试/脚本/CI/配置混合或模式异常、不可读 Markdown 或 Jekyll front matter 一律 full。简明规格/记录→文档检查→受保护 main PR 原生 squash Auto-merge→确认 Gate 成功且实际合并。无游戏版本变化、不要求游戏公网验收；Pages 默认分支部署可能仍触发，不能声称禁止。不得通过标题/标签、文件伪装、路径忽略绕 required check。
 - **L1 候选开发**：同一用户授权的可玩目标/版本批次，按 A/B/C 等子任务在同一 dev 分支提交，运行必要针对性测试与构建；重大改动先提交版本化规格（[模板](docs/FEATURE_SPEC_TEMPLATE.md)），小修用简明记录。可以连续完成多个任务，不逐个开发布 PR、不逐个升版本、不反复同步三主文档。必要时使用 [候选专项 workflow](.github/workflows/candidate-ci.yml) 手动选择 profile 或把候选 SHA 快进到 checkpoint/<profile>/<batch> 分支（rules/ui/3d/field/management/cooking）；只在有意义检查点触发，不每次推 dev 分支都跑。共享模型/核心逻辑等扩大检查范围。候选不是交付，不能作为结束已授权游戏发布的理由。玩家需中间试玩则该阶段单独 L2。
 - **L2 正式发布**：同一批次达到可玩目标即同步版本/缓存/离线包及文档，创建完整 PR 并启用原生 squash Auto-merge；PR/main 均 full（Core + 原19专项 + 分类 + Release Gate），原命令与严格成功断言全部保留。CI 失败主动读失败日志、修复后重跑；同 head 仅基础设施异常才整次重跑，不混用 attempt/跳过/取消证据。实际候选合并树与 squash main 一致、main CI、同 SHA Pages、published-release 真实浏览器及文件指纹成功才是游戏交付。给正式链接、准确版本、证据及验收重点。主观真机体验单列，不冒称已验收。工程/CI 配置变更亦 full；无游戏版本变化时不虚构新玩法。
 ## 2. 会话与安全
