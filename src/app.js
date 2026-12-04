@@ -306,6 +306,8 @@ function overlayMarkup(){if(!overlay)return '';
   body=ui2PrepPanel();
  }else if(overlay==='harvest-result'){
   body=harvestResult(game.field);
+ }else if(overlay==='nf04d2-config'){
+  body=nf04d2ConfigBody();
  }else if(overlay==='departure-notebook'){
   body=departureNotebook();
  }else if(overlay==='growth-overview'){
@@ -320,14 +322,59 @@ function overlayMarkup(){if(!overlay)return '';
  const kind=overlay.startsWith('menu:')?'menu':overlay.startsWith('growth-offer:')?'growth-offer':overlay;
  const titles={'ld-mailbox':'门前信箱','ld-life':'食堂小插曲',book:bookTab==='guests'?'客人图鉴':'料理工艺图鉴','service-ledger':'营业账册','field-bag':kind==='field-bag'&&game.field?'野外背包 · '+fieldBagSlotsUsed(game.field)+'/'+(game.field.capacity||8)+' 格':'野外背包',stock:'食材采购',premium:'隐藏菜单',menu:'更换第 '+(Number(overlay.split(':')[1])+1)+' 道上架菜',bento:'今日探索便当',crew:'食堂伙伴',settings:'游戏设置',details:'营业账本详情','growth-overview':'食堂成长总览','growth-offer':'扩建与强化','growth-portal':'传送门','departure-notebook':'旅厨笔记','harvest-result':'探索收获','ui2-forecast':ldMorningUI(game)?'今日目标与预报':'今日预报','ui2-menu':'今晚菜单','ui2-prep':'厨位与备餐','ui2-star':'万味星章','ui2-discard':'整理背包'};
  const icons={'ld-mailbox':'ledger','ld-life':'ledger',book:bookTab==='guests'?'queue':'ledger','service-ledger':'ledger','field-bag':'bag',stock:'bag',premium:'star',menu:'menu',bento:'bento',crew:'queue',settings:'gear',details:'ledger','growth-overview':'ledger','growth-offer':'home','growth-portal':'route','departure-notebook':'ledger','harvest-result':'bag','ui2-forecast':'target','ui2-menu':'menu','ui2-prep':'cook','ui2-star':'star','ui2-discard':'bag'};
- const title=titles[kind]||'游戏面板';body=body.replace(/<h2>[\s\S]*?<\/h2>/,'');
+ const title=kind==='nf04d2-config'?(nf04d2Config?.kind==='party'?'配置同行伙伴':'更换厨具'):(titles[kind]||'游戏面板');body=body.replace(/<h2>[\s\S]*?<\/h2>/,'');
  let nav='';if(kind==='book'){const m=body.match(/^<div class="v102-book-tabs z2c13-book-nav"[\s\S]*?<\/div>/);if(m){nav=m[0];body=body.slice(nav.length);}}
  const mandatory=['harvest-result','ui2-star','ld-life'].includes(overlay);
- return `<div class="sheet-backdrop" ${mandatory?'':'data-act="close-sheet"'}></div><section class="sheet z2c13-sheet ${kind==='book'?'v104-book-sheet':''}" data-sheet-kind="${kind}" data-ui2-context="${esc(kind==='book'?bookTab+'-'+bookRegion+'-'+recipeType:overlay)}" role="dialog" aria-modal="true" aria-labelledby="z2c13-sheet-title"><div class="sheet-header"><span class="sheet-handle" aria-hidden="true"></span><h2 id="z2c13-sheet-title">${z2a2Icon(icons[kind]||'ledger')} ${esc(title)}</h2>${mandatory?'':'<button type="button" class="game-btn sheet-close" data-act="close-sheet" aria-label="关闭面板">✕</button>'}</div>${nav}<div class="sheet-body" tabindex="0">${body}</div></section>`;
+ return `<div class="sheet-backdrop" ${mandatory?'':'data-act="close-sheet"'}></div><section class="sheet z2c13-sheet ${kind==='book'?'v104-book-sheet':''}" data-sheet-kind="${kind}" data-ui2-context="${esc(kind==='book'?bookTab+'-'+bookRegion+'-'+recipeType:overlay)}" role="dialog" aria-modal="true" aria-labelledby="z2c13-sheet-title"><div class="sheet-header"><span class="sheet-handle" aria-hidden="true"></span><h2 id="z2c13-sheet-title">${z2a2Icon(icons[kind]||'ledger')} ${esc(title)}</h2>${mandatory?'':'<button type="button" class="game-btn sheet-close" data-act="close-sheet" aria-label="关闭面板">✕</button>'}</div>${nav}<div class="sheet-body" tabindex="0">${body}</div>${kind==='nf04d2-config'?nf04d2ConfigFooter():''}</section>`;
 }
 
 let growthCameraZ2d2='kitchen';
 function nfSelectedCompanion(){const id=game.nfCompanionDraft;return id&&nfFieldCompanionAvailable(game,id)?id:null;}
+
+/* NF04D2 A1: transient configuration transaction, scoped to the CB3 hearth departure.
+   The actual engine weapon and companion draft remain authoritative. */
+let nf04d2Config=null;
+function nf04d2DepartureActive(){return !!game.cb3Trial&&!!formalCBChapter(game)&&activeWorld(game)==='hearth'&&game.phase==='field'&&!game.field;}
+function nf04d2Options(kind){
+ if(!nf04d2DepartureActive())return [];
+ if(kind==='weapon')return fieldWeaponChoices(game).map(q=>({id:q.type,label:z2c2WeaponText(q.type,q.level).name,detail:'Lv.'+q.level+' · '+z2c2WeaponText(q.type,q.level).flavor,level:q.level}));
+ if(kind!=='party')return [];
+ const partners=[{id:'raccoon',label:'阿火',detail:'近战协助 · 主动接敌'},{id:'boar',label:'小炭',detail:'烤叉突刺 · 稍远接敌'}].filter(q=>nfFieldCompanionAvailable(game,q.id));
+ return partners.length?[{id:'solo',label:'单独出发',detail:'主厨独自探索'},...partners]:[];
+}
+function nf04d2ConfigAction(act){
+ const prefix='nf04d2-';
+ if(!act.startsWith(prefix))return false;
+ const key=act.slice(prefix.length);
+ if(key==='weapon'||key==='party'){
+  if(overlay||!nf04d2Options(key).length)return true;
+  const current=key==='weapon'?selectedFieldWeaponType(game):nfSelectedCompanion()||'solo';
+  nf04d2Config={kind:key,choice:current};ui2Back='';overlay='nf04d2-config';render();return true;
+ }
+ if(overlay!=='nf04d2-config'||!nf04d2Config||!nf04d2DepartureActive())return true;
+ const {kind,choice}=nf04d2Config;
+ if(key.startsWith('pick:')){
+  const id=key.slice(5);
+  if(nf04d2Options(kind).some(q=>q.id===id)){nf04d2Config={kind,choice:id};render();}
+  return true;
+ }
+ if(key==='confirm'){
+  if(!nf04d2Options(kind).some(q=>q.id===choice))return true;
+  if(kind==='weapon'&&!selectFieldWeapon(game,choice))return true;
+  if(kind==='party')game.nfCompanionDraft=choice==='solo'?null:choice;
+  nf04d2Config=null;overlay='';ui2Back='';render();return true;
+ }
+ return true;
+}
+function nf04d2ConfigBody(){
+ if(!nf04d2Config)return '';
+ const {kind,choice}=nf04d2Config;
+ return '<div class="nf04d2-config-options" role="group" aria-label="'+(kind==='party'?'选择同行伙伴':'选择厨具')+'">'+nf04d2Options(kind).map(q=>'<button type="button" class="nf04d2-option" data-act="nf04d2-pick:'+q.id+'" aria-pressed="'+(q.id===choice)+'"><span class="nf04d2-option-art">'+(kind==='weapon'?z2bCookIcon(q.id):q.id==='solo'?z2a2Icon('route'):nfPortraitMarkup(q.id,q.label))+'</span><span><b>'+esc(q.label)+'</b><small>'+esc(q.detail)+(kind==='party'&&q.id!=='solo'?' · 晚上照常值守':'')+'</small></span><i aria-hidden="true">'+(q.id===choice?'✓':'○')+'</i></button>').join('')+'</div>';
+}
+function nf04d2ConfigFooter(){
+ return '<div class="nf04d2-config-footer"><button type="button" class="game-btn secondary" data-act="close-sheet">取消</button><button type="button" class="game-btn primary" data-act="nf04d2-confirm" '+(nf04d2Config&&nf04d2Options(nf04d2Config.kind).some(q=>q.id===nf04d2Config.choice)?'':'disabled')+'>确认</button></div>';
+}
+
 function nfCrewLifeMarker(){
  const e=ldLifeOffer(game),role=nfCrewLifeRole(game,e),visit=nfRegularVisitIdentity(game,e);if((!role&&!visit)||overlay)return '';const actor=visit?'home-regular-visitor':'home-'+role;
  return '<button type="button" hidden data-nf-crew-actor="'+actor+'" data-act="'+(visit?'nf-visit-skip':'ld-life-open')+'" aria-label="'+esc(e.actor.name+' · 有话想说')+'" style="visibility:hidden;position:absolute;z-index:35;left:0;top:0;transform:translate(-50%,-50%);width:44px;height:44px;min-height:44px;padding:0;background:transparent;border:0;box-shadow:none;pointer-events:auto;text-align:center"><span aria-hidden="true" style="display:inline-grid;place-items:center;width:23px;height:27px;border:1px solid #f6d893;border-radius:7px;background:#324637;color:#ffdf86;font:bold 21px system-ui;box-shadow:0 2px 5px #151b14b0">!</span></button>';
@@ -424,7 +471,7 @@ function z2c2Departure(routes,lowStock){
  const eco=departureEcologyZ2c4(region),supplies=eco.resources,enemyNames={"chicken":"鸡怪","boar":"铁角野牛","sporeling":"孢怪","steam_crab":"蒸汽蟹","pepper":"椒怪","gust_moth":"风蛾"};
  const choices=fieldWeaponChoices(game),selected=selectedFieldWeaponType(game),w=choices.find(q=>q.type===selected)||choices[0];
  const info=w?z2c2WeaponText(w.type,w.level):null;
- return `<div class="forest-scene route-scene z2c2-expedition"><div class="route-panel z2c2-scroll z2ed3-departure">
+ return `<div class="forest-scene route-scene z2c2-expedition"><div class="route-panel z2c2-scroll z2ed3-departure${nf04d2DepartureActive()?' nf04d2-departure':''}">
 
  <section class="z2c2-map" data-departure-region="${region}" data-ld-departure-weather="${ldWeatherProfile(game)?.id||''}" aria-label="食堂周边旅行示意地图${ldWeatherProfile(game)?' · '+esc(ldWeatherProfile(game).name):''}">
   ${z2c2MapArt(region)}${ldWeatherProfile(game)?`<span class="ld-departure-weather-fallback" aria-hidden="true">${ldWeatherProfile(game).icon}</span>`:''}
@@ -432,9 +479,9 @@ function z2c2Departure(routes,lowStock){
   <div class="z2c4-ecology" aria-label="本地区可能遭遇"><small>可能遭遇</small><span>${eco.enemies.map(id=>enemyNames[id]||id).join(' · ')}</span></div>
  </section>
  <div class="z2c4-routes" role="group" aria-label="选择当前地区路线">${routes.map((r,i)=>`<button class="z2c4-route-card ${/risk/.test(r.id)?'danger':'gather'}" data-route="${r.id}" ${formalCBChapter(game)?`aria-pressed="${t3RouteDraft===r.id}"`:``} aria-label="${esc(r.name)} · ${esc(r.subtitle)}"><div class="z2c4-route-head">${z2a2Icon(/risk/.test(r.id)?'wok':'route')}<b>${r.name}</b><i aria-hidden="true">${formalCBChapter(game)?(t3RouteDraft===r.id?'✓':'○'):'›'}</i></div><span class="z2c4-route-food">${supplies[i].map(id=>ingredientIconHtml(id,20)).join('')}</span><small>${/risk/.test(r.id)?'敌人更多 · 战利品':'采集为主 · 仍有敌人'}</small></button>`).join('')}</div>
- <section class="z2c2-rack z2c4-loadout" aria-label="上路厨具"><div class="z2c4-loadout-head"><b>旅厨装备角</b><small${nfDay1Cue(game,'departure')?' data-nf-day1="departure"':''}>${esc(nfDay1Cue(game,'departure')||'点选换装')}</small></div><div class="z2c4-loadout-body"><div class="z2c4-hero" aria-label="当前主角装备预览"><div class="z2c4-hero-fallback z2ed3-room-fallback">${w?z2bCookIcon(w.type):''}<small>${info?.name||''} Lv.${w?.level||1}</small></div></div><div class="z2c2-tools z2c4-tool-list">${choices.map(q=>`<button data-weapon="${q.type}" data-weapon-level="${q.level}" class="z2c2-tool ${q.type===selected?'chosen':''}" aria-pressed="${q.type===selected}" aria-label="${z2c2WeaponText(q.type,q.level).name} Lv${q.level}">${z2bCookIcon(q.type)}<span>${z2c2WeaponText(q.type,q.level).name}<small>Lv.${q.level}</small></span><i aria-hidden="true">${q.type===selected?'✓':'›'}</i></button>`).join('')}</div></div></section>
+ ${nf04d2DepartureActive()?` <section class="z2c2-rack z2c4-loadout nf04d2-loadout" aria-label="旅厨装备角"><div class="z2c4-loadout-head"><b>旅厨装备角</b><small${nfDay1Cue(game,'departure')?' data-nf-day1="departure"':''}>${esc(nfDay1Cue(game,'departure')||'出发准备')}</small></div><div class="z2c4-loadout-body"><div class="z2c4-hero" aria-label="当前主角装备预览"><div class="z2c4-hero-fallback z2ed3-room-fallback">${w?z2bCookIcon(w.type):''}<small>${info?.name||''} Lv.${w?.level||1}</small></div></div><div class="nf04d2-loadout-controls"><button type="button" class="nf04d2-summary" data-act="nf04d2-weapon" data-weapon="${w?.type||'WOK'}" data-weapon-level="${w?.level||1}" aria-pressed="true" aria-label="更换厨具">${w?z2bCookIcon(w.type):''}<span><b>${esc(info?.name||'厨具')} Lv.${w?.level||1}</b><small>更换厨具</small></span></button>${nf04d2Options('party').length?`<div class="nf-travel-party nf04d2-party"><button type="button" class="nf04d2-summary" data-act="nf04d2-party" aria-label="配置伙伴">${nfSelectedCompanion()?nfPortraitMarkup(nfSelectedCompanion(),nfSelectedCompanion()==='boar'?'小炭':'阿火'):z2a2Icon('route')}<span><b>${nfSelectedCompanion()==='boar'?'小炭同行':nfSelectedCompanion()==='raccoon'?'阿火同行':'单独出发'}</b><small>配置伙伴</small></span></button></div>`:''}</div></div></section>`:` <section class="z2c2-rack z2c4-loadout" aria-label="上路厨具"><div class="z2c4-loadout-head"><b>旅厨装备角</b><small${nfDay1Cue(game,'departure')?' data-nf-day1="departure"':''}>${esc(nfDay1Cue(game,'departure')||'点选换装')}</small></div><div class="z2c4-loadout-body"><div class="z2c4-hero" aria-label="当前主角装备预览"><div class="z2c4-hero-fallback z2ed3-room-fallback">${w?z2bCookIcon(w.type):''}<small>${info?.name||''} Lv.${w?.level||1}</small></div></div><div class="z2c2-tools z2c4-tool-list">${choices.map(q=>`<button data-weapon="${q.type}" data-weapon-level="${q.level}" class="z2c2-tool ${q.type===selected?'chosen':''}" aria-pressed="${q.type===selected}" aria-label="${z2c2WeaponText(q.type,q.level).name} Lv${q.level}">${z2bCookIcon(q.type)}<span>${z2c2WeaponText(q.type,q.level).name}<small>Lv.${q.level}</small></span><i aria-hidden="true">${q.type===selected?'✓':'›'}</i></button>`).join('')}</div></div></section>
 
- ${(nfFieldCompanionAvailable(game)||nfFieldCompanionAvailable(game,'boar'))?`<section class="nf-travel-party" aria-label="同行伙伴"><div class="nf-travel-heading"><b>同行伙伴</b><small>${nfSelectedCompanion()?'1 / 1':'0 / 1'}</small></div>${nfFieldCompanionAvailable(game)?`<button type="button" class="nf-travel-card" data-act="nf-companion-toggle" aria-pressed="${game.nfCompanionDraft==='raccoon'}"><span class="nf-travel-portrait">${nfPortraitMarkup('raccoon','阿火')}</span><span class="nf-travel-copy"><b>阿火</b><small>近战协助 · 主动接敌</small><small>晚上照常值守</small></span><i>${game.nfCompanionDraft==='raccoon'?'✓':'＋'}</i></button>`:''}${nfFieldCompanionAvailable(game,'boar')?`<button type="button" class="nf-travel-card" data-act="nf-companion-boar" aria-pressed="${nfSelectedCompanion()==='boar'}"><span class="nf-travel-portrait">${nfPortraitMarkup('boar','小炭')}</span><span class="nf-travel-copy"><b>小炭</b><small>烤叉突刺 · 稍远接敌</small><small>晚上照常值守</small></span><i>${nfSelectedCompanion()==='boar'?'✓':'＋'}</i></button>`:''}<button type="button" class="nf-travel-solo" data-act="nf-companion-solo" aria-pressed="${!nfSelectedCompanion()}">${!nfSelectedCompanion()?'✓':'○'} 单独出发</button></section>`:''}
+ ${(nfFieldCompanionAvailable(game)||nfFieldCompanionAvailable(game,'boar'))?`<section class="nf-travel-party" aria-label="同行伙伴"><div class="nf-travel-heading"><b>同行伙伴</b><small>${nfSelectedCompanion()?'1 / 1':'0 / 1'}</small></div>${nfFieldCompanionAvailable(game)?`<button type="button" class="nf-travel-card" data-act="nf-companion-toggle" aria-pressed="${game.nfCompanionDraft==='raccoon'}"><span class="nf-travel-portrait">${nfPortraitMarkup('raccoon','阿火')}</span><span class="nf-travel-copy"><b>阿火</b><small>近战协助 · 主动接敌</small><small>晚上照常值守</small></span><i>${game.nfCompanionDraft==='raccoon'?'✓':'＋'}</i></button>`:''}${nfFieldCompanionAvailable(game,'boar')?`<button type="button" class="nf-travel-card" data-act="nf-companion-boar" aria-pressed="${nfSelectedCompanion()==='boar'}"><span class="nf-travel-portrait">${nfPortraitMarkup('boar','小炭')}</span><span class="nf-travel-copy"><b>小炭</b><small>烤叉突刺 · 稍远接敌</small><small>晚上照常值守</small></span><i>${nfSelectedCompanion()==='boar'?'✓':'＋'}</i></button>`:''}<button type="button" class="nf-travel-solo" data-act="nf-companion-solo" aria-pressed="${!nfSelectedCompanion()}">${!nfSelectedCompanion()?'✓':'○'} 单独出发</button></section>`:''}`}
  </div></div>`;
 }
 
@@ -1090,6 +1137,7 @@ function stepMove(dx,dy){const result=moveExplorer(game,dx,dy);if(result.ok)mess
 function findPath(x,y){const f=game.field;if(!f)return [];const start=[f.x,f.y];const seen=new Set([start.join(',')]);let paths=[[...start,[]]];while(paths.length){const [cx,cy,path]=paths.shift();if(cx===x&&cy===y)return path;for(const [dx,dy] of [[0,-1],[1,0],[0,1],[-1,0]]){const nx=cx+dx,ny=cy+dy,key=`${nx},${ny}`;if(nx<0||ny<0||nx>=f.worldW||ny>=f.worldH||seen.has(key)||f.obstacles.some(o=>o.x===nx&&o.y===ny))continue;seen.add(key);paths.push([nx,ny,[...path,[dx,dy]]]);}}return []}
 function walkTo(x,y){if(walking)clearInterval(walking);const path=findPath(x,y);if(!path.length){note('点击可到达的地图格，或用方向键行走。');return}walking=setInterval(()=>{const step=path.shift();if(!step||game.phase!=='field'||!game.field||game.field.settled){clearInterval(walking);walking=null;return}const old=game.field.nodes.filter(n=>n.claimed).length;stepMove(...step);if(game.phase!=='field'||game.field.nodes.filter(n=>n.claimed).length>old||!path.length){clearInterval(walking);walking=null;}},130)}
 function action(act){
+ if(nf04d2ConfigAction(act))return;
  if(act==='nf-companion-solo'&&game.phase==='field'&&!game.field&&(nfFieldCompanionAvailable(game)||nfFieldCompanionAvailable(game,'boar'))){game.nfCompanionDraft=null;render();return;}
  if(act==='nf-companion-boar'&&game.phase==='field'&&!game.field&&nfFieldCompanionAvailable(game,'boar')){game.nfCompanionDraft=game.nfCompanionDraft==='boar'?null:'boar';render();return;}
  if(act==='nf-companion-toggle'&&game.phase==='field'&&!game.field&&nfFieldCompanionAvailable(game)){game.nfCompanionDraft=game.nfCompanionDraft==='raccoon'?null:'raccoon';render();return;}
@@ -1145,7 +1193,7 @@ function action(act){
  if(act==='ui2-discard-confirm'&&overlay==='ui2-discard'){const ok=discardFieldStack(game,ui2DiscardId);ui2DiscardId='';ui2Back='';overlay='field-bag';note(ok?'已丢弃本次探索的食材格，仓库库存未受影响。':'无法丢弃该材料。');return}
  if(act==='ui2-star-confirm'&&overlay==='ui2-star'){overlay='';ui2Back='';render();return}
  if(act==='harvest-confirm'&&overlay==='harvest-result'){overlay='';ui2Back='';render();return}
- if(act==='close-sheet'){if(['harvest-result','ui2-star'].includes(overlay)||overlay==='ld-life'&&nfStoryActive(game))return;if(overlay==='ld-life'){if(game.nfVisit?.stage==='talk'){game.nfVisit.stage='waiting';}nfDialogueClose(game);}overlay=ui2Back;ui2Back='';render();return}
+ if(act==='close-sheet'){if(overlay==='nf04d2-config')nf04d2Config=null;if(['harvest-result','ui2-star'].includes(overlay)||overlay==='ld-life'&&nfStoryActive(game))return;if(overlay==='ld-life'){if(game.nfVisit?.stage==='talk'){game.nfVisit.stage='waiting';}nfDialogueClose(game);}overlay=ui2Back;ui2Back='';render();return}
  if(act==='service-ledger'&&game.phase==='service'&&game.service?.walkable){releaseStick();overlay='service-ledger';render();return}
  if(act==='crew'){if(!nfCrewVisible(game))return;ui2Back=overlay==='ui2-prep'?'ui2-prep':'';overlay='crew';render();return}
  if(act.startsWith('promo:')){note(chooseCampaign(game,act.slice(6))?'揽客方案已选好，将于开门时生效。':'该活动尚未解锁或不能更改。');return}
