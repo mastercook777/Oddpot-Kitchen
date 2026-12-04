@@ -16,7 +16,8 @@ export const LD_BODY=Object.freeze({
  deer:{shoulder:.15,shoulderY:.77,torso:[.15,.30,.17],hip:.10,leg:.41,legW:.052,arm:.145,fore:.125,paw:.048,headY:1.07,head:[.195,.235,.205],gait:[10,.025,.47,.025],apron:.19}
 });
 export function makeLivingCrew(T,rounded,species){
- const root=new T.Group(),body=new T.Group();root.add(body);root.name='ld-crew-'+species;
+ const appraiser=species==='appraiser';if(appraiser)species='owl';
+ const root=new T.Group(),body=new T.Group();root.add(body);root.name=appraiser?'hearth-appraiser':'ld-crew-'+species;
  const palettes={raccoon:['#8e7e70','#42332b','#f0e0c6','#66734a'],rabbit:['#c6aa8e','#805e53','#fff0d8','#557b64'],boar:['#ba8454','#714637','#f3c99e','#a05538'],red_panda:['#b95c32','#332e2e','#fff0d6','#587c58'],otter:['#865b44','#513e36','#e7c5a0','#54818a'],mushroom:['#e6ccaa','#77494d','#fff2d2','#789260'],owl:['#806b52','#4c4038','#eedbc0','#4d6882'],dwarf:['#d9a77c','#7a432d','#e6c8a5','#965b39'],deer:['#b98f63','#614d3c','#ebd6b2','#65835b']};
  const [furColor,darkColor,creamColor,coatColor]=palettes[species]||palettes.raccoon;
  const mat=color=>new T.MeshStandardMaterial({color,roughness:.83});
@@ -148,6 +149,20 @@ export function makeLivingCrew(T,rounded,species){
  else if(species==='boar'){box(cap,wood,0,0,.01,.37,.065,.25,'heat-band');box(cap,gold,0,0,.145,.08,.065,.02);}
  else if(species==='rabbit'||species==='otter'||species==='red_panda'){cap.visible=false;}
  else{ell(cap,cream,0,.055,0,.16,.09,.125,'small-chef-cap');if(species==='raccoon'){for(const k of [-1,0,1])ell(cap,cream,k*.079,.10+(k===0?.028:0),-.005,.085,.092,.105,'cap-fold');}box(cap,coat,0,.005,.11,.25,.055,.035);}
+ if(appraiser){
+  const robe=mat('#394b3c'),lapel=mat('#677451'),paper=mat('#e7d4aa');
+  body.traverse(o=>{if(/^apron/.test(o.name))o.visible=false;});
+  ell(body,robe,0,cy-.015,0,tw*1.04,th*1.02,td*1.03,'appraiser-longcoat');
+  for(const k of [-1,1]){
+   box(body,lapel,k*.10,cy+.09,td*.92,.12,.32,.05,'appraiser-lapel').rotation.z=k*.24;
+   const ring=mesh(head,new T.TorusGeometry(.103,.013,8,26),gold,k*.13,.015,.263,'appraiser-spectacles');ring.scale.y=.90;
+  }
+  box(head,gold,0,.015,.267,.066,.014,.018,'appraiser-spectacle-bridge');
+  ell(body,gold,.14,cy+.105,td+.049,.045,.045,.016,'appraiser-badge');
+  box(body,wood,-.23,cy-.02,td+.055,.15,.22,.062,'appraiser-ledger').rotation.z=-.16;
+  box(body,paper,-.23,cy-.02,td+.094,.125,.19,.015,'appraiser-pages').rotation.z=-.16;
+  for(let i=0;i<4;i++)box(body,dark,-.23,cy+.04-i*.04,td+.105,.085,.008,.008,'appraiser-notes');
+ }
  let heading=0;
  return {root,rig:{body,head,arms,elbows,grips,ldProfile:p},update(t,s){
  const aim={front:0,right:Math.PI/2,back:Math.PI,left:-Math.PI/2}[s.facing]??0;

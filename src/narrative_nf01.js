@@ -1,4 +1,4 @@
-import {nfStoryJoinCrew,nfProgressive,nfPrepRecommendation,nfFieldCompanionAvailable,nfBoarEscort,nfBoarJoin,ldCrewProfile,resolveLDLife,REGULAR_GUESTS,LD_CREW,nfMarketNextEncounter,nfMarketMeet,NF04D_MARKET_ORDER} from './engine.js?v=nf04d1';
+import {nfStoryJoinCrew,nfProgressive,nfPrepRecommendation,nfFieldCompanionAvailable,nfBoarEscort,nfBoarJoin,ldCrewProfile,resolveLDLife,REGULAR_GUESTS,LD_CREW,nfMarketNextEncounter,nfMarketMeet,NF04D_MARKET_ORDER,firstStarAvailable,totalBusinessDay} from './engine.js?v=nf04d1';
 // Narrative presentation is not an alternative transaction engine.
 // All eight scenes are grounded in the already available Living Days offer.
 const NF01_VOICES=Object.freeze({
@@ -12,7 +12,7 @@ const NF01_VOICES=Object.freeze({
  crew_supper:['今天总算忙完了。要不要一起聊聊刚才那几单？','好啊，今天哪里做得好、哪里还能改进？']
 });
 const NF01_ANONYMOUS={rain_shelter:'街坊',neighbor_swap:'邻居'};
-const NF01_SPRITES=new Set(['chef','adventurer','family','regular','raccoon','rabbit','boar','otter','mushroom','owl','red_panda','dwarf','deer']);
+const NF01_SPRITES=new Set(['chef','adventurer','family','regular','raccoon','rabbit','boar','otter','mushroom','owl','red_panda','dwarf','deer','appraiser']);
 // NF04C: only genuine hired staff can own a scene interaction marker.
 const NF04C_CREW_EVENTS=new Set(['forage_tip','recipe_idea','staff_prep','crew_supper']);
 export function nfCrewLifeEvent(s,offer){return !!s?.cb3Trial&&s.activeWorld!=='cloud'&&NF04C_CREW_EVENTS.has(offer?.id);}
@@ -25,6 +25,7 @@ export function nfSceneLifeEvent(s,offer){return nfCrewLifeEvent(s,offer)||!!nfR
 export function nfVisitSync(s,offer,hero){
  const g=nfRegularVisitIdentity(s,offer),v=s.nfVisit;
  if(s.phase!=='forecast'||s.activeWorld==='cloud'||!s.cb3Trial){delete s.nfVisit;return null;}
+ if(v?.storyAppraiser)return v;
  if(!g){if(v?.stage==='leave'&&s.ledger?.some(x=>x.id===v.key))return v;delete s.nfVisit;return null;}
  if(v?.key!==offer.key)s.nfVisit={key:offer.key,guestId:g.id,kind:g.segment,name:g.name,stage:s.nfDialogue?.key===offer.key?'talk':'arrival',elapsed:0,origin:{x:hero?.x??.5,y:hero?.y??.474}};
  return s.nfVisit;
@@ -32,6 +33,7 @@ export function nfVisitSync(s,offer,hero){
 export function nfVisitAdvance(s,offer,dt,skip=false){
  const v=s.nfVisit;if(!v)return '';
  if(v.stage==='leave'){v.elapsed+=Math.max(0,dt);if(v.elapsed>=2.4){delete s.nfVisit;return 'left';}return '';}
+ if(v.storyAppraiser){if(v.stage==='arrival'){v.elapsed=Math.min(3,v.elapsed+Math.max(0,dt));if(skip||v.elapsed>=3){v.stage='talk';v.elapsed=0;return 'story';}}return v.stage==='talk'?'story':'';}
  if(!nfRegularVisitIdentity(s,offer)||offer.key!==v.key)return '';
  if(v.stage==='arrival'){v.elapsed=Math.min(3,v.elapsed+Math.max(0,dt));if(skip||v.elapsed>=3){v.stage='talk';v.elapsed=0;return 'talk';}}
  if(v.stage==='waiting'&&skip){v.stage='talk';return 'talk';}
@@ -110,7 +112,45 @@ export function nfDay1Cue(s,step=s?.phase){
 const nfDay1Story=s=>s.cycle===1&&s.day===1&&s.nfStory.completed.includes('hearth.day1.opening')&&(s.nfStory.mapGate===true||s.onboarding?.enabled!==false);
 const nfKett=text=>({speaker:'主厨',sprite:'chef',actorId:'kett',text});
 const nfLesson=(id,eligible,lines,priority=94)=>({id:'hearth.day1.'+id,priority,eligible:s=>nfDay1Story(s)&&eligible(s),instance:()=> 'hearth.day1.'+id,lines:s=>lines(s).map(nfKett)});
+// NF05A: read the actual appraisal result; narrative never awards stars.
+export function nfWanweiEnabled(s){return nfProgressive(s)&&s.nfStory.wanwei===true;}
+export function nfWanweiPages(s){
+ if(!nfWanweiEnabled(s)||!s.nfStory.completed.includes('hearth.day1.opening'))return [];
+ const pages=[{title:'师傅的旧食谱',source:'留在食堂的旧物',text:'几张熟悉的菜谱旁，是师傅密密麻麻的批注。油渍遮住了几行字，等有空再仔细看看。'}];
+ if(s.nfStory.completed.includes('hearth.wanwei.oldfriend'))pages.push({title:'评鉴师的旧识',source:'口述线索 · 未验证',text:'边境公会的评鉴师认识师傅，曾与他交流古食谱。他认可师傅的厨艺，但没有找到足以证实其历史想法的证据，也不知道师傅去了哪里。'});
+ return pages;
+}
+const nfAppraiserLine=text=>({speaker:'评鉴师',sprite:'appraiser',actorId:'hearth_appraiser',text});
+const nfAppraiserMorning=id=>['hearth.appraiser.intro','hearth.wanwei.oldfriend'].includes(id);
+const nfAppraiserDay=s=>s.cycle+'-'+s.day;
+const nfAppraiserResult=s=>s.phase==='report'&&s.report?.absoluteDay===totalBusinessDay(s)&&s.chapterProgress?.lastAttemptDay===nfAppraiserDay(s)&&s.report?.rating&&s.chapterProgress.lastScore===s.report.rating.score;
+const nfAppraiserAdvice={coverage:'有些客人没能等到热菜。下次先看看厨位能不能跟上。',satisfaction:'客人的评价还不够好。下次多留意他们喜欢什么味道。',fit:'有些菜没能对上客人的口味。试着调整菜单。',craft:'料理的工艺还可以更扎实。先把火候和研发练好。'};
+export function nfStoryVisitReady(s,story,hero){
+ if(!story||!nfAppraiserMorning(story.id)||s.phase!=='forecast')return true;
+ const v=s.nfVisit;
+ if(!v?.storyAppraiser||v.storyId!==story.id)s.nfVisit={key:'story-visit:'+story.id,storyId:story.id,storyAppraiser:true,guestId:'hearth_appraiser',kind:'appraiser',name:'评鉴师',stage:story.cursor>0?'talk':'arrival',elapsed:0,origin:{x:hero?.x??.5,y:hero?.y??.474}};
+ return s.nfVisit.stage==='talk';
+}
 const NF03_EVENTS=Object.freeze([
+ {id:'hearth.appraiser.intro',priority:83,eligible:s=>nfWanweiEnabled(s)&&s.phase==='forecast'&&firstStarAvailable(s),instance:()=> 'hearth.appraiser.intro',lines:()=>[
+ nfAppraiserLine('我是边境厨师公会的评鉴师。听说这里重新开张了。想申请餐馆星章的话，得让我看看你们真正的营业表现。'),
+ nfKett('星章？那我可得认真准备一晚了！'),
+ nfAppraiserLine('客人吃得好、等得不太久，才是本事。你准备好了，就在今日预报或备餐时申请。')
+ ]},
+ {id:'hearth.appraiser.attempt',priority:100,eligible:s=>nfWanweiEnabled(s)&&s.phase==='service'&&s.service?.ratingAttempt===true&&!s.service.done,instance:s=>'hearth.appraiser.attempt.'+nfAppraiserDay(s),lines:()=>[
+ nfAppraiserLine('今晚按真实营业评分：接待、满意、菜品匹配和工艺。至少接待三分之二的客人，总分达到七十二分。'),
+ nfKett('好，照平时的方式做出热腾腾的菜吧！')
+ ]},
+ {id:'hearth.appraiser.result',priority:100,eligible:s=>nfWanweiEnabled(s)&&!!nfAppraiserResult(s),instance:s=>'hearth.appraiser.result.'+nfAppraiserDay(s),lines:s=>s.report.rating.passed?[
+ nfAppraiserLine('恭喜。这一枚星章，是你和小馆靠今晚的表现挣来的。'),nfKett('师傅看到肯定会高兴！')
+ ]:[nfAppraiserLine(nfAppraiserAdvice[s.report.rating.weakest]||'今晚还没达到首星标准。看看营业账本，下次继续努力。'),nfKett('记住了。下次我会让您看到进步。')]},
+ {id:'hearth.wanwei.oldfriend',priority:59,eligible:s=>nfWanweiEnabled(s)&&s.phase==='forecast'&&(s.chapterProgress?.stars||0)>=1,instance:()=> 'hearth.wanwei.oldfriend',lines:s=>[
+ nfAppraiserLine(s.nfStory.completed.some(k=>k.startsWith('hearth.appraiser.result.'))?'奇怪……你处理食材的方式，我以前见过。':'听说你的小馆已经有了星章。我以前认识这里的老厨师。'),
+ nfKett('师傅教我的！您认识他？'),
+ nfAppraiserLine('原来你是他的徒弟。他的厨艺我一向佩服，只是那些关于旧食谱的想法，我还没找到证据。'),
+ nfKett('那您知道他去了哪里吗？'),
+ nfAppraiserLine('不知道。等我整理一下旧资料，下次再聊。')
+ ]},
  nfLesson('departure',s=>s.phase==='field'&&!s.field,()=>[
   '今天先去晨露森林。采集路线比较安稳，狩猎路线则有机会找到更多肉类。先从这两条里选一条吧！',
   '还得挑一件顺手的厨具当武器。选好路线和装备，再按正式出发。']),
@@ -162,7 +202,7 @@ const NF03_EVENTS=Object.freeze([
  {id:'hearth.day1.opening',priority:100,eligible:s=>s.cycle===1&&s.day===1&&s.phase==='forecast',
   instance:()=> 'hearth.day1.opening',lines:()=>[
    {speaker:'主厨',sprite:'chef',actorId:'kett',expression:'neutral',text:'师傅出门调查以后，这间食堂就交给我了。也不知道他什么时候才回来。'},
-   {speaker:'主厨',sprite:'chef',actorId:'kett',expression:'neutral',text:'师傅说过，一家好餐馆，隔着半条街都能闻到香味。'},
+   {speaker:'主厨',sprite:'chef',actorId:'kett',expression:'neutral',text:'师傅留下的旧食谱还在。他说过，一家好餐馆，隔着半条街都能闻到香味。'},
    {speaker:'主厨',sprite:'chef',actorId:'kett',expression:'neutral',text:'不过嘛……今天还是先争取有客人进门吧！'},
    {speaker:'主厨',sprite:'chef',actorId:'kett',expression:'neutral',text:'先看看门边的公告牌，再到林子里找些新鲜食材。怪味食堂，今天开张！'}
   ]},
@@ -232,6 +272,7 @@ export function nfStoryActive(s,registry=NF03_EVENTS){
 }
 export function nfStorySchedule(s,registry=NF03_EVENTS){
  if(!nfStoryValid(s))return null;
+ if(s.nfVisit?.storyAppraiser&&s.nfVisit.stage==='leave')return null;
  const existing=nfStoryActive(s,registry);if(existing)return existing;
  s.nfStory.active=null;
  const e=[...registry].sort((a,b)=>b.priority-a.priority||a.id.localeCompare(b.id)).find(x=>x.eligible(s)&&!s.nfStory.completed.includes(x.instance(s))&&x.lines(s).length);
@@ -240,6 +281,6 @@ export function nfStorySchedule(s,registry=NF03_EVENTS){
 }
 export function nfStoryAdvance(s,registry=NF03_EVENTS){
  const d=nfStoryActive(s,registry);if(!d)return false;
- if(d.final){const e=registry.find(x=>x.id===d.id);if(e?.onComplete&&!e.onComplete(s))return false;s.nfStory.completed.push(s.nfStory.active.key);s.nfStory.active=null;}else s.nfStory.active.cursor++;
+ if(d.final){const e=registry.find(x=>x.id===d.id);if(e?.onComplete&&!e.onComplete(s))return false;s.nfStory.completed.push(s.nfStory.active.key);if(s.nfVisit?.storyAppraiser&&s.nfVisit.storyId===d.id){s.nfVisit.stage='leave';s.nfVisit.elapsed=0;}s.nfStory.active=null;}else s.nfStory.active.cursor++;
  return true;
 }
