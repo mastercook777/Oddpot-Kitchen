@@ -329,6 +329,7 @@ await checkPortraitCapture(browser,url,out+'/portrait-capture',{local:true});
    for(const id of ['raccoon','boar','solo']){
     await page.locator('[data-act="nf04d2-party"]').click();await page.locator('[data-act="nf04d2-pick:'+id+'"]').click();await page.locator('[data-act="nf04d2-confirm"]').click();
     await page.waitForFunction(v=>{const c=document.querySelector('canvas[data-oddpot-departure="equipment"]');return c?.dataset.companion===v&&c.dataset.partyActors===(v?'2':'1')&&Number(c.dataset.drawCalls)>20;},id==='solo'?'':id,{timeout:15000});
+    const frame=JSON.parse(await tools.getAttribute('data-party-frame'));assert.ok(Object.values(frame).every(Number.isFinite)&&frame.halfHeight>.35&&frame.halfWidth>.2);
     if(id==='boar')assert.ok(Number(await tools.getAttribute('data-companion-grip-error'))<.001);
     await page.screenshot({path:out+'/nf04d2-party-'+id+'-'+width+'.png'});
    }

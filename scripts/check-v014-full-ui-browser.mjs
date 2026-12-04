@@ -460,7 +460,7 @@ try{
  // NF04D2: same live departure, all four required viewports, true touch bounds, modal draft and cancellation.
  for(const [width,height] of [[320,568],[375,667],[390,844],[1280,900]]){
   for(const recruited of [false,true]){
-   const s=newCB3Trial(15742);s.day=recruited?4:1;s.phase='field';s.onboarding.enabled=false;s.crew.helper.hired=recruited;if(recruited){s.crew.helper.ldId='raccoon';s.kitchen.grillOwned=true;}
+   const s=newCB3Trial(15742);s.day=1;s.cycle=recruited?2:1;s.phase='field';s.onboarding.enabled=false;s.crew.helper.hired=recruited;if(recruited){s.crew.helper.ldId='raccoon';s.kitchen.grillOwned=true;}
    s.nfStory={version:1,completed:['hearth.day1.opening','hearth.crew.raccoon','hearth.crew.raccoon.travel','hearth.crew.boar.travel'],active:null,boarJoined:recruited};
    const page=await browser.newPage({viewport:{width,height},isMobile:width<500,hasTouch:width<500,locale:'zh-CN'}),errors=[];page.on('pageerror',e=>errors.push(e.message));
    try{
@@ -484,6 +484,7 @@ try{
      await party.click();assert.equal(await page.locator('[data-act^="nf04d2-pick:"]').count(),3);await page.locator('[data-act="nf04d2-pick:raccoon"]').click();assert.equal(await hero.getAttribute('data-nf04d2-companion'),'');await page.keyboard.press('Escape');assert.equal(await hero.getAttribute('data-nf04d2-companion'),'');
      await party.click();await page.locator('[data-act="nf04d2-pick:raccoon"]').click();await page.locator('[data-act="nf04d2-confirm"]').click();assert.equal(await hero.getAttribute('data-nf04d2-companion'),'raccoon');await page.locator('[data-route="safe"]').click();assert.ok(await depart.isEnabled());assert.match(await depart.innerText(),/阿火同行/);
      await party.click();await page.locator('[data-act="nf04d2-pick:boar"]').click();await page.locator('[data-act="nf04d2-confirm"]').click();assert.equal(await hero.getAttribute('data-nf04d2-companion'),'boar');assert.match(await depart.innerText(),/小炭同行/);
+     const actors=await hero.locator('.nf04d2-fallback-actor').evaluateAll(es=>es.map(e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,right:r.right,bottom:r.bottom,h:r.height}}));assert.equal(actors.length,2);assert.ok(actors[0].right<=actors[1].x+1&&Math.abs(actors[0].bottom-actors[1].bottom)<=1&&actors.every(a=>a.h>=60),JSON.stringify(actors));
      await page.screenshot({path:output+'/nf04d2-'+width+'-boar.png'});
      await party.click();await page.locator('[data-act="nf04d2-pick:solo"]').click();await page.locator('[data-act="nf04d2-confirm"]').click();assert.equal(await hero.getAttribute('data-nf04d2-companion'),'');assert.match(await depart.innerText(),/单独出发/);
     }
