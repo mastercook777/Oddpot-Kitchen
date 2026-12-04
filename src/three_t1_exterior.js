@@ -2,9 +2,9 @@ import {makeLD02Weather} from './three_ld02_weather.js?v=cb3-ld02d';
 import {oddpotCelestialAt} from './celestial_clock.js?v=cb3-t23d';
 import {sharedThree,createRecovery,visibleHost} from './three_y6a_recovery.js?v=y6a';
 import {roundedFactory} from './three_y1_models.js?v=y1';
-import {makeChefY2} from './three_y2b_chef.js?v=z2c12-nf04d3';
+import {makeChefY2} from './three_y2b_chef.js?v=z2c12-nf04d4';
 import {makeLivingCrew} from './three_ld01_crew.js?v=nf04d2';
-import {createWeaponRig} from './three_y3b_weapon_pose.js?v=z2c4';
+import {createWeaponRig} from './three_y3b_weapon_pose.js?v=z2c4-nf04d4';
 import {applyArm} from './three_y3d_pose.js?v=y5c3';
 import {nfBoarThrustPose,nfBoarGait} from './field_v04.js?v=nf04b-nf04d1';
 // T2.3: T2.1 canopy language; chapter-scale forest and thermal canyon; authored day/door performances.
