@@ -1,6 +1,6 @@
 # NF04D.4 · 场景融合式整装与主角精修
 
-**状态：候选代码已实装，正式发布及玩家画面验收待证据。** 日期：2026-12-04。目标版本建议 v0.16-CB3-NF04D4。基线 main ed32035 / [PR #245](https://github.com/mastercook777/Oddpot-Kitchen/pull/245)，[main CI](https://github.com/mastercook777/Oddpot-Kitchen/actions/runs/47302818365) 与[公网验收](https://github.com/mastercook777/Oddpot-Kitchen/actions/runs/47302818241) 成功，但玩家实际画面验收不通过。技术通过不代表视觉成立。
+**状态：正式版本 v0.16-CB3-NF04D4 已上线，公网自动验收成功，玩家主观画面待验收。** 日期：2026-12-04。目标版本建议 v0.16-CB3-NF04D4。基线 main ed32035 / [PR #245](https://github.com/mastercook777/Oddpot-Kitchen/pull/245)，[main CI](https://github.com/mastercook777/Oddpot-Kitchen/actions/runs/47302818365) 与[公网验收](https://github.com/mastercook777/Oddpot-Kitchen/actions/runs/47302818241) 成功，但玩家实际画面验收不通过。技术通过不代表视觉成立。
 本规格覆盖 [NF04D.3](NF04D3_ECOLOGY_FIRST_DEPARTURE_SPEC.md) 的独立装备角、画幅和联合取景；保留 [NF04D.2](NF04D2_DEPARTURE_PARTY_SPEC.md) 的事务式配置、真实资格、原业务及 [3D 标准](ODDPOT_3D_STYLE_STANDARD.md)。遵守 [AGENTS](../AGENTS.md)。
 
 ## 1. 背景与目标
@@ -56,3 +56,9 @@
 - C/D：现有出门演出读取已提交探索的真实伙伴和厨具，主角共享工厂调整；无 WebGL 走现有回退。首日提示保留可见短文案。
 - [候选 UI 专项](https://github.com/mastercook777/Oddpot-Kitchen/actions/runs/47312578268)（94e186f）848/848 Node、构建、四个视口真实浏览器布局通过；320/375/390/1280 主视觉占内容高度约 68.6%/74.5%/80.9%/82.3%，整装按钮 48px、同行资格变化无栏高变化。主视觉较设计参考比例随高屏自适应；不是视觉质量验收。原 [UI 专项失败](https://github.com/mastercook777/Oddpot-Kitchen/actions/runs/47311681342) 为旧五按钮底栏断言，已替换为四按钮底栏及真实便当入口尺寸断言。
 - 正式版缓存、旧 build URL 迁移与 standalone 同步，公网验证由实际生态 canvas 读取装备，并保留原首日故事与可见提示。最终以正式 release PR head、main、Pages 和同 SHA 公网验收为准。主观画面、主角改善、自然同行及实际设备体验未由本记录宣称验收。
+
+## 10. 正式发布证据（2026-12-04）
+- [PR #247](https://github.com/mastercook777/Oddpot-Kitchen/pull/247) 原生 squash 已合并，正式 SHA `b255824f5ae1642ada926298d196d4641dbf75a5`；候选最终 head `49045c1569b99ff41e7cfdd4927cc6d8fe2ff142` 与合并提交相对同一基线的 22 个变更文件清单、文件 blob SHA 全部一致。
+- [完整 PR CI](https://github.com/mastercook777/Oddpot-Kitchen/actions/runs/47313456679) 成功；[main 完整 CI](https://github.com/mastercook777/Oddpot-Kitchen/actions/runs/47315109405) 以运行实际结果为准。
+- [同 SHA Pages](https://github.com/mastercook777/Oddpot-Kitchen/actions/runs/47315109131) 与 [公网真实 Chrome 验收](https://github.com/mastercook777/Oddpot-Kitchen/actions/runs/47315109584) 成功；三宽、旧入口及脚本所列发布文件指纹通过。证据包由同 SHA 运行归档。人工截图未在本会话直接逐张审阅，真实设备与主观美术效果由玩家线上验收，不能用自动测试替代。
+- [正式游戏](https://mastercook777.github.io/Oddpot-Kitchen/?render=3d&cb3=1&build=cb3-nf04d4) / [独立测试台](https://mastercook777.github.io/Oddpot-Kitchen/developer.html)。待玩家确认生态主视角、主角改善、厨具变化与自然同行，再决定是否进入 Narrative Foundation 整体验收；不新增玩法范围。
