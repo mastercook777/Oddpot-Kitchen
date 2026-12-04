@@ -1,0 +1,60 @@
+{
+  "batch": "NF05-story-npc-appraiser",
+  "status": "approved and staged; not integrated or published",
+  "canvas": {
+    "width": 768,
+    "height": 1024,
+    "anchor": "bottom-center"
+  },
+  "assets": [
+    {
+      "id": "hearth_appraiser",
+      "sprite": "appraiser",
+      "name": "评鉴师",
+      "expression": "neutral",
+      "artRevision": 1,
+      "path": "assets/portraits/hearth_appraiser_bust_neutral_v1.webp",
+      "gitBlob": "996f218fefb9d678bf4a469231d3ec96f78cbf0f",
+      "bytes": 199474,
+      "sha256": "714ca4006b5d63487be68eb0d09fb32abd81c049b26cb62d398c1d163307ad59",
+      "visibleBounds": [
+        32,
+        68,
+        736,
+        1008
+      ],
+      "transparentPixelRatio": 0.40803273518880206,
+      "sourceDriveId": "1E2SRf4PLMo0_e7wEpv2i7HWNnfFV7fsl",
+      "runtimeDriveId": "1wXr6UMsDTkij8U-FsLfJZsEdfytCZbMO",
+      "sourceSha256": "eb366a0d5493902da99acf23eeea1241ff898266b07cb70b3ace84735e3e6413",
+      "sourceBytes": 2325767,
+      "sourceDimensions": [
+        1086,
+        1448
+      ],
+      "referenceNote": "Existing independent hearth_appraiser story identity and procedural model/SVG definitions inspected at main 91daa58e42a59af5c0ae74388412db5fa1bb517b, docs/NF05A_WANWEI_STORY_SPEC.md, src/nf_portrait_art.js, src/three_ld01_crew.js and src/narrative_nf01.js. No new model render obtained; exact image conditioning unverified. User approved last refined portrait with dark half-lidded eyes, round brass spectacles, forest-green coat, cream cravat, guild badge and ledger. Preserve separation from owl employee.",
+      "approval": "user approved final portrait and requested archive",
+      "styleStatus": "approved; staged only",
+      "sizeCalibration": {
+        "references": [
+          {
+            "path": "boro_bust_neutral_v1.webp",
+            "visibleHeight": 856
+          },
+          {
+            "path": "owl_bust_neutral_v1.webp",
+            "visibleHeight": 981
+          }
+        ],
+        "subjectDimensions": [
+          704,
+          940
+        ],
+        "anchor": "bottom-center",
+        "note": "Intermediate visible height chosen to avoid excessive visual bulk; actual game display not yet verified."
+      },
+      "technicalNote": "Original PNG copied unchanged locally; Drive PNG size and parent verified. Alpha below 8 cleared, proportional resize to 940 px visible height, quality 92 WebP; decoded RGBA and light/dark preview and real-asset comparison checked. Drive runtime blob matches local Git blob. No runtime wiring or model changes in this staging commit."
+    }
+  ],
+  "pending": []
+}
