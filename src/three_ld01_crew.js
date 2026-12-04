@@ -110,7 +110,7 @@ export function makeLivingCrew(T,rounded,species){
   }
   ell(head,pink,0,-.062,.278,.151,.101,.087,'snout');
   for(const k of [-1,1])ell(head,dark,k*.058,-.059,.357,.023,.030,.009,'nostril');
-  smile(head,.295,-.152,.063);
+  smile(head,.327,-.152,.063);
   for(let i=0;i<4;i++){const lock=ell(head,mane,(i-1.5)*.071,.245+(i===1?.035:0),-.015,.081,.125,.106,'mane');lock.rotation.z=(i-1.5)*-.29;}
   ell(head,mane,-.040,.165,.226,.071,.110,.046,'front-mane').rotation.z=-.38;
   ell(head,mane,0,-.224,.166,.095,.048,.052,'chin-tuft');
@@ -123,7 +123,7 @@ export function makeLivingCrew(T,rounded,species){
  }else if(species==='raccoon'){
   ell(head,cream,0,-.100,.225,.145,.098,.105,'raccoon-tapered-snout');
   ell(head,ink,0,-.040,.333,.043,.029,.027,'nose');
-  smile(head,.321,-.117,.055);
+  smile(head,.334,-.117,.055);
   ell(head,cream,-.025,.163,.168,.065,.055,.045,'forehead-tuft').rotation.z=-.43;
  }else if(species==='red_panda'){
   for(const k of [-1,1])ell(head,cream,k*.16,-.075,.18,.15,.115,.08,'panda-cheek');

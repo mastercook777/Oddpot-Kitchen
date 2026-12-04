@@ -856,8 +856,8 @@ html[data-oddpot-dev="1"] body:has(.ui2-shell) #oddpot-build-label{left:auto;rig
 
 /* NF04D2 A1 candidate: current selections only, transaction dialog uses existing focus trap. */
 .ui2-shell[data-ui2-scene=departure] .z2ed3-departure.nf04d2-departure{gap:6px;padding-bottom:4px!important}
-.ui2-shell[data-ui2-scene=departure] .nf04d2-departure .z2c2-map{flex:2 1 120px;min-height:90px!important}
-.ui2-shell[data-ui2-scene=departure] .nf04d2-departure .nf04d2-loadout{flex:1 1 135px;min-height:116px}
+.ui2-shell[data-ui2-scene=departure] .nf04d2-departure .z2c2-map{flex:1 1 110px;min-height:100px!important}
+.ui2-shell[data-ui2-scene=departure] .nf04d2-departure .nf04d2-loadout{flex:2 1 190px;min-height:116px}
 .ui2-shell[data-ui2-scene=departure] .nf04d2-departure .z2c4-loadout-body{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(66px,1fr) auto;min-height:0;flex:1 1 auto;gap:4px}
 .ui2-shell[data-ui2-scene=departure] .nf04d2-departure .z2c4-hero{min-height:66px;align-self:stretch}
 .nf04d2-loadout-controls{display:flex;gap:4px;min-width:0}
@@ -880,3 +880,11 @@ html[data-oddpot-dev="1"] body:has(.ui2-shell) #oddpot-build-label{left:auto;rig
 
 .nf04d2-departure .z2c4-hero{position:relative}
 .nf04d2-departure .z2c4-hero .z2c3-render{width:100%;height:100%;object-fit:contain}
+
+.nf04d2-fallback{display:flex!important;align-items:stretch;justify-content:center;gap:6px;inset:0}
+.nf04d2-fallback-actor{width:44%;min-width:0;height:100%;overflow:hidden}
+.nf04d2-fallback-actor img,.nf04d2-fallback-actor svg{width:100%;height:100%;object-fit:contain;object-position:center bottom}
+.nf04d2-departure .z2c4-hero[data-z2c3-active] .nf04d2-fallback{display:none!important}
+.nf04d2-summary [hidden],.nf04d2-option [hidden],.nf04d2-fallback [hidden]{display:none!important}
+.nf04d2-summary>.nf-raster-fallback{width:30px;height:30px;overflow:hidden}
+.nf04d2-summary>.nf-raster-fallback svg{width:30px;height:30px}

@@ -306,7 +306,7 @@ await checkPortraitCapture(browser,url,out+'/portrait-capture',{local:true});
  // three real equipment targets including GRILL on mobile short and tall screens.
 {
  for(const [width,height,day,expected] of [[320,568,2,'mist'],[375,667,3,'breeze'],[390,844,5,'rain'],[390,844,1,'clear']]){
-  const state=newCB3Trial(15741);state.onboarding.enabled=false;state.cycle=Math.floor((day-1)/3)+1;state.day=(day-1)%3+1;state.phase='field';state.kitchen.grillOwned=true;
+  const state=newCB3Trial(15741);state.onboarding.enabled=false;state.cycle=Math.floor((day-1)/3)+1;state.day=(day-1)%3+1;state.phase='field';state.kitchen.grillOwned=true;state.crew.helper.hired=true;state.crew.helper.ldId='raccoon';state.nfStory={version:1,completed:['hearth.day1.opening','hearth.crew.raccoon','hearth.crew.raccoon.travel','hearth.crew.boar.travel'],active:null,boarJoined:true};
   const page=await browser.newPage({viewport:{width,height},deviceScaleFactor:1,isMobile:true,hasTouch:true});const errors=[];page.on('pageerror',e=>errors.push(e.message));
   try{
    await page.addInitScript(s=>localStorage.setItem('oddpot-cb3-trial-v1',JSON.stringify(s)),state);
@@ -316,16 +316,22 @@ await checkPortraitCapture(browser,url,out+'/portrait-capture',{local:true});
    await page.waitForFunction(w=>{const c=document.querySelector('canvas[data-oddpot-departure="landscape"]');return c?.dataset.ldWeather===w&&c.dataset.ldWeatherFx===w&&Number(c.dataset.frames)>0&&(w==='clear'?c.dataset.ldWeatherParticles==='0':Number(c.dataset.ldWeatherParticles)>0);},expected,{timeout:25000});
    assert.equal(await map.getAttribute('data-ld-departure-weather'),expected);
    assert.equal(await page.locator('.z2ed3-departure > .ld-weather-note').count(),0);
-   assert.equal(await page.locator('.z2c4-tool-list [data-weapon]').count(),3);
+   assert.equal(await page.locator('[data-act="nf04d2-weapon"]').count(),1);assert.equal(await tools.getAttribute('data-models'),'3');
    const rack=page.locator('.z2c4-loadout');
-   const bounds=await rack.evaluate(el=>{const r=el.getBoundingClientRect();return [...el.querySelectorAll('[data-weapon]')].map(b=>{const q=b.getBoundingClientRect();return [q.top>=r.top,q.bottom<=r.bottom+1,q.height>=44,q.left>=r.left,q.right<=r.right+1]})});
+   const bounds=await rack.evaluate(el=>{const r=el.getBoundingClientRect();return [...el.querySelectorAll('[data-act="nf04d2-weapon"]')].map(b=>{const q=b.getBoundingClientRect();return [q.top>=r.top,q.bottom<=r.bottom+1,q.height>=44,q.left>=r.left,q.right<=r.right+1]})});
    assert.ok(bounds.every(a=>a.every(Boolean)),JSON.stringify(bounds));
    if(expected==='rain'){const sample=await art.getAttribute('data-ld-rain-sample');await page.waitForFunction(x=>{const c=document.querySelector('canvas[data-oddpot-departure="landscape"]');return c?.dataset.ldRainSample&&c.dataset.ldRainSample!==x&&Number(c.dataset.ldSplashCount)>0;},sample,{timeout:12000});}
    await page.locator('button[data-region="spring"]').click();
    await page.waitForFunction(w=>{const c=document.querySelector('canvas[data-oddpot-departure="landscape"]');return c?.dataset.region==='spring'&&c.dataset.ldWeather===w;},expected,{timeout:15000});
-   await page.locator('[data-weapon="GRILL"]').click();
+   await page.locator('[data-act="nf04d2-weapon"]').click();assert.equal(await page.locator('[data-act^="nf04d2-pick:"]').count(),3);await page.locator('[data-act="nf04d2-pick:GRILL"]').click();await page.locator('[data-act="nf04d2-confirm"]').click();
    await page.waitForFunction(()=>document.querySelector('canvas[data-oddpot-departure="equipment"]')?.dataset.selected==='GRILL',null,{timeout:15000});
    assert.equal(await tools.getAttribute('data-models'),'3');
+   for(const id of ['raccoon','boar','solo']){
+    await page.locator('[data-act="nf04d2-party"]').click();await page.locator('[data-act="nf04d2-pick:'+id+'"]').click();await page.locator('[data-act="nf04d2-confirm"]').click();
+    await page.waitForFunction(v=>{const c=document.querySelector('canvas[data-oddpot-departure="equipment"]');return c?.dataset.companion===v&&c.dataset.partyActors===(v?'2':'1')&&Number(c.dataset.drawCalls)>20;},id==='solo'?'':id,{timeout:15000});
+    if(id==='boar')assert.ok(Number(await tools.getAttribute('data-companion-grip-error'))<.001);
+    await page.screenshot({path:out+'/nf04d2-party-'+id+'-'+width+'.png'});
+   }
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
    await page.screenshot({path:out+'/ld04d-equipment-'+expected+'-'+width+'.png'});
    await map.scrollIntoViewIfNeeded();await page.screenshot({path:out+'/ld04d-map-'+expected+'-'+width+'.png'});

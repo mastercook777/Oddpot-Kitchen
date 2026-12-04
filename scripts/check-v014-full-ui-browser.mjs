@@ -457,48 +457,39 @@ try{
    assert.deepEqual(errors,[]);
   }finally{await page.close();}
  }
- // NF04A2: compare the real departure layout with/without recruited companion, including desktop.
+ // NF04D2: same live departure, all four required viewports, true touch bounds, modal draft and cancellation.
  for(const [width,height] of [[320,568],[375,667],[390,844],[1280,900]]){
-  const sizes=[];
   for(const recruited of [false,true]){
-   const s=newCB3Trial(15742);s.day=recruited?4:1;s.phase='field';s.onboarding.enabled=false;s.crew.helper.hired=recruited;if(recruited)s.crew.helper.ldId='raccoon';
-   s.nfStory={version:1,completed:['hearth.day1.opening','hearth.crew.raccoon','hearth.crew.raccoon.travel'],active:null};
-   const page=await browser.newPage({viewport:{width,height},isMobile:width<500,hasTouch:width<500,locale:'zh-CN'});
+   const s=newCB3Trial(15742);s.day=recruited?4:1;s.phase='field';s.onboarding.enabled=false;s.crew.helper.hired=recruited;if(recruited){s.crew.helper.ldId='raccoon';s.kitchen.grillOwned=true;}
+   s.nfStory={version:1,completed:['hearth.day1.opening','hearth.crew.raccoon','hearth.crew.raccoon.travel','hearth.crew.boar.travel'],active:null,boarJoined:recruited};
+   const page=await browser.newPage({viewport:{width,height},isMobile:width<500,hasTouch:width<500,locale:'zh-CN'}),errors=[];page.on('pageerror',e=>errors.push(e.message));
    try{
     await page.addInitScript(v=>localStorage.setItem('oddpot-cb3-trial-v1',JSON.stringify(v)),s);
     await page.goto(url+'?cb3=1&title=skip',{waitUntil:'networkidle'});await page.waitForFunction(()=>globalThis.__oddpotBuild?.boot==='ready');
-    const panel=page.locator('.z2ed3-departure');await panel.waitFor();
-    assert.equal(await page.locator('.nf-travel-party').count(),recruited?1:0);
+    const panel=page.locator('.nf04d2-departure');await panel.waitFor();
+    const party=page.locator('[data-act="nf04d2-party"]'),weapon=page.locator('[data-act="nf04d2-weapon"]'),hero=page.locator('.z2c4-hero'),depart=page.locator('[data-act="t3-depart"]');
+    assert.equal(await party.count(),recruited?1:0);assert.equal(await hero.getAttribute('data-nf04d2-companion'),'');assert.equal(await depart.isEnabled(),false);
     const g=await panel.evaluate(el=>{
      const b=el.getBoundingClientRect(),children=[...el.children].map(c=>c.getBoundingClientRect()),map=el.querySelector('.z2c2-map').getBoundingClientRect(),hero=el.querySelector('.z2c4-hero').getBoundingClientRect();
-     return {client:el.clientHeight,scroll:el.scrollHeight,blank:b.bottom-children.at(-1).bottom,map:map.height,hero:hero.height,overlap:children.some((c,i)=>i>0&&c.top<children[i-1].bottom-1),horizontal:el.scrollWidth>el.clientWidth+2};
+     const buttons=[...el.querySelectorAll('button')].map(c=>{const q=c.getBoundingClientRect(),hit=document.elementFromPoint(q.x+q.width/2,q.y+q.height/2);return {label:c.getAttribute('aria-label'),h:q.height,inside:q.top>=b.top-1&&q.bottom<=b.bottom+1,hit:c.contains(hit)}});
+     return {client:el.clientHeight,scroll:el.scrollHeight,blank:b.bottom-children.at(-1).bottom,map:map.height,hero:hero.height,overlap:children.some((c,i)=>i>0&&c.top<children[i-1].bottom-1),horizontal:el.scrollWidth>el.clientWidth+2,buttons};
     });
-    assert.ok(g.map>=125&&g.hero>=142&&!g.overlap&&!g.horizontal,JSON.stringify({width,height,recruited,g}));
-    assert.ok(g.blank<=14, 'unused departure space '+JSON.stringify({width,height,recruited,g}));
-    if(height>=844)assert.ok(g.scroll<=g.client+2&&g.map>180, 'tall viewport must expand visual map '+JSON.stringify(g));
-    assert.ok(await page.locator('[data-act="t3-depart"]').isVisible());sizes.push(g);
-    await page.screenshot({path:output+'/nf04a2-'+width+'-'+(recruited?'party':'solo')+'.png'});
+    assert.ok(g.map>=99&&g.hero>=65&&!g.overlap&&!g.horizontal&&g.scroll<=g.client+2&&g.blank<=14,JSON.stringify({width,height,recruited,g}));
+    assert.ok(g.buttons.every(b=>b.h>=43&&b.inside&&b.hit),JSON.stringify(g.buttons));
+    for(const act of ['back-from-departure','departure-notebook','bento','skip-field','t3-depart']){const b=await page.locator('[data-act="'+act+'"]').boundingBox();assert.ok(b&&b.height>=44&&b.y>=0&&b.y+b.height<=height+1,act);}
+    const first=await hero.getAttribute('data-nf04d2-weapon'),other=first==='WOK'?'POT':'WOK';
+    await weapon.click();await page.locator('[data-act="nf04d2-pick:'+other+'"]').click();assert.equal(await hero.getAttribute('data-nf04d2-weapon'),first);await page.keyboard.press('Escape');assert.equal(await hero.getAttribute('data-nf04d2-weapon'),first);
+    await weapon.click();await page.locator('[data-act="nf04d2-pick:'+other+'"]').click();await page.locator('[data-act="nf04d2-confirm"]').click();assert.equal(await hero.getAttribute('data-nf04d2-weapon'),other);assert.ok(await page.evaluate(()=>document.activeElement.dataset.act==='nf04d2-weapon'));
+    if(recruited){
+     await party.click();assert.equal(await page.locator('[data-act^="nf04d2-pick:"]').count(),3);await page.locator('[data-act="nf04d2-pick:raccoon"]').click();assert.equal(await hero.getAttribute('data-nf04d2-companion'),'');await page.keyboard.press('Escape');assert.equal(await hero.getAttribute('data-nf04d2-companion'),'');
+     await party.click();await page.locator('[data-act="nf04d2-pick:raccoon"]').click();await page.locator('[data-act="nf04d2-confirm"]').click();assert.equal(await hero.getAttribute('data-nf04d2-companion'),'raccoon');await page.locator('[data-route="safe"]').click();assert.ok(await depart.isEnabled());assert.match(await depart.innerText(),/阿火同行/);
+     await party.click();await page.locator('[data-act="nf04d2-pick:boar"]').click();await page.locator('[data-act="nf04d2-confirm"]').click();assert.equal(await hero.getAttribute('data-nf04d2-companion'),'boar');assert.match(await depart.innerText(),/小炭同行/);
+     await page.screenshot({path:output+'/nf04d2-'+width+'-boar.png'});
+     await party.click();await page.locator('[data-act="nf04d2-pick:solo"]').click();await page.locator('[data-act="nf04d2-confirm"]').click();assert.equal(await hero.getAttribute('data-nf04d2-companion'),'');assert.match(await depart.innerText(),/单独出发/);
+    }
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);assert.deepEqual(errors,[]);await page.screenshot({path:output+'/nf04d2-'+width+'-'+(recruited?'party':'solo')+'.png'});
    }finally{await page.close();}
   }
-  if(height>=844)assert.ok(sizes[0].map+sizes[0].hero>sizes[1].map+sizes[1].hero+50,'locked party space must be reclaimed '+JSON.stringify(sizes));
- }
- // NF04A1: actual recruited companion selection, compact map and scroll-safe controls.
- for(const [width,height] of [[320,568],[375,667],[390,844]]){
-  const s=newCB3Trial(15742);s.day=2;s.phase='field';s.onboarding.enabled=false;s.crew.helper.hired=true;s.crew.helper.ldId='raccoon';s.nfStory={version:1,completed:['hearth.day1.opening','hearth.crew.raccoon','hearth.crew.raccoon.travel'],active:null};
-  const page=await browser.newPage({viewport:{width,height},isMobile:true,hasTouch:true,locale:'zh-CN'}),errors=[];
-  page.on('pageerror',e=>errors.push(e.message));
-  try{
-   await page.addInitScript(v=>localStorage.setItem('oddpot-cb3-trial-v1',JSON.stringify(v)),s);
-   await page.goto(url+'?cb3=1&title=skip',{waitUntil:'networkidle'});await page.waitForFunction(()=>globalThis.__oddpotBuild?.boot==='ready');
-   const party=page.locator('.nf-travel-party'),mate=page.locator('[data-act="nf-companion-toggle"]'),solo=page.locator('[data-act="nf-companion-solo"]');
-   await party.waitFor();assert.equal(await mate.getAttribute('aria-pressed'),'false');assert.equal(await solo.getAttribute('aria-pressed'),'true');
-   const map=await page.locator('.z2c2-map').boundingBox();assert.ok(map.height>=125);
-   await mate.click();assert.equal(await mate.getAttribute('aria-pressed'),'true');assert.equal(await solo.getAttribute('aria-pressed'),'false');assert.ok((await mate.boundingBox()).height>=44&&(await solo.boundingBox()).height>=44);
-   await solo.click();assert.equal(await mate.getAttribute('aria-pressed'),'false');assert.equal(await solo.getAttribute('aria-pressed'),'true');
-   await page.locator('[data-route="safe"]').click();await mate.click();assert.equal(await mate.getAttribute('aria-pressed'),'true');assert.ok(await page.locator('[data-act="t3-depart"]').isEnabled());assert.match(await page.locator('[data-act="t3-depart"]').innerText(),/阿火同行/);
-   assert.ok(await party.evaluate(el=>el.scrollWidth<=el.clientWidth+2));assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
-   await page.screenshot({path:output+'/nf04a1-companion-'+width+'.png'});assert.deepEqual(errors,[]);
-  }finally{await page.close();}
  }
  // NF02B: real named guest dialogue, three mobile widths, local online and standalone.
  for(const [width,height] of [[320,568],[375,667],[390,844]]){

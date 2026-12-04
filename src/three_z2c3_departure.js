@@ -149,7 +149,7 @@ function makeDiorama(T){
      fork.position.copy(rear);fork.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),axis);gripError=front.clone().sub(rear).cross(axis).length();}
    }
    // Keep legacy room framing outside the CB3 compact stage.
-   camera.position.set(compact?.12:.12,compact?1.95:2.48,6.25);camera.lookAt(0,compact?.77:.88,0);
+   camera.position.set(.12,compact?1.95:2.48,6.25);camera.lookAt(0,compact?.77:.88,0);
   },gripError:()=>gripError,dispose(){const gs=new Set(),ms=new Set();for(const actor of [hero,raccoon,boar])actor.root.traverse(o=>{if(o.geometry)gs.add(o.geometry);if(o.material)for(const v of Array.isArray(o.material)?o.material:[o.material])ms.add(v);});for(const g of gs)if(!geo.has(g))g.dispose();for(const v of ms)if(!mats.has(v))v.dispose();}};
  }
 
@@ -168,7 +168,7 @@ function makeDiorama(T){
 
  function releaseScene(s){if(!s)return;s.dispose?.();s.scene.traverse(o=>{if(o.geometry&&!geo.has(o.geometry))o.geometry.dispose();});}
  return {same:(a,b)=>map===a&&rack===b,rebind:attach,draw(a,b,t,quality,target,weather=null){
-  attach(a,b);const next=a.dataset.departureRegion||'forest',buttons=[...b.parentElement.querySelectorAll('[data-weapon]')],selectedButton=buttons.find(x=>x.getAttribute('aria-pressed')==='true')||buttons[0],selected=selectedButton?.dataset.weapon||'WOK',level=Number(selectedButton?.dataset.weaponLevel)||1,party=b.dataset.nf04d2Companion||'',compact=b.hasAttribute('data-nf04d2-companion');
+  attach(a,b);const next=a.dataset.departureRegion||'forest',buttons=[...b.parentElement.querySelectorAll('[data-weapon]')],selectedButton=buttons.find(x=>x.getAttribute('aria-pressed')==='true')||buttons[0],selected=b.dataset.nf04d2Weapon||selectedButton?.dataset.weapon||'WOK',level=Number(b.dataset.nf04d2Level||selectedButton?.dataset.weaponLevel)||1,party=b.dataset.nf04d2Companion||'',compact=b.hasAttribute('data-nf04d2-companion');
   if(next!==region){if(!lands.has(next))lands.set(next,buildLand(next));land=lands.get(next);region=next;}
   if(!bench)bench=buildBench();
   const atlas=previewAtlas(a.clientWidth,a.clientHeight,b.clientWidth,b.clientHeight,quality);const resized=atlas.width!==atlasW||atlas.height!==atlasH;
