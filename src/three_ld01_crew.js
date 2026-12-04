@@ -123,10 +123,10 @@ export function makeLivingCrew(T,rounded,species){
  return {root,rig:{body,head,arms,elbows,grips,ldProfile:p},update(t,s){
  const aim={front:0,right:Math.PI/2,back:Math.PI,left:-Math.PI/2}[s.facing]??0;
  heading+=Math.atan2(Math.sin(aim-heading),Math.cos(aim-heading))*.18;root.rotation.y=heading;
- const [speed,bob,swing,lean]=p.gait,a=s.moving?Math.sin(t*speed):0;
- const hop=s.moving?Math.abs(a)*bob:Math.sin(t*2.1)*.006;
+ const [speed,bob,swing,lean]=p.gait,gait=species==='boar'?s.gait:null,a=s.moving?(gait?Math.sin(gait.phase)*gait.amplitude:Math.sin(t*speed)):0;
+ const hop=s.moving?Math.abs(a)*(gait?.speed!==undefined?.020:bob):Math.sin(t*2.1)*.006;if(gait)body.rotation.y=0;
  body.position.y=hop;body.rotation.z=a*(species==='otter'?.065:.025);body.rotation.x=s.moving?lean:0;
  head.rotation.z=-a*.025;head.rotation.x=s.working?.10:0;tail.rotation.y=Math.sin(t*(s.moving?speed*.5:2))*(species==='red_panda'?.26:.12);
- for(let i=0;i<2;i++){const k=i?1:-1;legs[i].position.y=p.leg+hop;legs[i].rotation.x=(species==='rabbit'?a:k*a)*swing;arms[i].rotation.x=-k*a*.24;arms[i].rotation.z=k*.07;}
+ for(let i=0;i<2;i++){const k=i?1:-1;legs[i].position.y=p.leg+(gait?Math.max(0,k*a)*.048:hop);legs[i].position.z=gait?-k*a*.075:0;legs[i].rotation.x=(species==='rabbit'?a:k*a)*(gait?.speed!==undefined?.32:swing);arms[i].rotation.x=-k*a*.24;arms[i].rotation.z=k*.07;if(gait){elbows[i].rotation.set(0,0,0);grips[i].rotation.set(0,0,0);}}
  }};
 }
