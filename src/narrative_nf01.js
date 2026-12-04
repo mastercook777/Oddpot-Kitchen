@@ -118,10 +118,11 @@ export function nfWanweiPages(s){
  if(!nfWanweiEnabled(s)||!s.nfStory.completed.includes('hearth.day1.opening'))return [];
  const pages=[{title:'师傅的旧食谱',source:'留在食堂的旧物',text:'几张熟悉的菜谱旁，是师傅密密麻麻的批注。油渍遮住了几行字，等有空再仔细看看。'}];
  if(s.nfStory.completed.includes('hearth.wanwei.oldfriend'))pages.push({title:'评鉴师的旧识',source:'口述线索 · 未验证',text:'边境公会的评鉴师认识师傅，曾与他交流古食谱。他认可师傅的厨艺，但没有找到足以证实其历史想法的证据，也不知道师傅去了哪里。'});
+ if(s.nfStory.completed.includes('hearth.wanwei.emblem'))pages.push({title:'页角的旧徽记',source:'实物抄录 · 含义待考',text:'旧食谱残页的纹样与评鉴师见过的公会旧印相似。师傅似乎在研究不同地方的食材与做法是否有关联。评鉴师认为值得比对档案，但目前尚无证据说明徽记的来历，也不能确定师傅的去向。'});
  return pages;
 }
 const nfAppraiserLine=text=>({speaker:'评鉴师',sprite:'appraiser',actorId:'hearth_appraiser',text});
-const nfAppraiserMorning=id=>['hearth.appraiser.intro','hearth.wanwei.oldfriend'].includes(id);
+const nfAppraiserMorning=id=>['hearth.appraiser.intro','hearth.wanwei.oldfriend','hearth.wanwei.emblem'].includes(id);
 const nfAppraiserDay=s=>s.cycle+'-'+s.day;
 const nfAppraiserResult=s=>s.phase==='report'&&s.report?.absoluteDay===totalBusinessDay(s)&&s.chapterProgress?.lastAttemptDay===nfAppraiserDay(s)&&s.report?.rating&&s.chapterProgress.lastScore===s.report.rating.score;
 const nfAppraiserAdvice={coverage:'有些客人没能等到热菜。下次先看看厨位能不能跟上。',satisfaction:'客人的评价还不够好。下次多留意他们喜欢什么味道。',fit:'有些菜没能对上客人的口味。试着调整菜单。',craft:'料理的工艺还可以更扎实。先把火候和研发练好。'};
@@ -150,6 +151,12 @@ const NF03_EVENTS=Object.freeze([
  nfAppraiserLine('原来你是他的徒弟。他的厨艺我一向佩服，只是那些关于旧食谱的想法，我还没找到证据。'),
  nfKett('那您知道他去了哪里吗？'),
  nfAppraiserLine('不知道。等我整理一下旧资料，下次再聊。')
+ ],onComplete:s=>{s.nfStory.wanweiOldfriendDay=totalBusinessDay(s);return true;}},
+ {id:'hearth.wanwei.emblem',priority:58,eligible:s=>nfWanweiEnabled(s)&&s.phase==='forecast'&&(s.chapterProgress?.stars||0)>=1&&s.nfStory.completed.includes('hearth.wanwei.oldfriend')&&totalBusinessDay(s)>(s.nfStory.wanweiOldfriendDay||0),instance:()=> 'hearth.wanwei.emblem',lines:()=>[
+ nfKett('您上次说起师傅的研究。我把他留下的食谱拿出来了，这页角落有个奇怪的图案。'),
+ nfAppraiserLine('让我看看……这道纹样很像我在旧公会资料里见过的徽记，可惜这一页已经残缺了。'),
+ nfAppraiserLine('师傅曾猜测，不同地方的食材与做法可能有更深的联系。这个印记也许是线索，但现在还不能下结论。'),
+ nfKett('那我先把残页和您的话记在手记里。等以后有机会查到更多资料，再接着找！')
  ]},
  nfLesson('departure',s=>s.phase==='field'&&!s.field,()=>[
   '今天先去晨露森林。采集路线比较安稳，狩猎路线则有机会找到更多肉类。先从这两条里选一条吧！',
