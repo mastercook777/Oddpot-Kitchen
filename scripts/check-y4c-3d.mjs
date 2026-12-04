@@ -291,7 +291,18 @@ await checkPortraitCapture(browser,url,out+'/portrait-capture',{local:true});
    await page.goto(url+'?cb3=1'+(phase==='forecast'?'&render=3d':''),{waitUntil:'domcontentloaded'});
    await page.waitForFunction(()=>globalThis.__oddpotBuild?.boot==='ready',null,{timeout:25000});await page.locator('[data-t1="continue"]').click();
    await page.locator('.stage.'+phase).waitFor({timeout:20000});
-   if(phase==='forecast'){const mailbox=page.locator('[data-act="ld-mailbox"]');assert.equal(await mailbox.getAttribute('data-ld-mail-unread'),'1');assert.equal(await mailbox.locator('.ld-mailbox-envelope').count(),1);await page.waitForFunction(()=>!!document.querySelector('canvas[data-ld-mailbox="1"][data-ld-mailbox-unread="1"]'),null,{timeout:25000});await page.screenshot({path:out+'/ld04d-mailbox-unread.png'});await mailbox.click();assert.equal(await mailbox.getAttribute('data-ld-mail-unread'),'0');assert.equal(await mailbox.locator('.ld-mailbox-envelope').count(),0);await page.waitForFunction(()=>document.querySelector('canvas[data-ld-mailbox="1"][data-ld-mailbox-halo="1"]'),null,{timeout:10000});const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('oddpot-cb3-trial-v1')));assert.equal(saved.ldReadLetterId,request.id);}
+   if(phase==='forecast'){
+    // This genuine day-2 fixture also schedules Ami's NF04D regular visit.
+    // Finish the real arrival/dialogue before the independent mailbox interaction;
+    // otherwise the automatically opened dialogue races the mailbox pointer click.
+    assert.equal(ldLifeOffer(state)?.id,'regular_visit');
+    const visit=page.locator('[data-sheet-kind="ld-life"] [data-ld-life-offer="regular_visit"]');
+    await visit.waitFor({state:'visible',timeout:25000});
+    for(let i=0;i<12&&await visit.isVisible();i++)await visit.locator('button[data-act="nf-next"]').click();
+    await visit.waitFor({state:'hidden',timeout:10000});
+    const afterVisit=await page.evaluate(()=>JSON.parse(localStorage.getItem('oddpot-cb3-trial-v1')));
+    assert.equal(afterVisit.nfVisit?.stage==='leave'||afterVisit.ledger?.some(x=>x.id==='ld04-life-1-2'),true,'real visitor settled before mailbox');
+    const mailbox=page.locator('[data-act="ld-mailbox"]');assert.equal(await mailbox.getAttribute('data-ld-mail-unread'),'1');assert.equal(await mailbox.locator('.ld-mailbox-envelope').count(),1);await page.waitForFunction(()=>!!document.querySelector('canvas[data-ld-mailbox="1"][data-ld-mailbox-unread="1"]'),null,{timeout:25000});await page.screenshot({path:out+'/ld04d-mailbox-unread.png'});await mailbox.click();assert.equal(await mailbox.getAttribute('data-ld-mail-unread'),'0');assert.equal(await mailbox.locator('.ld-mailbox-envelope').count(),0);await page.waitForFunction(()=>document.querySelector('canvas[data-ld-mailbox="1"][data-ld-mailbox-halo="1"]'),null,{timeout:10000});const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('oddpot-cb3-trial-v1')));assert.equal(saved.ldReadLetterId,request.id);}
    if(phase==='menu')await page.locator('.ui2-room-dock [data-act="ui2-menu"]').click();
    if(phase==='prep')await page.locator('.ui2-room-dock [data-act="ui2-prep"]').click();
    const letter=page.locator(phase==='report'?'[data-ld-request-result="fulfilled"]':'[data-ld-request="'+request.id+'"]');
