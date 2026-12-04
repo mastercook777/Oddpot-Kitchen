@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {newCB3Trial,newGame,stageCB3Migration,activateCB3,formalCBChapter,formalCBDeck,setFormalCBDeck,ldChapterCost,canMenu,createService,save,load,advanceDay,ldLifeOffer,prepareLDLife,resolveLDLife,ldRestaurantGrowth} from '../src/engine.js';
 import {evaluateCBDeck} from '../src/cb_build_rules.js';
 function fixture(seed){const s=newCB3Trial(seed);s.day=2;s.crew.helper.hired=true;s.guestRelationships.mushroom_ami={guestId:'mushroom_ami',segment:'family',name:'阿米',visits:2,happyMeals:2,lastMeal:{day:1,recipeId:'chicken_stew',sat:84},wishStage:2};s.field={settled:true,winnings:{mushroom:1}};s.report={absoluteDay:2,served:7,sat:84,regularGuests:[{name:'阿米',sat:84}]};return s;}
-function locateOffer(id){for(let seed=1;seed<2000;seed++){const s=fixture(seed);s.ldWeatherView='rain';for(const phase of ['forecast','research','prep','upgrade']){s.phase=phase;const q=ldLifeOffer(s);if(q?.id===id)return {s,q};}}throw Error('missing '+id);}
+function locateOffer(id){for(let seed=1;seed<2000;seed++){const s=fixture(seed);if(id!=='regular_visit')s.guestRelationships={};s.ldWeatherView='rain';for(const phase of ['forecast','research','prep','upgrade']){s.phase=phase;const q=ldLifeOffer(s);if(q?.id===id)return {s,q};}}throw Error('missing '+id);}
 test('LD04BC formal first-world stars unlock exact Cost thresholds without changing slots or workshop rules',()=>{
  const s=newCB3Trial(42),c=formalCBChapter(s),deck=c.deck;
  assert.equal(ldChapterCost(s),7);
@@ -18,9 +18,9 @@ test('LD04BC formal first-world stars unlock exact Cost thresholds without chang
  const legacy=newGame();stageCB3Migration(legacy);assert.ok(activateCB3(legacy));legacy.chapterProgress.stars=2;assert.equal(ldChapterCost(legacy),null);assert.equal(formalCBDeck(legacy,formalCBChapter(legacy).deck).limit,7);
  assert.equal(evaluateCBDeck([],[],2,()=>true).limit,9);assert.equal(evaluateCBDeck([],[],4,()=>true).slots,4);
 });
-test('LD04BC 200 contextual days have at most one encounter, realistic transactions and no duplicates',()=>{
+test('LD04BC 200 non-visit contextual days preserve the general lottery, one transaction and no duplicates',()=>{
  const types=new Set();let total=0;
- for(let seed=1;seed<=200;seed++){const s=fixture(seed);let n=0;for(const phase of ['forecast','research','prep','upgrade']){s.phase=phase;const e=prepareLDLife(s);if(!e)continue;types.add(e.id);n++;total++;const stock={...s.inventory},coins=s.coins;assert.ok(resolveLDLife(s,'accept',e.key));assert.equal(resolveLDLife(s,'accept',e.key),false);for(const [id,k] of Object.entries(e.items))assert.equal(s.inventory[id],(stock[id]||0)+k);assert.equal(s.coins,coins-e.cost);}
+ for(let seed=1;seed<=200;seed++){const s=fixture(seed);s.guestRelationships={};let n=0;for(const phase of ['forecast','research','prep','upgrade']){s.phase=phase;const e=prepareLDLife(s);if(!e)continue;types.add(e.id);n++;total++;const stock={...s.inventory},coins=s.coins;assert.ok(resolveLDLife(s,'accept',e.key));assert.equal(resolveLDLife(s,'accept',e.key),false);for(const [id,k] of Object.entries(e.items))assert.equal(s.inventory[id],(stock[id]||0)+k);assert.equal(s.coins,coins-e.cost);}
  assert.ok(n<=1);assert.ok(Object.values(s.inventory).every(n=>n>=0));assert.equal(new Set(s.ledger.map(x=>x.id)).size,s.ledger.length);}
  assert.equal(total,89);assert.ok(types.size>=6);
 });
