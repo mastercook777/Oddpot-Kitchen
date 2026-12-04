@@ -9,7 +9,7 @@ import {RECIPES,CUSTOMERS} from './data.js';
 import {selectDiningSpeech,selectStaffSpeech} from './diner_ambience_v077.js?v=ld03a';
 import {homeKitchenChatter,ldHomeSpeechPalette,nfSyncCrewMarker} from './home_kitchen_v013j.js?v=nf04d';
 import {roundedFactory} from './three_y1_models.js?v=y1';
-import {makeChefY2} from './three_y2b_chef.js?v=z2c12-nf04d3';
+import {makeChefY2} from './three_y2b_chef.js?v=z2c12-nf04d4';
 import {ldCrewSpecies,makeLivingCrew} from './three_ld01_crew.js?v=nf04d2';
 import {dinerAction,createServiceRig} from './three_y4a_service.js?v=y6-ld01c';
 import {DINER_TIMING,ldRestaurantGrowth} from './engine.js?v=ld04e';
