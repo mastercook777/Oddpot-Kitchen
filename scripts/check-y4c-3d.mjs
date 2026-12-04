@@ -340,6 +340,7 @@ await checkPortraitCapture(browser,url,out+'/portrait-capture',{local:true});
    assert.equal(await tools.getAttribute('data-models'),'3');
    await page.emulateMedia({reducedMotion:'reduce'});
    await page.waitForTimeout(150);
+   await page.waitForFunction(()=>JSON.parse(document.querySelector('canvas[data-oddpot-departure="landscape"]')?.dataset.nf04d5Idle||'[]').every(p=>p.every(v=>v===0))&&!!document.querySelector('canvas[data-oddpot-departure="landscape"]')?.dataset.nf04d5Idle);
    const initialProjection=await tools.getAttribute('data-nf04d4-projection');
    const initialAnchors=JSON.parse(await tools.getAttribute('data-nf04d4-anchors'));
    for(const type of (day===5?Array.from({length:20},(_,i)=>['WOK','POT','GRILL'][i%3]):['WOK','POT','GRILL'])){
@@ -357,6 +358,11 @@ await checkPortraitCapture(browser,url,out+'/portrait-capture',{local:true});
     await page.waitForFunction(v=>{const c=document.querySelector('canvas[data-oddpot-departure="landscape"]');return c?.dataset.companion===v&&c.dataset.partyActors===(v?'2':'1')&&Number(c.dataset.drawCalls)>20;},id==='solo'?'':id,{timeout:15000});
     const positions=JSON.parse(await tools.getAttribute('data-nf04d4-actors'));assert.equal(positions.length,id==='solo'?1:2);assert.ok(positions.every(p=>p.every(Number.isFinite)&&Math.abs(p[0])<=1&&Math.abs(p[1])<=1),JSON.stringify(positions));assert.equal(await tools.getAttribute('data-nf04d4-projection'),initialProjection);
     if(id==='boar')assert.ok(Number(await tools.getAttribute('data-companion-grip-error'))<.001);
+    // Require steady formation, clearance and independently changing real idle transforms.
+    await page.waitForFunction(v=>{const c=document.querySelector('canvas[data-oddpot-departure="landscape"]');const d=JSON.parse(c?.dataset.nf04d5Clearance||'{}');return d.enemy>=2.5&&(v==='solo'?d.party===null:d.party>=1.30&&d.party<1.65);},id,{timeout:15000});
+    const idle=JSON.parse(await tools.getAttribute('data-nf04d5-idle'));
+    assert.equal(idle.length,id==='solo'?1:2);
+    await page.waitForFunction(before=>{const c=document.querySelector('canvas[data-oddpot-departure="landscape"]');const current=JSON.parse(c?.dataset.nf04d5Idle||'[]');return current.length===before.length&&current.every((p,i)=>Math.abs(p[1]-before[i][1])>.015);},idle,{timeout:10000});
     await page.screenshot({path:out+'/nf04d4-party-'+id+'-'+width+'.png'});
    }
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
