@@ -911,3 +911,23 @@ html[data-oddpot-dev="1"] body:has(.ui2-shell) #oddpot-build-label{left:auto;rig
 @media(max-width:340px){.nf04d4-loadout .nf04d2-summary>svg,.nf04d4-loadout .nf04d2-summary>img,.nf04d4-loadout .nf04d2-summary>.nf-raster-fallback{width:22px;height:22px}.nf04d4-loadout .nf04d2-summary span{font-size:11px}.nf04d4-loadout .nf04d2-summary small{font-size:10px}}
 
 .t1-world[data-t1-renderer=3d] .nf04d4-t1-mate{display:none!important}
+
+/* NF04D6: keep the two middle bands at D5 size; spend the reclaimed map height on the departure dock. */
+#app .ui2-shell[data-ui2-scene=departure]:has(.nf04d2-departure){--nf04d6-dock-extra:clamp(24px,4.8dvh,42px);--nf04d6-dock-button:clamp(64px,8.6dvh,76px)}
+#app .ui2-shell[data-ui2-scene=departure]:has(.nf04d2-departure) .z2c2-expedition{bottom:calc(62px + var(--nf04d6-dock-extra) + env(safe-area-inset-bottom))!important}
+#app .ui2-shell[data-ui2-scene=departure]:has(.nf04d2-departure)>.dock{bottom:calc(14px + env(safe-area-inset-bottom))!important;left:10px!important;right:10px!important}
+#app .ui2-shell[data-ui2-scene=departure]:has(.nf04d2-departure) .t3-dock{gap:clamp(5px,1.7vw,8px);padding:0;align-items:stretch}
+#app .ui2-shell[data-ui2-scene=departure]:has(.nf04d2-departure) .t3-dock>.t3-tool{height:var(--nf04d6-dock-button);min-height:var(--nf04d6-dock-button);padding:6px 3px;gap:4px}
+#app .ui2-shell[data-ui2-scene=departure]:has(.nf04d2-departure) .t3-dock>.t3-advance{flex:1.9 1 0;padding:6px 5px;gap:5px}
+#app .ui2-shell[data-ui2-scene=departure]:has(.nf04d2-departure) .t3-dock:before{bottom:-5px;height:25px}
+#app .ui2-shell[data-ui2-scene=departure] .nf04d2-departure .z2c4-route-card{box-sizing:border-box;height:clamp(80px,13dvh,102px);min-height:clamp(80px,13dvh,102px);padding:7px 10px;justify-content:space-between;gap:3px}
+#app .ui2-shell[data-ui2-scene=departure] .nf04d2-departure .z2c4-route-head{gap:5px}
+#app .ui2-shell[data-ui2-scene=departure] .nf04d2-departure .z2c4-route-food{gap:6px}
+#app .ui2-shell[data-ui2-scene=departure] .nf04d4-loadout .nf04d2-summary{box-sizing:border-box;gap:6px;padding:6px 7px}
+#app .ui2-shell[data-ui2-scene=departure] .nf04d4-loadout .nf04d2-summary>span{gap:3px}
+@media(max-width:350px){
+ #app .ui2-shell[data-ui2-scene=departure]:has(.nf04d2-departure)>.dock{left:8px!important;right:8px!important}
+ #app .ui2-shell[data-ui2-scene=departure]:has(.nf04d2-departure) .t3-dock{gap:4px}
+ #app .ui2-shell[data-ui2-scene=departure] .nf04d2-departure .z2c4-route-card{padding:6px 8px}
+ #app .ui2-shell[data-ui2-scene=departure] .nf04d4-loadout .nf04d2-summary{padding:5px 4px;gap:4px}
+}

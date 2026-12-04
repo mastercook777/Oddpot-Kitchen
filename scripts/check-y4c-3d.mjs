@@ -333,6 +333,13 @@ await checkPortraitCapture(browser,url,out+'/portrait-capture',{local:true});
    const bounds=await rack.evaluate(el=>{const r=el.getBoundingClientRect();return [...el.querySelectorAll('[data-act="nf04d2-weapon"]')].map(b=>{const q=b.getBoundingClientRect();return [q.top>=r.top,q.bottom<=r.bottom+1,q.height>=44,q.left>=r.left,q.right<=r.right+1]})});
    assert.ok(bounds.every(a=>a.every(Boolean)),JSON.stringify(bounds));
    if(expected==='rain'){const sample=await art.getAttribute('data-ld-rain-sample');await page.waitForFunction(x=>{const c=document.querySelector('canvas[data-oddpot-departure="landscape"]');return c?.dataset.ldRainSample&&c.dataset.ldRainSample!==x&&Number(c.dataset.ldSplashCount)>0;},sample,{timeout:12000});}
+   const motion=JSON.parse(await art.getAttribute('data-nf04d6-motion'));
+   assert.equal(motion.length,3);
+   await page.waitForFunction(before=>{const c=document.querySelector('canvas[data-oddpot-departure="landscape"]');const m=JSON.parse(c?.dataset.nf04d6Motion||'[]');return m.length===3&&Math.abs(m[0]-before[0])>.002&&Math.abs(m[2]-before[2])>.02;},motion,{timeout:15000});
+   const facing=JSON.parse(await art.getAttribute('data-nf04d6-facing'));assert.ok(Math.abs(facing[0]-Math.PI)>.35);
+   await page.emulateMedia({reducedMotion:'reduce'});
+   await page.waitForFunction(()=>{const c=document.querySelector('canvas[data-oddpot-departure="landscape"]');const m=JSON.parse(c?.dataset.nf04d6Motion||'[]');return m.length===3&&m[0]===0&&m[1]===0;},null,{timeout:10000});
+   await page.emulateMedia({reducedMotion:'no-preference'});
    await page.locator('button[data-region="spring"]').click();
    await page.waitForFunction(w=>{const c=document.querySelector('canvas[data-oddpot-departure="landscape"]');return c?.dataset.region==='spring'&&c.dataset.ldWeather===w;},expected,{timeout:15000});
    await page.locator('[data-act="nf04d2-weapon"]').click();assert.equal(await page.locator('[data-act^="nf04d2-pick:"]').count(),3);await page.locator('[data-act="nf04d2-pick:GRILL"]').click();await page.locator('[data-act="nf04d2-confirm"]').click();
