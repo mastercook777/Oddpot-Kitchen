@@ -1,11 +1,11 @@
 import {makeLD02Weather} from './three_ld02_weather.js?v=cb3-ld02d';
 import {ldWeatherId} from './restaurant_scene_v075.js?v=y4d-ld02d';
-import {makeChefY2} from './three_y2b_chef.js?v=z2c12-nf04d3';
+import {makeChefY2} from './three_y2b_chef.js?v=z2c12-nf04d4';
 import {makeLivingCrew} from './three_ld01_crew.js?v=nf04d2';
 import {applyArm} from './three_y3d_pose.js?v=y5c3';
-import {nfBoarThrustPose} from './field_v04.js?v=nf04b-nf04d1';
+import {nfBoarThrustPose,nfBoarGait} from './field_v04.js?v=nf04b-nf04d1';
 import {previewCadence,previewAtlas,ecologyIdle} from './three_z2c5_preview_motion.js?v=z2c5';
-import {createWeaponRig} from './three_y3b_weapon_pose.js?v=z2c4';
+import {createWeaponRig} from './three_y3b_weapon_pose.js?v=z2c4-nf04d4';
 import {createFieldEnemyModel} from './three_y3_enemy_models.js?v=z2c4';
 import {departureEcologyZ2c4} from './field_ecology_v011b2.js?v=z2c4';
 import {createRecovery,sharedThree,visibleHost} from './three_y6a_recovery.js?v=y6a';
@@ -19,10 +19,10 @@ function release(){if(instance){const old=instance;instance=null;old.dispose();}
 function leave(){if(!entered&&!instance)return;entered=false;release();recovery.reset();status('idle');}
 function fail(e){recovery.fail();release();status('fallback');if(globalThis.__oddpotBuild?.sceneErrors)globalThis.__oddpotBuild.sceneErrors.departure=String(e);console.warn('Oddpot departure fallback',e);}
 export function enableZ2c3(){
- status('idle');globalThis.__oddpotDepartureRenderer={leave,rebind(app){const a=app.querySelector('.z2c2-map'),b=app.querySelector('.z2c4-hero');if(instance&&a&&b){instance.rebind(a,b);lastAt=-Infinity;}},retry(){release();recovery.reset();sharedThree.reset();status('idle');},draw(app,s,now){
+ status('idle');globalThis.__oddpotDepartureRenderer={leave,rebind(app){const a=app.querySelector('.z2c2-map'),b=app.querySelector('.z2c4-hero');if(instance&&a&&(b||a.hasAttribute('data-nf04d4-scene'))){instance.rebind(a,b);lastAt=-Infinity;}},retry(){release();recovery.reset();sharedThree.reset();status('idle');},draw(app,s,now){
   if(s.phase!=='field'||s.field){leave();return;}
-  const map=app.querySelector('.z2c2-map'),rack=app.querySelector('.z2c4-hero');if(!map||!rack){leave();return;}entered=true;
-  if(!visibleHost(map)||!visibleHost(rack)||!recovery.canTry())return;
+  const map=app.querySelector('.z2c2-map'),rack=app.querySelector('.z2c4-hero');if(!map||(!rack&&!map.hasAttribute('data-nf04d4-scene'))){leave();return;}entered=true;
+  if(!visibleHost(map)||(rack&&!visibleHost(rack))||!recovery.canTry())return;
   const T=sharedThree.value;if(!T){sharedThree.tryLoad();status(sharedThree.exhausted?'fallback':'loading');return;}
   if(instance?.same(map,rack)&&!cadence.due(now,lastAt))return;const gap=now-lastAt;lastAt=now;
   try{const start=performance.now();if(!instance)instance=makeDiorama(T);instance.draw(map,rack,now/1000,cadence.quality,cadence.target,ldWeatherId(s));cadence.observe(performance.now()-start,gap);recovery.success();status('active');if(globalThis.__oddpotBuild?.sceneErrors)delete globalThis.__oddpotBuild.sceneErrors.departure;}catch(e){fail(e);}
@@ -84,7 +84,7 @@ function makeDiorama(T){
   for(let i=0;i<14;i++){const a=i*2.399,x=(i%2?7.9:2.1)+Math.sin(a)*1.1,z=3.3+Math.cos(a)*.95;if(spring)ell(root,rock,x,.16,z,.24,.20,.30);else {cyl(root,woodLight,x,.08,z,.035,.045,.16,8);ell(root,i%3?red:cream,x,.19,z,.13,.07,.12);}}
 
   const camera=new T.OrthographicCamera(-6,6,5,-5,.1,70);camera.position.set(5,14,17);camera.lookAt(5,0,5.2);
-  return {scene,camera,sun,landscape,critters,ecology,weatherFx,update(t,weather){const wet=weather==='rain',fog=weather==='mist';sun.intensity=wet?1.25:fog?1.75:3.1;sun.color.set(wet?'#b3cfe0':fog?'#d9e3c8':'#ffe0ac');scene.background.copy(sky);if(wet)scene.background.lerp(new T.Color('#71899a'),.6);scene.fog.color.copy(scene.background);scene.fog.near=fog?12:20;scene.fog.far=fog?30:37;weatherFx.update(weather,t,{x:0,z:0,w:10,d:10},{reduced:globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches||false,density:.85,maxDrops:140});landscape.update(t);for(const [i,v] of critters.entries()){
+  return {scene,root,camera,sun,landscape,critters,ecology,weatherFx,update(t,weather){const wet=weather==='rain',fog=weather==='mist';sun.intensity=wet?1.25:fog?1.75:3.1;sun.color.set(wet?'#b3cfe0':fog?'#d9e3c8':'#ffe0ac');scene.background.copy(sky);if(wet)scene.background.lerp(new T.Color('#71899a'),.6);scene.fog.color.copy(scene.background);scene.fog.near=fog?12:20;scene.fog.far=fog?30:37;weatherFx.update(weather,t,{x:0,z:0,w:10,d:10},{reduced:globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches||false,density:.85,maxDrops:140});landscape.update(t);for(const [i,v] of critters.entries()){
    const p=ecologyIdle(v.kind,t,i);v.model.position.set(v.x+p.x,p.y,v.z+p.z);v.model.rotation.y=p.yaw;v.shadow.position.set(v.x+p.x,.021,v.z+p.z);
    const d=v.model.userData;d.body.position.y=p.bodyY;d.body.rotation.x=p.pitch;d.body.scale.set(p.sxz,p.sy,p.sxz);
    if(d.skull)d.skull.rotation.y=p.head;
@@ -175,7 +175,33 @@ function makeDiorama(T){
    }
    return {x:0,y:0,halfWidth:halfWidth+.10,halfHeight:halfHeight+.10};
   }
-  return {scene,camera,hero,rig,update(type,level,t,party='',compact=false){
+  // NF04D4: one authoritative scene party; no independent compact viewport.
+  let sceneLand=null,sceneTime=null;const walkers=[{actor:raccoon,id:'raccoon',x:-.76,z:.28,at:1},{actor:boar,id:'boar',x:.83,z:.35,at:1}];
+  function scenePose(land,type,level,t,party){
+   const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches||false,time=reduced?0:t;
+   const first=sceneLand!==land;if(first){sceneLand=land;land.root.add(root);root.position.set(5,0,8.65);root.scale.setScalar(1.04);sceneTime=t;}
+   const dt=Math.min(.12,Math.max(0,t-(sceneTime??t)));sceneTime=t;room.visible=false;
+   hero.root.position.set(0,0,0);hero.update(time,{facing:'back',moving:false,working:false,carrying:false});
+   hero.root.rotation.y=2.72+Math.sin(time*.75)*.035;rig.update({weapon:{type,level},moving:false,facing:{x:0,y:-1}},time);
+   contactShadows[0].visible=true;contactShadows[0].position.set(0,.025,0);
+   contactShadows[1].visible=false;
+   for(const q of walkers){const wanted=q.id===party;
+    if(first||reduced)q.at=wanted?0:1;else q.at=Math.max(0,Math.min(1,q.at+(wanted?-1:1)*dt/1.0));
+    const mate=q.actor,walk=q.at>0&&q.at<1&&!reduced;mate.root.visible=q.at<1;
+    if(!mate.root.visible)continue;
+    mate.root.position.set(q.x+Math.sign(q.x)*q.at*.28,0,q.z+q.at*1.05);
+    mate.update(time+1.17,{facing:walk&&!wanted?'front':'back',moving:walk,working:false,carrying:false,gait:q.id==='boar'?nfBoarGait({moving:walk,gaitSpeed:walk?1.1:0,gaitDistance:(wanted?1-q.at:q.at)*1.09}):null});
+    mate.root.rotation.y=walk&&!wanted?.15:2.85;
+    if(mate===raccoon){const r=mate.rig;r.arms[1].rotation.x=-.48;r.arms[1].rotation.z=.32;r.elbows[1].rotation.x=-.38;pan.visible=true;}
+    else {const p=nfBoarThrustPose(null),r=mate.rig;r.body.rotation.y=p.yaw;r.body.rotation.x=p.lean;r.body.rotation.z=0;applyArm(T,r,0,p.front,[-1,-.4,.3]);applyArm(T,r,1,p.rear,[1,-.4,.3]);mate.root.updateWorldMatrix(true,true);
+     const front=mate.root.worldToLocal(r.grips[0].getWorldPosition(new T.Vector3())),rear=mate.root.worldToLocal(r.grips[1].getWorldPosition(new T.Vector3())),axis=front.clone().sub(rear).normalize();fork.position.copy(rear);fork.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),axis);gripError=front.clone().sub(rear).cross(axis).length();}
+    if(wanted){contactShadows[1].visible=true;contactShadows[1].position.set(mate.root.position.x,.025,mate.root.position.z);}
+   }
+   return walkers.filter(q=>q.actor.root.visible).length+1;
+  }
+  function leaveScene(){if(sceneLand){scene.add(root);root.position.set(0,0,0);root.scale.setScalar(1);sceneLand=null;sceneTime=null;}}
+  return {scene,camera,hero,rig,scenePose,leaveScene,scenePartyRoots:()=>[hero.root,...walkers.filter(q=>q.actor.root.visible).map(q=>q.actor.root)],update(type,level,t,party='',compact=false){
+   leaveScene();
    if(compact&&!fixedFrame)fixedFrame=calibrate();
    pose(type,level,t,party,compact);frame=compact?fixedFrame:null;
   },frame:()=>frame,gripError:()=>gripError,dispose(){shadowTex.dispose();const gs=new Set(),ms=new Set();for(const actor of [hero,raccoon,boar])actor.root.traverse(o=>{if(o.geometry)gs.add(o.geometry);if(o.material)for(const v of Array.isArray(o.material)?o.material:[o.material])ms.add(v);});for(const g of gs)if(!geo.has(g))g.dispose();for(const v of ms)if(!mats.has(v))v.dispose();}};
@@ -183,8 +209,8 @@ function makeDiorama(T){
 
  function clearHost(host,canvas){canvas?.remove();if(host)host.removeAttribute('data-z2c3-active');}
  function attach(nextMap,nextRack){if(map===nextMap&&rack===nextRack)return;if(map)map.removeAttribute('data-z2c3-active');if(rack)rack.removeAttribute('data-z2c3-active');map=nextMap;rack=nextRack;
-  if(!mapCanvas)mapCanvas=document.createElement('canvas');if(!rackCanvas)rackCanvas=document.createElement('canvas');
-  for(const [host,c,kind] of [[map,mapCanvas,'landscape'],[rack,rackCanvas,'equipment']]){c.className='z2c3-render';c.dataset.oddpotDeparture=kind;c.setAttribute('aria-hidden','true');host.prepend(c);if(c.dataset.drawCalls&&(kind==='equipment'||c.dataset.region===host.dataset.departureRegion))host.dataset.z2c3Active='1';}
+  if(!mapCanvas)mapCanvas=document.createElement('canvas');if(rack&&!rackCanvas)rackCanvas=document.createElement('canvas');if(!rack)rackCanvas?.remove();
+  for(const [host,c,kind] of [[map,mapCanvas,'landscape'],[rack,rackCanvas,'equipment']]){if(!host||!c)continue;c.className='z2c3-render';c.dataset.oddpotDeparture=kind;c.setAttribute('aria-hidden','true');host.prepend(c);if(c.dataset.drawCalls&&(kind==='equipment'||c.dataset.region===host.dataset.departureRegion))host.dataset.z2c3Active='1';}
  }
  function paint(canvas,scene,camera,rect,halfWidth,halfHeight,frame=null,aspectOverride=null){
   const {w,h,x,y}=rect,aspect=aspectOverride||w/h,half=Math.max(frame?.halfHeight??halfHeight,(frame?.halfWidth??halfWidth)/aspect),cx=frame?.x??0,cy=frame?.y??0;camera.left=cx-half*aspect;camera.right=cx+half*aspect;camera.top=cy+half;camera.bottom=cy-half;camera.updateProjectionMatrix();
@@ -196,7 +222,21 @@ function makeDiorama(T){
 
  function releaseScene(s){if(!s)return;s.dispose?.();s.scene.traverse(o=>{if(o.geometry&&!geo.has(o.geometry))o.geometry.dispose();});}
  return {same:(a,b)=>map===a&&rack===b,rebind:attach,draw(a,b,t,quality,target,weather=null){
-  attach(a,b);const next=a.dataset.departureRegion||'forest',buttons=[...b.parentElement.querySelectorAll('[data-weapon]')],selectedButton=buttons.find(x=>x.getAttribute('aria-pressed')==='true')||buttons[0],selected=b.dataset.nf04d2Weapon||selectedButton?.dataset.weapon||'WOK',level=Number(b.dataset.nf04d2Level||selectedButton?.dataset.weaponLevel)||1,party=b.dataset.nf04d2Companion||'',compact=b.hasAttribute('data-nf04d2-companion');
+  attach(a,b);
+  if(a.hasAttribute('data-nf04d4-scene')){
+   const next=a.dataset.departureRegion||'forest',selected=a.dataset.nf04d2Weapon||'WOK',level=Number(a.dataset.nf04d2Level)||1,party=a.dataset.nf04d2Companion||'';
+   if(next!==region){if(!lands.has(next))lands.set(next,buildLand(next));land=lands.get(next);region=next;}
+   if(!bench)bench=buildBench();
+   const atlas=previewAtlas(a.clientWidth,a.clientHeight,1,1,quality),rect=atlas.land;
+   if(rect.w!==atlasW||rect.h!==atlasH){atlasW=rect.w;atlasH=rect.h;renderer.setSize(atlasW,atlasH,false);atlasResizes++;}
+   land.update(t,weather);const actors=bench.scenePose(land,selected,level,t,party);
+   const calls=paint(mapCanvas,land.scene,land.camera,{...rect,x:0,y:0},5.55,4.4,null,a.clientWidth/Math.max(1,a.clientHeight));
+   mapCanvas.dataset.region=region;mapCanvas.dataset.drawCalls=String(calls);mapCanvas.dataset.landscape='y5d';mapCanvas.dataset.enemies=land.ecology.enemies.join(',');
+   mapCanvas.dataset.ldWeather=weather||'';mapCanvas.dataset.ldWeatherFx=land.weatherFx.lines.visible?'rain':land.weatherFx.mist.visible?'mist':land.weatherFx.leaves.visible?'breeze':'clear';mapCanvas.dataset.ldSplashCount=String(land.weatherFx.splashes.count);mapCanvas.dataset.ldWeatherParticles=String(weather==='rain'?land.weatherFx.lines.geometry.drawRange.count:weather==='mist'?land.weatherFx.mist.count:weather==='breeze'?land.weatherFx.leaves.count:0);mapCanvas.dataset.ldRainSample=land.weatherFx.lines.visible?Array.from(land.weatherFx.lines.geometry.attributes.position.array.slice(0,6),x=>x.toFixed(3)).join(','):'';
+   mapCanvas.dataset.frames=String((Number(mapCanvas.dataset.frames)||0)+1);mapCanvas.dataset.targetFps=String(target);mapCanvas.dataset.atlasResizes=String(atlasResizes);
+   mapCanvas.dataset.selected=selected;mapCanvas.dataset.level=String(level);mapCanvas.dataset.upgradeParts=String(bench.rig.masteryParts());mapCanvas.dataset.models=a.dataset.nf04d2WeaponCount||'1';mapCanvas.dataset.companion=party;mapCanvas.dataset.partyActors=String(actors);mapCanvas.dataset.nf04d4Projection=JSON.stringify(land.camera.projectionMatrix.elements);const project=o=>{const p=o.getWorldPosition(new T.Vector3()).project(land.camera);return [p.x,p.y];};mapCanvas.dataset.nf04d4Anchors=JSON.stringify([project(bench.hero.root)]);mapCanvas.dataset.nf04d4Actors=JSON.stringify(bench.scenePartyRoots().map(project));mapCanvas.dataset.companionGripError=party==='boar'?String(bench.gripError()):'';a.dataset.z2c3Active='1';return;
+  }
+  const next=a.dataset.departureRegion||'forest',buttons=[...b.parentElement.querySelectorAll('[data-weapon]')],selectedButton=buttons.find(x=>x.getAttribute('aria-pressed')==='true')||buttons[0],selected=b.dataset.nf04d2Weapon||selectedButton?.dataset.weapon||'WOK',level=Number(b.dataset.nf04d2Level||selectedButton?.dataset.weaponLevel)||1,party=b.dataset.nf04d2Companion||'',compact=b.hasAttribute('data-nf04d2-companion');
   if(next!==region){if(!lands.has(next))lands.set(next,buildLand(next));land=lands.get(next);region=next;}
   if(!bench)bench=buildBench();
   const atlas=previewAtlas(a.clientWidth,a.clientHeight,b.clientWidth,b.clientHeight,quality);const resized=atlas.width!==atlasW||atlas.height!==atlasH;
@@ -208,5 +248,5 @@ function makeDiorama(T){
   frames++;mapCanvas.dataset.targetFps=String(target);mapCanvas.dataset.atlasResizes=String(atlasResizes);rackCanvas.dataset.portrait='z2c12';rackCanvas.dataset.room='z2ed3a';
   mapCanvas.dataset.region=region;mapCanvas.dataset.drawCalls=String(landCalls);mapCanvas.dataset.landscape='y5d';mapCanvas.dataset.enemies=land.ecology.enemies.join(',');rackCanvas.dataset.drawCalls=String(benchCalls);rackCanvas.dataset.selected=selected;rackCanvas.dataset.level=String(level);rackCanvas.dataset.upgradeParts=String(bench.rig.masteryParts());rackCanvas.dataset.models=b.dataset.nf04d2WeaponCount||String(buttons.length);rackCanvas.dataset.companion=party;rackCanvas.dataset.partyActors=party?'2':'1';rackCanvas.dataset.companionGripError=party==='boar'?String(bench.gripError()):'';rackCanvas.dataset.partyFrame=compact?JSON.stringify(bench.frame()):'';
   a.dataset.z2c3Active='1';b.dataset.z2c3Active='1';
- },dispose(){disposed=true;clearHost(map,mapCanvas);clearHost(rack,rackCanvas);for(const v of lands.values())releaseScene(v);lands.clear();bench?.dispose();for(const g of geo)g.dispose();for(const mat of mats)mat.dispose();renderer.dispose();renderer.forceContextLoss();}};
+ },dispose(){disposed=true;clearHost(map,mapCanvas);clearHost(rack,rackCanvas);bench?.leaveScene();bench?.leaveScene();for(const v of lands.values())releaseScene(v);lands.clear();bench?.dispose();for(const g of geo)g.dispose();for(const mat of mats)mat.dispose();renderer.dispose();renderer.forceContextLoss();}};
 }

@@ -1,6 +1,6 @@
 # NF04D.4 · 场景融合式整装与主角精修
 
-**状态：玩家已确认设计，待实施。** 日期：2026-12-04。目标版本建议 v0.16-CB3-NF04D4。基线 main ed32035 / [PR #245](https://github.com/mastercook777/Oddpot-Kitchen/pull/245)，[main CI](https://github.com/mastercook777/Oddpot-Kitchen/actions/runs/47302818365) 与[公网验收](https://github.com/mastercook777/Oddpot-Kitchen/actions/runs/47302818241) 成功，但玩家实际画面验收不通过。技术通过不代表视觉成立。
+**状态：候选代码已实装，正式发布及玩家画面验收待证据。** 日期：2026-12-04。目标版本建议 v0.16-CB3-NF04D4。基线 main ed32035 / [PR #245](https://github.com/mastercook777/Oddpot-Kitchen/pull/245)，[main CI](https://github.com/mastercook777/Oddpot-Kitchen/actions/runs/47302818365) 与[公网验收](https://github.com/mastercook777/Oddpot-Kitchen/actions/runs/47302818241) 成功，但玩家实际画面验收不通过。技术通过不代表视觉成立。
 本规格覆盖 [NF04D.3](NF04D3_ECOLOGY_FIRST_DEPARTURE_SPEC.md) 的独立装备角、画幅和联合取景；保留 [NF04D.2](NF04D2_DEPARTURE_PARTY_SPEC.md) 的事务式配置、真实资格、原业务及 [3D 标准](ODDPOT_3D_STYLE_STANDARD.md)。遵守 [AGENTS](../AGENTS.md)。
 
 ## 1. 背景与目标
@@ -49,3 +49,10 @@
 
 ## 8. 决策日志
 2026-12-04 玩家确认方案 B 及收敛范围、实时厨具、动物伙伴自然切换、idle、实际选中伙伴跟随原出门动画，未解锁伙伴不留白；纠正便当初期已解锁。三态等宽单行、65–70%参考、视口测试矩阵、动画和资源安全细则为实施建议/验收约束；具体动画时长和构图由实际截图校准，不视为已测试结论。当前仅提交规格，不改变正式游戏或版本号。后续开发后在此追加实际 PR、SHA、测试/截图/发布证据及与规格差异。
+
+
+## 9. 候选实施记录（2026-12-04）
+- A/B：正式 CB3 整装移除独立预览 DOM，生态图内使用共享主厨、真实装备及同行模型；两/三列等宽，便当自首日保留，底栏仅保留四个原操作。旧入口仍保留旧渲染。共享渲染器将人物组挂接生态，退出前恢复父级避免重复释放；不改经营/战斗/库存/存档规则。
+- C/D：现有出门演出读取已提交探索的真实伙伴和厨具，主角共享工厂调整；无 WebGL 走现有回退。首日提示保留可见短文案。
+- [候选 UI 专项](https://github.com/mastercook777/Oddpot-Kitchen/actions/runs/47312578268)（94e186f）848/848 Node、构建、四个视口真实浏览器布局通过；320/375/390/1280 主视觉占内容高度约 68.6%/74.5%/80.9%/82.3%，整装按钮 48px、同行资格变化无栏高变化。主视觉较设计参考比例随高屏自适应；不是视觉质量验收。原 [UI 专项失败](https://github.com/mastercook777/Oddpot-Kitchen/actions/runs/47311681342) 为旧五按钮底栏断言，已替换为四按钮底栏及真实便当入口尺寸断言。
+- 正式版缓存、旧 build URL 迁移与 standalone 同步，公网验证由实际生态 canvas 读取装备，并保留原首日故事与可见提示。最终以正式 release PR head、main、Pages 和同 SHA 公网验收为准。主观画面、主角改善、自然同行及实际设备体验未由本记录宣称验收。

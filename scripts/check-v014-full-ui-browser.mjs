@@ -385,8 +385,8 @@ try{
   await page.locator('.t1-screen[data-mode="enter"]').waitFor();await page.locator('.stage.upgrade').waitFor({timeout:12000});assert.equal(await page.locator('.stage.upgrade').count(),1);await page.locator('[data-act="next-day"]').first().click();await page.locator('.t1-screen[data-mode="dawn"]').waitFor();
   const committed=await page.evaluate(()=>JSON.parse(localStorage.getItem('oddpot-cb3-trial-v1')));assert.equal(committed.phase,'forecast');assert.equal(committed.day,2);assert.equal(committed.coins,321);
   await page.locator('[data-t1="skip"]').click();assert.equal(await page.locator('.stage.forecast').count(),1);assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('oddpot-cb3-trial-v1')).day),2);assert.equal(await page.evaluate(()=>localStorage.getItem('oddpot-prototype-v04')),'sentinel');
-  const checkT3Dock=async()=>{const boxes=await page.locator('.dock .t3-tool').evaluateAll(es=>es.map(b=>{const r=b.getBoundingClientRect();return {left:r.left,right:r.right,bottom:r.bottom,width:r.width,height:r.height}}));assert.ok(boxes.length>=5&&boxes.every(r=>r.left>=0&&r.right<=width+1&&r.bottom<=height+1&&r.width>=44&&r.height>=44),'T3 dock '+width+' '+JSON.stringify(boxes));};
-  await checkT3Dock();await page.locator('[data-act="ui2-depart"]').click();await checkT3Dock();assert.equal(await page.locator('.t3-dock .t3a-prop').count(),5);await page.screenshot({path:output+'/cb3-t3a-departure-'+width+'.png'});
+  const checkT3Dock=async(min=5)=>{const boxes=await page.locator('.dock .t3-tool').evaluateAll(es=>es.map(b=>{const r=b.getBoundingClientRect();return {left:r.left,right:r.right,bottom:r.bottom,width:r.width,height:r.height}}));assert.ok(boxes.length>=min&&boxes.every(r=>r.left>=0&&r.right<=width+1&&r.bottom<=height+1&&r.width>=44&&r.height>=44),'T3 dock '+width+' '+JSON.stringify(boxes));};
+  await checkT3Dock();await page.locator('[data-act="ui2-depart"]').click();await checkT3Dock(4);assert.equal(await page.locator('.t3-dock .t3a-prop').count(),4);const bento=page.locator('.nf04d4-loadout [data-act="bento"]');assert.equal(await bento.count(),1);const br=await bento.boundingBox();assert.ok(br&&br.width>=44&&br.height>=44&&br.x>=0&&br.x+br.width<=width+1&&br.y+br.height<=height+1,'relocated bento remains touchable');assert.equal(await page.locator('.t3-dock [data-act="bento"]').count(),0);await page.screenshot({path:output+'/cb3-t3a-departure-'+width+'.png'});
   await page.locator('[data-act="back-from-departure"]').click();
   if(width===375){
    const saved=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('oddpot-cb3-trial-v1')));
@@ -457,8 +457,9 @@ try{
    assert.deepEqual(errors,[]);
   }finally{await page.close();}
  }
- // NF04D2: same live departure, all four required viewports, true touch bounds, modal draft and cancellation.
+ // NF04D4: scene-first departure, all four required viewports, true touch bounds, modal draft and cancellation.
  for(const [width,height] of [[320,568],[375,667],[390,844],[1280,900]]){
+  let baseline=null;
   for(const recruited of [false,true]){
    const s=newCB3Trial(15742);s.day=1;s.cycle=recruited?2:1;s.phase='field';s.onboarding.enabled=false;s.crew.helper.hired=recruited;if(recruited){s.crew.helper.ldId='raccoon';s.kitchen.grillOwned=true;}
    s.nfStory={version:1,completed:['hearth.day1.opening','hearth.crew.raccoon','hearth.crew.raccoon.travel','hearth.crew.boar.travel'],active:null,boarJoined:recruited};
@@ -467,16 +468,17 @@ try{
     await page.addInitScript(v=>localStorage.setItem('oddpot-cb3-trial-v1',JSON.stringify(v)),s);
     await page.goto(url+'?cb3=1&title=skip',{waitUntil:'networkidle'});await page.waitForFunction(()=>globalThis.__oddpotBuild?.boot==='ready');
     const panel=page.locator('.nf04d2-departure');await panel.waitFor();
-    const party=page.locator('[data-act="nf04d2-party"]'),weapon=page.locator('[data-act="nf04d2-weapon"]'),hero=page.locator('.z2c4-hero'),depart=page.locator('[data-act="t3-depart"]');
+    const party=page.locator('[data-act="nf04d2-party"]'),weapon=page.locator('[data-act="nf04d2-weapon"]'),hero=page.locator('.z2c2-map[data-nf04d4-scene]'),depart=page.locator('[data-act="t3-depart"]');
     assert.equal(await party.count(),recruited?1:0);assert.equal(await hero.getAttribute('data-nf04d2-companion'),'');assert.equal(await depart.isEnabled(),false);
+    assert.equal(await panel.locator('.z2c4-hero,canvas[data-oddpot-departure="equipment"]').count(),0);
     const g=await panel.evaluate(el=>{
-     const b=el.getBoundingClientRect(),children=[...el.children].map(c=>c.getBoundingClientRect()),map=el.querySelector('.z2c2-map').getBoundingClientRect(),hero=el.querySelector('.z2c4-hero').getBoundingClientRect();
+     const b=el.getBoundingClientRect(),children=[...el.children].map(c=>c.getBoundingClientRect()),map=el.querySelector('.z2c2-map').getBoundingClientRect(),hero=el.querySelector('.nf04d4-loadout').getBoundingClientRect(),widths=[...el.querySelector('.nf04d4-loadout').children].map(c=>c.getBoundingClientRect().width);
      const buttons=[...el.querySelectorAll('button')].map(c=>{const q=c.getBoundingClientRect(),hit=document.elementFromPoint(q.x+q.width/2,q.y+q.height/2);return {label:c.getAttribute('aria-label'),h:q.height,inside:q.top>=b.top-1&&q.bottom<=b.bottom+1,hit:c.contains(hit)}});
-     return {client:el.clientHeight,scroll:el.scrollHeight,blank:b.bottom-children.at(-1).bottom,map:map.height,hero:hero.height,mapArea:map.width*map.height,heroArea:hero.width*hero.height,overlap:children.some((c,i)=>i>0&&c.top<children[i-1].bottom-1),horizontal:el.scrollWidth>el.clientWidth+2,buttons};
+     return {client:el.clientHeight,scroll:el.scrollHeight,blank:b.bottom-children.at(-1).bottom,map:map.height,hero:hero.height,mapArea:map.width*map.height,heroArea:hero.width*hero.height,widths,overlap:children.some((c,i)=>i>0&&c.top<children[i-1].bottom-1),horizontal:el.scrollWidth>el.clientWidth+2,buttons};
     });
-    assert.ok(g.map>=99&&g.hero>=65&&!g.overlap&&!g.horizontal&&g.scroll<=g.client+2&&g.blank<=14,JSON.stringify({width,height,recruited,g}));
+    assert.ok(g.map>=99&&g.hero>=44&&!g.overlap&&!g.horizontal&&g.scroll<=g.client+2&&g.blank<=14,JSON.stringify({width,height,recruited,g}));
     assert.ok(g.buttons.every(b=>b.h>=43&&b.inside&&b.hit),JSON.stringify(g.buttons));
-    const share=g.mapArea/(g.mapArea+g.heroArea);assert.ok(share>=.60&&g.map>g.hero,JSON.stringify({width,height,recruited,share,g}));console.log('NF04D3 layout',JSON.stringify({width,height,recruited,share,g}));
+    assert.equal(g.widths.length,recruited?3:2);assert.ok(Math.max(...g.widths)-Math.min(...g.widths)<=1);if(baseline){assert.ok(Math.abs(g.map-baseline.map)<=1&&Math.abs(g.hero-baseline.hero)<=1);}else baseline=g;const share=g.map/g.client;assert.ok(g.map>g.hero,JSON.stringify({width,height,recruited,share,g}));console.log('NF04D4 layout',JSON.stringify({width,height,recruited,share,g}));
     for(const act of ['back-from-departure','departure-notebook','bento','skip-field','t3-depart']){const b=await page.locator('[data-act="'+act+'"]').boundingBox();assert.ok(b&&b.height>=44&&b.y>=0&&b.y+b.height<=height+1,act);}
     const first=await hero.getAttribute('data-nf04d2-weapon'),other=first==='WOK'?'POT':'WOK';
     await weapon.click();await page.locator('[data-act="nf04d2-pick:'+other+'"]').click();assert.equal(await hero.getAttribute('data-nf04d2-weapon'),first);await page.keyboard.press('Escape');assert.equal(await hero.getAttribute('data-nf04d2-weapon'),first);
@@ -485,11 +487,11 @@ try{
      await party.click();assert.equal(await page.locator('[data-act^="nf04d2-pick:"]').count(),3);await page.locator('[data-act="nf04d2-pick:raccoon"]').click();assert.equal(await hero.getAttribute('data-nf04d2-companion'),'');await page.keyboard.press('Escape');assert.equal(await hero.getAttribute('data-nf04d2-companion'),'');
      await party.click();await page.locator('[data-act="nf04d2-pick:raccoon"]').click();await page.locator('[data-act="nf04d2-confirm"]').click();assert.equal(await hero.getAttribute('data-nf04d2-companion'),'raccoon');await page.locator('[data-route="safe"]').click();assert.ok(await depart.isEnabled());assert.match(await depart.innerText(),/阿火同行/);
      await party.click();await page.locator('[data-act="nf04d2-pick:boar"]').click();await page.locator('[data-act="nf04d2-confirm"]').click();assert.equal(await hero.getAttribute('data-nf04d2-companion'),'boar');assert.match(await depart.innerText(),/小炭同行/);
-     const actors=await hero.locator('.nf04d2-fallback-actor').evaluateAll(es=>es.map(e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,right:r.right,bottom:r.bottom,h:r.height}}));assert.equal(actors.length,2);assert.ok(actors[0].right<=actors[1].x+1&&Math.abs(actors[0].bottom-actors[1].bottom)<=1&&actors.every(a=>a.h>=60),JSON.stringify(actors));
-     await page.screenshot({path:output+'/nf04d2-'+width+'-boar.png'});
+     const actors=await hero.locator('.nf04d4-map-fallback>span').evaluateAll(es=>es.map(e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,right:r.right,bottom:r.bottom,h:r.height}}));assert.equal(actors.length,2);assert.ok(actors[0].right<=actors[1].x+1&&Math.abs(actors[0].bottom-actors[1].bottom)<=1&&actors.every(a=>a.h>=40),JSON.stringify(actors));
+     await page.screenshot({path:output+'/nf04d4-'+width+'-boar.png'});
      await party.click();await page.locator('[data-act="nf04d2-pick:solo"]').click();await page.locator('[data-act="nf04d2-confirm"]').click();assert.equal(await hero.getAttribute('data-nf04d2-companion'),'');assert.match(await depart.innerText(),/单独出发/);
     }
-    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);assert.deepEqual(errors,[]);await page.screenshot({path:output+'/nf04d2-'+width+'-'+(recruited?'party':'solo')+'.png'});
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);assert.deepEqual(errors,[]);await page.screenshot({path:output+'/nf04d4-'+width+'-'+(recruited?'party':'solo')+'.png'});
    }finally{await page.close();}
   }
  }

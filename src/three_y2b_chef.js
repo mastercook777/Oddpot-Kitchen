@@ -66,18 +66,22 @@ export function makeChefY2(T,rounded,signature=true){
  if(signature){
   // Rebuild the cap from a tilted, single broad soft crown, not the original tower of puffs.
   for(const o of [...head.children])if(o.material===hat||o.material===fold){if(o.position.y>.16)head.remove(o);}
-  const cap=group(head,-.035,.23,-.015);cap.rotation.z=-.15;
-  lathe(cap,fold,[[0,0],[.28,0],[.30,.025],[.29,.10],[.27,.12],[0,.12]],0,0,0);
+  const cap=group(head,-.035,.23,-.015);cap.rotation.z=-.12;
+  const brim=lathe(cap,fold,[[0,0],[.275,0],[.315,.025],[.316,.065],[.292,.115],[.265,.13],[0,.13]],0,-.01,0);brim.name='chef-soft-cap-brim';
   // One continuous soft crown eliminates the overlapping sphere seams.
   const crown=new T.SphereGeometry(1,48,32),cp=crown.attributes.position;
-  for(let i=0;i<cp.count;i++){const x=cp.getX(i),y=cp.getY(i),z=cp.getZ(i);cp.setXYZ(i,x*.372-.045-.028*Math.max(0,y),y*.225+.205,z*.302-.015);}
+  for(let i=0;i<cp.count;i++){const x=cp.getX(i),y=cp.getY(i),z=cp.getZ(i);const fullness=1+.045*Math.cos(3*Math.atan2(z,x)+.4)*Math.max(0,y);cp.setXYZ(i,x*.37*fullness-.045-.042*Math.max(0,y),y*.235+.217,z*.315*fullness-.018);}
   crown.computeVertexNormals();mesh(cap,crown,hat,0,0,0).name='chef-soft-cap-crown';
   const badge=mesh(cap,new T.CylinderGeometry(.073,.073,.025,24),copper,.09,.083,.30);badge.rotation.x=Math.PI/2;
   const inset=mesh(cap,new T.CylinderGeometry(.051,.051,.027,20),gold,.09,.083,.315);inset.rotation.x=Math.PI/2;
   box(cap,copper,.09,.083,.337,.056,.018,.014);
   // Thick swept fringe, leather sash and apron buttons readable at game scale.
   for(let i=0;i<3;i++){const lock=ell(head,hair,-.13+i*.105,.165-i*.019,.235,.105,.095,.08);lock.rotation.z=-.45;}
-  // Keep the swept brown fringe without the detached highlight bead.
+  // Back silhouette: a continuous hair edge, coat shoulder yoke and apron waist ties.
+  const nape=ell(head,hair,0,-.04,-.145,.24,.15,.13);nape.name='chef-nape';
+  for(const k of [-1,1]){const yoke=ell(body,blue,k*.16,.684,-.055,.133,.10,.186);yoke.name='chef-coat-shoulder';}
+  const backHem=lathe(body,navy,[[0,0],[.20,0],[.255,.016],[.267,.06],[.25,.085],[0,.085]],0,.32,0);backHem.name='chef-coat-hem';
+  const waist=lathe(body,fold,[[0,0],[.22,0],[.258,.015],[.259,.047],[.23,.055],[0,.055]],0,.398,0);waist.name='chef-apron-waist';
   // Follow the actual torso over the left shoulder and into the right hip bag.
   const path=[ [.252,.46,.086],[.202,.49,.216],[.101,.56,.282],[-.006,.636,.293],[-.104,.708,.231],[-.165,.766,.139],[-.173,.785,.015],[-.166,.752,-.142],[-.090,.659,-.247],[.021,.574,-.285],[.146,.497,-.229],[.246,.449,-.117] ];
   const curve=new T.CatmullRomCurve3(path.map(p=>new T.Vector3(...p))),verts=[],indices=[],n=48;
@@ -88,7 +92,8 @@ export function makeChefY2(T,rounded,signature=true){
   box(body,leather,0,.36,.22,.49,.09,.08);box(body,gold,.02,.36,.28,.105,.075,.025);box(body,leather,.02,.36,.30,.060,.040,.014);
   for(const y of [.63,.54])ell(body,gold,-.12,y,.263,.025,.025,.014);
   const satchel=group(body,.27,.40,-.035);satchel.rotation.z=-.15;
-  box(satchel,leather,0,0,0,.24,.26,.20);box(satchel,seam,0,.08,.095,.24,.12,.04);box(satchel,gold,0,.02,.12,.06,.07,.025);
+  const bagShell=box(satchel,leather,0,0,0,.27,.28,.22);bagShell.name='chef-travel-satchel';box(satchel,seam,0,.08,.105,.27,.12,.045);box(satchel,gold,0,.02,.13,.065,.075,.025);
+  box(satchel,seam,0,-.11,-.105,.22,.035,.025);
   ell(satchel,mat('#799657'),.04,.15,.01,.055,.10,.035);ell(satchel,mat('#b95e3d'),-.055,.15,0,.05,.075,.045);
   // Copper travel skillet sits flat on the back, with a diagonal wooden handle.
   const kit=group(body,-.055,.53,-.255);kit.rotation.z=-.28;
