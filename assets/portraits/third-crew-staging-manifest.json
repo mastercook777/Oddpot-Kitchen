@@ -1,6 +1,6 @@
 {
   "batch": "third-crew-portraits",
-  "status": "red panda and dwarf approved and staged; deer pending; not integrated or published",
+  "status": "all three third crew portraits approved and staged; ready for integration; not integrated or published",
   "canvas": {
     "width": 768,
     "height": 1024,
@@ -79,9 +79,36 @@
         "anchor": "bottom-center"
       },
       "technicalNote": "Original PNG copied unchanged; alpha below 8 cleared for runtime conversion, proportional resize to Boro visible height, quality 92 WebP; decoded RGBA checked. Drive PNG size and directory verified, runtime Git blob matches local."
+    },
+    {
+      "id": "deer",
+      "name": "苔芽",
+      "expression": "neutral",
+      "artRevision": 1,
+      "path": "assets/portraits/deer_bust_neutral_v1.webp",
+      "gitBlob": "65763286a307f17fc17af181115386b0c6471b4a",
+      "bytes": 99336,
+      "sha256": "935b192356bc7b243c0028270ac29d3b270d07b79fdccc34bd7a481b8f2baca0",
+      "visibleBounds": [
+        93,
+        16,
+        675,
+        1008
+      ],
+      "transparentPixelRatio": 0.5270258585611979,
+      "sourceDriveId": "1lEadFYQA-a89niGRvHZ-Ya6IALQbyAUM",
+      "runtimeDriveId": "1b3rtsQ6L76A17l-Zsn9ZS7BQVnunW_xW",
+      "sourceSha256": "23a9317de30946e50c64d73d3863fef8ffaec12b977af465a0f29ebee46fa30c",
+      "sourceBytes": 1270164,
+      "sourceDimensions": [
+        1086,
+        1448
+      ],
+      "referenceNote": "User-approved muted gray-purple apron version, with naturally distributed moss and leaves on antlers, warm tan fur, softened muzzle markings and cream pocket. Exact model image conditioning unverified.",
+      "approval": "user approved final portrait 2026-12-05",
+      "styleStatus": "approved; staged only",
+      "technicalNote": "PNG copied unchanged. Alpha below 8 cleared, proportionally resized to 992 px visible height, bottom-center anchor, quality 92 WebP; decoded RGBA and light/dark backgrounds checked. Local Git blob matches Drive runtime bytes."
     }
   ],
-  "pending": [
-    "deer"
-  ]
+  "pending": []
 }
