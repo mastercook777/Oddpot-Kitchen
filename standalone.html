@@ -13713,6 +13713,7 @@ const DEV_EVENTS={rain_shelter:'屋檐下避雨',neighbor_swap:'邻居交换食�
 const DEV_CASES=Object.freeze([
  ...Object.entries(DEV_SCENES).map(([id,label])=>({id:'scene-'+id,label,group:'scene'})),
  ...['solo','raccoon','boar','both'].map((id,i)=>({id:'party-'+id,label:['整装 · 独行（未解锁）','整装 · 阿火同行','整装 · 小炭同行','整装 · 双候选'][i],group:'scene'})),
+ ...[{id:'story-appraiser',label:'万味 · 首星评鉴师登门',group:'scene'},{id:'story-oldfriend',label:'万味 · 一星旧档与师傅线索',group:'scene'}],
  ...Object.values(REGULAR_GUESTS).map(g=>({id:'guest-'+g.segment,label:g.name+' · 对白验收',group:'guest'})),
  ...Object.values(REGULAR_GUESTS).map(g=>({id:'visit-'+g.segment,label:g.name+' · 完整登门演出',group:'guest'})),
  ...Object.entries(LD_CREW).map(([id,p])=>({id:'staff-'+id,label:p.name+' · '+p.title,group:'staff'})),
@@ -13792,7 +13793,13 @@ function devParty(config){
  if(s.nfStory.boarJoined){s.kitchen.grillOwned=true;s.crew.helper2={...s.crew.helper2,hired:true,onDuty:true,ldId:'boar'};}
  s.nfCompanionDraft=id==='raccoon'||id==='boar'?id:null;return s;
 }
-function devMakeState(config){return config.id.startsWith('party-')?devParty(config):config.id.startsWith('scene-')?devScene(config):devEvent(config);}
+function devWanwei(config){
+ const oldfriend=config.id==='story-oldfriend',s=devBase(42,{...config,day:oldfriend?5:4,stars:oldfriend?1:0});
+ s._oddpotDev=devSignature(config);s.phase='forecast';devStaff(s,'raccoon');devStaff(s,'rabbit');
+ s.nfStory={version:1,wanwei:true,mapGate:true,marketGate:true,completed:['hearth.day1.opening','hearth.crew.raccoon','hearth.crew.rabbit',...(oldfriend?['hearth.crew.boar.rumor']:[])],active:null};
+ return s;
+}
+function devMakeState(config){return config.id.startsWith('story-')?devWanwei(config):config.id.startsWith('party-')?devParty(config):config.id.startsWith('scene-')?devScene(config):devEvent(config);}
 function devSavedState(saved,config,fresh){return !fresh&&saved?.cb3Trial===true&&saved._oddpotDev===devSignature(config)?saved:null;}
 
 // Keep the running app's version and critical menu styling in the same JS response.
@@ -14144,6 +14151,7 @@ function nf04d2ConfigFooter(){
 
 function nfCrewLifeMarker(){
  if(game.nfVisit?.storyAppraiser&&!overlay&&game.nfVisit.stage==='arrival')return '<button type="button" hidden data-nf-crew-actor="home-regular-visitor" data-act="nf-appraiser-skip" aria-label="评鉴师 · 继续交谈" style="visibility:hidden;position:absolute;z-index:35;left:0;top:0;transform:translate(-50%,-50%);width:44px;height:44px;min-height:44px;padding:0;background:transparent;border:0;pointer-events:auto"><span aria-hidden="true" style="background:#324637;color:#ffdf86;padding:5px 9px;border-radius:6px">!</span></button>';
+ if(game.nfVisit?.storyAppraiser)return '';
  const e=ldLifeOffer(game),role=nfCrewLifeRole(game,e),visit=nfRegularVisitIdentity(game,e);if((!role&&!visit)||overlay)return '';const actor=visit?'home-regular-visitor':'home-'+role;
  return '<button type="button" hidden data-nf-crew-actor="'+actor+'" data-act="'+(visit?'nf-visit-skip':'ld-life-open')+'" aria-label="'+esc(e.actor.name+' · 有话想说')+'" style="visibility:hidden;position:absolute;z-index:35;left:0;top:0;transform:translate(-50%,-50%);width:44px;height:44px;min-height:44px;padding:0;background:transparent;border:0;box-shadow:none;pointer-events:auto;text-align:center"><span aria-hidden="true" style="display:inline-grid;place-items:center;width:23px;height:27px;border:1px solid #f6d893;border-radius:7px;background:#324637;color:#ffdf86;font:bold 21px system-ui;box-shadow:0 2px 5px #151b14b0">!</span></button>';
 }

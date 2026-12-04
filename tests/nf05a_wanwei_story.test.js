@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {newCB3Trial,requestFirstStar,firstStarAvailable,createService,nextPhase,closeService,advanceDay} from '../src/engine.js';
+import {newCB3Trial,requestFirstStar,firstStarAvailable,createService,nextPhase,closeService,advanceDay,prepDish,setServicePaused,resumeBreak,tick} from '../src/engine.js';
 import {nfStoryInit,nfStorySchedule,nfStoryActive,nfStoryAdvance,nfStoryVisitReady,nfVisitSync,nfVisitAdvance,nfWanweiPages,nfDialogueCast} from '../src/narrative_nf01.js';
 import {nfPortraitMarkup} from '../src/nf_portrait_art.js';
 function state(){const s=newCB3Trial(42);nfStoryInit(s);s.nfStory.wanwei=true;s.nfStory.completed.push('hearth.day1.opening','hearth.crew.raccoon','hearth.crew.rabbit');s.crew.helper.hired=true;s.crew.waiter.hired=true;s.cycle=2;s.day=1;return s;}
@@ -16,8 +16,9 @@ test('NF05A request/cancel, actual failed service, retry and success receipt nar
  s.phase='service';assert.ok(createService(s));finish(s,'hearth.appraiser.attempt');s.service.done=true;s.service.orders.forEach(o=>{o.status='left';o.leftReason='等待超时';});const report=closeService(s);assert.equal(report.rating.passed,false);assert.equal(s.chapterProgress.stars,0);
  assert.match(nfStorySchedule(s).lines[0].text,/厨位/);assert.ok(nfStoryAdvance(s));s=JSON.parse(JSON.stringify(s));assert.equal(nfStoryActive(s).cursor,1);assert.ok(nfStoryAdvance(s));assert.equal(nfStorySchedule(s),null);
  s.phase='upgrade';assert.ok(advanceDay(s));assert.equal(requestFirstStar(s,true),true);
- // Historical success receipt fixture tests narrative only; engine scoring is covered by v012a.
- s.phase='report';s.chapterProgress.lastAttemptDay='2-2';s.chapterProgress.lastScore=90;s.report={absoluteDay:5,rating:{score:90,passed:true}};s.chapterProgress.stars=1;finish(s,'hearth.appraiser.result');
+ s.coins=600;for(const k of Object.keys(s.inventory))s.inventory[k]=50;s.phase='prep';for(const id of s.menu)for(let i=0;i<3;i++)prepDish(s,id);
+ s.phase='service';assert.ok(createService(s));finish(s,'hearth.appraiser.attempt');setServicePaused(s,false);for(let i=0;i<180&&!s.service.done;i++){if(s.service.breakAt)resumeBreak(s);tick(s,1);}
+ assert.ok(s.service.done);const success=closeService(s);assert.ok(success.rating.passed,JSON.stringify(success.rating));assert.equal(s.chapterProgress.stars,1);assert.equal(s.ledger.filter(e=>e.id==='chapter-hearth-star-1').length,1);finish(s,'hearth.appraiser.result');
  s.phase='forecast';s.day=3;s.service=null;s.report=null;finish(s,'hearth.crew.boar.rumor');finish(s,'hearth.wanwei.oldfriend');assert.equal(nfWanweiPages(s).length,2);assert.equal(s.chapterProgress.stars,1);assert.equal(nfStorySchedule(s),null);
 });
 test('NF05A older star holder receives historical conversation, non-story and cloud excluded',()=>{

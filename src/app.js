@@ -1,4 +1,4 @@
-import {DEV_SAVE_KEY,devConfig,devMakeState,devSavedState} from './devtools_01.js?v=nf04d2';
+import {DEV_SAVE_KEY,devConfig,devMakeState,devSavedState} from './devtools_01.js?v=nf05a';
 import {nfPortraitMarkup} from './nf_portrait_art.js?v=nf05a';
 import {nfDialogueActive,nfDialogueOpen,nfDialogueStep,nfDialogueClose,nfDialogueCast,nfStoryInit,nfStoryActive,nfStorySchedule,nfStoryAdvance,nfDay1Cue,nfCrewLifeRole,nfSceneLifeEvent,nfCompleteCrewLife,nfRegularVisitIdentity,nfVisitSync,nfVisitAdvance,nfStoryVisitReady,nfWanweiEnabled,nfWanweiPages} from './narrative_nf01.js?v=nf05a';
 import {ldNoticeboardUnread,ldReadNoticeboard,ldHomeActors} from './home_kitchen_v013j.js?v=nf04d1';
@@ -378,6 +378,7 @@ function nf04d2ConfigFooter(){
 
 function nfCrewLifeMarker(){
  if(game.nfVisit?.storyAppraiser&&!overlay&&game.nfVisit.stage==='arrival')return '<button type="button" hidden data-nf-crew-actor="home-regular-visitor" data-act="nf-appraiser-skip" aria-label="评鉴师 · 继续交谈" style="visibility:hidden;position:absolute;z-index:35;left:0;top:0;transform:translate(-50%,-50%);width:44px;height:44px;min-height:44px;padding:0;background:transparent;border:0;pointer-events:auto"><span aria-hidden="true" style="background:#324637;color:#ffdf86;padding:5px 9px;border-radius:6px">!</span></button>';
+ if(game.nfVisit?.storyAppraiser)return '';
  const e=ldLifeOffer(game),role=nfCrewLifeRole(game,e),visit=nfRegularVisitIdentity(game,e);if((!role&&!visit)||overlay)return '';const actor=visit?'home-regular-visitor':'home-'+role;
  return '<button type="button" hidden data-nf-crew-actor="'+actor+'" data-act="'+(visit?'nf-visit-skip':'ld-life-open')+'" aria-label="'+esc(e.actor.name+' · 有话想说')+'" style="visibility:hidden;position:absolute;z-index:35;left:0;top:0;transform:translate(-50%,-50%);width:44px;height:44px;min-height:44px;padding:0;background:transparent;border:0;box-shadow:none;pointer-events:auto;text-align:center"><span aria-hidden="true" style="display:inline-grid;place-items:center;width:23px;height:27px;border:1px solid #f6d893;border-radius:7px;background:#324637;color:#ffdf86;font:bold 21px system-ui;box-shadow:0 2px 5px #151b14b0">!</span></button>';
 }
