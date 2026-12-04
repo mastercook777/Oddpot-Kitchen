@@ -11,3 +11,9 @@
 
 ## 验收
 既有四视口一屏布局及触控回归继续执行，新增路线卡与整装入口高度下限；真实3D浏览器检查同视口相机稳定、稳态队伍与怪物距离、独立头部动作变化、减少动态效果静止。自动化不能代替玩家对真实设备画面与动作的主观验收。发布须完整 CI、main 合并、Pages 与同 SHA 公网验收，不将候选分支作为交付。
+
+## 实际发布证据（2026-12-04）
+- [PR #249](https://github.com/mastercook777/Oddpot-Kitchen/pull/249) / fdee54d；[PR CI](https://github.com/mastercook777/Oddpot-Kitchen/actions/runs/47318337968)、[Pages](https://github.com/mastercook777/Oddpot-Kitchen/actions/runs/47320139432)、[同 SHA 公网验收](https://github.com/mastercook777/Oddpot-Kitchen/actions/runs/47320140195) 成功；[main CI](https://github.com/mastercook777/Oddpot-Kitchen/actions/runs/47320140156) 结果以实际运行记录为准。候选最终 head `6cb6ad7abe2e2651f258e9d1c1c6ae7634676314` 与 squash 主干 `fdee54d18784133e5fe2cc36cc1636e06159f644` 的十个变更路径 blob SHA 全一致。
+- Node 848/848、构建、standalone 重新生成一致；原19专项均通过。四视口实测地图占整装内容高度：320×568 63.7%（274px）；375×667 68.0%（359.61px）；390×844 72.5%（512px）；1280×900 74.5%（568px）。旧版相应比例 68.6%/74.5%/80.9%/82.3%，390×844 地图相对缩减约10.4%。路线卡 80–102px，整装按钮 60–76px，无遮挡、横溢、滚动或空槽。
+- WebGL 原专项及新增稳态空间距离、实际头部变换、减少动态效果断言通过；公网真实三宽、旧入口及资源指纹验收通过。未人工审阅实拍帧，真实设备的主观画面仍待玩家验收。
+- [正式游戏](https://mastercook777.github.io/Oddpot-Kitchen/?render=3d&cb3=1&build=cb3-nf04d5)。
