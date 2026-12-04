@@ -1,5 +1,5 @@
 # NF04D.2 · 门前整装重构与同行伙伴 3D 精修
-**状态：玩家确认方向，设计已授权；本 PR 仅文档，尚未开始游戏实现。**
+**状态：NF04D.2 已正式发布（PR #242 / 627e01d），主观体验待玩家验收。**
 日期：2026-12-04。目标正式游戏版本建议 `v0.16-CB3-NF04D2`（内部 A/B/C 三个实施子阶段，不分别发布半成品）。
 基线：NF04D.1 / [PR239](https://github.com/mastercook777/Oddpot-Kitchen/pull/239) / main `fa63b8ed1324263427d987592de38e830759d87f`；[main CI](https://github.com/mastercook777/Oddpot-Kitchen/actions/runs/47250991275) 与 [同 SHA 公网验证](https://github.com/mastercook777/Oddpot-Kitchen/actions/runs/47250991187) 成功（841/841 Node；21项门禁；公网三宽）。玩家本轮指出伙伴选择增加后整装需要下滑，重新产生网页/表单感；同意一页化、二级配置、主厨与伙伴共同 3D 展示，并提出伙伴正面精修应达到主角近景质量。此为设计确认，不是本轮游戏实装/画面验收。
 
@@ -78,5 +78,11 @@ prefers-reduced-motion 下立即更新静态姿态或极短淡变；失焦/隐�
 
 ## 8. 候选实施与 L2 发布记录（2026-12-04）
 - A/B/C 已提交至 `dev/nf04d2`，运行时代码候选 `587c2dcbade1f5a9028eb7c0f6179c94f9679366`。正式入口、缓存版本与离线包更新至 `v0.16-CB3-NF04D2`；新增四类整装测试预设与配置回归。改动涉及 app/formal_ui_v2、共享 crew 与 departure renderer、浏览器专项、离线构建及验证脚本。最后一次修正 2D 同行排列与 3D 可见角色/武器包围构图。
-- 同一运行时 SHA 的 [UI 候选检查](https://github.com/mastercook777/Oddpot-Kitchen/actions/runs/47275970540) 与 [3D 候选检查](https://github.com/mastercook777/Oddpot-Kitchen/actions/runs/47275975810) 均成功：规则回归、生产构建、针对性浏览器检查和证据上传均为 success。证据 artifact ID 分别为 15812638518、15813094057。此处未独立目视检查截图，不以 CI 代替玩家主观验收。
+- 同一运行时 SHA 的 [UI 候选检查](https://github.com/mastercook777/Oddpot-Kitchen/actions/runs/47275970540) 与 [3D 候选检查](https://github.com/mastercook777/Oddpot-Kitchen/actions/runs/47275975810) 均成功：规则回归、生产构建、针对性浏览器检查和证据上传均为 success。证据 artifact ID 分别为 15812638518、15813094057。候选记录撰写时尚未独立目视；正式发布期间已下载查看真实3D、正面模型及2D截图，不以 CI 或截图代替玩家主观真机验收。
 - L2 正式发布须以实际 Release Gate、squash 合并树、main CI、同 SHA Pages 与公网真实浏览器/指纹工作流为准。候选通过不代表已发布；不修改保护规则，不以本文代替自动验收。正式试玩重点：四种视口整装、伙伴/厨具窗口确认取消、同框及正面模型、真实出发、2D 回退和旧档。
+
+## 9. 正式发布验收（2026-12-04）
+- [PR #242](https://github.com/mastercook777/Oddpot-Kitchen/pull/242) 原生 squash 自动合并，正式 main `627e01d87fd536a9fb43ad5578492a3b22aed982`；候选 head `314868057a3944578928f1f4a5a7f74f87d7ba35`，两者 Git tree 均为 `619d7683f0c90a752743bf79766fa4f422710f41`。
+- 候选日志实际 848/848 Node；[PR CI](https://github.com/mastercook777/Oddpot-Kitchen/actions/runs/47281313303)、[main CI](https://github.com/mastercook777/Oddpot-Kitchen/actions/runs/47282746540) 各22个实际成功项（文档 job skipped），Release Gate 成功。PR Core 重建 standalone 无差异，生产构建成功。[Pages](https://github.com/mastercook777/Oddpot-Kitchen/actions/runs/47282745703) 同 SHA 成功；[同 SHA 公网验收](https://github.com/mastercook777/Oddpot-Kitchen/actions/runs/47282746572) PASS，manifest 39/39发布文件 SHA-256 一致，320×568 / 375×667 / 390×844 无页面错误、旧入口通过。
+- 已目视核对候选 [UI证据](https://github.com/mastercook777/Oddpot-Kitchen/actions/runs/47275970540/artifacts/15812638518)、[3D证据](https://github.com/mastercook777/Oddpot-Kitchen/actions/runs/47275975810/artifacts/15813094057) 及 [公网证据](https://github.com/mastercook777/Oddpot-Kitchen/actions/runs/47282746572/artifacts/15816745129)。单人/双人一屏、真实模型与2D回退成立；未进行物理真机性能与主观动作手感验收。公网脚本实际断言34个测试预设，manifest 的 developer.cases 仍硬编码30，为报告计数瑕疵，不影响功能或门禁；本次不额外改运行时/CI以免重新发布。
+- 正式试玩：https://mastercook777.github.io/Oddpot-Kitchen/?render=3d&cb3=1&build=cb3-nf04d2 。开发者测试台 https://mastercook777.github.io/Oddpot-Kitchen/developer.html 可直达四种整装预设。下一步 Narrative Foundation 试玩整体验收与第一章毕业，不自动扩范围。
