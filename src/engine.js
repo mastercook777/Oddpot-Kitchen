@@ -1272,7 +1272,7 @@ export function serviceDayPlan(s){
   {kind:'served',target:Math.max(5,Math.ceil(fullCount*.75)),label:`完成 ${Math.max(5,Math.ceil(fullCount*.75))} 份上菜`},
   {kind:'comfort',target:72,label:'平均满意达到 72'},
   {kind:'pair',target:2,label:'服务至少 2 位同桌食客'},
-  {kind:'flavor',target:2,label:'卖出至少 2 道辛辣料理'}
+  nfProgressive(s)?{kind:'variety',target:2,label:'卖出至少 2 种不同料理'}:{kind:'flavor',target:2,label:'卖出至少 2 道辛辣料理'}
  ];
  const goal=activeWorld(s)==='cloud'?{kind:'cloud_local',target:2,label:'卖出至少 2 份云港食材料理'}:goals[(key>>>9)%goals.length];
  const weatherId=ldWeatherId(s),weatherActive=ldWeatherActive(s);
@@ -1315,6 +1315,7 @@ export function serviceGoalResult(v){
   goal.kind==='cloud_local'?served.filter(o=>RECIPES[o.recipeId]?.ids.some(id=>['cloud_rice','sky_moss','storm_egg','sour_bell'].includes(id))).length:
   goal.kind==='comfort'?Math.round(served.reduce((n,o)=>n+(o.sat||0),0)/Math.max(1,served.length)):
   goal.kind==='pair'?served.filter(o=>o.partySize===2).length:
+   goal.kind==='variety'?new Set(served.filter(o=>RECIPES[o.recipeId]).map(o=>o.recipeId)).size:
   served.filter(o=>RECIPES[o.recipeId]?.tags?.includes('辣')).length;
  return {kind:goal.kind,label:goal.label,value,target:goal.target,success:value>=goal.target};
 }
