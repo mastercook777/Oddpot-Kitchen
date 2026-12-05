@@ -1,0 +1,5 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {nf10DinerDrawRequired,nf10FrameSummary} from '../src/performance_nf10a.js';
+test('NF10A only stable rendered dialogue frames can skip drawing',()=>{const canvas={},renderer={},p={canvas,renderer,frozen:true,ready:true,width:390,height:700,dpr:2,step:'0'};assert.equal(nf10DinerDrawRequired(null,p),true);assert.equal(nf10DinerDrawRequired(p,{...p}),false);for(const change of [{frozen:false},{ready:false},{canvas:{}},{renderer:{}},{width:320},{height:620},{dpr:1},{step:'1'}])assert.equal(nf10DinerDrawRequired(p,{...p,...change}),true);});
+test('NF10A metrics report measured intervals and separate draw requests',()=>{const s=nf10FrameSummary(Array(60).fill(1000/60),[2,3,4],1,1000);assert.ok(Math.abs(s.rafFPS-60)<1e-9);assert.equal(s.sceneDrawsPerSecond,1);assert.equal(s.jsP95,4);assert.equal(s.longFrames,0);assert.equal(nf10FrameSummary([],[],0,0).rafFPS,0);assert.equal(nf10FrameSummary([16,33],[1],2,100).longFrames,1);});
