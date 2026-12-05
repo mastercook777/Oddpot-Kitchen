@@ -1,0 +1,26 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {newCB3Trial,reassignIdleCooks,nf09DemandReport} from '../src/engine.js';
+import {nfPortraitAsset,nfPortraitMarkup} from '../src/nf_portrait_art.js';
+import {nfDialogueCast} from '../src/narrative_nf01.js';
+import {nf09ResidentActor,nf09AppraiserActor} from '../src/home_kitchen_v013j.js';
+import {ldFurnitureBlocked} from '../src/restaurant_scene_v075.js';
+import {dinerAction} from '../src/three_y4a_service.js';
+test('NF09 anonymous actor identity does not expose speaker or alias other boars',()=>{
+ const d={cursor:0,lines:[{speaker:'？？？',sprite:'boar',actorId:'boar'}]},a=nfDialogueCast(d)[0];
+ assert.equal(a.speaker,'？？？');assert.equal(nfPortraitAsset(a.sprite,a.speaker,a.actorId),'boar');assert.match(nfPortraitMarkup(a.sprite,a.speaker,a.actorId),/data-nf-asset="boar"/);assert.equal(nfPortraitAsset('boar','其他野猪'),null);assert.equal(nfPortraitAsset('rabbit','？？？','boar'),null);
+});
+test('NF09 two real hearth benches support with travel delay, not double staffing',()=>{
+ const s=newCB3Trial(42),v={walkable:true,crewDispatch:false,crew:{helper:{hired:true,station:0}},stations:{WOK:null,POT:{orderId:'o'}},kitchenSnapshot:[{type:'WOK'},{type:'POT'}],orders:[],queued:[],time:8,events:[]};
+ reassignIdleCooks(v,s);assert.equal(v.crew.helper.moveTo,1);assert.equal(v.crew.helper.currentStation,0);assert.equal(v.crew.helper.moveUntil,11);
+ v.time=10;reassignIdleCooks(v,s);assert.equal(v.crew.helper.currentStation,0);v.time=11;reassignIdleCooks(v,s);assert.equal(v.crew.helper.currentStation,1);assert.equal(v.crew.helper.moveUntil,0);
+});
+test('NF09 resident and appraiser are read only, safe, animated, and not working',()=>{
+ const s=newCB3Trial(42);s.nfStory={boarRescued:true};s.phase='service';s.service={ratingAttempt:true};const before=JSON.stringify(s),activities=new Set();
+ for(let t=0;t<30;t+=.1){for(const a of [nf09ResidentActor(s,t),nf09AppraiserActor(s,t)]){assert.ok(a&&!a.working);assert.equal(ldFurnitureBlocked(s,a.x,a.y),false);if(!a.walk)assert.equal(dinerAction(a,{stoves:[]},s.service).mode,'ambient');activities.add(a.activity);}}
+ assert.ok(activities.has('prep')&&activities.has('inspect')&&activities.has('rest')&&activities.has('walk'));assert.equal(JSON.stringify(s),before);s.service.ratingAttempt=false;assert.equal(nf09AppraiserActor(s,0),null);s.kitchen.thirdUnlocked=true;assert.equal(nf09ResidentActor(s,0),null);
+});
+test('NF09 demand diagnosis counts only actual candidates and served orders',()=>{
+ const v={events:[{type:'nf09_dish_choice',candidates:[{id:'a',reason:'budget'},{id:'b',reason:'selected'}]},{type:'nf09_dish_choice',candidates:[{id:'a',reason:'alternative'},{id:'b',reason:'selected'}]}],orders:[{recipeId:'b',status:'served'},{recipeId:'b',status:'left'}]};
+ const [a,b]=nf09DemandReport(v);assert.equal(a.sold,0);assert.equal(a.considered,2);assert.equal(a.budget,1);assert.equal(a.alternative,1);assert.equal(b.selected,2);assert.equal(b.sold,1);assert.deepEqual(nf09DemandReport({}),[]);
+});

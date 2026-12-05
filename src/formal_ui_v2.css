@@ -937,3 +937,10 @@ html[data-oddpot-dev="1"] body:has(.ui2-shell) #oddpot-build-label{left:auto;rig
 
 /* NF05B: a single notebook, with a compact expandable inherited preface. */
 .nf05b-notebook{margin:0 0 10px;border:1px solid #b99a66;border-radius:9px;background:#f0ddb5;color:#493729;overflow:hidden;box-shadow:inset 0 0 16px #9c733322}.nf05b-notebook>summary{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;min-height:44px;cursor:pointer;list-style:none}.nf05b-notebook>summary::-webkit-details-marker{display:none}.nf05b-notebook>summary strong,.nf05b-notebook>summary small{display:block}.nf05b-notebook>summary strong{font-size:15px}.nf05b-notebook>summary small{font-size:11px;line-height:1.5;color:#785c3d;margin-top:3px}.nf05b-page-count{font-size:11px;white-space:nowrap;flex-shrink:0}.nf05b-page-count:after{content:' ▾'}.nf05b-notebook[open] .nf05b-page-count:after{content:' ▴'}.nf05b-notebook .nf05a-book{padding:0 8px 8px;gap:8px}.nf05b-notebook .nf05a-book article{background:#f8eacb;padding:10px 12px}.nf05b-notebook .nf05a-book h3{font-size:15px}
+
+/* NF09: keep the entire dock within the visible Safari viewport after story transitions. */
+#app{height:var(--nf09-viewport-height,100dvh);max-height:var(--nf09-viewport-height,100dvh)}
+#app .ui2-shell{height:var(--nf09-viewport-height,100dvh);max-height:var(--nf09-viewport-height,100dvh)}
+#app .ui2-shell.ld-scene-first{--ld-room-bottom:calc(74px + env(safe-area-inset-bottom))}
+#app .ui2-shell.ld-scene-first>.dock{bottom:calc(12px + env(safe-area-inset-bottom))!important;min-height:54px!important}
+#app .nf09-demand{display:grid;gap:4px}.nf09-demand small{white-space:normal;line-height:1.35}

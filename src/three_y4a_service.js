@@ -2,7 +2,7 @@
 import {applyArm} from './three_y3d_pose.js?v=ld01a2';
 export function dinerAction(a,layout,service){
  if(a.plate)return {mode:'carry'};
- if(!service&&a.activity&&!a.walk){
+ if((!service||['boarResident','appraiser'].includes(a.kind))&&a.activity&&!a.walk){
   if(a.activity==='practice'){const station=layout.stoves[a.homeStation];if(station?.unlocked)return {mode:'cook',type:station.type,station,ambient:true};}
   return {mode:'ambient',activity:a.activity,elapsed:a.activityTime||0};
  }
@@ -57,7 +57,7 @@ export function createServiceRig(T,model,rounded){
    const arm=(i,v)=>applyArm(T,model.rig,i,handTarget(i,v),[i?1:-1,-.3,0]);
    if(k==='wipe'||k==='arrange'){cloth.visible=true;body.rotation.x=.16;head.rotation.x=.18;arm(0,[-.20+q*.075,.54,.25]);arm(1,[.24,.51,.15]);}
    else if(k==='prep'){body.rotation.x=.10;head.rotation.x=.14;arm(0,[-.19+q*.035,.55+Math.abs(q)*.035,.19]);arm(1,[.19,.56,.22]);}
-   else if(k==='inspect'){paper.visible=true;head.rotation.x=.24;arm(0,[-.16,.57,.22]);arm(1,[.18,.53,.19]);}
+   else if(k==='inspect'){paper.visible=role!=='appraiser';head.rotation.x=.24;arm(0,[-.16,.57,.22]);arm(1,[.18,.53,.19]);}
    else if(k==='greet'||k==='chat'){const wave=Math.sin(e*5)*.035;head.rotation.x=.04+Math.sin(e*3)*.07;arm(0,[-.29,.67+wave,.12]);arm(1,[.26,.45,.05]);}
    else {head.rotation.x=.07+Math.sin(e*1.3)*.025;arm(0,[-.25,.47,.09]);arm(1,[.25,.47,.09]);}
    return;

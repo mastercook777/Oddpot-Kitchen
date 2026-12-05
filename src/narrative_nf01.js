@@ -1,4 +1,4 @@
-import {nfStoryJoinCrew,nfProgressive,nfPrepRecommendation,nfFieldCompanionAvailable,nfBoarEscort,nfBoarJoin,ldCrewProfile,resolveLDLife,REGULAR_GUESTS,LD_CREW,nfMarketNextEncounter,nfMarketMeet,NF04D_MARKET_ORDER,firstStarAvailable,totalBusinessDay} from './engine.js?v=nf04d1-nf08';
+import {nfStoryJoinCrew,nfProgressive,nfPrepRecommendation,nfFieldCompanionAvailable,nfBoarEscort,nfBoarJoin,ldCrewProfile,resolveLDLife,REGULAR_GUESTS,LD_CREW,nfMarketNextEncounter,nfMarketMeet,NF04D_MARKET_ORDER,firstStarAvailable,totalBusinessDay} from './engine.js?v=nf04d1-nf08-nf09';
 // Narrative presentation is not an alternative transaction engine.
 // All eight scenes are grounded in the already available Living Days offer.
 const NF01_VOICES=Object.freeze({
@@ -82,7 +82,7 @@ export function nfDialogueClose(s){if(s?.nfDialogue)delete s.nfDialogue;}
 // NF02C: the scene is reconstructed from the persisted cursor, not a second save.
 export function nfDialogueCast(d){
  const current=d?.lines?.[d.cursor];if(!current)return [];
- const slots={};for(let i=0;i<=d.cursor;i++){const line=d.lines[i];if(!NF01_SPRITES.has(line.sprite))continue;const side=line.sprite==='chef'?'left':'right';slots[side]={side,sprite:line.sprite,speaker:line.speaker,entered:i===d.cursor&&!slots[side]};}
+ const slots={};for(let i=0;i<=d.cursor;i++){const line=d.lines[i];if(!NF01_SPRITES.has(line.sprite))continue;const side=line.sprite==='chef'?'left':'right';slots[side]={side,sprite:line.sprite,speaker:line.speaker,...(line.actorId?{actorId:line.actorId}:{}),entered:i===d.cursor&&!slots[side]};}
  return ['left','right'].filter(side=>slots[side]).map(side=>({...slots[side],active:slots[side].sprite===current.sprite&&slots[side].speaker===current.speaker}));
 }
 
@@ -209,7 +209,7 @@ const NF03_EVENTS=Object.freeze([
    nfKett('那边的路比森林难走。现在有些经验了，可以去峡谷找找他的消息。热泉峡谷，开放！')
   ]},
  {id:'hearth.crew.boar.distress',priority:120,eligible:s=>s.phase==='field'&&s.field?.nfRescue?.status==='trapped'&&!s.field.settled,instance:()=> 'hearth.crew.boar.distress',lines:s=>[
-  {speaker:'？？？',sprite:'boar',text:'喂——！有人吗？救命啊！这大家伙堵住了我的去路！'},nfKett('那边有人！难道就是街坊提到的炭火料理师？'),...(s.field.companionId==='raccoon'?[{speaker:'阿火',sprite:'raccoon',text:'老板，我们得打败这大家伙，救他出来！'}]:[nfKett('先打败首领，再过去救他！')])]},
+  {speaker:'？？？',sprite:'boar',actorId:'boar',text:'喂——！有人吗？救命啊！这大家伙堵住了我的去路！'},nfKett('那边有人！难道就是街坊提到的炭火料理师？'),...(s.field.companionId==='raccoon'?[{speaker:'阿火',sprite:'raccoon',text:'老板，我们得打败这大家伙，救他出来！'}]:[nfKett('先打败首领，再过去救他！')])]},
  {id:'hearth.crew.boar.rescue',priority:110,eligible:s=>s.phase==='field'&&s.field?.nfRescue?.status==='talking'&&!s.field.settled,
   instance:s=>'hearth.crew.boar.rescue.'+s.cycle+'.'+s.day,lines:()=>[
    {speaker:'小炭',sprite:'boar',text:'呼……可算有人来了！那家伙把我堵在这儿，我连烤叉都丢了。'},

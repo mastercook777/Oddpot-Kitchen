@@ -77,8 +77,8 @@ export function ldHomeActors(s,time,reduced=false){
   route.push(P(.50,.895,evening?'rest':'greet','down',4.8));
   actors.push({id:'home-waiter',kind:'waiter',level:crew.waiter.level||1,...ldHomeRoutine(route,time+offset+3.1,1.4,reduced)});
  }
- // NF08: resident, not a paid or productive employee until the real third stove exists.
- if(s.nfStory?.boarRescued&&!s.kitchen?.thirdUnlocked){const route=[P(.45,.332,'rest','down',5.0),P(.55,.332,'inspect','up',3.0)];actors.push({id:'home-boar-resident',kind:'boarResident',...ldHomeRoutine(route,time+offset+7.3,.85,reduced)});}
+ // NF09: a guest of the house, never a worker or an extra order.
+ const resident=nf09ResidentActor(s,time+offset,reduced);if(resident)actors.push(resident);
  // A face-to-face conversation is driven by real nearby dwell states.
  if(!reduced&&!hero.walk&&hero.direction==='up'&&hero.activityTime>.65&&hero.activityTime<2.3){
   const partner=actors.find(a=>!a.walk&&a.kind.startsWith('helper')&&Math.abs(a.x-hero.x)<.105&&a.direction==='down'&&a.activityTime>.35);
@@ -87,6 +87,16 @@ export function ldHomeActors(s,time,reduced=false){
  return actors;
 }
 
+export function nf09ResidentActor(s,time,reduced=false){
+ if(!s?.cb3Trial||s.activeWorld==='cloud'||!s.nfStory?.boarRescued||s.kitchen?.thirdUnlocked)return null;
+ const P=ldHomePoint,route=[P(.45,.332,'rest','down',4.2),P(.50,.332,'prep','up',3.6),P(.55,.332,'inspect','up',4.1),P(.50,.332,'chat','down',2.5)];
+ return {id:'home-boar-resident',kind:'boarResident',...ldHomeRoutine(route,time+7.3,.72,reduced),working:false};
+}
+export function nf09AppraiserActor(s,time,reduced=false){
+ const v=s?.service;if(!s?.cb3Trial||s.activeWorld==='cloud'||!v||s.phase!=='service'||!(v.ratingAttempt||v.secondStarStage||v.thirdStarJudgeIds?.length))return null;
+ const P=ldHomePoint,route=[P(.5,.74,'inspect','up',7),P(.5,.68,'inspect','up',8),P(.5,.74,'rest','up',4)];
+ return {id:'nf09-appraiser',kind:'appraiser',guestId:'hearth_appraiser',...ldHomeRoutine(route,time,.65,reduced),working:false};
+}
 // NF04D: actual visitor and chef share the safe central aisle, with no order or reward.
 export function nfVisitActors(s,actors,reduced=false){
  const v=s.nfVisit;if(!v||s.phase!=='forecast'||!s.cb3Trial||s.activeWorld==='cloud')return actors;

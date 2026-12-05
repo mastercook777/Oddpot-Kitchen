@@ -85,13 +85,13 @@ function nfAppraiserBust(){return [
 // NF02B: named, approved raster portraits; species alone never implies identity.
 const NF02B_URLS={kett:new URL('../assets/portraits/kett_bust_neutral_v1.webp',import.meta.url).href,ami:new URL('../assets/portraits/ami_bust_neutral_v1.webp',import.meta.url).href,boro:new URL('../assets/portraits/boro_bust_neutral_v1.webp',import.meta.url).href,bobo:new URL('../assets/portraits/bobo_bust_neutral_v1.webp',import.meta.url).href,raccoon:new URL('../assets/portraits/raccoon_bust_neutral_v1.webp',import.meta.url).href,rabbit:new URL('../assets/portraits/rabbit_bust_neutral_v1.webp',import.meta.url).href,boar:new URL('../assets/portraits/boar_bust_neutral_v1.webp',import.meta.url).href,otter:new URL('../assets/portraits/otter_bust_neutral_v1.webp',import.meta.url).href,owl:new URL('../assets/portraits/owl_bust_neutral_v1.webp',import.meta.url).href,mushroom:new URL('../assets/portraits/mushroom_bust_neutral_v1.webp',import.meta.url).href,red_panda:new URL('../assets/portraits/red_panda_bust_neutral_v1.webp',import.meta.url).href,dwarf:new URL('../assets/portraits/dwarf_bust_neutral_v1.webp',import.meta.url).href,deer:new URL('../assets/portraits/deer_bust_neutral_v1.webp',import.meta.url).href,hearth_appraiser:new URL('../assets/portraits/hearth_appraiser_bust_neutral_v1.webp',import.meta.url).href};
 const NF02B_IDENTITIES=Object.freeze({chef:['主厨','kett'],family:['阿米','ami'],adventurer:['伯罗','boro'],regular:['啵啵','bobo'],raccoon:['阿火','raccoon'],rabbit:['小芽','rabbit'],boar:['小炭','boar'],otter:['泡泡','otter'],owl:['咕咕','owl'],mushroom:['伞伞','mushroom'],red_panda:['栗栗','red_panda'],dwarf:['铁栗','dwarf'],deer:['苔芽','deer'],appraiser:['评鉴师','hearth_appraiser']});
-export function nfPortraitAsset(kind,speaker){
+export function nfPortraitAsset(kind,speaker,actorId=null){
  const p=Object.hasOwn(NF02B_IDENTITIES,kind)?NF02B_IDENTITIES[kind]:null;
- return p&&speaker===p[0]?p[1]:null;
+ return p&&(actorId!=null?actorId===p[1]:speaker===p[0])?p[1]:null;
 }
-export function nfPortraitMarkup(kind,speaker){
+export function nfPortraitMarkup(kind,speaker,actorId=null){
  let art='';if(kind==='appraiser'&&speaker==='评鉴师')art=nfAppraiserBust();else if(kind==='chef')art=nfKettBust();else if(kind==='family')art=nfMushroomBust();else if(kind==='regular')art=nfSlimeBust();else if(kind==='adventurer')art=nfAnimalBust('dwarf',false);else if(kind==='mushroom')art=nfMushroomBust(true);else if(Object.hasOwn(NF_BUST_PALETTES,kind))art=nfAnimalBust(kind);else return '';
  const fallback='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 220" data-nf-portrait="'+kind+'" aria-hidden="true" focusable="false">'+art+'</svg>';
- const asset=nfPortraitAsset(kind,speaker);if(!asset)return fallback;
+ const asset=nfPortraitAsset(kind,speaker,actorId);if(!asset)return fallback;
  return '<img data-nf-portrait="'+kind+'" data-nf-asset="'+asset+'" src="'+NF02B_URLS[asset]+'" alt="" width="768" height="1024" decoding="async" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span class="nf-raster-fallback" hidden>'+fallback+'</span>';
 }
