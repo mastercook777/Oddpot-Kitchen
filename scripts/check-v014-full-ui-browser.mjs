@@ -528,6 +528,19 @@ try{
    await page.locator('.dock [data-act="book"]').click();assert.equal(await page.locator('[data-book-tab="story"]').count(),0);await page.locator('.nf05b-notebook > summary').click();assert.equal(await page.locator('.nf05a-book article').count(),3);assert.match(await page.locator('.nf05a-book').innerText(),/页角的旧徽记/);await auditSheet(page,'NF05B notebook '+width);await page.screenshot({path:output+'/nf05b-notebook-'+width+'.png'});await page.locator('.nf05b-notebook > summary').click();await page.locator('[data-book-tab="guests"]').click();assert.match(await page.locator('.v102-guest-list').innerText(),/未遇见|熟客|偏好/);await page.locator('[data-book-tab="recipes"]').click();assert.equal(await page.locator('.nf05b-notebook').count(),1);await page.keyboard.press('Escape');await page.reload({waitUntil:'domcontentloaded'});await page.locator('.dock [data-act="book"]').waitFor({timeout:30000});assert.equal(await story.count(),0);assert.deepEqual(await page.evaluate(()=>[localStorage.getItem('oddpot-cb3-trial-v1'),localStorage.getItem('oddpot-prototype-v04')]),[null,null]);assert.deepEqual(errors,[]);
   }finally{await page.close();}
  }
+ // NF05C: real scene visits and evidence pages, online + generated offline.
+ for(const [width,height,devCase,event,steps,pages,stars] of [[320,568,'story-archive','archive',5,4,2],[375,667,'story-investigation','investigation',4,5,3],[390,844,'story-archive','archive',5,4,2]]){
+  const page=await browser.newPage({viewport:{width,height},isMobile:true,hasTouch:true,locale:'zh-CN'}),errors=[];page.on('pageerror',e=>errors.push(e.message));
+  try{
+   const u=new URL(width===320?'standalone.html':'index.html',url);for(const [k,v] of Object.entries({render:'2d',cb3:'1',dev:'1',devCase,devReset:'1'}))u.searchParams.set(k,v);
+   await page.goto(u.href,{waitUntil:'domcontentloaded'});const id='hearth.wanwei.'+event,story=page.locator('[data-nf-story="'+id+'"]');await story.waitFor({timeout:30000});
+   const read=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('oddpot-devtools-v1'))),before=await read();assert.equal(before.chapterProgress.stars,stars);
+   for(let i=0;i<steps;i++){assert.equal(await story.getAttribute('data-nf-step'),String(i));await page.locator('.nf-stage-dialogue[data-nf-revealed="1"]').waitFor();await page.locator('.nf-passage').click();if(i===0&&width===375){await page.reload({waitUntil:'domcontentloaded'});await story.waitFor({timeout:30000});}}
+   await story.waitFor({state:'hidden'});await page.waitForFunction(()=>!JSON.parse(localStorage.getItem('oddpot-devtools-v1')).nfVisit?.storyAppraiser,null,{timeout:20000});const after=await read();assert.equal(after.nfStory.completed.filter(k=>k===id).length,1);assert.equal(after.coins,before.coins);assert.deepEqual(after.inventory,before.inventory);assert.equal(after.chapterProgress.stars,stars);
+   await page.locator('.dock [data-act="book"]').click();await page.locator('.nf05b-notebook > summary').click();assert.equal(await page.locator('.nf05a-book article').count(),pages);assert.match(await page.locator('.nf05a-book').innerText(),event==='archive'?/公会旧档抄本/:/镇外旧址调查线索/);await auditSheet(page,'NF05C notebook '+width);await page.screenshot({path:output+'/nf05c-'+event+'-'+width+'.png'});await page.keyboard.press('Escape');
+   assert.deepEqual(await page.evaluate(()=>[localStorage.getItem('oddpot-cb3-trial-v1'),localStorage.getItem('oddpot-prototype-v04')]),[null,null]);assert.deepEqual(errors,[]);
+  }finally{await page.close();}
+ }
  // NF02B: real named guest dialogue, three mobile widths, local online and standalone.
  for(const [width,height] of [[320,568],[375,667],[390,844]]){
   for(const mode of ['online','offline']){
