@@ -485,7 +485,7 @@ await checkPortraitCapture(browser,url,out+'/portrait-capture',{local:true});
   const wanwei=new URL('index.html',url);for(const [k,v] of Object.entries({render:'3d',cb3:'1',dev:'1',devCase:'story-appraiser',devReset:'1'}))wanwei.searchParams.set(k,v);
   await page.goto(wanwei.href,{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>globalThis.__oddpotBuild?.boot==='ready',null,{timeout:25000});
   await page.waitForFunction(()=>Array.from(document.querySelectorAll('canvas')).some(c=>c.dataset.nfVisitActor==='hearth_appraiser'),null,{timeout:25000});
-  await page.locator('[data-nf-story="hearth.appraiser.intro"]').waitFor({timeout:30000});assert.ok(await page.locator('svg[data-nf-portrait="appraiser"]').isVisible());await page.screenshot({path:out+'/nf05a-appraiser-3d.png'});assert.deepEqual(errors,[]);
+  await page.locator('[data-nf-story="hearth.appraiser.intro"]').waitFor({timeout:30000});const appraiserPortrait=page.locator('img[data-nf-portrait="appraiser"][data-nf-asset="hearth_appraiser"]');await appraiserPortrait.waitFor({state:'visible'});await page.waitForFunction(()=>{const img=document.querySelector('img[data-nf-portrait="appraiser"][data-nf-asset="hearth_appraiser"]');return img?.complete&&img.naturalWidth===768&&img.naturalHeight===1024;});assert.equal(await page.locator('svg[data-nf-portrait="appraiser"]').isVisible(),false);await page.screenshot({path:out+'/nf05a-appraiser-3d.png'});assert.deepEqual(errors,[]);
 
  }finally{await page.close();}
  console.log('DEVTOOLS01 console, direct NF, reload, real reward, fresh replay, day/star/weather and exact isolated saves');
