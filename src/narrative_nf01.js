@@ -1,4 +1,4 @@
-import {nfStoryJoinCrew,nfProgressive,nfPrepRecommendation,nfFieldCompanionAvailable,nfBoarEscort,nfBoarJoin,ldCrewProfile,resolveLDLife,REGULAR_GUESTS,LD_CREW,nfMarketNextEncounter,nfMarketMeet,NF04D_MARKET_ORDER,firstStarAvailable,totalBusinessDay} from './engine.js?v=nf04d1';
+import {nfStoryJoinCrew,nfProgressive,nfPrepRecommendation,nfFieldCompanionAvailable,nfBoarEscort,nfBoarJoin,ldCrewProfile,resolveLDLife,REGULAR_GUESTS,LD_CREW,nfMarketNextEncounter,nfMarketMeet,NF04D_MARKET_ORDER,firstStarAvailable,totalBusinessDay} from './engine.js?v=nf04d1-nf08';
 // Narrative presentation is not an alternative transaction engine.
 // All eight scenes are grounded in the already available Living Days offer.
 const NF01_VOICES=Object.freeze({
@@ -219,7 +219,7 @@ const NF03_EVENTS=Object.freeze([
  {id:'hearth.crew.boar.join',priority:105,eligible:s=>['research','forecast'].includes(s.phase)&&s.nfStory.boarRescued===true&&!s.nfStory.boarJoined,
   instance:()=> 'hearth.crew.boar.join',lines:()=>[
    {speaker:'小炭',sprite:'boar',text:'终于回来了！我叫小炭，专门研究炭火料理。这里好暖和，让我先歇口气吧。'},
-   nfKett('当然！先住下吧，以后我们一起做些真正的炭火料理。'),
+   nfKett('当然！先住下吧，我给你介绍店里的伙伴。以后我们一起研究炭火料理。'),
    {speaker:'小炭',sprite:'boar',text:'一言为定！等我缓过来，也帮你们整理整理食材。'},
    nfKett('欢迎加入！今晚先好好休息，等厨房宽敞些，就给你留个位置。')
   ],onComplete:nfBoarJoin},

@@ -4,15 +4,15 @@ import {z2a2LiveSpeech,z2a2DrawSpeech} from './diner_speech_z2a2.js?v=cb3-r33';
 import {z2aOrderMark,z2aDrawMark} from './scene_hud_z2a.js?v=z2a3';
 import {createRecovery,sharedThree,visibleHost} from './three_y6a_recovery.js?v=y6a';
 // Y2a read-only 3D renderer. Original game remains the only simulation.
-import {dinerFloor,dinerQueueGuests,dinerGuide,ldWeatherId,ldRainNightFill} from './restaurant_scene_v075.js?v=y4d-ld02d';
+import {dinerFloor,dinerQueueGuests,dinerGuide,ldWeatherId,ldRainNightFill} from './restaurant_scene_v075.js?v=y4d-ld02d-nf08';
 import {RECIPES,CUSTOMERS} from './data.js';
 import {selectDiningSpeech,selectStaffSpeech} from './diner_ambience_v077.js?v=ld03a';
-import {homeKitchenChatter,ldHomeSpeechPalette,nfSyncCrewMarker} from './home_kitchen_v013j.js?v=nf04d';
+import {homeKitchenChatter,ldHomeSpeechPalette,nfSyncCrewMarker} from './home_kitchen_v013j.js?v=nf04d-nf08';
 import {roundedFactory} from './three_y1_models.js?v=y1';
 import {makeChefY2} from './three_y2b_chef.js?v=z2c12-nf04d4';
 import {ldCrewSpecies,makeLivingCrew} from './three_ld01_crew.js?v=nf05a';
 import {dinerAction,createServiceRig} from './three_y4a_service.js?v=y6-ld01c';
-import {DINER_TIMING,ldRestaurantGrowth} from './engine.js?v=ld04e';
+import {DINER_TIMING,ldRestaurantGrowth} from './engine.js?v=ld04e-nf08';
 import {mealLife} from './three_y6_life.js?v=y6';
 import {makeGuestFactory} from './three_y6_guests.js?v=y6';
 import {makeDishFactory} from './three_y6_dishes.js?v=y6';

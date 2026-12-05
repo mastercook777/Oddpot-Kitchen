@@ -1,4 +1,4 @@
-import {ldWeatherId,ldWeatherActive} from './restaurant_scene_v075.js?v=y4d-ld02d';
+import {ldWeatherId,ldWeatherActive} from './restaurant_scene_v075.js?v=y4d-ld02d-nf08';
 // Visual idle choreography only. Positions are normalized restaurant floor
 // coordinates; the real service actors take over as soon as a shift starts.
 export function homeKitchenActors(s,time,reducedMotion=false){
@@ -78,7 +78,7 @@ export function ldHomeActors(s,time,reduced=false){
   actors.push({id:'home-waiter',kind:'waiter',level:crew.waiter.level||1,...ldHomeRoutine(route,time+offset+3.1,1.4,reduced)});
  }
  // NF08: resident, not a paid or productive employee until the real third stove exists.
- if(s.nfStory?.boarRescued&&!s.kitchen?.thirdUnlocked){const route=[P(.65,.474,'rest','down',5.0),P(.62,.474,'inspect','up',3.0)];actors.push({id:'home-boar-resident',kind:'boarResident',...ldHomeRoutine(route,time+offset+7.3,.85,reduced)});}
+ if(s.nfStory?.boarRescued&&!s.kitchen?.thirdUnlocked){const route=[P(.45,.332,'rest','down',5.0),P(.55,.332,'inspect','up',3.0)];actors.push({id:'home-boar-resident',kind:'boarResident',...ldHomeRoutine(route,time+offset+7.3,.85,reduced)});}
  // A face-to-face conversation is driven by real nearby dwell states.
  if(!reduced&&!hero.walk&&hero.direction==='up'&&hero.activityTime>.65&&hero.activityTime<2.3){
   const partner=actors.find(a=>!a.walk&&a.kind.startsWith('helper')&&Math.abs(a.x-hero.x)<.105&&a.direction==='down'&&a.activityTime>.35);
