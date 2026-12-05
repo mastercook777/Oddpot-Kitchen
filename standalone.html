@@ -13821,7 +13821,7 @@ function devParty(config){
 function devWanwei(config){
  const investigation=config.id==='story-investigation',archive=config.id==='story-archive'||investigation,emblem=config.id==='story-emblem'||archive,oldfriend=config.id==='story-oldfriend'||emblem,s=devBase(42,{...config,day:investigation?12:archive?10:emblem?6:oldfriend?5:4,stars:investigation?3:archive?2:oldfriend?1:0});
  s._oddpotDev=devSignature(config);s.phase='forecast';devStaff(s,'raccoon');devStaff(s,'rabbit');
- s.nfStory={version:1,wanwei:true,mapGate:true,marketGate:true,completed:['hearth.day1.opening','hearth.crew.raccoon','hearth.crew.rabbit',...(oldfriend?['hearth.crew.boar.rumor']:[]),...(emblem?['hearth.wanwei.oldfriend']:[]),...(archive?['hearth.wanwei.emblem','hearth.market.open']:[]),...(investigation?['hearth.wanwei.archive']:[])],active:null,...(emblem?{wanweiOldfriendDay:5}:{})};
+ s.nfStory={version:1,wanwei:true,mapGate:true,marketGate:true,completed:['hearth.day1.opening','hearth.crew.raccoon','hearth.crew.rabbit',...(oldfriend?['hearth.crew.boar.rumor']:[]),...(emblem?['hearth.wanwei.oldfriend']:[]),...(archive?['hearth.wanwei.emblem','hearth.market.open']:[]),...(investigation?['hearth.wanwei.archive']:[])],active:null,...(emblem?{wanweiOldfriendDay:5}:{}),...(archive?{marketMeetDay:investigation?12:10}:{})};
  return s;
 }
 function devMakeState(config){return config.id.startsWith('story-')?devWanwei(config):config.id.startsWith('party-')?devParty(config):config.id.startsWith('scene-')?devScene(config):devEvent(config);}
