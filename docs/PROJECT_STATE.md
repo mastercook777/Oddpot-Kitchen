@@ -1,5 +1,7 @@
 # Oddpot Kitchen · 当前实现与技术边界
 **最近已验证正式基线** NF06 / e5eebed；main CI 47505238955、Pages 47505238041、公网 47505238864 成功。
+## NF08 候选范围
+[NF08 规格](NF08_CREW_INTEGRATION_SPEC.md)：救援前剧情、暂住、上岗及服务差异；候选待全量门禁。
 ## NF07 候选范围
 [规格与连续回放](NF07_PROGRESSION_AUDIT_SPEC.md)：备餐前无消耗时返回菜单，旧入口/既有预制不变。NF06 日常目标修复已上线。
 ## NF04D.4 实装与 D3 玩家反馈
