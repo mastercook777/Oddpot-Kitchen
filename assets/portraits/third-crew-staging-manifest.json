@@ -1,0 +1,114 @@
+{
+  "batch": "third-crew-portraits",
+  "status": "integrated in NF05B.1 candidate; published status requires release evidence",
+  "canvas": {
+    "width": 768,
+    "height": 1024,
+    "anchor": "bottom-center"
+  },
+  "assets": [
+    {
+      "id": "red_panda",
+      "name": "栗栗",
+      "expression": "neutral",
+      "artRevision": 1,
+      "path": "assets/portraits/red_panda_bust_neutral_v1.webp",
+      "gitBlob": "a4782dc1754a6ef26f1373f3054c451564a9d99d",
+      "bytes": 132004,
+      "sha256": "dd0d82cc1f11433f741e119c542f4d1067851d2245df4fde2efd0c5a5046aac3",
+      "visibleBounds": [
+        16,
+        72,
+        752,
+        1008
+      ],
+      "transparentPixelRatio": 0.33093007405598956,
+      "sourceDriveId": "1keuM4_tsezMfO1NWhRj7J5whgtG3Bogw",
+      "runtimeDriveId": "1k4AH69zNjQf28UPX4HUECvd6xOFUcG97",
+      "sourceSha256": "dfe60bc5232e9c67742f8a75391eaaa0f2d784836f14c1b57c34f0303b018d8c",
+      "sourceBytes": 1831491,
+      "sourceDimensions": [
+        1086,
+        1448
+      ],
+      "referenceNote": "Approved final half-body portrait based on user-selected proportion candidate; reddish orange fur, cream face markings, reddish chest, dark paws, moss-green apron and banded tail. Actual model and A-Huo V2 consulted in preceding design; exact image conditioning unverified.",
+      "approval": "user approved final portrait and archive 2026-12-04",
+      "styleStatus": "approved; runtime integrated candidate",
+      "technicalNote": "Original PNG copied unchanged; alpha below 8 cleared in runtime conversion, proportional resize and bottom-center placement, quality 92 WebP; decoded RGBA and light/dark preview checked. Drive PNG size and folder verified; runtime Git blob matches local file."
+    },
+    {
+      "id": "dwarf",
+      "name": "铁栗",
+      "expression": "neutral",
+      "artRevision": 1,
+      "path": "assets/portraits/dwarf_bust_neutral_v1.webp",
+      "gitBlob": "9e272068bef5d72d57f6c8df5d5f0a6e4ce88db6",
+      "bytes": 137872,
+      "sha256": "ccde54a0017e87e37c2d811797887611aeb14da88099915a1e18e207e4e4b2dd",
+      "visibleBounds": [
+        62,
+        152,
+        706,
+        1007
+      ],
+      "transparentPixelRatio": 0.4554634094238281,
+      "sourceDriveId": "1b_1F3qIW6T02ZmhgSL9yl6MhvuTkk3ix",
+      "runtimeDriveId": "1USBC4MJvu50DF_Lsvmsgh0PfvfoXF2lH",
+      "sourceSha256": "0ae6a8bae1b9fb7d82f69bee2f248fff8608482217b2f7868e490109d16d7424",
+      "sourceBytes": 2361743,
+      "sourceDimensions": [
+        1086,
+        1448
+      ],
+      "referenceNote": "Original approved darker apron and leather cap revision, not later unintended image generation. Boro actual WebP used as visible-height reference.",
+      "approval": "user approved portrait, size calibration and archive 2026-12-04",
+      "styleStatus": "approved; runtime integrated candidate",
+      "sizeCalibration": {
+        "reference": "boro_bust_neutral_v1.webp",
+        "referenceVisibleBounds": [
+          16,
+          152,
+          752,
+          1008
+        ],
+        "scaleRelativeToWidthFit": 0.875,
+        "subjectDimensions": [
+          644,
+          856
+        ],
+        "anchor": "bottom-center"
+      },
+      "technicalNote": "Original PNG copied unchanged; alpha below 8 cleared for runtime conversion, proportional resize to Boro visible height, quality 92 WebP; decoded RGBA checked. Drive PNG size and directory verified, runtime Git blob matches local."
+    },
+    {
+      "id": "deer",
+      "name": "苔芽",
+      "expression": "neutral",
+      "artRevision": 1,
+      "path": "assets/portraits/deer_bust_neutral_v1.webp",
+      "gitBlob": "65763286a307f17fc17af181115386b0c6471b4a",
+      "bytes": 99336,
+      "sha256": "935b192356bc7b243c0028270ac29d3b270d07b79fdccc34bd7a481b8f2baca0",
+      "visibleBounds": [
+        93,
+        16,
+        675,
+        1008
+      ],
+      "transparentPixelRatio": 0.5270258585611979,
+      "sourceDriveId": "1lEadFYQA-a89niGRvHZ-Ya6IALQbyAUM",
+      "runtimeDriveId": "1b3rtsQ6L76A17l-Zsn9ZS7BQVnunW_xW",
+      "sourceSha256": "23a9317de30946e50c64d73d3863fef8ffaec12b977af465a0f29ebee46fa30c",
+      "sourceBytes": 1270164,
+      "sourceDimensions": [
+        1086,
+        1448
+      ],
+      "referenceNote": "User-approved muted gray-purple apron version, with naturally distributed moss and leaves on antlers, warm tan fur, softened muzzle markings and cream pocket. Exact model image conditioning unverified.",
+      "approval": "user approved final portrait 2026-12-05",
+      "styleStatus": "approved; runtime integrated candidate",
+      "technicalNote": "PNG copied unchanged. Alpha below 8 cleared, proportionally resized to 992 px visible height, bottom-center anchor, quality 92 WebP; decoded RGBA and light/dark backgrounds checked. Local Git blob matches Drive runtime bytes."
+    }
+  ],
+  "pending": []
+}
