@@ -410,6 +410,25 @@ await checkPortraitCapture(browser,url,out+'/portrait-capture',{local:true});
  }
  console.log('LD04G real 3D projected noticeboard and mailbox, thought, single departure, equal room framing at 320/375/390');
 }
+// NF09: use a saved post-rescue menu, resize while the room is active, then enter prep.
+{
+ const s=newCB3Trial(42);s.onboarding.enabled=false;s.cycle=2;s.day=2;s.phase='menu';s.chapterProgress.stars=1;s.dining.tableCount=3;
+ s.nfStory={version:1,completed:['hearth.day1.opening','hearth.crew.raccoon','hearth.crew.rabbit','hearth.crew.boar.rumor','hearth.crew.boar.distress','hearth.crew.boar.join'],active:null,boarRescued:true,boarJoined:true,boarJoinDay:5,mapGate:true,wanwei:true};
+ s.crew.helper.hired=true;s.crew.helper.onDuty=true;s.crew.waiter.hired=true;s.crew.waiter.onDuty=true;
+ const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true});const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ try{
+  await page.addInitScript(x=>localStorage.setItem('oddpot-cb3-trial-v1',JSON.stringify(x)),s);
+  await page.goto(url+'?cb3=1&render=3d&title=skip',{waitUntil:'domcontentloaded'});
+  await page.waitForFunction(()=>document.querySelector('canvas[data-ld-activities]')?.dataset.ldActivities.includes('boarResident:'),null,{timeout:25000});
+  const assertDock=async()=>{await page.waitForFunction(()=>{const dock=document.querySelector('.dock');if(!dock)return false;const h=window.visualViewport?.height||innerHeight;return [...dock.querySelectorAll('button')].every(b=>{const r=b.getBoundingClientRect();return r.width>=44&&r.height>=44&&r.top>=0&&r.bottom<=h+1&&r.left>=-1&&r.right<=innerWidth+1;});},null,{timeout:15000});};
+  await assertDock();await page.setViewportSize({width:390,height:650});await assertDock();
+  await page.screenshot({path:out+'/nf09-post-rescue-menu-390.png'});
+  await page.locator('.dock [data-act="to-prep"]').click();await page.locator('.stage.prep').waitFor({timeout:15000});await assertDock();
+  await page.setViewportSize({width:390,height:844});await assertDock();await page.screenshot({path:out+'/nf09-post-rescue-prep-390.png'});
+  assert.deepEqual(errors,[]);
+ }finally{await page.close();}
+ console.log('NF09 saved post-rescue menu and prep, resident actor, resized viewport, fully visible dock');
+}
 // LD04E: reload the exact old market popup from the player's screenshot.
 {
  const s=newCB3Trial(15741);s.onboarding.enabled=false;s.day=2;s.dining.tableCount=4;for(const k of Object.keys(s.inventory))s.inventory[k]=100;s.phase='service';

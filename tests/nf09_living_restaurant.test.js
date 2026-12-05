@@ -42,6 +42,7 @@ test('NF09 resident is not a worker; appraisal observer does not consume an orde
  const snapshot=JSON.stringify(s),a=nf09AppraiserActor(s,10);assert.ok(a&&!a.order&&!a.seat);
  assert.equal(dinerAction({...a,activity:'inspect'},{},s.service).mode,'ambient');
  assert.equal(JSON.stringify(s),snapshot);s.service.ratingAttempt=false;assert.equal(nf09AppraiserActor(s,10),null);
+ s.phase='report';s.service=null;s.report={rating:{passed:true}};assert.equal(nf09AppraiserActor(s,10).activity,'chat');
  s.kitchen.thirdUnlocked=true;assert.equal(nf09BoarResident(s,0),null);
 });
 test('NF09 logs actual dish choices without forcing extra customers or sales',()=>{

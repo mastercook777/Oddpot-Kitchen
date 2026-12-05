@@ -50,10 +50,13 @@ export function nf09BoarResident(s,time,reduced=false){
  return {id:'home-boar-resident',kind:'boarResident',...ldHomeRoutine(route,time+7.3,.92,reduced),working:false};
 }
 export function nf09AppraiserActor(s,time,reduced=false){
- const v=s?.service;if(!s?.cb3Trial||s.activeWorld==='cloud'||!v||!(v.ratingAttempt||v.secondStarStage||v.thirdStarJudgeIds?.length)||!['service','report'].includes(s.phase))return null;
- const t=Math.max(0,v.time||0),q=reduced||s.phase==='report'?1:Math.min(1,t/3);
+ const v=s?.service,report=s?.phase==='report';
+ if(!s?.cb3Trial||s.activeWorld==='cloud'||!['service','report'].includes(s.phase))return null;
+ if(report?!(s.report?.rating||s.report?.secondRating||s.report?.thirdRating):!(v?.ratingAttempt||v?.secondStarStage||v?.thirdStarJudgeIds?.length))return null;
+ const t=Math.max(0,v?.time||0),q=reduced||report?1:Math.min(1,t/3);
  const x=q<.35?.50:.50-(q-.35)/.65*.35,y=q<.35?.945-(q/.35)*.05:.895;
- return {id:'nf09-appraiser',kind:'appraiser',guestId:'hearth_appraiser',x,y,direction:q<.35?'up':q<1?'left':'up',walk:q<1,working:false,activity:q<1?'walk':s.phase==='report'?'chat':Math.floor(t/4)%2?'inspect':'rest',activityTime:time%4};
+ const observing=v?.events?.slice(-8).some(e=>e.t>=t-3&&['ordered','served','delivered','seated','left','rejected','helper_finished','queue_left'].includes(e.type));
+ return {id:'nf09-appraiser',kind:'appraiser',guestId:'hearth_appraiser',x,y,direction:q<.35?'up':q<1?'left':'up',walk:q<1,working:false,activity:q<1?'walk':report?'chat':observing?'inspect':'rest',activityTime:time%4};
 }
 export function ldHomeActors(s,time,reduced=false){
  const crew=s.crew||{},evening=['report','upgrade'].includes(s.phase),prep=['menu','prep','research'].includes(s.phase),day=(s.cycle||1)*3+(s.day||1);
