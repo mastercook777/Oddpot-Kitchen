@@ -937,3 +937,7 @@ html[data-oddpot-dev="1"] body:has(.ui2-shell) #oddpot-build-label{left:auto;rig
 
 /* NF05B: a single notebook, with a compact expandable inherited preface. */
 .nf05b-notebook{margin:0 0 10px;border:1px solid #b99a66;border-radius:9px;background:#f0ddb5;color:#493729;overflow:hidden;box-shadow:inset 0 0 16px #9c733322}.nf05b-notebook>summary{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;min-height:44px;cursor:pointer;list-style:none}.nf05b-notebook>summary::-webkit-details-marker{display:none}.nf05b-notebook>summary strong,.nf05b-notebook>summary small{display:block}.nf05b-notebook>summary strong{font-size:15px}.nf05b-notebook>summary small{font-size:11px;line-height:1.5;color:#785c3d;margin-top:3px}.nf05b-page-count{font-size:11px;white-space:nowrap;flex-shrink:0}.nf05b-page-count:after{content:' ▾'}.nf05b-notebook[open] .nf05b-page-count:after{content:' ▴'}.nf05b-notebook .nf05a-book{padding:0 8px 8px;gap:8px}.nf05b-notebook .nf05a-book article{background:#f8eacb;padding:10px 12px}.nf05b-notebook .nf05a-book h3{font-size:15px}
+
+/* NF09: clamp shell to actual visible viewport without changing the accepted room projection or dock geometry. */
+html,body,#app{height:min(100dvh,var(--nf09-view-height,100dvh));max-height:min(100dvh,var(--nf09-view-height,100dvh))}
+#app .game-shell.ui2-shell{height:min(100dvh,var(--nf09-view-height,100dvh))!important;max-height:min(100dvh,var(--nf09-view-height,100dvh))!important}

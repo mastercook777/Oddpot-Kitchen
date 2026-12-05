@@ -1,4 +1,4 @@
-import {ldWeatherId,ldWeatherActive} from './restaurant_scene_v075.js?v=y4d-ld02d-nf08';
+import {ldWeatherId,ldWeatherActive} from './restaurant_scene_v075.js?v=y4d-ld02d-nf09';
 // Visual idle choreography only. Positions are normalized restaurant floor
 // coordinates; the real service actors take over as soon as a shift starts.
 export function homeKitchenActors(s,time,reducedMotion=false){
@@ -44,6 +44,20 @@ export function ldHomeRoutine(points,time,speed=1.2,reduced=false){
  }
  return dwell(points[0]);
 }
+export function nf09BoarResident(s,time,reduced=false){
+ if(!s?.cb3Trial||s.activeWorld==='cloud'||!s.nfStory?.boarRescued||s.kitchen?.thirdUnlocked)return null;
+ const P=ldHomePoint,service=s.phase==='service',route=service?[P(.915,.895,'rest','left',5),P(.915,.474,'inspect','left',4),P(.915,.895,'prep','up',3)]:[P(.45,.332,'rest','down',4),P(.55,.332,'prep','left',3),P(.50,.332,'inspect','up',3),P(.50,.474,'walk','down',0),P(.50,.895,'walk','down',0),P(.915,.895,'rest','left',5),P(.50,.895,'walk','left',0),P(.50,.474,'walk','up',0),P(.50,.332,'chat','left',3)];
+ return {id:'home-boar-resident',kind:'boarResident',...ldHomeRoutine(route,time+7.3,.92,reduced),working:false};
+}
+export function nf09AppraiserActor(s,time,reduced=false){
+ const v=s?.service,report=s?.phase==='report';
+ if(!s?.cb3Trial||s.activeWorld==='cloud'||!['service','report'].includes(s.phase))return null;
+ if(report?!(s.report?.rating||s.report?.secondRating||s.report?.thirdRating):!(v?.ratingAttempt||v?.secondStarStage||v?.thirdStarJudgeIds?.length))return null;
+ const t=Math.max(0,v?.time||0),q=reduced||report?1:Math.min(1,t/3);
+ const x=q<.35?.50:.50-(q-.35)/.65*.35,y=q<.35?.945-(q/.35)*.05:.895;
+ const observing=v?.events?.slice(-8).some(e=>e.t>=t-3&&['ordered','served','delivered','seated','left','rejected','helper_finished','queue_left'].includes(e.type));
+ return {id:'nf09-appraiser',kind:'appraiser',guestId:'hearth_appraiser',x,y,direction:q<.35?'up':q<1?'left':'up',walk:q<1,working:false,activity:q<1?'walk':report?'chat':observing?'inspect':'rest',activityTime:time%4};
+}
 export function ldHomeActors(s,time,reduced=false){
  const crew=s.crew||{},evening=['report','upgrade'].includes(s.phase),prep=['menu','prep','research'].includes(s.phase),day=(s.cycle||1)*3+(s.day||1);
  const seed=((Number(s.seed)||0)>>>0)%31,offset=(seed*.17+day*.83),P=ldHomePoint;
@@ -78,7 +92,7 @@ export function ldHomeActors(s,time,reduced=false){
   actors.push({id:'home-waiter',kind:'waiter',level:crew.waiter.level||1,...ldHomeRoutine(route,time+offset+3.1,1.4,reduced)});
  }
  // NF08: resident, not a paid or productive employee until the real third stove exists.
- if(s.nfStory?.boarRescued&&!s.kitchen?.thirdUnlocked){const route=[P(.45,.332,'rest','down',5.0),P(.55,.332,'inspect','up',3.0)];actors.push({id:'home-boar-resident',kind:'boarResident',...ldHomeRoutine(route,time+offset+7.3,.85,reduced)});}
+ const resident=nf09BoarResident(s,time+offset,reduced);if(resident)actors.push(resident);
  // A face-to-face conversation is driven by real nearby dwell states.
  if(!reduced&&!hero.walk&&hero.direction==='up'&&hero.activityTime>.65&&hero.activityTime<2.3){
   const partner=actors.find(a=>!a.walk&&a.kind.startsWith('helper')&&Math.abs(a.x-hero.x)<.105&&a.direction==='down'&&a.activityTime>.35);
