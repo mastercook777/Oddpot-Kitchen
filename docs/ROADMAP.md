@@ -1,6 +1,7 @@
 # Oddpot Kitchen · 当前开发路线
-2026-12-05；现行流程 [AGENTS](../AGENTS.md)，历史不作新授权。
+2026-12-06；现行流程 [AGENTS](../AGENTS.md)，历史不作新授权。
 ## 当前优先级
+- **NF10A 性能底座**：[规格](NF10A_PERFORMANCE_FOUNDATION_SPEC.md)，默认 60 FPS，先消除无效绘制、采样真机，再实施有证据的优化。NF10B 剧情/成长精修；NF11 Kitchen 2.0 受性能预算约束。
 1. **NF09 食堂生机与经营真实性**：[规格](NF09_LIVING_RESTAURANT_SPEC.md)，完整回归与公网验收优先，不扩章节。
 2. **NF08 伙伴融入**：[规格](NF08_CREW_INTEGRATION_SPEC.md)，完成后进行 Narrative Foundation 回归：[NF07 连续成长审查](NF07_PROGRESSION_AUDIT_SPEC.md)；NF06 已完成正式部署验证。
 2. Narrative Foundation 整体验收（场景化伙伴/熟客、首日节奏、渐进开放、万味主线）；修真正阻塞，不无限迭代非关键美术。
