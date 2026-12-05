@@ -17,3 +17,6 @@
 `src/app.js` 正式 UI/阶段/overlay；`src/engine.js` 业务与存档；`src/narrative_nf01.js` 剧情、访客；`src/formal_ui_v2.css` UI；真实 Three renderer/角色工厂、2D回退、`scripts/build-standalone.py`；`tests/`、`scripts/check-*.mjs` 实际回归。按任务追踪真实模块而非从历史文档猜路径。独立测试台与 portrait-capture.html 仅辅助实际正式场景。
 ## 不在当前实装范围
 第一章完整双重毕业、FTUE 收尾、Alpha 及云港新章节产品化按 ROADMAP 排队；旧云港入口存在不代表新章节已完成。旧已确认技术约束/实现记录按需查 [完整快照](archive/README.md)，旧候选状态不覆盖当前证据。
+
+## NF09 候选范围
+[规格](NF09_LIVING_RESTAURANT_SPEC.md)：视口保护、匿名正式立绘、双灶支援、评鉴师场景观察、暂住小炭动作、实际点单诊断。候选待门禁与公网同 SHA 验收，不视为已发布。
