@@ -1,14 +1,14 @@
 // DEVTOOLS-01. Explicit isolated local acceptance harness.
 import {newCB3Trial,REGULAR_GUESTS,LD_CREW,enterField,addFieldBag,settleField,createService,setServicePaused,tick,resumeBreak,closeService,prepareLDLife,ldLifeOffer,prepDish} from './engine.js?v=nf04d1';
 import {startActionField} from './field_v04.js?v=nf04b-nf04d1';
-import {nfDialogueOpen,nfDialogueStep} from './narrative_nf01.js?v=nf05b';
+import {nfDialogueOpen,nfDialogueStep} from './narrative_nf01.js?v=nf05c';
 export const DEV_SAVE_KEY='oddpot-devtools-v1';
 const DEV_SCENES={forecast:'清晨食堂',departure:'出发整装',explore:'森林实战',research:'料理研发',menu:'今晚菜单',prep:'备餐厨位',service:'营业实战（暂停）',report:'收工结算',upgrade:'食堂成长'};
 const DEV_EVENTS={rain_shelter:'屋檐下避雨',neighbor_swap:'邻居交换食材',recipe_idea:'伙伴料理灵感',staff_prep:'备料小发现',thank_you:'打烊感谢信',crew_supper:'伙伴收工时光'};
 export const DEV_CASES=Object.freeze([
  ...Object.entries(DEV_SCENES).map(([id,label])=>({id:'scene-'+id,label,group:'scene'})),
  ...['solo','raccoon','boar','both'].map((id,i)=>({id:'party-'+id,label:['整装 · 独行（未解锁）','整装 · 阿火同行','整装 · 小炭同行','整装 · 双候选'][i],group:'scene'})),
- ...[{id:'story-appraiser',label:'万味 · 首星评鉴师登门',group:'scene'},{id:'story-oldfriend',label:'万味 · 一星旧档与师傅线索',group:'scene'},{id:'story-emblem',label:'万味 · 旧食谱的残页徽记',group:'scene'}],
+ ...[{id:'story-appraiser',label:'万味 · 首星评鉴师登门',group:'scene'},{id:'story-oldfriend',label:'万味 · 一星旧档与师傅线索',group:'scene'},{id:'story-emblem',label:'万味 · 旧食谱的残页徽记',group:'scene'},{id:'story-archive',label:'万味 · 二星公会档案',group:'scene'},{id:'story-investigation',label:'万味 · 三星旧址调查线索',group:'scene'}],
  ...Object.values(REGULAR_GUESTS).map(g=>({id:'guest-'+g.segment,label:g.name+' · 对白验收',group:'guest'})),
  ...Object.values(REGULAR_GUESTS).map(g=>({id:'visit-'+g.segment,label:g.name+' · 完整登门演出',group:'guest'})),
  ...Object.entries(LD_CREW).map(([id,p])=>({id:'staff-'+id,label:p.name+' · '+p.title,group:'staff'})),
@@ -89,9 +89,9 @@ function devParty(config){
  s.nfCompanionDraft=id==='raccoon'||id==='boar'?id:null;return s;
 }
 function devWanwei(config){
- const emblem=config.id==='story-emblem',oldfriend=config.id==='story-oldfriend'||emblem,s=devBase(42,{...config,day:emblem?6:oldfriend?5:4,stars:oldfriend?1:0});
+ const investigation=config.id==='story-investigation',archive=config.id==='story-archive'||investigation,emblem=config.id==='story-emblem'||archive,oldfriend=config.id==='story-oldfriend'||emblem,s=devBase(42,{...config,day:investigation?12:archive?10:emblem?6:oldfriend?5:4,stars:investigation?3:archive?2:oldfriend?1:0});
  s._oddpotDev=devSignature(config);s.phase='forecast';devStaff(s,'raccoon');devStaff(s,'rabbit');
- s.nfStory={version:1,wanwei:true,mapGate:true,marketGate:true,completed:['hearth.day1.opening','hearth.crew.raccoon','hearth.crew.rabbit',...(oldfriend?['hearth.crew.boar.rumor']:[]),...(emblem?['hearth.wanwei.oldfriend']:[])],active:null,...(emblem?{wanweiOldfriendDay:5}:{})};
+ s.nfStory={version:1,wanwei:true,mapGate:true,marketGate:true,completed:['hearth.day1.opening','hearth.crew.raccoon','hearth.crew.rabbit',...(oldfriend?['hearth.crew.boar.rumor']:[]),...(emblem?['hearth.wanwei.oldfriend']:[]),...(archive?['hearth.wanwei.emblem','hearth.market.open']:[]),...(investigation?['hearth.wanwei.archive']:[])],active:null,...(emblem?{wanweiOldfriendDay:5}:{})};
  return s;
 }
 export function devMakeState(config){return config.id.startsWith('story-')?devWanwei(config):config.id.startsWith('party-')?devParty(config):config.id.startsWith('scene-')?devScene(config):devEvent(config);}
