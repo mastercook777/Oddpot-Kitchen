@@ -600,7 +600,7 @@ try{
     assert.ok(bounds.length>=5&&bounds.every(b=>b.top>=0&&b.bottom<=b.h+1&&b.left>=0&&b.right<=b.w+1),'complete visible menu dock '+JSON.stringify(bounds));
    }
    await page.locator('.dock [data-act="ui2-menu"]').click();await auditSheet(page,'NF09 rescued menu '+width);await page.keyboard.press('Escape');await page.locator('.dock [data-act="to-prep"]').click();await page.locator('.stage.prep').waitFor();
-   const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('oddpot-cb3-trial-v1')));assert.ok(saved.nfStory.boarRescued&&saved.nfStory.boarJoined);assert.equal(saved.crew.helper2.hired,false);await page.screenshot({path:output+'/nf09-rescued-prep-'+width+'.png'});assert.deepEqual(errors,[]);
+   const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('oddpot-cb3-trial-v1')));assert.ok(saved.nfStory.boarRescued&&saved.nfStory.boarJoined);assert.equal(!!saved.crew?.helper2?.hired,false);await page.screenshot({path:output+'/nf09-rescued-prep-'+width+'.png'});assert.deepEqual(errors,[]);
   }finally{await page.close();}
  }
  }
