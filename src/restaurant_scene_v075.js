@@ -125,7 +125,7 @@ export function dinerWaiterRoute(s,simTime,role='waiter'){
  const v=s?.service,g=dinerFloor(s),home=ldDinerEnabled(s)?{x:g.pass.x,y:.474}:g.pass;
  const moving=v?.orders?.find(o=>o.status==='delivering'&&(o.deliveryRole||'waiter')===role&&Number.isFinite(o.deliveryAt));
  let target=null,progress=0,returning=false,plate=false;
- if(moving){target=moving.tableId;progress=clamp075((simTime-moving.deliveryAt)/3,0,1);plate=true}
+ if(moving){target=moving.tableId;progress=clamp075((simTime-moving.deliveryAt)/(role==='waiter'&&v.crew?.waiter?.serviceStyle==='rabbit'?2:3),0,1);plate=true}
  else {
   const last=(v?.events||[]).slice().reverse().find(e=>e.type==='waiter_return'&&(e.role||'waiter')===role&&simTime-e.t>=0&&simTime-e.t<2);
   if(last){target=last.table;progress=1-clamp075((simTime-last.t)/2,0,1);returning=true}

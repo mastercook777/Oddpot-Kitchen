@@ -7,7 +7,7 @@ import {ING} from './data.js?v=0.15.0-alpha.3';
 import {steamPulseStats,steamPulseTargets,startSteamMist,steamMistContains,stepSteamMist,STEAM_COMBAT} from './field_steam_v015e.js?v=0.15.0-alpha.5';
 import {fieldHarvestTargetSuffix} from './field_target_v012f.js?v=0.13.0-alpha.9';
 import {meleeProfile,meleeAttackWouldHit} from './field_combat_feedback_v084.js?v=0.8.4';
-import {clamp, rand, settleField,addFieldBag,resolveSpecialFieldEvent,nfBoarSpawn,nfBoarContact} from './engine.js?v=nf04d1';
+import {clamp, rand, settleField,addFieldBag,resolveSpecialFieldEvent,nfBoarSpawn,nfBoarContact,nfBoarRescuePending} from './engine.js?v=nf04d1-nf08';
 import {hazardPhase,fieldTilePath} from './field_rules_v011a.js';
 import {fieldEnemySpawnCandidates} from './field_world_v011b1.js';
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
@@ -66,10 +66,18 @@ export function startActionField(s){
    isBoss:true,x:p.x,y:p.y,hp:10,maxHp:10,cooldown:2.5,
    warning:0,phase:0,slowTime:0,lootDropped:false});
  }
+ // NF08: actual trapped actor before the boss fight; contact stays gated on boss death.
+ nf08PrepareRescueActor(s);
  // A target is always safely reachable before enemy engagement. Additional
  // meat from a combat-only reward sits near the high-risk side branch.
  f.nodes=f.nodes.map(n=>({...n,x:n.x+.5,y:n.y+.5,type:n.type==='danger'?'combat':n.type}));
  return true;
+}
+function nf08PrepareRescueActor(s){
+ const f=s.field;if(!f?.action||f.nfRescue||f.settled||f.finished||f.region!=='spring'||f.segmentIndex!==3||!nfBoarRescuePending(s))return false;
+ const boss=f.enemies.find(e=>e.kind==='boss_ember'&&e.isBoss&&e.hp>0);
+ if(boss){const q=[{x:boss.x-1.5,y:boss.y},{x:boss.x+1.5,y:boss.y},{x:boss.x,y:boss.y+1.5},{x:boss.x,y:boss.y-1.5}].find(p=>!blocked(f,p)&&clearLineOfFire(f,boss,p))||{x:boss.x,y:boss.y};f.nfRescue={id:'boar',...q,facing:{x:0,y:1},status:'trapped',moving:false};return true;}
+ return false;
 }
 function blocked(f,p,r=.20){return p.x<r||p.y<r||p.x>f.worldW-r||p.y>f.worldH-r||f.obstacles.some(o=>Math.abs(p.x-(o.x+.5))<.40+r&&Math.abs(p.y-(o.y+.5))<.40+r)}
 export function addBag(f,id,n){return addFieldBag(f,id,n)}
@@ -329,6 +337,8 @@ export function resolveFieldEvent(s,choice){const f=s.field;if(f?.nodes?.some(n=
 export function stepActionField(s,axisX,axisY,dt){
  const f=s.field;if(s.phase!=='field'||!f?.action||f.finished||f.settled||f.activeEvent)return null;
  if(f.segmentStatus==='choice'||f.nfRescue?.status==='talking')return null;
+ nf08PrepareRescueActor(s);
+ if(f.nfRescue?.status==='trapped'&&!s.nfStory?.completed.includes('hearth.crew.boar.distress'))return 'nf_rescue';
  dt=clamp(Number(dt)||0,0,.06); f.elapsed+=dt;stepSteamMist(f,dt);f.guardTime=Math.max(0,(f.guardTime||0)-dt);
  f.shieldFlash=Math.max(0,(f.shieldFlash||0)-dt);
  f.combatJolt=Math.max(0,(f.combatJolt||0)-dt);
