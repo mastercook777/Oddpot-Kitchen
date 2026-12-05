@@ -1,5 +1,8 @@
+# v0.16-CB3-NF06 · 每日目标与进度一致性（候选）
+- 剧情 CB3 日常任务不再要求指定辛辣销量，原种子槽改为实际售出两种不同料理；旧模式、已冻结目标与奖励不变。[规格](docs/NF06_DAILY_GOALS_SPEC.md)。L2 发布证据待核验。
+
 # v0.16-CB3-NF05C · 公会档案与遗迹线索
-- 二星档案抄本、三星调查动机；真实星级与既有手记联动，CB3 不虚称传送门开放。[规格与候选记录](docs/NF05C_GUILD_ARCHIVE_SPEC.md)。发布证据待本批次 L2 核验。
+- 二星档案抄本、三星调查动机；真实星级与既有手记联动，CB3 不虚称传送门开放。[规格与候选记录](docs/NF05C_GUILD_ARCHIVE_SPEC.md)。[PR #256](https://github.com/mastercook777/Oddpot-Kitchen/pull/256)；b8129d5 main CI 47491241351、公网验收 47491241310 均成功。
 
 # NF05B.1 · 正式角色立绘补全（候选，发布证据以 Actions 为准）
 
