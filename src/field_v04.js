@@ -7,7 +7,7 @@ import {ING} from './data.js?v=0.15.0-alpha.3';
 import {steamPulseStats,steamPulseTargets,startSteamMist,steamMistContains,stepSteamMist,STEAM_COMBAT} from './field_steam_v015e.js?v=0.15.0-alpha.5';
 import {fieldHarvestTargetSuffix} from './field_target_v012f.js?v=0.13.0-alpha.9';
 import {meleeProfile,meleeAttackWouldHit} from './field_combat_feedback_v084.js?v=0.8.4';
-import {clamp, rand, settleField,addFieldBag,resolveSpecialFieldEvent,nfBoarSpawn,nfBoarContact,nfBoarRescuePending} from './engine.js?v=nf04d1-nf08';
+import {clamp, rand, settleField,addFieldBag,resolveSpecialFieldEvent,nfBoarSpawn,nfBoarContact,nfBoarRescuePending} from './engine.js?v=nf10b';
 import {hazardPhase,fieldTilePath} from './field_rules_v011a.js';
 import {fieldEnemySpawnCandidates} from './field_world_v011b1.js';
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
@@ -22,7 +22,7 @@ const pushMsg=(f,message)=>{f.actionMessage=message;f.actionMessageTTL=2.7;};
 export function startActionField(s){
  const f=s.field;if(!f||f.action)return false;
  f.action=true;f.pos={...(f.spawn||{x:4.5,y:9.4})};f.x=f.pos.x;f.y=f.pos.y;
- if(['raccoon','boar'].includes(f.companionId)){const offsets=[{x:.8,y:0},{x:-.8,y:0},{x:0,y:-.8},{x:0,y:.8}];const p=offsets.map(d=>({x:f.pos.x+d.x,y:f.pos.y+d.y})).find(p=>!blocked(f,p)&&clearLineOfFire(f,f.pos,p))||f.pos;f.companion={id:f.companionId,x:p.x,y:p.y,facing:{x:0,y:-1},cooldown:.4,attackFx:0,moving:false};}
+ if(['raccoon','boar'].includes(f.companionId)){const offsets=[{x:.8,y:0},{x:-.8,y:0},{x:0,y:-.8},{x:0,y:.8}];const p=offsets.map(d=>({x:f.pos.x+d.x,y:f.pos.y+d.y})).find(p=>!blocked(f,p,nf10CompanionRadius(f.companionId))&&clearLineOfFire(f,f.pos,p))||f.pos;f.companion={id:f.companionId,x:p.x,y:p.y,facing:{x:0,y:-1},cooldown:.4,attackFx:0,moving:false};}
  f.elapsed=0;f.harvestProgress=0;f.harvestNode=null;f.attackCd=0;f.skillCd??=0;f.damageCd=0;f.guardTime??=0;f.shieldCharge??=(f.weapon?.type==='WOK');f.shieldCooldown??=0;f.shieldFlash??=0;f.activeEvent=null;
  f.impactFx=[];f.combatJolt=0;f.skillOrigin=null;f.potBurst=null;f.steamMist=null;f.projectiles=[];f.playerProjectiles=[];f.attackFx=null;f.skillFx=0;f.hurtFx=0;f.hitFlash=0;f.hitShake=0;f.hitDir=null;f.popFx=[];f.facing={x:0,y:-1};f.moving=false;f.actionMessage='移动寻找食材。靠近目标会自动采集。';f.actionMessageTTL=4;
  const profile=f.biome||{},mix=profile.enemyMix||[f.region==='spring'?'pepper':'chicken'];
@@ -79,6 +79,7 @@ function nf08PrepareRescueActor(s){
  if(boss){const q=[{x:boss.x-1.5,y:boss.y},{x:boss.x+1.5,y:boss.y},{x:boss.x,y:boss.y+1.5},{x:boss.x,y:boss.y-1.5}].find(p=>!blocked(f,p)&&clearLineOfFire(f,boss,p))||{x:boss.x,y:boss.y};f.nfRescue={id:'boar',...q,facing:{x:0,y:1},status:'trapped',moving:false};return true;}
  return false;
 }
+function nf10CompanionRadius(id){return id==='boar'?.30:.20;}
 function blocked(f,p,r=.20){return p.x<r||p.y<r||p.x>f.worldW-r||p.y>f.worldH-r||f.obstacles.some(o=>Math.abs(p.x-(o.x+.5))<.40+r&&Math.abs(p.y-(o.y+.5))<.40+r)}
 export function addBag(f,id,n){return addFieldBag(f,id,n)}
 function damageEnemy(s,e,amount=1,kind='wok',origin=s.field.pos){
@@ -137,7 +138,8 @@ function nfStepCompanion(s,dt,c=s.field.companion){
  const fork=!escort&&c.id==='boar',reach=fork?1.5:1.12,motion=fork?NF_BOAR_SWING:{hit:.22,hold:.34,end:.56};
  const hero=f.pos,gap=dist(c,hero),face=(a,b)=>{const d=dist(a,b)||1;return{x:(b.x-a.x)/d,y:(b.y-a.y)/d};};
  c.cooldown=Math.max(0,(c.cooldown||0)-dt);c.attackFx=Math.max(0,(c.attackFx||0)-dt);c.repath=Math.max(0,(c.repath||0)-dt);c.moving=false;if(c.id==='boar')c.gaitSpeed=0;
- const clearMove=(a,b)=>{const length=dist(a,b);if(blocked(f,b))return false;for(let d=.10;d<length;d+=.10)if(blocked(f,{x:a.x+(b.x-a.x)*d/length,y:a.y+(b.y-a.y)*d/length}))return false;return true;};
+ const radius=nf10CompanionRadius(c.id),bodyBlocked=p=>blocked(f,p,radius);
+ const clearMove=(a,b)=>{const length=dist(a,b);if(bodyBlocked(b))return false;for(let d=.10;d<length;d+=.10)if(bodyBlocked({x:a.x+(b.x-a.x)*d/length,y:a.y+(b.y-a.y)*d/length}))return false;return true;};
  const within=e=>e&&e.hp>0&&dist(hero,e)<=2.8;
  const stop=()=>{c.speed=Math.max(0,(c.speed||0)-12*dt);c.moving=false;};
  if(c.swing){
@@ -154,13 +156,13 @@ function nfStepCompanion(s,dt,c=s.field.companion){
  const target=!escort&&gap<=3.1?f.enemies.filter(within).filter(e=>clearLineOfFire(f,c,e)).sort((a,b)=>dist(c,a)-dist(c,b)||String(a.id).localeCompare(String(b.id)))[0]:null;
  let goal=null,state='follow';
  if(target&&dist(c,target)<=reach&&c.cooldown<=0){c.facing=face(c,target);c.swing={id:target.id,time:0,hit:false};c.attackFx=motion.end;c.cooldown=fork?1.6:1.35;c.state='windup';stop();return;}
- if(target&&dist(c,target)>reach-.07&&c.cooldown<.35){const v=face(target,c);goal={x:target.x+v.x*(fork?1.18:.85),y:target.y+v.y*(fork?1.18:.85)};state='engage';if(blocked(f,goal))goal=null;}
+ if(target&&dist(c,target)>reach-.07&&c.cooldown<.35){const v=face(target,c);goal={x:target.x+v.x*(fork?1.18:.85),y:target.y+v.y*(fork?1.18:.85)};state='engage';if(bodyBlocked(goal))goal=null;}
  if(!goal){
   const h=f.facing||{x:0,y:-1};c.followHeading??={...h};if(f.moving){const k=Math.min(1,dt*6);c.followHeading.x+=(h.x-c.followHeading.x)*k;c.followHeading.y+=(h.y-c.followHeading.y)*k;}
   const len=Math.hypot(c.followHeading.x,c.followHeading.y)||1,dx=c.followHeading.x/len,dy=c.followHeading.y/len;
   const offsets=[{x:-dx*.86-dy*.75,y:-dy*.86+dx*.75},{x:-dx*.86+dy*.75,y:-dy*.86-dx*.75},{x:-dx*.92,y:-dy*.92}];
   if(escort&&f.companion)offsets.reverse();
-  goal=offsets.map(v=>({x:hero.x+v.x,y:hero.y+v.y})).find(p=>!blocked(f,p)&&clearMove(hero,p))||hero;
+  goal=offsets.map(v=>({x:hero.x+v.x,y:hero.y+v.y})).find(p=>!bodyBlocked(p)&&clearMove(hero,p))||hero;
   if(gap>2.65||!clearMove(c,hero)){state='return';if(!clearMove(c,goal))goal=hero;c.idleGoal=null;}
   else if(!escort&&!f.moving&&gap<1.65){
    c.idleClock=(c.idleClock??1.2)-dt;
@@ -179,8 +181,8 @@ function nfStepCompanion(s,dt,c=s.field.companion){
  const v=face(c,goal),max=state==='return'?3.65:state==='explore'?1.25:state==='engage'?3.1:3.05;
  const desired=Math.min(max,Math.max(.35,(d-dead)*5));c.speed=(c.speed||0)+(desired-(c.speed||0))*Math.min(1,dt*9);
  const step=Math.min(d-dead,c.speed*dt),before={x:c.x,y:c.y};
- const px={x:c.x+v.x*step,y:c.y};if(!blocked(f,px))c.x=px.x;
- const py={x:c.x,y:c.y+v.y*step};if(!blocked(f,py))c.y=py.y;
+ const px={x:c.x+v.x*step,y:c.y};if(!bodyBlocked(px))c.x=px.x;
+ const py={x:c.x,y:c.y+v.y*step};if(!bodyBlocked(py))c.y=py.y;
  const travelled=dist(before,c);c.moving=travelled>.001;if(c.moving){c.facing=face(before,c);if(c.id==='boar'){c.gaitDistance=(Number(c.gaitDistance)||0)+travelled;c.gaitSpeed=travelled/Math.max(.001,dt);}}
 }
 function potLaunch(f,target,damage=1,radius=.65,slow=0){
