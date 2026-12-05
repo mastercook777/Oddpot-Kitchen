@@ -808,10 +808,14 @@ export function consume(s,ids,txn,forPremium=false){if(!canUse(s,ids,forPremium)
 export function nextPhase(s,phase){s.phase=phase;s.step++;return s}
 // Navigate within a work period, not across a gameplay boundary. Do not
 // advance the transaction sequence or clear any chosen/crafted resources.
+// Before the first real preparation transaction, changing the menu is reversible.
+export function nfCanReturnToMenu(s){
+ return nfProgressive(s)&&!!formalCBChapter(s)&&s.phase==='prep'&&!s.service&&!s.cook&&!s.researchReceipt&&!(s.prepCost>0)&&!Object.values(s.prep||{}).some(n=>n>0)&&!Object.values(s.prepVariants||{}).some(v=>Array.isArray(v)&&v.length);
+}
 export function switchWorkstation(s,target){
  const morning=!s.field&&!s.cook&&((s.phase==='forecast'&&target==='field')||(s.phase==='field'&&target==='forecast'));
  const midday=!s.cook&&!s.researchReceipt&&((s.phase==='research'&&target==='menu')||(s.phase==='menu'&&target==='research'));
- if(!morning&&!midday)return false;
+ if(!morning&&!midday&&!(target==='menu'&&nfCanReturnToMenu(s)))return false;
  s.phase=target;return true;
 }
 
