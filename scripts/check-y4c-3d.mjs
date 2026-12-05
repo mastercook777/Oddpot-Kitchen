@@ -469,7 +469,7 @@ await checkPortraitCapture(browser,url,out+'/portrait-capture',{local:true});
 {
  const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true});const errors=[];page.on('pageerror',e=>errors.push(e.message));
  try{
-  await page.goto(url+'developer.html',{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>document.documentElement.dataset.devReady==='1');assert.equal(await page.locator('[data-dev-case]').count(),37);assert.equal(await page.locator('[data-dev-case="story-emblem"]').count(),1);
+  await page.goto(url+'developer.html',{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>document.documentElement.dataset.devReady==='1');assert.equal(await page.locator('[data-dev-case]').count(),39);assert.equal(await page.locator('[data-dev-case="story-emblem"]').count(),1);
   const normal=JSON.stringify(newCB3Trial(1337)),legacy=JSON.stringify({marker:'legacy-do-not-change'});await page.evaluate(([a,b])=>{localStorage.setItem('oddpot-cb3-trial-v1',a);localStorage.setItem('oddpot-prototype-v04',b)},[normal,legacy]);
   await page.locator('#dev-render').selectOption('2d');await page.locator('[data-dev-case="guest-family"]').click();await page.waitForFunction(()=>globalThis.__oddpotBuild?.boot==='ready',null,{timeout:25000});
   const sheet=page.locator('[data-ld-life-offer="regular_visit"]');await sheet.waitFor({timeout:15000});assert.equal(await sheet.getAttribute('data-nf-step'),'1');assert.equal(await page.locator('img[data-nf-asset="ami"]').count(),1);assert.equal(new URL(page.url()).searchParams.has('devReset'),false);assert.ok(await page.locator('#oddpot-dev-return').isVisible());
