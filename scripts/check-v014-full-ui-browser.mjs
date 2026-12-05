@@ -2,8 +2,10 @@ import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
 import {mkdir} from 'node:fs/promises';
-import {newCB3Trial,newGame,createService,setServicePaused,tick,resumeBreak,closeService,ROOM_EXPANSION_COST,completeFieldSegment} from '../src/engine.js';
+import {newCB3Trial,newGame,createService,setServicePaused,tick,resumeBreak,closeService,ROOM_EXPANSION_COST,completeFieldSegment,enterField,chooseFieldBranch,nfBoarSpawn,nfBoarContact} from '../src/engine.js';
 
+import {startActionField} from '../src/field_v04.js';
+import {nfStoryInit,nfStorySchedule,nfStoryActive,nfStoryAdvance} from '../src/narrative_nf01.js';
 const storageKey='oddpot-prototype-v04';
 const url='http://127.0.0.1:5173/';
 const output='docs/screenshots/v014-full-ui';
@@ -576,5 +578,30 @@ try{
     assert.deepEqual(errors,[]);
    }finally{await page.close();}
   }
+ }
+ // NF09: actual rescue dialog and return-to-menu browser path, including a smaller visual viewport.
+ {
+ const makeRescue=()=>{const s=newCB3Trial(42);nfStoryInit(s);s.onboarding.enabled=false;s.cycle=3;s.day=2;s.phase='field';s.chapterProgress.stars=1;s.nfStory.completed.push('hearth.day1.opening','hearth.crew.raccoon','hearth.crew.rabbit','hearth.crew.boar.rumor');assert.ok(enterField(s,'spring_risk'));assert.ok(startActionField(s));for(let i=0;i<2;i++){s.field.nodes.find(n=>n.key==='target').claimed=true;assert.ok(completeFieldSegment(s));const branch=s.field.choices.find(q=>q.danger)||s.field.choices[0];assert.ok(chooseFieldBranch(s,branch.choiceId));assert.ok(startActionField(s));}assert.equal(s.field.nfRescue.status,'trapped');return s;};
+ const closeStory=async(page,id)=>{const story=page.locator('[data-nf-story="'+id+'"]');await story.waitFor({timeout:20000});for(let i=0;i<20&&await story.count();i++){await page.locator('.nf-passage').click();}assert.equal(await story.count(),0,id+' finished');};
+ for(const [width,height] of [[320,568],[375,667],[390,844]]){
+  const page=await browser.newPage({viewport:{width,height},isMobile:true,hasTouch:true,locale:'zh-CN'}),errors=[];page.on('pageerror',e=>errors.push(e.message));
+  try{
+   const s=makeRescue();nfStorySchedule(s);await page.addInitScript(x=>{if(!localStorage.getItem('oddpot-cb3-trial-v1'))localStorage.setItem('oddpot-cb3-trial-v1',JSON.stringify(x));},s);
+   await page.goto(url+'?cb3=1&title=skip',{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>globalThis.__oddpotBuild?.boot==='ready');const distress=page.locator('[data-nf-story="hearth.crew.boar.distress"]');await distress.waitFor();assert.match(await distress.locator('.nf-chapter').innerText(),/？？？/);const art=distress.locator('img[data-nf-asset="boar"]');await art.waitFor();await art.evaluate(e=>e.decode());await closeStory(page,'hearth.crew.boar.distress');
+   // Controlled battle result fixture; escort, withdrawal and return are real UI actions.
+   nfStorySchedule(s);while(nfStoryActive(s))assert.ok(nfStoryAdvance(s));const f=s.field,boss=f.enemies.find(e=>e.kind==='boss_ember');assert.ok(boss);boss.hp=0;f.bossDefeated=boss.id;assert.ok(nfBoarSpawn(s,boss));f.pos={x:f.nfRescue.x,y:f.nfRescue.y};assert.ok(nfBoarContact(s));nfStorySchedule(s);
+   await page.evaluate(x=>localStorage.setItem('oddpot-cb3-trial-v1',JSON.stringify(x)),s);await page.reload({waitUntil:'domcontentloaded'});await page.waitForFunction(()=>globalThis.__oddpotBuild?.boot==='ready');await closeStory(page,'hearth.crew.boar.rescue');
+   await page.locator('[data-act="retreat"]').first().click();await page.locator('[data-act="harvest-confirm"]').click();await closeStory(page,'hearth.crew.boar.join');
+   await page.locator('[data-act="to-menu"]').click();await page.locator('.stage.menu').waitFor();
+   for(const h of [height,Math.max(420,height-100),height]){
+    await page.setViewportSize({width,height:h});
+    await page.waitForFunction(()=>Math.abs(parseFloat(document.documentElement.style.getPropertyValue('--nf09-viewport-height'))-Math.min(innerHeight,visualViewport.height))<=1);
+    const bounds=await page.evaluate(()=>{const h=visualViewport.height;return [...document.querySelectorAll('.dock .t3-tool')].map(e=>{const r=e.getBoundingClientRect();return {text:e.textContent,top:r.top,bottom:r.bottom,left:r.left,right:r.right,h,w:visualViewport.width};});});
+    assert.ok(bounds.length>=5&&bounds.every(b=>b.top>=0&&b.bottom<=b.h+1&&b.left>=0&&b.right<=b.w+1),'complete visible menu dock '+JSON.stringify(bounds));
+   }
+   await page.locator('.dock [data-act="ui2-menu"]').click();await auditSheet(page,'NF09 rescued menu '+width);await page.keyboard.press('Escape');await page.locator('.dock [data-act="to-prep"]').click();await page.locator('.stage.prep').waitFor();
+   const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('oddpot-cb3-trial-v1')));assert.ok(saved.nfStory.boarRescued&&saved.nfStory.boarJoined);assert.equal(saved.crew.helper2.hired,false);await page.screenshot({path:output+'/nf09-rescued-prep-'+width+'.png'});assert.deepEqual(errors,[]);
+  }finally{await page.close();}
+ }
  }
 }finally{if(browser)await browser.close();server.kill('SIGTERM');}

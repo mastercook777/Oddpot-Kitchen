@@ -490,6 +490,12 @@ await checkPortraitCapture(browser,url,out+'/portrait-capture',{local:true});
  }finally{await page.close();}
  console.log('DEVTOOLS01 console, direct NF, reload, real reward, fresh replay, day/star/weather and exact isolated saves');
 }
+// NF09: the same appraiser model is present during a real appraisal and does not create a guest order.
+{
+ const s=newCB3Trial(42);s.onboarding.enabled=false;s.cycle=2;s.day=1;s.phase='service';s.chapterProgress.requestDay=s.cycle+'-'+s.day;s.dining.tableCount=3;s.nfStory={version:1,completed:['hearth.day1.opening','hearth.crew.raccoon','hearth.crew.rabbit','hearth.appraiser.attempt.'+s.cycle+'-'+s.day],boarRescued:true,boarJoined:true,active:null};assert.ok(createService(s,{walkable:true}));assert.ok(s.service.ratingAttempt);s.service.time=5;
+ const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true});const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ try{await page.addInitScript(x=>localStorage.setItem('oddpot-cb3-trial-v1',JSON.stringify(x)),s);await page.goto(url+'?cb3=1&render=3d&title=skip',{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>globalThis.__oddpotBuild?.boot==='ready',null,{timeout:25000});await page.waitForFunction(()=>[...document.querySelectorAll('canvas')].some(c=>c.dataset.phase==='service'&&c.dataset.nfVisitActor==='hearth_appraiser'&&c.dataset.ldActivities?.includes('boarResident:')),null,{timeout:25000});const canvas=page.locator('canvas[data-nf-visit-actor="hearth_appraiser"]').first();assert.equal(Number(await canvas.getAttribute('data-order-count')),s.service.orders.length);await page.screenshot({path:out+'/nf09-appraiser-service.png'});assert.deepEqual(errors,[]);}finally{await page.close();}
+}
 // NF04D1 actual long-fork renderer: both hands on the forward shaft through the hit pose.
 {
  const s=newCB3Trial(17);s.onboarding.enabled=false;s.phase='field';s.nfStory={version:1,completed:['hearth.day1.opening'],boarJoined:true};s.kitchen.grillOwned=true;

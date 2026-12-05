@@ -1184,20 +1184,23 @@ export function selectArrivalDish(s,o){
  const weights=choices.map(x=>Math.exp((x.score-(best?.score||0))*.055)/(1+(counts[x.id]||0)*.38)*(1+((s.cbExperiment||formalCBChapter(s))?(x.craft.cb?.aroma||0):0)/100));
  if(s.cbExperiment||formalCBChapter(s))for(const x of choices)if(x.craft.cb?.aroma)record(s,{type:'cb_affix',affix:'aroma',order:o.id,recipeId:x.id,value:x.craft.cb.aroma});
  const total=weights.reduce((n,w)=>n+w,0);
- const trace=(selected)=>{if(!s.service)return;record(s,{type:'nf09_dish_choice',order:o.id,selected,candidates:options.map(x=>({id:x.id,score:x.score,reason:x.id===selected?'selected':!stocked.includes(x)?'stock':!eligible.includes(x)?'theme':!choices.includes(x)?(x.price>CUSTOMERS[o.segment].budget?'budget':'fit'):'alternative'}))});};
+ let premiumReason='special';
+ const trace=(selected,fit)=>{if(!s.cb3Trial||!Array.isArray(s.service?.events))return;const accepted=fit>=45?selected:null;const candidates=options.map(x=>({id:x.id,score:x.score,reason:x.id===accepted?'selected':!stocked.includes(x)?'stock':!eligible.includes(x)?'theme':!choices.includes(x)||x.score<45?(x.price>CUSTOMERS[o.segment].budget?'budget':'fit'):'alternative'}));if(p?.dayKey===currentPremiumDay(s)&&!candidates.some(x=>x.id===p.recipeId))candidates.push({id:p.recipeId,reason:p.recipeId===accepted?'selected':premiumReason});record(s,{type:'nf09_dish_choice',order:o.id,selected:accepted,candidates});};
  let cursor=roll*total,chosen=best;
  for(let i=0;i<choices.length;i++){cursor-=weights[i];if(cursor<0||i===choices.length-1){chosen=choices[i];break;}}
  const p=s.service?.premiumOffered,servedPremium=s.service?.orders?.filter(x=>x.premium).length||0;
+ if(p&&p.dayKey===currentPremiumDay(s)&&premiumGuestEligible(s,o))premiumReason=servedPremium>=p.limit?'limit':'stock';
  if(p&&p.dayKey===currentPremiumDay(s)&&premiumGuestEligible(s,o)&&servedPremium<p.limit){
   const special=RECIPES[p.recipeId],craft=p.craft||recipeCraftSnapshot(s,p.recipeId);
   if(special&&craft&&canUse(s,craft.ingredientIds,true)){
+   premiumReason='fit';
    const overlap=(p.craft?.recipeTags||special.tags).filter(t=>CUSTOMERS[o.segment].likes.includes(t)).length;
    const fit=clamp(53+overlap*18+(craft.quality>=85?8:0)+(craft.guestFitDelta?.[o.segment]||0),0,100);
    // A qualified diner can reject the dish: price/quality/style fit do matter.
    if(fit>=63&&fit>=((best?.score||50)-24)){
     o.premium=true;o.recipeId=p.recipeId;o.fit=fit;
     o.craft=clone({...craft,price:Math.round(craft.price*PREMIUM_PRICE_FACTOR)});
-    trace(o.recipeId);return {id:o.recipeId,score:fit,craft:o.craft,premium:true};
+    trace(o.recipeId,fit);return {id:o.recipeId,score:fit,craft:o.craft,premium:true};
    }
   }
  }
@@ -1205,7 +1208,7 @@ export function selectArrivalDish(s,o){
  const requested=!judged&&o.regularRequest&&o.regularRequest.guestId===o.guestId?stocked.find(x=>ldWishMatches(o.regularRequest,x.id,x.craft)&&x.score>=45&&(canUse(s,x.craft.ingredientIds)||(s.prep[x.id]||0)>0&&(!(s.prepVariants?.[x.id]||[]).length||(s.prepVariants[x.id]||[]).some(p=>p.variantId===x.craft.variantId)))):null;
  if(requested)chosen=requested;
  o.premium=false;o.recipeId=chosen?.id||null;o.fit=chosen?.score||0;o.craft=chosen?.craft?clone(chosen.craft):null;
- trace(o.recipeId);return chosen;
+ trace(o.recipeId,o.fit);return chosen;
 }
 // v0.5C: seeded nightly scenarios. Save/restore does not reroll guests or goals.
 export function serviceDayPlan(s){
@@ -1941,8 +1944,8 @@ if(Array.isArray(v.ldEventSchedule)&&!v.done&&ldTriggerServiceEvent(s,v))break;
 return true}
 export function challengeScore(v){const n=v.orders.length,served=v.orders.filter(o=>o.status==='served'),svc=Math.round(v.orders.reduce((x,o)=>x+(o.sat||0),0)/n),theme=Math.round(served.reduce((x,o)=>x+(RECIPES[o.recipeId].tags.some(t=>['辣','爆香'].includes(t))?100:50),0)/Math.max(n,1)),fulfillment=Math.round(100*served.length/n),judge=v.orders.find(o=>o.id===v.judgeOrderId)||v.orders[6],signature=judge?.status==='served'&&RECIPES[judge.recipeId].tags.some(t=>['辣','爆香'].includes(t))?(judge.quality||0):0;return {service:svc,theme,fulfillment,signature,score:Math.round(.4*svc+.25*theme+.2*fulfillment+.15*signature)} }
 export function nf09DemandReport(v){
- const rows={};for(const ev of v?.events||[])if(ev.type==='nf09_dish_choice')for(const c of ev.candidates||[]){const r=rows[c.id]??={id:c.id,considered:0,selected:0,stock:0,theme:0,budget:0,fit:0,alternative:0};r.considered++;if(Object.hasOwn(r,c.reason))r[c.reason]++;}
- return Object.values(rows).map(r=>({...r,sold:(v.orders||[]).filter(o=>o.recipeId===r.id&&o.status==='served').length}));
+ const rows={};for(const ev of v?.events||[])if(ev.type==='nf09_dish_choice')for(const c of ev.candidates||[]){const r=rows[c.id]??={id:c.id,considered:0,selected:0,stock:0,theme:0,budget:0,fit:0,alternative:0,special:0,limit:0};r.considered++;if(Object.hasOwn(r,c.reason))r[c.reason]++;}
+ return Object.values(rows).map(r=>({...r,ordered:(v.orders||[]).filter(o=>o.recipeId===r.id&&o.orderedAt!=null).length,sold:(v.orders||[]).filter(o=>o.recipeId===r.id&&o.status==='served').length}));
 }
 export function closeService(s){const v=s.service;if(!v||!v.done||v.reportBuilt)return false;v.reportBuilt=true;const served=v.orders.filter(o=>o.status==='served');const left=v.orders.filter(o=>o.status==='left');const rej=v.orders.filter(o=>o.status==='rejected');const byDish={},byCraft={},orderedByDish={};
 for(const o of v.orders)if(o.orderedAt!=null&&o.recipeId)orderedByDish[o.recipeId]=(orderedByDish[o.recipeId]||0)+1;

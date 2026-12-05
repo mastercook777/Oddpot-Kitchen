@@ -95,7 +95,10 @@ export function nf09ResidentActor(s,time,reduced=false){
 export function nf09AppraiserActor(s,time,reduced=false){
  const v=s?.service;if(!s?.cb3Trial||s.activeWorld==='cloud'||!v||s.phase!=='service'||!(v.ratingAttempt||v.secondStarStage||v.thirdStarJudgeIds?.length))return null;
  const P=ldHomePoint,route=[P(.5,.74,'inspect','up',7),P(.5,.68,'inspect','up',8),P(.5,.74,'rest','up',4)];
- return {id:'nf09-appraiser',kind:'appraiser',guestId:'hearth_appraiser',...ldHomeRoutine(route,time,.65,reduced),working:false};
+ let pose=ldHomeRoutine(route,Math.max(0,time-3),.65,reduced);
+ if(!reduced&&time<3)pose={x:.5,y:.93-.19*Math.max(0,time)/3,walk:true,activity:'walk',direction:'up',activityTime:time};
+ const recent=(v.events||[]).findLast(e=>['reviewed','served','left','rejected','delivered'].includes(e.type)&&e.t<=v.time&&v.time-e.t<=4);if(!reduced&&recent&&!pose.walk){pose.activity='inspect';pose.activityTime=v.time-recent.t;const guest=v.orders?.find(o=>o.id===recent.order);if(guest?.tableId!=null)pose.direction=guest.tableId%2===0?'left':'right';}
+ return {id:'nf09-appraiser',kind:'appraiser',guestId:'hearth_appraiser',...pose,working:false};
 }
 // NF04D: actual visitor and chef share the safe central aisle, with no order or reward.
 export function nfVisitActors(s,actors,reduced=false){
