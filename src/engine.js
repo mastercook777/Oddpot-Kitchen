@@ -496,7 +496,7 @@ export function buyThirdKitchenBundle(s){
  if(!thirdKitchenBundleAvailable(s))return false;
  if(!transact(s,'third-kitchen-crew-bundle','room_staff_upgrade',{},-THIRD_KITCHEN_BUNDLE_COST))return false;
  const k=ensureKitchen(s);k.thirdUnlocked=true;k.slots.push({type:'WOK',level:k.mastery.WOK});
- const p=ensureCrew(s).helper2;p.hired=true;p.onDuty=true;p.station=2;if(ldCrewEnabled(s)){p.ldId=ldCrewId(s,'helper2');p.ldJoinedDay=(s.cycle-1)*3+s.day;p.ldMastery??={};}
+ const p=ensureCrew(s).helper2;p.hired=true;p.onDuty=true;p.station=2;if(ldCrewEnabled(s)){p.ldId=ldCrewId(s,'helper2');p.ldJoinedDay=(s.cycle-1)*3+s.day;p.ldMastery??={};}if(nfProgressive(s)&&s.nfStory.boarJoined)s.nfStory.boarFirstShiftPending=true;
  return true;
 }
 export function ensureKitchen(s){
@@ -624,7 +624,7 @@ export const LD_CREW=Object.freeze({
  owl:{personality:'沉着细心',name:'咕咕',species:'owl',title:'猫头鹰侍者',group:'service',tier:'普通',price:45,trait:'察言观色',specialty:'SERVICE'},
  red_panda:{personality:'平时慵懒，掌锅专注',name:'栗栗',species:'red_panda',title:'栗尾料理师',group:'cook',tier:'优秀',price:80,trait:'灵巧小爪',specialty:'WOK'},
  dwarf:{personality:'固执可靠',name:'铁栗',species:'dwarf',title:'炭纹矮人',group:'cook',tier:'优秀',price:85,trait:'炉火亲和',specialty:'GRILL'},
- deer:{personality:'认真温柔',name:'苔芽',species:'deer',title:'苔角鹿学徒',group:'cook',tier:'优秀',price:75,trait:'细致入味',specialty:'POT'}
+ deer:{personality:'认真温柔',name:'苔芽',species:'deer',title:'苔角鹿侍者',group:'service',tier:'优秀',price:75,trait:'温柔安抚',specialty:'SERVICE'}
 });
 const LD_DEFAULT_CREW={helper:'raccoon',helper2:'boar',waiter:'rabbit'};
 // NF03B: explicit story saves use progressive availability; legacy fixtures and other worlds retain their rules.
@@ -644,8 +644,8 @@ export function nfSpringUnlocked(s){return !nfProgressive(s)||s.nfStory.mapGate!
 export function nfBoarKnown(s){return !nfProgressive(s)||s.nfStory.mapGate!==true||s.nfStory.boarJoined===true||!!s.kitchen?.thirdUnlocked||!!s.kitchen?.grillOwned||!!s.crew?.helper2?.hired;}
 export function nfBoarRescuePending(s){return nfProgressive(s)&&!nfBoarKnown(s)&&!s.nfStory.boarRescued&&localStars(s)>=1&&s.nfStory.completed.includes('hearth.crew.boar.rumor');}
 export function nfBoarSpawn(s,enemy){
- const f=s.field;if(!nfBoarRescuePending(s)||s.phase!=='field'||!f?.action||f.settled||f.finished||f.region!=='spring'||f.segmentIndex!==3||f.nfRescue||!enemy?.isBoss||enemy.kind!=='boss_ember'||enemy.hp!==0||f.bossDefeated!==enemy.id||!f.enemies.includes(enemy))return false;
- f.nfRescue={id:'boar',x:enemy.x,y:enemy.y,facing:{x:0,y:1},status:'waiting',moving:false};return true;
+ const f=s.field;if(!nfBoarRescuePending(s)||s.phase!=='field'||!f?.action||f.settled||f.finished||f.region!=='spring'||f.segmentIndex!==3||(f.nfRescue&&f.nfRescue.status!=='trapped')||!enemy?.isBoss||enemy.kind!=='boss_ember'||enemy.hp!==0||f.bossDefeated!==enemy.id||!f.enemies.includes(enemy))return false;
+ f.nfRescue={id:'boar',x:f.nfRescue?.x??enemy.x,y:f.nfRescue?.y??enemy.y,facing:{x:0,y:1},status:'waiting',moving:false};return true;
 }
 export function nfBoarContact(s){
  const f=s.field,p=f?.nfRescue;if(!nfBoarRescuePending(s)||s.phase!=='field'||!f||f.settled||f.finished||f.hp<=0||p?.status!=='waiting'||!f.pos||Math.hypot(p.x-f.pos.x,p.y-f.pos.y)>.95)return false;
@@ -659,7 +659,7 @@ export function nfBoarJoin(s){
  if(!nfProgressive(s)||!s.nfStory.boarRescued||s.nfStory.active?.id!=='hearth.crew.boar.join'||s.nfStory.active.cursor!==3||!['research','forecast'].includes(s.phase))return false;
  if(s.nfStory.boarJoined)return true;
  if(!transact(s,'nf-story-join-boar','crew_hire',{},0))return false;
- s.nfStory.boarJoined=true;return true;
+ s.nfStory.boarJoined=true;s.nfStory.boarJoinDay=totalBusinessDay(s);return true;
 }
 export function nfMarketUnlocked(s){return !nfProgressive(s)||localStars(s)>=2&&s.nfStory.completed.includes('hearth.market.open');}
 export const NF04D_MARKET_ORDER=['otter','owl','mushroom','red_panda','dwarf','deer'];
@@ -763,7 +763,7 @@ export function crewEffects(s){
  const waiter2Active=activeWorld(s)==='cloud'&&waiter2.hired&&waiter2.onDuty;
  const waiterBase=waiterActive?3+(waiter.meals>=3?1:0)+(waiter.level>=2?2:0)+(waiter.level>=3?1:0):0;
  const waiterMeal=waiterActive&&wr?(wr.tags.includes('温和')?6:wr.tags.includes('菌香')?4:2)+(w.quality>=85?2:0)+(w.craftBonus?.role==='waiter'?Math.min(1,w.craftBonus.bonus):0):0;
- return {helper:{hired:helperActive,station:helper.station,seconds:Math.min(4,helperBase+helperMeal),fed:helperActive&&!!f,recipeId:f?.recipeId||null,meals:helper.meals,level:helper.level,...(ldCrewEnabled(s)?{ldSpecialty:ldCrewProfile(s,'helper')?.specialty||null,ldMastery:{...helper.ldMastery}}:{}),salary:helperActive?crewWage('helper',helper.level):0},helper2:{hired:helper2Active,station:helper2.station,seconds:Math.min(4,helper2Base+helper2Meal),fed:helper2Active&&!!f2,recipeId:f2?.recipeId||null,meals:helper2.meals,level:helper2.level,...(ldCrewEnabled(s)?{ldSpecialty:ldCrewProfile(s,'helper2')?.specialty||null,ldMastery:{...helper2.ldMastery}}:{}),salary:helper2Active?crewWage('helper2',helper2.level):0},waiter:{hired:waiterActive,patience:Math.min(12,waiterBase+waiterMeal+(waiterActive&&ldCrewProfile(s,'waiter')?.specialty==='SERVICE'?1:0)+(waiterActive&&ldCrewEnabled(s)&&waiter.ldMastery?.SERVICE>=12?1:0)),fed:waiterActive&&!!w,recipeId:w?.recipeId||null,meals:waiter.meals,level:waiter.level,salary:waiterActive?crewWage('waiter',waiter.level):0},waiter2:{hired:waiter2Active,patience:waiter2Active?Math.min(3,2+(waiter2.level>=2?1:0)):0,level:waiter2.level,salary:waiter2Active?crewWage('waiter2',waiter2.level):0,fed:waiter2Active&&!!activeCrewMeal(s,'waiter2')}};
+ return {helper:{hired:helperActive,station:helper.station,seconds:Math.min(4,helperBase+helperMeal),fed:helperActive&&!!f,recipeId:f?.recipeId||null,meals:helper.meals,level:helper.level,...(ldCrewEnabled(s)?{ldSpecialty:ldCrewProfile(s,'helper')?.specialty||null,ldMastery:{...helper.ldMastery}}:{}),salary:helperActive?crewWage('helper',helper.level):0},helper2:{hired:helper2Active,station:helper2.station,seconds:Math.min(4,helper2Base+helper2Meal),fed:helper2Active&&!!f2,recipeId:f2?.recipeId||null,meals:helper2.meals,level:helper2.level,...(ldCrewEnabled(s)?{ldSpecialty:ldCrewProfile(s,'helper2')?.specialty||null,ldMastery:{...helper2.ldMastery}}:{}),salary:helper2Active?crewWage('helper2',helper2.level):0},waiter:{hired:waiterActive,...(waiterActive&&ldCrewEnabled(s)?{serviceStyle:ldCrewId(s,'waiter')}:{}),patience:Math.min(12,waiterBase+waiterMeal+(waiterActive&&ldCrewId(s,'waiter')==='deer'?2:0)+(waiterActive&&ldCrewProfile(s,'waiter')?.specialty==='SERVICE'?1:0)+(waiterActive&&ldCrewEnabled(s)&&waiter.ldMastery?.SERVICE>=12?1:0)),fed:waiterActive&&!!w,recipeId:w?.recipeId||null,meals:waiter.meals,level:waiter.level,salary:waiterActive?crewWage('waiter',waiter.level):0},waiter2:{hired:waiter2Active,patience:waiter2Active?Math.min(3,2+(waiter2.level>=2?1:0)):0,level:waiter2.level,salary:waiter2Active?crewWage('waiter2',waiter2.level):0,fed:waiter2Active&&!!activeCrewMeal(s,'waiter2')}};
 }
 export function feedCrew(s,role,recipeId){
  if(s.phase!=='prep'||!CREW_ROLES[role]||!s.recipes[recipeId]||!chapterRecipeAvailable(s,recipeId))return false;
@@ -1724,9 +1724,10 @@ export function stepWalkableShift(s){
  // a second waiter or the player's hand cannot claim the same plate.
  v.waiterBusyUntilByRole??={waiter:v.waiterBusyUntil||0,waiter2:0};
  const roles=['waiter','waiter2'].filter(role=>v.crew?.[role]?.hired);
- for(const o of v.orders){
-  if(o.status==='pickup'){
-   if(!roles.length){
+ const deliveryOrders=v.crew?.waiter?.serviceStyle==='owl'?[...v.orders].sort((a,b)=>(a.status==='pickup'?0:1)-(b.status==='pickup'?0:1)||((a.arrival+a.patience)-(b.arrival+b.patience))):v.orders;
+  for(const o of deliveryOrders){
+   if(o.status==='pickup'){
+    if(!roles.length){
     if(v.time-o.pickupAt>=9)deliverWalkableOrder(s,o,'self');
    }else if(v.time-o.pickupAt>=2){
     const role=roles.find(r=>v.time>=(v.waiterBusyUntilByRole[r]||0)&&
@@ -1740,7 +1741,7 @@ export function stepWalkableShift(s){
   if(o.status==='delivering'){
    const role=o.deliveryRole||'waiter'; // pre-F saved active shifts
    const express=role==='waiter'&&v.crew?.waiter?.level>=3&&!v.waiterExpressUsed&&v.time>=30&&v.time<=80;
-   if(v.time-o.deliveryAt>=(express?1:3)){
+   if(v.time-o.deliveryAt>=(express?1:role==='waiter'&&v.crew.waiter?.serviceStyle==='rabbit'?2:3)){
     if(express){v.waiterExpressUsed=true;record(s,{type:'crew_skill',role,order:o.id});}
     if(deliverWalkableOrder(s,o,role)){
      v.waiterBusyUntilByRole[role]=v.time+2;

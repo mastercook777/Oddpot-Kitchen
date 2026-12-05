@@ -77,6 +77,8 @@ export function ldHomeActors(s,time,reduced=false){
   route.push(P(.50,.895,evening?'rest':'greet','down',4.8));
   actors.push({id:'home-waiter',kind:'waiter',level:crew.waiter.level||1,...ldHomeRoutine(route,time+offset+3.1,1.4,reduced)});
  }
+ // NF08: resident, not a paid or productive employee until the real third stove exists.
+ if(s.nfStory?.boarRescued&&!s.kitchen?.thirdUnlocked){const route=[P(.65,.474,'rest','down',5.0),P(.62,.474,'inspect','up',3.0)];actors.push({id:'home-boar-resident',kind:'boarResident',...ldHomeRoutine(route,time+offset+7.3,.85,reduced)});}
  // A face-to-face conversation is driven by real nearby dwell states.
  if(!reduced&&!hero.walk&&hero.direction==='up'&&hero.activityTime>.65&&hero.activityTime<2.3){
   const partner=actors.find(a=>!a.walk&&a.kind.startsWith('helper')&&Math.abs(a.x-hero.x)<.105&&a.direction==='down'&&a.activityTime>.35);

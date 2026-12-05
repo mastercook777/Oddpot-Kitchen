@@ -353,7 +353,7 @@ export function drawField(canvas,s,clock){const size=setCanvas(canvas);if(!size|
  }
  for(const fx of f.popFx||[]){if(smoothFx&&fx.text==='💥'){if(!three)drawFieldBurst(c,fx);continue;}if(!three&&smoothFx&&String(fx.text).startsWith('+'))drawFieldCollection(c,fx);c.save();c.translate(fx.x,fx.y-(.76-fx.ttl)*.5);c.scale(1/sc,1/sc);text(c,fx.text,0,-17,fx.color||'#fff1b1',12);c.restore()}
  if(!three&&['raccoon','boar'].includes(f.companion?.id)){const p=f.companion,boar=p.id==='boar',pose=boar?nfBoarThrustPose(p.swing?.time??null):null,gait=boar?nfBoarGait(p):null;c.save();c.translate(p.x,p.y);c.scale(1/sc,1/sc);pixelActor(c,p.id,0,0,1.38,{face:p.facing?.x<0?-1:1,walk:p.moving?(boar?gait.phase/13:clock):0,attack:!!p.swing});if(boar||p.swing){const angle=Math.atan2(p.facing?.y||0,p.facing?.x||1)+(boar?0:p.swing.time<.22?-1.1:Math.min(1.1,(p.swing.time-.22)*8));c.rotate(angle);if(boar)c.translate(-5+pose.extension*10,-3);c.strokeStyle='#6c4930';c.lineWidth=3;c.beginPath();c.moveTo(boar?-10:5,0);c.lineTo(boar?24:17,0);c.stroke();c.fillStyle='#737d74';if(boar){c.fillRect(23,-4,11,2);c.fillRect(23,2,11,2);c.fillRect(23,-4,2,8);}else{c.beginPath();c.ellipse(21,0,7,5,0,0,Math.PI*2);c.fill();}if(boar)c.translate(5-pose.extension*10,3);c.rotate(-angle);}text(c,boar?'小炭':'阿火',0,-24,'#ffe8ae',10);c.restore();}
- if(!three&&f.nfRescue){const p=f.nfRescue;c.save();c.translate(p.x,p.y);c.scale(1/sc,1/sc);pixelActor(c,'boar',0,0,1.38,{face:p.facing?.x<0?-1:1,walk:p.moving?clock:0});text(c,p.status==='waiting'?'！小炭':'小炭',0,-25,'#ffe8ae',10);c.restore();}
+ if(f.nfRescue){const p=f.nfRescue;c.save();c.translate(p.x,p.y);c.scale(1/sc,1/sc);if(!three)pixelActor(c,'boar',0,0,1.38,{face:p.facing?.x<0?-1:1,walk:p.moving?clock:0});text(c,p.status==='trapped'?'！救命！':p.status==='waiting'?'！小炭':'小炭',0,three?-43:-25,'#ffe8ae',10);c.restore();}
  c.save();c.translate(f.pos.x,f.pos.y);c.scale(1/sc,1/sc);
  const attackPose=fieldAttackPose(f);c.translate(attackPose.x,attackPose.y);
  if(!three){
@@ -1269,7 +1269,7 @@ function drawRestaurantV075(c,s,t,w,h){
  for(const a of actors){
   const X=x(a.x),Y=y(a.y)+(a.order?.status==='eating'?Math.sin(t*5+Number(a.order.seatId||0))*.9:0);
   // No permanent player-foot overlay; interaction progress is on the action guide.
-  const ldId=ldCrewId(s,a.kind),pose={walk:a.walk?t*2:0,
+  const ldId=a.kind==='boarResident'?'boar':ldCrewId(s,a.kind),pose={walk:a.walk?t*2:0,
     face:a.direction==='left'?-1:1,attack:!!a.working,level:a.level||1};
   if(ldId)pixelActor(c,'ld_'+ldId,X,Y,DINER_ACTOR_SCALE,pose);
   else pixelActor(c,a.kind,X,Y,DINER_ACTOR_SCALE,pose);

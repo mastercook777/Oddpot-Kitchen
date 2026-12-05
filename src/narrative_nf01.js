@@ -208,6 +208,8 @@ const NF03_EVENTS=Object.freeze([
    nfKett('拿到一枚万味星章了！刚才听街坊说，热泉峡谷有个懂炭火的旅厨，最近却没见他回来。'),
    nfKett('那边的路比森林难走。现在有些经验了，可以去峡谷找找他的消息。热泉峡谷，开放！')
   ]},
+ {id:'hearth.crew.boar.distress',priority:120,eligible:s=>s.phase==='field'&&s.field?.nfRescue?.status==='trapped'&&!s.field.settled,instance:()=> 'hearth.crew.boar.distress',lines:s=>[
+  {speaker:'？？？',sprite:'boar',text:'喂——！有人吗？救命啊！这大家伙堵住了我的去路！'},nfKett('那边有人！难道就是街坊提到的炭火料理师？'),...(s.field.companionId==='raccoon'?[{speaker:'阿火',sprite:'raccoon',text:'老板，我们得打败这大家伙，救他出来！'}]:[nfKett('先打败首领，再过去救他！')])]},
  {id:'hearth.crew.boar.rescue',priority:110,eligible:s=>s.phase==='field'&&s.field?.nfRescue?.status==='talking'&&!s.field.settled,
   instance:s=>'hearth.crew.boar.rescue.'+s.cycle+'.'+s.day,lines:()=>[
    {speaker:'小炭',sprite:'boar',text:'呼……可算有人来了！那家伙把我堵在这儿，我连烤叉都丢了。'},
@@ -216,11 +218,13 @@ const NF03_EVENTS=Object.freeze([
   ],onComplete:nfBoarEscort},
  {id:'hearth.crew.boar.join',priority:105,eligible:s=>['research','forecast'].includes(s.phase)&&s.nfStory.boarRescued===true&&!s.nfStory.boarJoined,
   instance:()=> 'hearth.crew.boar.join',lines:()=>[
-   {speaker:'小炭',sprite:'boar',text:'终于回来了！我叫小炭，专门研究炭火料理。你们这间小馆，我看着就喜欢。'},
-   nfKett('要不留下来？以后我们一起做些真正的炭火料理！'),
-   {speaker:'小炭',sprite:'boar',text:'一言为定！我不要入伙费。等你把中央炉建好，我就能正式守灶。'},
-   nfKett('炭火的知识有了。先扩建第三炉，拿到二星后再添置烤架和烤叉吧！')
+   {speaker:'小炭',sprite:'boar',text:'终于回来了！我叫小炭，专门研究炭火料理。这里好暖和，让我先歇口气吧。'},
+   nfKett('当然！先住下吧，以后我们一起做些真正的炭火料理。'),
+   {speaker:'小炭',sprite:'boar',text:'一言为定！等我缓过来，也帮你们整理整理食材。'},
+   nfKett('欢迎加入！今晚先好好休息，等厨房宽敞些，就给你留个位置。')
   ],onComplete:nfBoarJoin},
+ {id:'hearth.crew.boar.stove',priority:78,eligible:s=>s.phase==='forecast'&&s.nfStory.boarJoined&&!s.kitchen?.thirdUnlocked&&totalBusinessDay(s)>(s.nfStory.boarJoinDay||0),instance:()=> 'hearth.crew.boar.stove',lines:()=>[{speaker:'小炭',sprite:'boar',text:'老板，光看大家做菜，我的手都痒了！'},nfKett('厨房就这么大，连下脚的地方都快没了。'),{speaker:'小炭',sprite:'boar',text:'那就再砌一座炉子！等我有了自己的灶台，再让大家尝尝真正的炭火料理！'}]},
+ {id:'hearth.crew.boar.onDuty',priority:107,eligible:s=>['upgrade','forecast'].includes(s.phase)&&s.nfStory.boarFirstShiftPending===true&&s.kitchen?.thirdUnlocked&&s.crew?.helper2?.hired,instance:()=> 'hearth.crew.boar.onDuty',lines:()=>[{speaker:'小炭',sprite:'boar',text:'新灶台终于建好了！这下轮到我露两手了！'},nfKett('欢迎正式上岗，小炭！等拿到二星，再一起添置烤架和烤叉吧。')],onComplete:s=>{s.nfStory.boarFirstShiftPending=false;return true;}},
  {id:'hearth.day1.opening',priority:100,eligible:s=>s.cycle===1&&s.day===1&&s.phase==='forecast',
   instance:()=> 'hearth.day1.opening',lines:()=>[
    {speaker:'主厨',sprite:'chef',actorId:'kett',expression:'neutral',text:'师傅出门调查以后，这间食堂就交给我了。也不知道他什么时候才回来。'},
