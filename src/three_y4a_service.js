@@ -2,7 +2,7 @@
 import {applyArm} from './three_y3d_pose.js?v=ld01a2';
 export function dinerAction(a,layout,service){
  if(a.plate)return {mode:'carry'};
- if(!service&&a.activity&&!a.walk){
+ if((!service||a.kind==='boarResident'||a.kind==='appraiser')&&a.activity&&!a.walk){
   if(a.activity==='practice'){const station=layout.stoves[a.homeStation];if(station?.unlocked)return {mode:'cook',type:station.type,station,ambient:true};}
   return {mode:'ambient',activity:a.activity,elapsed:a.activityTime||0};
  }
