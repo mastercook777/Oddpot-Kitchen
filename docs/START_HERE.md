@@ -21,4 +21,6 @@
 
 - [ART02B 自然环境精修](ART02B_NATURAL_LANDSCAPE_SPEC.md)：用户验收 ART02A.2 Title 方向，候选加入手绘式地面纹理、连续土路、草叶群落与天空轨迹调整；待 L2 和玩家真机观感。
 
-- [ART03A · Logo 3.0 正式资源](ART03A_TITLE_BRAND_SPEC.md)：玩家选定的完整底板美术，透明 WebP 替换标题 SVG；真实 CI / 公网验收待完成。
+- [ART03 室外光影与生态](ART03_OUTDOOR_LIGHTING_SPEC.md)：候选，去除草地纹理、增强自然光影和远林生态；正式状态以 L2 公网证据为准。
+
+- [ART03A · Logo 3.0 正式资源](ART03A_TITLE_BRAND_SPEC.md)：玩家选定的完整底板美术，透明 WebP 替换标题 SVG；基于 ART03 室外光影正式合并版本，真实 CI / 公网验收待完成。
