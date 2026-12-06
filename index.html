@@ -13,15 +13,16 @@ body:has(.ui2-shell) #oddpot-build-label{left:50%;right:auto;transform:translate
 <script type="module">
 const build='v0.16-CB3-ART03',requested3d=new URLSearchParams(location.search).get('render')==='3d';
 const bootScreen=document.getElementById('oddpot-boot'),status=document.getElementById('oddpot-boot-status'),label=document.getElementById('oddpot-build-label'),retry=document.getElementById('oddpot-boot-retry');
+const titleRevision='cb3-art03.1';
 let rendererReady=false;const modulesReady=new Set();
-globalThis.__oddpotBuild={version:build,coreVersion:'0.15.0-alpha.11',requestedRenderer:requested3d?'3d':'2d',boot:'loading',sceneErrors:{}};
+globalThis.__oddpotBuild={version:build,coreVersion:'0.15.0-alpha.11',requestedRenderer:requested3d?'3d':'2d',boot:'loading',sceneErrors:{},rendererRevisions:{}};
 retry.addEventListener('click',()=>{const u=new URL(location.href);u.searchParams.set('retry',Date.now().toString());location.replace(u.href);});
 function withTimeout(p,ms){let timer;return Promise.race([p,new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('加载超时')),ms);})]).finally(()=>clearTimeout(timer));}
 function refreshLabel(){
- const d=document.documentElement.dataset,active=!!document.querySelector('canvas[data-oddpot-title="3d"],canvas[data-guest-count],canvas[data-oddpot-forest="3d"],canvas[data-oddpot-research="3d"],.z2c2-map[data-z2c3-active] canvas[data-oddpot-departure="landscape"]');
- const failed=[d.oddpot3d,d.oddpotForest3d,d.oddpotResearch3d,d.oddpotDeparture3d].includes('fallback')||Object.keys(globalThis.__oddpotBuild.sceneErrors).some(k=>k.startsWith('frame-'));
+ const d=document.documentElement.dataset,titleCanvas=document.querySelector('canvas[data-oddpot-title="3d"]'),titleActive=titleCanvas?.dataset.t1Revision===titleRevision&&globalThis.__oddpotBuild.rendererRevisions.title===titleRevision,active=titleActive||!!document.querySelector('canvas[data-guest-count],canvas[data-oddpot-forest="3d"],canvas[data-oddpot-research="3d"],.z2c2-map[data-z2c3-active] canvas[data-oddpot-departure="landscape"]');
+ const failed=[d.oddpot3d,d.oddpotForest3d,d.oddpotResearch3d,d.oddpotDeparture3d].includes('fallback')||Object.keys(globalThis.__oddpotBuild.sceneErrors).some(k=>k==='title'||k.startsWith('frame-'))||!!(titleCanvas&&!titleActive);
  const mode=!requested3d?'2D':active?'3D':failed?'2D · 3D恢复中':!rendererReady?'2D · 3D加载中':'2D · 3D预览待命';
- label.textContent=(globalThis.__oddpotAppVersion||build)+' · '+mode;globalThis.__oddpotBuild.renderer=mode;retry3d.hidden=!requested3d||active||(!failed&&!Object.keys(globalThis.__oddpotBuild.sceneErrors).length);
+ label.textContent=(globalThis.__oddpotAppVersion||build)+' · '+mode+(titleActive?' · ART03.1':'');globalThis.__oddpotBuild.renderer=mode;retry3d.hidden=!requested3d||active||(!failed&&!Object.keys(globalThis.__oddpotBuild.sceneErrors).length);
 }
 // Each optional renderer loads independently. A slow or failed import
 // never delays the core game or disables the other scenes.
@@ -31,14 +32,18 @@ const rendererSpecs=[
  ['research',()=>import('./src/three_y4b_research.js?v=cb3-nf04a1'),()=>import('./src/three_y4b_research.js?v=cb3-nf04a1-r1'),'enableY4b'],
  ['departure',()=>import('./src/three_z2c3_departure.js?v=z2c12-ld04d-nf05b-art02a2'),()=>import('./src/three_z2c3_departure.js?v=z2c12-ld04d-nf05b-art02a2-r1'),'enableZ2c3']
 ];
-if(new URLSearchParams(location.search).get('cb3')==='1')rendererSpecs.push(['title',()=>import('./src/three_t1_exterior.js?v=cb3-nf04a1-nf05b-art02b'),()=>import('./src/three_t1_exterior.js?v=cb3-nf04a1-nf05b-art02b-r1'),'enableT1']);
+if(new URLSearchParams(location.search).get('cb3')==='1')rendererSpecs.push(['title',()=>import('./src/three_t1_exterior.js?v=cb3-art03.1'),()=>import('./src/three_t1_exterior.js?v=cb3-art03.1-r1'),'enableT1']);
 const loadingModules=new Set();
+function validateRenderer(name,mod){
+ if(name==='title'&&mod.T1_RENDERER_REVISION!==titleRevision)throw new Error('外景资源版本不一致: expected '+titleRevision+', got '+(mod.T1_RENDERER_REVISION||'legacy'));
+ return mod;
+}
 async function start3D(){
  for(const [name,load,retryLoad,enable] of rendererSpecs){
   if(modulesReady.has(name)||loadingModules.has(name))continue;
   loadingModules.add(name);
-  (async()=>{try{let mod;try{mod=await load();}catch(e){await new Promise(r=>setTimeout(r,900));mod=await retryLoad();}
-   mod[enable]();modulesReady.add(name);rendererReady=modulesReady.size===rendererSpecs.length;delete globalThis.__oddpotBuild.sceneErrors[name];
+  (async()=>{try{let mod;try{mod=validateRenderer(name,await load());}catch(e){await new Promise(r=>setTimeout(r,900));mod=validateRenderer(name,await retryLoad());}
+   mod[enable]();if(name==='title')globalThis.__oddpotBuild.rendererRevisions.title=mod.T1_RENDERER_REVISION;modulesReady.add(name);rendererReady=modulesReady.size===rendererSpecs.length;delete globalThis.__oddpotBuild.sceneErrors[name];
   }catch(e){globalThis.__oddpotBuild.sceneErrors[name]=String(e);console.warn('Oddpot optional renderer unavailable',name,e);}finally{loadingModules.delete(name);refreshLabel();}})();
  }
 }
