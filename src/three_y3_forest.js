@@ -1,7 +1,7 @@
 import {makeLD02Weather} from './three_ld02_weather.js?v=cb3-ld02d';
 import {createFieldEnemyModel} from './three_y3_enemy_models.js?v=z2c4';
 import {createRecovery,sharedThree,visibleHost} from './three_y6a_recovery.js?v=y6a';
-import {makeLandscapeY5d,landscapeSeed,makeOrganicCanopy} from './three_y5d_landscape.js?v=art01a';
+import {makeLandscapeY5d,landscapeSeed,makeOrganicCanopy} from './three_y5d_landscape.js?v=art01b';
 // Y3a: read-only 3D forest. No physics, inventory or combat simulation.
 import {roundedFactory} from './three_y1_models.js?v=y1';
 import {makeLivingCrew} from './three_ld01_crew.js?v=nf04d2';
@@ -92,7 +92,7 @@ function createForest(T){
  }
  function rebuild(f,key){if(terrain)scene.remove(terrain);for(const r of uniqueTerrain)r.dispose();uniqueTerrain=[];terrain=group(scene);treeCrowns=[];vents=[];pools=[];mapKey=key;
   style=field3DTheme(f)||'meadow';theme=THEMES[style];zone=f.biome?.zoneId||'herb_path';scene.background.set(theme.sky);sun.color.set(theme.light);hemi.color.set(style==='glow'||style==='oasis'?'#c7f2eb':style==='ember'?'#ffd5b3':'#f0ead1');leaves.forEach((m,i)=>m.color.set(theme.leaf[i]));grasses.forEach((m,i)=>m.color.set(theme.grass[i]));element.dataset.biome=zone;element.dataset.theme=style;element.dataset.region=isSpring()?'spring':'forest';
-  meadowCanopies=[];meadowLeaf=[];if(style==='meadow'){meadowCanopies=[0,1,2].map(v=>makeOrganicCanopy(T,v));meadowLeaf=[1,2,3].map(i=>new T.MeshStandardMaterial({color:theme.leaf[i],vertexColors:true,roughness:.90}));uniqueTerrain.push(...meadowCanopies,...meadowLeaf);}
+  meadowCanopies=[];meadowLeaf=[];if(style==='meadow'){meadowCanopies=[0,1,2].map(v=>makeOrganicCanopy(T,v));meadowLeaf=[0,1,2].map(()=>new T.MeshStandardMaterial({color:'#ffffff',vertexColors:true,roughness:.90,side:T.DoubleSide}));uniqueTerrain.push(...meadowCanopies,...meadowLeaf);}
   const mw=f.worldW,mh=f.worldH,goal=(f.nodes||[]).find(n=>n.key==='target');
   const route=goal?fieldTilePath(f,f.spawn||f.pos,goal,{avoidHazards:true}):[];
   layoutSeed=landscapeSeed(f);landscape=makeLandscapeY5d(T,terrain,f,style,route,SINE);uniqueTerrain.push(...landscape.resources);

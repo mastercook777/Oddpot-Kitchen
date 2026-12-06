@@ -52,16 +52,43 @@ export function organicCanopySample(x,y,z,variant=0){
  const spread=[1.08,.90,1.00][v],rise=[.91,1.13,1.00][v];
  return {x:x*radial*spread+.075*y*Math.sin(v+1),y:y*radial*rise+.085*side*Math.sin(3*a+v),z:z*radial*(v===2?1.08:.96),shade:Math.max(.63,Math.min(1.04,.79+.17*y+.055*Math.sin(6*x+5*z+v)+.035*Math.cos(9*y-4*z)))};
 }
+// ART01B: a single indexed mesh of separate folded leaves. No filler sphere.
+export function leafCrownData(variant=0,far=false){
+ const v=((variant%3)+3)%3,seed=3019+v*104729,n=far?24:32;
+ const positions=[],indices=[],tones=[],shades=[],clusters=[[0,.43,0]];
+ for(let j=0;j<6;j++){
+  const a=j*Math.PI/3+v*.29,r=.46+.055*Math.sin(j*2.3+v);
+  clusters.push([Math.cos(a)*r,-.07+.12*Math.sin(j*2.4+v),Math.sin(a)*r]);
+ }
+ const spread=[1.08,.92,1][v],rise=[.92,1.12,1][v];
+ for(let k=0;k<clusters.length;k++)for(let j=0;j<n;j++){
+  const id=k*101+j,rand=p=>rnd(seed,id*17+p),a=j*2.399963+k*.87+v*.34;
+  const ny=1-2*(j+.5)/n,r=Math.sqrt(Math.max(0,1-ny*ny)),nx=Math.cos(a)*r,nz=Math.sin(a)*r;
+  const center=clusters[k],radius=(k===0?.49:.51)*(.91+.15*rand(1));
+  const x=center[0]+nx*radius,y=center[1]+ny*radius,z=center[2]+nz*radius;
+  const tx=-Math.sin(a),tz=Math.cos(a),bx=ny*Math.cos(a),by=-r,bz=ny*Math.sin(a);
+  const angle=(rand(2)-.5)*2.5+Math.PI/2,ca=Math.cos(angle),sa=Math.sin(angle);
+  const ux=tx*ca+bx*sa,uy=by*sa,uz=tz*ca+bz*sa;
+  const wx=tx*(-sa)+bx*ca,wy=by*ca,wz=tz*(-sa)+bz*ca;
+  const length=(.45+.13*rand(3))*(far?1.08:1),width=length*(.30+.09*rand(4));
+  const tone=ny<-.32?0:rand(5)<.22?2:rand(6)<.12?3:1;
+  const shade=.84+.16*rand(7)+.07*Math.max(0,ny),start=positions.length/3;
+  const profile=[[0,0,-.045],[.28,-.78,0],[.28,0,.085],[.28,.78,0],[.65,-1,.016],[.65,0,.115],[.65,1,.016],[1,0,-.095]];
+  for(let m=0;m<profile.length;m++){
+   const [t,w,h]=profile[m],u=(t-.5)*length,side=w*width,fold=h*length;
+   positions.push((x+ux*u+wx*side+nx*fold)*spread,(y+uy*u+wy*side+ny*fold)*rise,z+uz*u+wz*side+nz*fold);
+   tones.push(tone);shades.push(shade*(m===2||m===5?1.13:m===1||m===4?.91:1));
+  }
+  for(const q of [0,1,2,0,2,3,1,4,5,1,5,2,2,5,6,2,6,3,4,7,5,5,7,6])indices.push(start+q);
+ }
+ return {positions,indices,tones,shades,leafCount:clusters.length*n};
+}
 export function makeOrganicCanopy(T,variant=0,far=false){
- const w=far?18:36,h=far?12:24,g=new T.SphereGeometry(1,w,h),p=g.attributes.position,colors=[];
- for(let i=0;i<p.count;i++){const s=organicCanopySample(p.getX(i),p.getY(i),p.getZ(i),variant);p.setXYZ(i,s.x,s.y,s.z);colors.push(s.shade,s.shade,s.shade);}
- g.setAttribute('color',new T.Float32BufferAttribute(colors,3));p.needsUpdate=true;g.computeVertexNormals();
- // Sphere UV seam duplicates must keep the same smooth normal.
- const n=g.attributes.normal;
- for(let row=0;row<=h;row++){const a=row*(w+1),b=a+w;
-  if(row===0||row===h){let x=0,y=0,z=0;for(let j=a;j<=b;j++){x+=n.getX(j);y+=n.getY(j);z+=n.getZ(j);}const d=Math.hypot(x,y,z)||1;for(let j=a;j<=b;j++)n.setXYZ(j,x/d,y/d,z/d);}
-  else{const x=n.getX(a)+n.getX(b),y=n.getY(a)+n.getY(b),z=n.getZ(a)+n.getZ(b),d=Math.hypot(x,y,z)||1;n.setXYZ(a,x/d,y/d,z/d);n.setXYZ(b,x/d,y/d,z/d);}
- }n.needsUpdate=true;g.computeBoundingSphere();return g;
+ const d=leafCrownData(variant,far),g=new T.BufferGeometry(),colors=[];
+ const palette=['#35613b','#5d913e','#83af50','#a3c568'].map(c=>new T.Color(c));
+ for(let i=0;i<d.tones.length;i++){const c=palette[d.tones[i]],s=d.shades[i];colors.push(c.r*s,c.g*s,c.b*s);}
+ g.setAttribute('position',new T.Float32BufferAttribute(d.positions,3));g.setAttribute('color',new T.Float32BufferAttribute(colors,3));g.setIndex(d.indices);g.computeVertexNormals();g.computeBoundingSphere();
+ return g;
 }
 function makeArtGrass(T){
  // Folded curved ribbon, rooted at the old cone's base, no extra shadow pass.
@@ -93,7 +120,7 @@ export function makeLandscapeY5d(T,parent,f,style,route,sine){
  const makeStrata=()=>{const verts=[],idx=[],cols=[],radii=[.91,1,.94,.98,.76,.69],ys=[0,.12,.26,.48,.72,1],n=12;for(let k=0;k<ys.length;k++)for(let j=0;j<n;j++){const a=j*2*Math.PI/n,r=radii[k]*(.91+.09*Math.sin(j*3.1));verts.push(Math.cos(a)*r,ys[k],Math.sin(a)*r);const shade=[.61,.86,.72,.95,.81,1][k];cols.push(shade,shade,shade);}for(let k=0;k<ys.length-1;k++)for(let j=0;j<n;j++){const a=k*n+j,b=k*n+(j+1)%n;idx.push(a,a+n,b,b,a+n,b+n);}for(let j=1;j<n-1;j++)idx.push((ys.length-1)*n,(ys.length-1)*n+j+1,(ys.length-1)*n+j);const g=own(new T.BufferGeometry());g.setAttribute('position',new T.Float32BufferAttribute(verts,3));g.setAttribute('color',new T.Float32BufferAttribute(cols,3));g.setIndex(idx);g.computeVertexNormals();return g;};
  const strata=makeStrata(),stone=mat(palette[4],{vertexColors:true}),lightStone=mat(palette[5],{vertexColors:true}),plainStone=mat(palette[4]),leaf=[mat(palette[4]),mat(palette[5]),mat(palette[1])],wood=mat(style==='roots'?'#584234':'#72563c'),fungus=mat(style==='glow'?'#6eaba5':'#9b8f75'),petal=mat(palette[6]),grass=mat(palette[5],style==='meadow'?{side:T.DoubleSide}:{}),mineral=mat(palette[6],{roughness:.45});
  const meadowCanopies=style==='meadow'?[0,1,2].map(v=>own(makeOrganicCanopy(T,v,true))):[];
- const meadowLeaf=style==='meadow'?[palette[4],palette[5],palette[1]].map(c=>mat(c,{vertexColors:true})):[];
+ const meadowLeaf=style==='meadow'?[0,1,2].map(()=>mat('#ffffff',{vertexColors:true,side:T.DoubleSide})):[];
  function add(key,g,m,x,y,z,sx,sy,sz,ry=0,rx=0,rz=0){if(!batches.has(key))batches.set(key,{g,m,items:[]});batches.get(key).items.push({x,y,z,sx,sy,sz,ry,rx,rz});}
  const elevation=(x,y)=>landscapeSample(f,style,x,y,[],plan.seed).height;
  for(const [i,p] of plan.rim.entries()){
