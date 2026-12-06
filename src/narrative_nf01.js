@@ -179,7 +179,7 @@ const NF03_EVENTS=Object.freeze([
  nfAppraiserLine('两枚星章，看来这间小馆已经站稳脚跟了。我也找到了一点关于旧徽记的资料。'),
  nfKett('真的？师傅那页食谱上的图案，到底是什么意思？'),
  nfAppraiserLine('旧档目录上有相似的印记，还提到镇外一处旧设施。但资料残缺，我不能断定它们有关，更不知道那设施是做什么的。'),
- nfAppraiserLine('先把万味会宴做好吧。三席评鉴客人至少两席满意，至少售出六单，经营也不能亏损。通过三星评鉴，公会就能支持你正式调查。'),
+ nfAppraiserLine('先把万味会宴做好吧。三席评鉴客人至少两席满意，至少售出六单，经营也不能亏损。预报和备餐时可以看看三席喜欢什么、哪道菜适合他们，还有没有食材。通过三星评鉴，公会就能支持你正式调查。'),
  nfKett('好！先把小馆经营好，再去弄清楚旧址的秘密。我把抄本收进手记。')
  ]},
  {id:'hearth.wanwei.investigation',priority:64,eligible:s=>nfWanweiEnabled(s)&&s.phase==='forecast'&&(s.chapterProgress?.stars||0)>=3&&s.nfStory.completed.includes('hearth.wanwei.archive'),instance:()=> 'hearth.wanwei.investigation',lines:()=>[
