@@ -129,7 +129,7 @@ import {oddpotCelestialAt} from '../src/celestial_clock.js';
  // hit terrain in front of the near plane at the bottom, across real ratios.
  for(const [w,h] of [[320,568],[375,667],[390,844],[520,900],[375,900]]){world.resize(w,h);world.scene.updateMatrixWorld(true);for(const y of [-.98,-.82,-.65])for(const x of [-.94,0,.94]){ray.setFromCamera(new T.Vector2(x,y),world.camera);const hit=ray.intersectObject(world.ground,false)[0];assert.ok(hit&&hit.distance>world.camera.near&&hit.distance<world.camera.far,'terrain under bottom ray '+w+'x'+h+' '+x+','+y);}}
 
- const batch=world.compactStatic();assert.ok(batch.before-batch.after>=40&&batch.after<batch.before,'static draw calls saved with single-mesh leaf crowns '+JSON.stringify(batch));assert.ok(world.door.getObjectByName('t2-door-panel'));world.update(1,0,false,{mode:'enter',hour:8.5,progress:.62});assert.ok(Math.abs(world.door.rotation.y)>.5);
+ const batch=world.compactStatic();assert.ok(batch.before-batch.after>=80&&batch.after<batch.before,'static draw calls saved with single-mesh leaf crowns '+JSON.stringify(batch));assert.ok(world.door.getObjectByName('t2-door-panel'));world.update(1,0,false,{mode:'enter',hour:8.5,progress:.62});assert.ok(Math.abs(world.door.rotation.y)>.5);
  world.smoke[0].material.map.dispose();
  world.scene.traverse(o=>{if(o.isInstancedMesh)o.dispose();o.geometry?.dispose();if(o.material){for(const m of [].concat(o.material))m.dispose();}});
 }
