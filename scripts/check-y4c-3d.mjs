@@ -210,6 +210,36 @@ const server=spawn(process.execPath,['node_modules/vite/bin/vite.js','--host','1
 try{for(let i=0;i<60;i++){try{if((await fetch(url)).ok)break;}catch{}await wait(250);}
 browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH||'/usr/bin/google-chrome',args:['--no-sandbox','--disable-dev-shm-usage','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 await checkPortraitCapture(browser,url,out+'/portrait-capture',{local:true});
+// NF11: actual production WebGL room and the same renderer on continuous
+// appraisal simulation samples. Controlled fixture does not alter a player's save.
+{
+ const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true});
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ try{
+  await page.route('https://cdn.jsdelivr.net/npm/three@0.170.0/build/**',async route=>{const name=new URL(route.request().url()).pathname.split('/').at(-1);if(!/^three[.a-z]+\.js$/.test(name))return route.abort();await route.fulfill({status:200,contentType:'text/javascript',headers:{'access-control-allow-origin':'*'},body:await readFile('node_modules/three/build/'+name,'utf8')});});
+  const home=newCB3Trial(15742);home.onboarding.enabled=false;home.phase='forecast';
+  await page.addInitScript(s=>localStorage.setItem('oddpot-cb3-trial-v1',JSON.stringify(s)),home);
+  await page.goto(url+'?render=3d&cb3=1&title=skip',{waitUntil:'domcontentloaded'});
+  await page.waitForFunction(()=>document.querySelector('canvas[data-nf11-shell-batches]')&&document.documentElement.dataset.oddpot3d==='active',null,{timeout:30000});
+  const shell=await page.locator('canvas[data-nf11-shell-batches]').evaluate(c=>({batches:Number(c.dataset.nf11ShellBatches),instances:Number(c.dataset.nf11ShellInstances),drawCalls:Number(c.dataset.nf11DrawCalls),triangles:Number(c.dataset.nf11Triangles)}));
+  assert.ok(shell.instances>=280&&shell.batches<=24&&shell.drawCalls>0&&shell.triangles>0,JSON.stringify(shell));
+  await page.screenshot({path:out+'/nf11-kitchen-home-390.png'});
+  const fixture=newCB3Trial(15742);fixture.onboarding.enabled=false;fixture.phase='service';fixture.dining.tableCount=4;
+  assert.ok(createService(fixture,{walkable:true}));fixture.service.ratingAttempt=false;fixture.service.secondStarStage=2;fixture.service.thirdStarJudgeIds=[];fixture.service.time=0;
+  const frames=await page.evaluate(async s=>{
+   const {drawDiner}=await import('./src/scenes_v04.js?v=nf11');
+   const canvas=document.querySelector('#diner-canvas');const times=[0,.05,.1,.15,.5,.55,.9,.95,1,1.05,1.1,1.15,1.8,1.85,2.4,2.45,2.95,3,3.05];
+   return times.map(t=>{s.service.time=Math.floor(t);drawDiner(canvas,s,0,t);const room=canvas.parentElement.querySelector('canvas[data-nf11-appraiser-pose]');if(!room)throw Error('actual appraisal actor missing');return JSON.parse(room.dataset.nf11AppraiserPose);});
+  },fixture);
+  assert.ok(Math.abs(frames[0].x-5)<1e-6&&frames[0].walk);
+  assert.ok(Math.abs(frames.at(-1).x-1.5)<1e-6&&!frames.at(-1).walk);
+  for(let i=1;i<frames.length;i++){const a=frames[i-1],b=frames[i],dt=b.t-a.t;assert.ok(Math.hypot(b.x-a.x,b.z-a.z)<=1.5*dt+.001,'NF11 discontinuity '+JSON.stringify([a,b]));}
+  assert.ok(frames[10].x<frames[9].x&&frames[9].x<frames[8].x,'renderer moves within the same integer tick');
+  assert.deepEqual(errors,[]);
+  console.log('NF11 WebGL shell batching and appraiser frame samples',JSON.stringify({shell,frames}));
+ }finally{await page.close();}
+}
+
 // Actual 3D night title through production entry and a real engine fixture.
 {
  const nightPage=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true});
