@@ -166,15 +166,14 @@ export function makeLandscapeY5d(T,parent,f,style,route,sine){
   }else if(style==='glow'){const high=(p.back?1.55:.88)*s;for(let j=0;j<2;j++){const x=p.x+(j-.5)*.38*s;add('stems',stem,wood,x,y+high*.43,z,.11*s,high*.86,.11*s,p.rot);add('fungi',crown,fungus,x,y+high*.91,z,.47*s,.19*s,.42*s,p.rot+j);}}
   else {const high=(p.back?2.4:1.20)*s*(.78+rnd(plan.seed,i+3100)*.55);
    add('wood',trunk,wood,p.x,y+high*.43,z,.13*s,high*.86,.15*s,p.rot);
-   if(style==='meadow'){const v=i%3;add('organicLeaf'+v,meadowCanopies[v],meadowLeaf[v],p.x,y+high*.91,z,.84*s,.62*s,.80*s,p.rot);}
-   else for(let j=0;j<3;j++){const a=j*2.4+p.rot,ss=(j===2?.62:.76)*s;add('leaf'+j,crown,leaf[j],p.x+Math.cos(a)*.24*s,y+high*(.70+j*.14),z+Math.sin(a)*.24*s,ss,.52*ss,ss,p.rot+j);}
+   {const v=i%3;add('organicLeaf'+v,meadowCanopies[v],meadowLeaf[v],p.x,y+high*.91,z,.84*s,.62*s,.80*s,p.rot);}
    if(style==='roots')for(let j=0;j<2;j++)add('wood',trunk,wood,p.x+(j?1:-1)*.28*s,y+.10*s,z,.11*s,.62*s,.10*s,p.rot,0,(j?1:-1)*1.2);
   }
  }
  for(const [i,p] of plan.plants.entries()){
   const s=p.size,z=p.y/sine;
   if(rock){for(let j=0;j<3;j++){const a=p.rot+j*2.4,r=.13+j*.035;add('pebbles',boulder,plainStone,p.x+Math.cos(a)*r,.04*s,z+Math.sin(a)*r,.11*s,.055*s,.09*s,a);}if(i%3===0)add('mineral',shard,mineral,p.x,.10*s,z,.065*s,.20*s,.06*s,p.rot,0,.18);}
-  else {for(let j=0;j<6;j++){const a=p.rot+j*2.399,r=.08+j*.019;add('blades',blade,grass,p.x+Math.cos(a)*r,.11*s,z+Math.sin(a)*r,(!rock?.075:.042)*s,(.18+j%3*.07)*s,(!rock?.045:.024)*s,a,Math.sin(a)*.24,Math.cos(a)*.26);}
+  else {for(let j=0;j<6;j++){const a=p.rot+j*2.399,r=.08+j*.019;add('blades',blade,grass,p.x+Math.cos(a)*r,.11*s,z+Math.sin(a)*r,(.075)*s,(.18+j%3*.07)*s,(.045)*s,a,Math.sin(a)*.24,Math.cos(a)*.26);}
    if(p.kind==='understory')for(let j=0;j<5;j++){const a=p.rot+j*1.256,r=.12+j%2*.05;add('understory',blade,understory,p.x+Math.cos(a)*r,.105*s,z+Math.sin(a)*r,.14*s,.28*s,.085*s,a,.48,.40);}
    if(p.kind==='flowers'||p.kind==='fungus')for(let j=0;j<3;j++){const a=j*2.4+p.rot,x=p.x+Math.cos(a)*.14,z2=z+Math.sin(a)*.14,hh=(.13+j*.035)*s;add('stems',stem,wood,x,hh*.5,z2,.018*s,hh,.018*s,a);add('petals',crown,petal,x,hh,z2,.064*s,.025*s,.057*s,a);}
    if(p.kind==='fern')for(let j=0;j<5;j++){const a=j*1.256+p.rot;add('fern',blade,grass,p.x+Math.cos(a)*.09,.12*s,z+Math.sin(a)*.09,.045*s,.28*s,.07*s,a,.4,.65);}
