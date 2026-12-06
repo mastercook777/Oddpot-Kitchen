@@ -56,11 +56,11 @@ export function nf09AppraiserActor(s,time,reduced=false){
  if(report?!(s.report?.rating||s.report?.secondRating||s.report?.thirdRating):!(v?.ratingAttempt||v?.secondStarStage||v?.thirdStarJudgeIds?.length))return null;
  const base=Math.max(0,Number.isFinite(v?.time)?v.time:0),t=report?base:Math.max(base,Number.isFinite(time)?time:base);
  // Padded front aisle: clear of all two/three/four-table layouts.
- const duration=3,first=.05*12,second=.35*10,dist=Math.min(1,t/duration)*(first+second);
+ const duration=3,first=.05*16,second=.35*10,dist=Math.min(1,t/duration)*(first+second);
  const walking=!report&&t<duration,vertical=dist<first;
  const x=report?.15:vertical?.50:.50-Math.min(.35,(dist-first)/10);
- const y=report?.895:vertical?.945-dist/12:.895;
- const recent=v?.events?.slice(-8).findLast(e=>e.t>=t-3&&['ordered','served','delivered','seated','left','rejected','helper_finished','queue_left'].includes(e.type));
+ const y=report?.895:vertical?.945-dist/16:.895;
+ const recent=v?.events?.slice(-8).some(e=>e.t>=t-3&&['ordered','served','delivered','seated','left','rejected','helper_finished','queue_left'].includes(e.type));
  return {id:'nf09-appraiser',kind:'appraiser',guestId:'hearth_appraiser',x,y,direction:walking?(vertical?'up':'left'):'up',walk:walking,working:false,activity:walking?'walk':report?'chat':recent?'inspect':'rest',activityTime:reduced?0:t%4};
 }
 export function ldHomeActors(s,time,reduced=false){
