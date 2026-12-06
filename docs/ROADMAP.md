@@ -1,6 +1,7 @@
 # Oddpot Kitchen · 当前开发路线
 2026-12-06；现行流程 [AGENTS](../AGENTS.md)，历史不作新授权。
 ## 当前优先级
+- **NF13 / Chapter 1A**：[毕业回归与立绘按需预热](NF13_GRADUATION_PORTRAIT_SPEC.md)，保持真实评鉴与供给，六组回放；L2 与真机立绘读取对比。1B 遗迹继续后置。
 - **NF12 / Chapter 1A**：[会宴备战](NF12_APPRAISAL_READINESS_SPEC.md)，通过真实规则提供评鉴准备信息；继续经营毕业回归，不改难度和供给。
 - **NF10A 性能底座**：[规格](NF10A_PERFORMANCE_FOUNDATION_SPEC.md)，默认 60 FPS，先消除无效绘制、采样真机，再实施有证据的优化。[NF10B 剧情/成长精修](NF10B_APPRAISAL_AND_GROWTH_SPEC.md)；[NF11 Kitchen 2.0](NF11_KITCHEN_2_0_SPEC.md) 已发布，包含 #264，60 FPS 性能预算不变。
 1. **NF09 食堂生机与经营真实性**：[规格](NF09_LIVING_RESTAURANT_SPEC.md)，完整回归与公网验收优先，不扩章节。
