@@ -290,7 +290,7 @@ export function makeT1World(T){
  // Independent water profile: pools, two cascades and narrow buried ends.
  const waterVerts=[],waterIndices=[],waterColors=[],waterUV=[],waterSections=[],waterTint=new T.Color(),waterSteps=97;
  for(let i=0;i<waterSteps;i++){const d=13.8+i*(16.6/(waterSteps-1)),center=valleyCenter(d),envelope=ease(i/12)*ease((waterSteps-1-i)/12),half=.012+riverHalf(d)*envelope;
-  const level=riverLevel(d),y=level-(1-envelope)*.30;
+  const level=riverLevel(d),y=level-(1-ease(i/12))*.30;
   waterSections.push({d,center,half,level,y});
   const rapid=ease((riverLevel(d+.18)-riverLevel(d-.18)-.025)/.10);
   for(const side of [-1,0,1]){const u=center+side*half,[x,z]=landPoint(u,d);waterVerts.push(x,y,z);waterTint.set(side===0?'#348d9b':'#82c5bc').lerp(new T.Color('#c5e9df'),rapid*.52);waterColors.push(waterTint.r,waterTint.g,waterTint.b);waterUV.push((side+1)*.5,d);}

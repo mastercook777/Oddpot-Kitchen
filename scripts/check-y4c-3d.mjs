@@ -103,7 +103,7 @@ import {oddpotCelestialAt} from '../src/celestial_clock.js';
  let visible=0,steep=0,flat=0;
  for(let i=0;i<sections.length;i++){const j=i*3+1,sec=sections[i];
   assert.ok(Math.abs(wp.getY(j)-sec.y)<1e-5&&Math.abs(wp.getY(j-1)-wp.getY(j+1))<1e-6,'level cross section');
-  if(i>0){const prev=sections[i-1],grade=(sec.level-prev.level)/(sec.d-prev.d);assert.ok(grade>=0,'downstream never climbs');if(grade>.22)steep++;if(grade<.035)flat++;}
+  if(i>0){const prev=sections[i-1],grade=(sec.level-prev.level)/(sec.d-prev.d);assert.ok(grade>=0&&sec.y>=prev.y,'actual water surface never reverses grade');if(grade>.22)steep++;if(grade<.035)flat++;}
   if(i>15&&i<sections.length-16){landRay.set(new T.Vector3(wp.getX(j),12,wp.getZ(j)),new T.Vector3(0,-1,0));const hit=landRay.intersectObject(world.ground,false)[0];assert.ok(hit);if(wp.getY(j)>hit.point.y+.04)visible++;}
  }
  assert.ok(visible>=55&&steep>=8&&flat>=45,'carved water channel, cascades and pools');
