@@ -110,9 +110,17 @@ export function leafCrownData(variant=0,far=false){
  }
  return {positions,indices,tones,shades,leafCount};
 }
-export function makeOrganicCanopy(T,variant=0,far=false){
+// ART01C: preserve the accepted meadow exactly; each ecology shares the same leaf geometry.
+const ART01C_LEAF_PALETTES={
+ meadow:['#3d6e40','#528344','#639449','#77a154'],
+ glow:['#285d58','#39786b','#4f9182','#6aa79a'],
+ roots:['#494854','#605467','#78677d','#91809a'],
+ garden:['#4d7034','#65883d','#7c9a49','#99ac60']
+};
+export function art01cLeafPalette(style='meadow'){return [...(ART01C_LEAF_PALETTES[style]||ART01C_LEAF_PALETTES.meadow)];}
+export function makeOrganicCanopy(T,variant=0,far=false,style='meadow'){
  const d=leafCrownData(variant,far),g=new T.BufferGeometry(),colors=[];
- const palette=['#3d6e40','#528344','#639449','#77a154'].map(c=>new T.Color(c));
+ const palette=art01cLeafPalette(style).map(c=>new T.Color(c));
  for(let i=0;i<d.tones.length;i++){const c=palette[d.tones[i]],s=d.shades[i];colors.push(c.r*s,c.g*s,c.b*s);}
  g.setAttribute('position',new T.Float32BufferAttribute(d.positions,3));g.setAttribute('color',new T.Float32BufferAttribute(colors,3));g.setIndex(d.indices);g.computeVertexNormals();g.computeBoundingSphere();
  return g;
@@ -143,11 +151,11 @@ export function makeLandscapeY5d(T,parent,f,style,route,sine){
  geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));geo.computeVertexNormals();
  const ground=new T.Mesh(geo,mat('#ffffff',{vertexColors:true}));ground.position.set(w/2,0,h/2/sine);ground.receiveShadow=true;parent.add(ground);
  // Shared faceted forms and real multi-ring strata: all statics instanced by material.
- const boulder=own(new T.IcosahedronGeometry(1,1)),crown=own(new T.IcosahedronGeometry(1,1)),trunk=own(new T.CylinderGeometry(.56,1,1,8)),blade=own(style==='meadow'?makeArtGrass(T):new T.ConeGeometry(1,1,4)),shard=own(new T.CylinderGeometry(0,1,1,6)),stem=own(new T.CylinderGeometry(.72,1,1,7));
+ const boulder=own(new T.IcosahedronGeometry(1,1)),crown=own(new T.IcosahedronGeometry(1,1)),trunk=own(new T.CylinderGeometry(.56,1,1,8)),blade=own(!rock?makeArtGrass(T):new T.ConeGeometry(1,1,4)),shard=own(new T.CylinderGeometry(0,1,1,6)),stem=own(new T.CylinderGeometry(.72,1,1,7));
  const makeStrata=()=>{const verts=[],idx=[],cols=[],radii=[.91,1,.94,.98,.76,.69],ys=[0,.12,.26,.48,.72,1],n=12;for(let k=0;k<ys.length;k++)for(let j=0;j<n;j++){const a=j*2*Math.PI/n,r=radii[k]*(.91+.09*Math.sin(j*3.1));verts.push(Math.cos(a)*r,ys[k],Math.sin(a)*r);const shade=[.61,.86,.72,.95,.81,1][k];cols.push(shade,shade,shade);}for(let k=0;k<ys.length-1;k++)for(let j=0;j<n;j++){const a=k*n+j,b=k*n+(j+1)%n;idx.push(a,a+n,b,b,a+n,b+n);}for(let j=1;j<n-1;j++)idx.push((ys.length-1)*n,(ys.length-1)*n+j+1,(ys.length-1)*n+j);const g=own(new T.BufferGeometry());g.setAttribute('position',new T.Float32BufferAttribute(verts,3));g.setAttribute('color',new T.Float32BufferAttribute(cols,3));g.setIndex(idx);g.computeVertexNormals();return g;};
- const strata=makeStrata(),stone=mat(palette[4],{vertexColors:true}),lightStone=mat(palette[5],{vertexColors:true}),plainStone=mat(palette[4]),leaf=[mat(palette[4]),mat(palette[5]),mat(palette[1])],wood=mat(style==='roots'?'#584234':'#72563c'),fungus=mat(style==='glow'?'#6eaba5':'#9b8f75'),petal=mat(palette[6]),grass=mat(palette[5],style==='meadow'?{side:T.DoubleSide}:{}),understory=style==='meadow'?mat('#648b48',{side:T.DoubleSide}):grass,mineral=mat(palette[6],{roughness:.45});
- const meadowCanopies=style==='meadow'?[0,1,2].map(v=>own(makeOrganicCanopy(T,v,true))):[];
- const meadowLeaf=style==='meadow'?[0,1,2].map(()=>mat('#ffffff',{vertexColors:true,side:T.DoubleSide})):[];
+ const strata=makeStrata(),stone=mat(palette[4],{vertexColors:true}),lightStone=mat(palette[5],{vertexColors:true}),plainStone=mat(palette[4]),leaf=[mat(palette[4]),mat(palette[5]),mat(palette[1])],wood=mat(style==='roots'?'#584234':'#72563c'),fungus=mat(style==='glow'?'#6eaba5':'#9b8f75'),petal=mat(palette[6]),grass=mat(palette[5],!rock?{side:T.DoubleSide}:{}),understory=style==='meadow'?mat('#648b48',{side:T.DoubleSide}):grass,mineral=mat(palette[6],{roughness:.45});
+ const meadowCanopies=!rock&&style!=='glow'?[0,1,2].map(v=>own(makeOrganicCanopy(T,v,true,style))):[];
+ const meadowLeaf=meadowCanopies.map(()=>mat('#ffffff',{vertexColors:true,side:T.DoubleSide}));
  function add(key,g,m,x,y,z,sx,sy,sz,ry=0,rx=0,rz=0){if(!batches.has(key))batches.set(key,{g,m,items:[]});batches.get(key).items.push({x,y,z,sx,sy,sz,ry,rx,rz});}
  const elevation=(x,y)=>landscapeSample(f,style,x,y,[],plan.seed).height;
  for(const [i,p] of plan.rim.entries()){
@@ -158,18 +166,17 @@ export function makeLandscapeY5d(T,parent,f,style,route,sine){
   }else if(style==='glow'){const high=(p.back?1.55:.88)*s;for(let j=0;j<2;j++){const x=p.x+(j-.5)*.38*s;add('stems',stem,wood,x,y+high*.43,z,.11*s,high*.86,.11*s,p.rot);add('fungi',crown,fungus,x,y+high*.91,z,.47*s,.19*s,.42*s,p.rot+j);}}
   else {const high=(p.back?2.4:1.20)*s*(.78+rnd(plan.seed,i+3100)*.55);
    add('wood',trunk,wood,p.x,y+high*.43,z,.13*s,high*.86,.15*s,p.rot);
-   if(style==='meadow'){const v=i%3;add('organicLeaf'+v,meadowCanopies[v],meadowLeaf[v],p.x,y+high*.91,z,.84*s,.62*s,.80*s,p.rot);}
-   else for(let j=0;j<3;j++){const a=j*2.4+p.rot,ss=(j===2?.62:.76)*s;add('leaf'+j,crown,leaf[j],p.x+Math.cos(a)*.24*s,y+high*(.70+j*.14),z+Math.sin(a)*.24*s,ss,.52*ss,ss,p.rot+j);}
+   {const v=i%3;add('organicLeaf'+v,meadowCanopies[v],meadowLeaf[v],p.x,y+high*.91,z,.84*s,.62*s,.80*s,p.rot);}
    if(style==='roots')for(let j=0;j<2;j++)add('wood',trunk,wood,p.x+(j?1:-1)*.28*s,y+.10*s,z,.11*s,.62*s,.10*s,p.rot,0,(j?1:-1)*1.2);
   }
  }
  for(const [i,p] of plan.plants.entries()){
   const s=p.size,z=p.y/sine;
   if(rock){for(let j=0;j<3;j++){const a=p.rot+j*2.4,r=.13+j*.035;add('pebbles',boulder,plainStone,p.x+Math.cos(a)*r,.04*s,z+Math.sin(a)*r,.11*s,.055*s,.09*s,a);}if(i%3===0)add('mineral',shard,mineral,p.x,.10*s,z,.065*s,.20*s,.06*s,p.rot,0,.18);}
-  else {for(let j=0;j<6;j++){const a=p.rot+j*2.399,r=.08+j*.019;add('blades',blade,grass,p.x+Math.cos(a)*r,.11*s,z+Math.sin(a)*r,(style==='meadow'?.075:.042)*s,(.18+j%3*.07)*s,(style==='meadow'?.045:.024)*s,a,Math.sin(a)*.24,Math.cos(a)*.26);}
+  else {for(let j=0;j<6;j++){const a=p.rot+j*2.399,r=.08+j*.019;add('blades',blade,grass,p.x+Math.cos(a)*r,.11*s,z+Math.sin(a)*r,(.075)*s,(.18+j%3*.07)*s,(.045)*s,a,Math.sin(a)*.24,Math.cos(a)*.26);}
    if(p.kind==='understory')for(let j=0;j<5;j++){const a=p.rot+j*1.256,r=.12+j%2*.05;add('understory',blade,understory,p.x+Math.cos(a)*r,.105*s,z+Math.sin(a)*r,.14*s,.28*s,.085*s,a,.48,.40);}
    if(p.kind==='flowers'||p.kind==='fungus')for(let j=0;j<3;j++){const a=j*2.4+p.rot,x=p.x+Math.cos(a)*.14,z2=z+Math.sin(a)*.14,hh=(.13+j*.035)*s;add('stems',stem,wood,x,hh*.5,z2,.018*s,hh,.018*s,a);add('petals',crown,petal,x,hh,z2,.064*s,.025*s,.057*s,a);}
-   if(p.kind==='fern')for(let j=0;j<5;j++){const a=j*1.256+p.rot;add('fern',blade,leaf[1],p.x+Math.cos(a)*.09,.12*s,z+Math.sin(a)*.09,.045*s,.28*s,.07*s,a,.4,.65);}
+   if(p.kind==='fern')for(let j=0;j<5;j++){const a=j*1.256+p.rot;add('fern',blade,grass,p.x+Math.cos(a)*.09,.12*s,z+Math.sin(a)*.09,.045*s,.28*s,.07*s,a,.4,.65);}
   }
  }
  // Irregular travertine shelves with actual inset water surface; never a new hazard.
