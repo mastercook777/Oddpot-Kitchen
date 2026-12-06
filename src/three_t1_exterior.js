@@ -9,6 +9,25 @@ import {createWeaponRig} from './three_y3b_weapon_pose.js?v=z2c4-nf04d4';
 import {applyArm} from './three_y3d_pose.js?v=y5c3';
 import {nfBoarThrustPose,nfBoarGait} from './field_v04.js?v=nf04b-nf04d1';
 // T2.3: T2.1 canopy language; chapter-scale forest and thermal canyon; authored day/door performances.
+// World-space, tileable painted grass: no image downloads, DOM or random frame state.
+export function makeT1GrassTexture(T){
+ const n=256,data=new Uint8Array(n*n*4),hash=i=>{const a=Math.sin(i*78.233+19.17)*43758.5453;return a-Math.floor(a);};
+ for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+  const k=(y*n+x)*4,u=x/n*Math.PI*2,v=y/n*Math.PI*2;
+  const a=239+5*Math.sin(3*u+2*v)+4*Math.cos(5*v-2*u)+3*Math.sin(7*u-4*v);
+  data[k]=a;data[k+1]=Math.min(255,a+2);data[k+2]=a-2;data[k+3]=255;
+ }
+ const paint=(x,y,t,alpha)=>{const k=(((y+n)%n)*n+(x+n)%n)*4;for(let c=0;c<3;c++)data[k+c]=Math.round(data[k+c]*(1-alpha)+t*alpha);};
+ // A few readable paired brush strokes, with asymmetric spacing and soft edges.
+ for(let i=0;i<115;i++){
+  const x=Math.floor(hash(i*7)*n),y=Math.floor(hash(i*7+1)*n),a=hash(i*7+2)*6.283,l=4+Math.floor(hash(i*7+3)*5),t=i%4===0?218:249;
+  for(let j=0;j<2;j++)for(let k=0;k<l;k++){
+   const angle=a+(j===0?-.50:.46),px=Math.round(x+Math.cos(angle)*k),py=Math.round(y+Math.sin(angle)*k);
+   const opacity=.22+.30*Math.sin(Math.PI*(k+.5)/l);paint(px,py,t,opacity);paint(px+1,py,t,opacity*.37);paint(px,py+1,t,opacity*.32);
+  }
+ }
+ const map=new T.DataTexture(data,n,n,T.RGBAFormat);map.name='art02b-painted-grass';map.colorSpace=T.SRGBColorSpace;map.wrapS=map.wrapT=T.RepeatWrapping;map.generateMipmaps=true;map.minFilter=T.LinearMipmapLinearFilter;map.magFilter=T.LinearFilter;map.anisotropy=2;map.needsUpdate=true;return map;
+}
 export function makeT1World(T){
  const scene=new T.Scene(),camera=new T.OrthographicCamera(-4,4,5,-5,.1,160),rounded=roundedFactory(T);
  const material=(color,extra={})=>new T.MeshStandardMaterial({color,roughness:.82,...extra});
@@ -35,17 +54,31 @@ export function makeT1World(T){
   return base+hills+woodedRidges+shoulder+canyonSlope(u,d);};
  const ridgeHeight=(x,z,_layer)=>terrainHeight(x,z);
  const terrainSegments=180,terrainGeo=new T.PlaneGeometry(160,160,terrainSegments,terrainSegments);terrainGeo.rotateX(-Math.PI/2);
- const gp=terrainGeo.attributes.position,gcolors=[],grassTint=new T.Color(),grassLight=new T.Color('#a5ba75'),distanceTint=new T.Color('#849d79'),cliffTint=new T.Color('#a59b7b');
+ const gp=terrainGeo.attributes.position,guv=terrainGeo.attributes.uv,gcolors=[],grassTint=new T.Color(),grassLight=new T.Color('#a9c77d'),distanceTint=new T.Color('#849d79'),cliffTint=new T.Color('#a59b7b'),soilTint=new T.Color('#c6ab7b'),contactTint=new T.Color('#536b3c'),riverTint=new T.Color('#789875');
+ // Soft, irregular edges are part of the continuous terrain, not raised tiles.
+ const frontPath=z=>Math.sin((z-1.6)*.56)*.40;
+ const sidePath=z=>4.35+Math.sin((5.2-z)/.92*.34)*.7+(5.2-z)/.92*.12;
+ const pathMask=(x,z)=>{
+  const edge=.08*Math.sin(x*10+z*4)+.045*Math.cos(z*13-x*3);
+  const front=ease((z-1.1)/.4)*(1-ease((z-13)/2))*(1-ease((Math.abs(x-frontPath(z))-(.62+Math.max(0,z-4)*.035+edge))/.30));
+  const side=ease((z+9.6)/1.1)*(1-ease((z-5.4)/.6))*(1-ease((Math.abs(x-sidePath(z))-(.42+edge))/.32));
+  return Math.max(front,side);
+ };
  const grid=v=>v*(.46+.54*(v/80)**2);
- for(let i=0;i<gp.count;i++){const u=grid(gp.getX(i)),d=grid(-gp.getZ(i)),[x,z]=landPoint(u,d);gp.setXYZ(i,x,terrainHeight(x,z),z);
+ for(let i=0;i<gp.count;i++){const u=grid(gp.getX(i)),d=grid(-gp.getZ(i)),[x,z]=landPoint(u,d);gp.setXYZ(i,x,terrainHeight(x,z),z);guv.setXY(i,x/2.5,z/2.5);
   const q=.5+.22*Math.sin(x*.43+z*.37)+.16*Math.cos(z*.77-x*.32),fade=ease((d-8)/24);
-  grassTint.set('#718d50').lerp(grassLight,sat(q)).lerp(distanceTint,fade*.83);
+  grassTint.set('#648c47').lerp(grassLight,sat(q)).lerp(distanceTint,fade*.83);
+  const meadow=sat(.5+.22*Math.sin(x*1.35+z*.78)+.20*Math.cos(z*1.51-x*.71));
+  grassTint.lerp(grassLight,meadow*(1-fade)*.22);
+  const wallDist=Math.hypot(Math.max(0,Math.abs(x)-2.65),Math.max(0,Math.abs(z+.5)-2.05));
+  grassTint.lerp(contactTint,Math.exp(-wallDist*wallDist*2.8)*.27);
   // A continuous shaded woodland floor links mid and distant groves without painting a hard-edged slab.
   const woodland=Math.exp(-Math.pow((u+3.6+.18*(d-18))/2.9,2)-Math.pow((d-18)/5.8,2))*ease((d-9)/4);const groveFloor=sat(.58+.25*Math.sin(u*1.27+d*.71)+.17*Math.cos(u*.92-d*1.29));
   grassTint.lerp(darkGrass.color,woodland*(.33+.28*groveFloor));
   const upland=ease((d-10)/6)*(1-ease((d-30)/8)),patch=sat(.5+.28*Math.sin(u*.89+d*.42)+.18*Math.sin(u*1.81-d*.62));grassTint.lerp(grassLight,upland*patch*.26);
-  const riverMargin=ease((d-13)/3)*(1-ease((d-29)/5))*Math.exp(-Math.pow((Math.abs(u-valleyCenter(d))-.72)/.32,2));grassTint.lerp(new T.Color('#789875'),riverMargin*.38);
+  const riverMargin=ease((d-13)/3)*(1-ease((d-29)/5))*Math.exp(-Math.pow((Math.abs(u-valleyCenter(d))-.72)/.32,2));grassTint.lerp(riverTint,riverMargin*.38);
   const bank=sat(canyonSlope(u,d)/1.45)*ease((d-14)/3);grassTint.lerp(cliffTint,bank*.76);
+  grassTint.lerp(soilTint,pathMask(x,z)*.93);
   gcolors.push(grassTint.r,grassTint.g,grassTint.b);}
  terrainGeo.setAttribute('color',new T.Float32BufferAttribute(gcolors,3));terrainGeo.computeVertexNormals();
  // Sample the exact rendered triangular ground, not the unsampled height function.
@@ -53,7 +86,7 @@ export function makeT1World(T){
  function gridCell(v){let l=0,h=terrainSegments;while(h-l>1){const m=(l+h)>>1;if(gridCoords[m]<=v)l=m;else h=m;}return l;}
  function surfaceY(u,d){const i=gridCell(u),j=gridCell(d),s=sat((u-gridCoords[i])/(gridCoords[i+1]-gridCoords[i])),t=sat((d-gridCoords[j])/(gridCoords[j+1]-gridCoords[j]));
   const at=(x,y)=>gp.getY((terrainSegments-y)*(terrainSegments+1)+x),a=at(i,j),b=at(i+1,j),c=at(i,j+1),e=at(i+1,j+1);return t<=s?a+(b-a)*s+(e-b)*t:a+(e-c)*s+(c-a)*t;}
- const ground=mesh(terrainGeo,material('#ffffff',{vertexColors:true}),0,0,0);ground.castShadow=false;ground.name='t21-continuous-ground';box(stone,0,.17,-.6,4.9,.34,3.8);
+ const ground=mesh(terrainGeo,material('#ffffff',{vertexColors:true,map:makeT1GrassTexture(T),roughness:.98}),0,0,0);ground.castShadow=false;ground.name='t21-continuous-ground';box(stone,0,.17,-.6,4.9,.34,3.8);
 
  // Real recessed entrance, not a door painted on a solid wall.
  const ink=material('#2c3428'),copper=material('#ae6d3b',{metalness:.45,roughness:.43}),brass=material('#d8a75a',{metalness:.38}),teal=material('#386858'),cream=material('#ebd9a7'),red=material('#a44c3a'),violet=material('#a08eb4'),moss=material('#57754b');
@@ -158,7 +191,7 @@ export function makeT1World(T){
  // Eave fascia is now attached to each slope above; no duplicate world-space trim.
 
  for(const x of [-.69,.69]){box(metal,x,1.94,1.40,.08,.25,.08);box(glass,x,1.79,1.49,.18,.28,.18);box(wood,x,1.94,1.49,.23,.08,.23);}
- for(let i=0;i<7;i++){let z=1.6+i*.7;let x=Math.sin(i*.39)*.40;box(path,x,.02,z,1.45,.06,.77);}
+ // ART02B: front path is painted into the shared ground; the doorstep remains.
  for(const x of [-3.2,3.2])for(let i=0;i<3;i++){box(wood,x,.36,1.9+i*.75,.13,.75,.13);box(wood,x,.44,2.25+i*.75,.10,.14,.78);}
  // Three distinct tree silhouettes, articulated branches and asymmetrical
  // overlapping leaf clusters. Shared meshes keep the near grove affordable.
@@ -253,8 +286,7 @@ export function makeT1World(T){
  const ventOrigins=[17.8,21.2,24.9].map((d,i)=>{const u=valleyCenter(d)+(i%2?-.48:.48),[x,z]=landPoint(u,d);return new T.Vector3(x,surfaceY(u,d)+.04,z);});
 
  // The road winds behind the right wing into the woods, not to a platform edge.
- const trailMat=material('#b9a37a'),edgeMat=material('#998d67');
- for(let i=0;i<17;i++){const z=5.2-i*.92,x=4.35+Math.sin(i*.34)*.7+i*.12;const o=ell(trailMat,x,terrainHeight(x,z)+.015,z,.51+(i%2)*.08,.045,.75,mid);o.castShadow=false;}
+ // ART02B: the winding side road shares the terrain material and surface.
  for(let i=0;i<9;i++){const x=-4.5-i*.29,z=-1.2-i*.55;box(wood,x,.25,z,.11,.51,.11,mid);if(i<8)rod(wood,[x,.37,z],[x-.29,.37,z-.55],.042,mid);}
  const fore=group(0,0,0);fore.name='t21-foreground-detail';
  // Camera-side low tufts and stones supply a real foreground, below the
@@ -263,6 +295,21 @@ export function makeT1World(T){
 
  for(let i=0;i<24;i++){const z=3.7+(i%5)*.62,x=(i%2?-1:1)*(1.3+(i%6)*.59)+Math.sin(i*5)*.13;if(Math.abs(x)<1.1)continue;const rock=mesh(artRocks[i%3],artStone,x,terrainHeight(x,z)+.058,z,fore);rock.scale.set(.13+(i%3)*.055,.07,.10);rock.rotation.y=i*.71;}
  for(const [x,z] of [[-3.7,3.6],[3.25,4.5],[-2.65,5.2],[4.15,3.5]]){const g=group(x,.015,z,fore);for(let j=0;j<4;j++){const a=j*2.4,rx=Math.cos(a)*.17,rz=Math.sin(a)*.13;rod(moss,[rx,0,rz],[rx,.22+(j%2)*.08,rz],.012,g);ell(j%2?cream:violet,rx,.25+(j%2)*.08,rz,.065,.046,.063,g);}}
+ // Low meadow colonies around path margins and tree lines; deterministic,
+ // rooted on actual triangles and batched by shared geometry/material.
+ const meadowPockets=group(0,0,0,fore);meadowPockets.name='art02b-meadow-pockets';
+ const meadowMats=[material('#699549',{side:T.DoubleSide}),material('#8eaf58',{side:T.DoubleSide}),material('#4e783e',{side:T.DoubleSide})];
+ const meadowCenters=[[-2.4,3.3],[-3.7,4.7],[2.0,3.8],[3.6,5.6],[-2.4,7.0],[2.6,8.0],[-5.6,1.2],[5.5,-.8],[-5.4,-3.4],[4.0,-5.5],[-6.0,6.7],[6.2,8.0]];
+ for(let i=0;i<meadowCenters.length;i++){
+  const [cx,cz]=meadowCenters[i];
+  for(let j=0;j<12;j++){
+   const n=500+i*23+j,a=random(n)*Math.PI*2,r=.16+Math.sqrt(random(n+81))*.74,x=cx+Math.cos(a)*r,z=cz+Math.sin(a)*r;
+   if(pathMask(x,z)>.12||Math.abs(x)<2.85&&z<2.6&&z>-3.4)continue;
+   const y=surfaceY(landAcross(x,z),landDepth(x,z)),o=mesh(artGrassGeo,meadowMats[j%3],x,y+.065,z,meadowPockets);
+   const height=.14+.13*random(n+97);o.scale.set(.085+random(n+41)*.09,height,.085);o.rotation.y=a;o.castShadow=false;
+   if(j===2&&i%2===0){const flower=ell(i%4===0?cream:violet,x,y+.18,z,.057,.027,.057,meadowPockets);flower.castShadow=false;}
+  }
+ }
  // Grounded window box, herbs and hanging pepper strings add miniature craft.
  box(wood,1.48,.96,1.53,1.06,.23,.34);
  for(let j=0;j<7;j++){const x=1.08+j*.13;ell(leaves[j%5],x,1.13,1.55,.13,.14,.10);if(j%2===0)ell(j%3?red:cream,x,1.23,1.62,.057,.055,.055);}
@@ -361,10 +408,10 @@ export function makeT1World(T){
   sky.color.copy(colorA.set('#9bb6f2').lerp(colorB.set('#fff0d0'),day));sky.intensity=.50+day*1.05;moonlight.intensity=(1-day)*.64;glass.emissiveIntensity=.08+(1-day)*1.8;warm.intensity=(1-day)*(3.7+Math.sin(time*3.6)*.18);
   moteMat.opacity=.16+(1-day)*.65;motes.forEach((o,i)=>{o.position.set(Math.sin(i*38.6+time*.19)*4.0,.6+(Math.sin(time*.7+i*1.9)+1)*.8,2.2+Math.cos(i*12.5+time*.22)*2.2);o.visible=!reduced;});
   // One orbit for every scene and time. Preserve the authored sky layer,
-  // texture, apparent size and camera composition; only move/fade the discs.
+  // move the smaller discs above the landscape; light still uses the shared clock.
   const right=new T.Vector3(1,0,0).applyQuaternion(camera.quaternion),up=new T.Vector3(0,1,0).applyQuaternion(camera.quaternion),back=new T.Vector3(0,0,-1).applyQuaternion(camera.quaternion),center=camera.position.clone().addScaledVector(back,85);
   const h=camera.top,w=camera.right;
-  for(const [orb,body,size] of [[sunOrb,clock.sun,.145],[moonOrb,clock.moon,.13]]){
+  for(const [orb,body,size] of [[sunOrb,clock.sun,.105],[moonOrb,clock.moon,.098]]){
    orb.position.copy(center).addScaledVector(right,body.x*w).addScaledVector(up,h*body.y);
    orb.quaternion.copy(camera.quaternion);orb.scale.setScalar(w*size);orb.material.opacity=body.opacity;orb.visible=body.opacity>0;
   }
@@ -403,7 +450,7 @@ export function makeT1World(T){
   }
   return {before,after};
  }
- return {scene,camera,update,resize,weatherFx,door,chef,departureMates,sun,sunOrb,moonOrb,crown,chimney,smoke,smokeOrigin,trees,roofPlanes,ridgeLayers,groves,forest,canyon,canyonWalls,pool,waterSections,rockDetails,canyonSteam,ventOrigins,surfaceY,canopyGeo,farCanopyGeo,ground,terrainHeight,ridgeHeight,landDepth,landAcross,compactStatic};
+ return {scene,camera,update,resize,weatherFx,door,chef,departureMates,sun,sunOrb,moonOrb,crown,chimney,smoke,smokeOrigin,trees,roofPlanes,ridgeLayers,groves,forest,canyon,canyonWalls,pool,waterSections,rockDetails,canyonSteam,ventOrigins,surfaceY,canopyGeo,farCanopyGeo,ground,terrainHeight,ridgeHeight,landDepth,landAcross,pathMask,meadowPockets,compactStatic};
 }
 export function enableT1(){
  let state=null,pending=false;const recovery=createRecovery();
