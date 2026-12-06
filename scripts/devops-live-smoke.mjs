@@ -43,7 +43,7 @@ try{
    await page.locator('canvas[data-oddpot-title="3d"]').waitFor({state:'visible',timeout:45000});
    await page.waitForFunction(rev=>document.querySelector('canvas[data-oddpot-title="3d"]')?.dataset.t1Revision===rev&&globalThis.__oddpotBuild?.rendererRevisions?.title===rev,titleRevision,{timeout:45000});
    assert.equal(await page.locator('canvas[data-oddpot-title="3d"]').getAttribute('data-t1-revision'),titleRevision);
-   const brand=page.locator('img[data-title-logo="v3"]');await brand.waitFor({state:'visible'});await brand.evaluate(img=>img.decode());assert.ok(await brand.evaluate(img=>img.naturalWidth===1024&&img.naturalHeight===758));const brandBox=await brand.boundingBox();assert.ok(Math.abs(brandBox.width/brandBox.height-1024/758)<.02);assert.ok(brandBox.x>=0&&brandBox.x+brandBox.width<=width+1);
+   const brand=page.locator('img[data-title-logo="v3"]');await brand.waitFor({state:'visible'});await brand.evaluate(img=>img.decode());assert.ok(await brand.evaluate(img=>img.naturalWidth===1024&&img.naturalHeight===758));const brandBox=await brand.boundingBox();assert.ok(Math.abs(brandBox.width/brandBox.height-1024/758)<.02);assert.ok(brandBox.x>=0&&brandBox.x+brandBox.width<=width+1);assert.ok(brandBox.width<=width*.60+1,'ART04 reduced logo');const gear=page.locator('[data-t1="settings"]'),gearBox=await gear.boundingBox();assert.ok(gearBox.width>=44&&gearBox.height>=44&&gearBox.x+gearBox.width<=width+1);await gear.click();await page.locator('[data-t1="back"]').click();
    assert.equal(await page.evaluate(()=>localStorage.getItem('oddpot-cb3-trial-v1')),null);
    assert.ok(await page.locator('[data-t1="continue"]').isDisabled());
    const celestial=await assertCelestialPixels(page,'sun',out+'/title-'+width+'.png');

@@ -31,7 +31,7 @@ async function run(revisions){
 
 test('cached legacy title module is rejected and fresh retry is enabled',async()=>{
  const r=await run([undefined,revision]);
- assert.deepEqual(r.loaded,urls);assert.deepEqual(r.enabled,[revision]);assert.equal(r.build.rendererRevisions.title,revision);assert.equal(r.build.sceneErrors.title,undefined);assert.match(r.label,/3D · ART03\.1/);
+ assert.deepEqual(r.loaded,urls);assert.deepEqual(r.enabled,[revision]);assert.equal(r.build.rendererRevisions.title,revision);assert.equal(r.build.sceneErrors.title,undefined);assert.match(r.label,/3D · ART04\.1/);
 });
 test('both stale title responses fail closed without enabling stale 3D',async()=>{
  const r=await run([undefined,'cb3-art02b']);

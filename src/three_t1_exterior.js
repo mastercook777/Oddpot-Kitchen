@@ -49,7 +49,7 @@ export function makeT1World(T){
   return base+hills+woodedRidges+shoulder+canyonSlope(u,d)+farRidge;};
  const ridgeHeight=(x,z,_layer)=>terrainHeight(x,z);
  const terrainSegments=180,terrainGeo=new T.PlaneGeometry(160,160,terrainSegments,terrainSegments);terrainGeo.rotateX(-Math.PI/2);
- const gp=terrainGeo.attributes.position,guv=terrainGeo.attributes.uv,gcolors=[],grassTint=new T.Color(),grassLight=new T.Color('#afca66'),distanceTint=new T.Color('#819e73'),cliffTint=new T.Color('#a59b7b'),soilTint=new T.Color('#d2b47c'),contactTint=new T.Color('#45613b'),riverTint=new T.Color('#729b72');
+ const gp=terrainGeo.attributes.position,guv=terrainGeo.attributes.uv,gcolors=[],grassTint=new T.Color(),grassLight=new T.Color('#bad07b'),distanceTint=new T.Color('#80a9a7'),cliffTint=new T.Color('#a8ab9f'),soilTint=new T.Color('#dfc394'),contactTint=new T.Color('#55754c'),riverTint=new T.Color('#7eb6ab');
  // Soft, irregular edges are part of the continuous terrain, not raised tiles.
  const frontPath=z=>Math.sin((z-1.6)*.56)*.40;
  const sidePath=z=>4.35+Math.sin((5.2-z)/.92*.34)*.7+(5.2-z)/.92*.12;
@@ -62,7 +62,7 @@ export function makeT1World(T){
  const grid=v=>v*(.46+.54*(v/80)**2);
  for(let i=0;i<gp.count;i++){const u=grid(gp.getX(i)),d=grid(-gp.getZ(i)),[x,z]=landPoint(u,d);gp.setXYZ(i,x,terrainHeight(x,z),z);// UVs remain unused by the untextured terrain.
   const q=.5+.22*Math.sin(x*.43+z*.37)+.16*Math.cos(z*.77-x*.32),fade=ease((d-8)/24);
-  grassTint.set('#729b43').lerp(grassLight,sat(q)).lerp(distanceTint,fade*.68);
+  grassTint.set('#85aa58').lerp(grassLight,sat(q)).lerp(distanceTint,fade*.83);
   const meadow=sat(.5+.22*Math.sin(x*.37+z*.24)+.20*Math.cos(z*.51-x*.31));
   grassTint.lerp(grassLight,meadow*(1-fade)*.22);
   const wallDist=Math.hypot(Math.max(0,Math.abs(x)-2.65),Math.max(0,Math.abs(z+.5)-2.05));
@@ -195,6 +195,8 @@ export function makeT1World(T){
  const canopyGeo=shadeT1Canopy(makeOrganicCanopy(T,0,false,'meadow'),14),farCanopyGeo=shadeT1Canopy(makeOrganicCanopy(T,0,true,'meadow'),14);
  const shrubGeo=makeArtShrub(T,1),artGrassGeo=makeArtGrass(T),artRocks=[0,1,2].map(v=>makeArtRock(T,v));
  const nearLeaf=material('#ffffff',{vertexColors:true,side:T.DoubleSide}),midLeaf=material('#f0f5dc',{vertexColors:true,side:T.DoubleSide}),farLeaf=material('#e0ead3',{vertexColors:true,side:T.DoubleSide});
+ const crownTints=['#fff5da','#d7f0e1','#e9ffc9','#f9dda0'];
+ const crownPalettes=[nearLeaf,midLeaf,farLeaf].map((base,lod)=>crownTints.map(tint=>material(base.color.clone().multiply(new T.Color(tint)).lerp(new T.Color('#c6dfd4'),lod*.08),{vertexColors:true,side:T.DoubleSide,roughness:.88})));
  const artStone=material('#a39e87',{vertexColors:true,roughness:.96});
  const leaves=[material('#53754b'),material('#6a8d50'),material('#87a55b'),material('#a0b768'),material('#476e52')];
  const trunks=[material('#826045'),material('#967052'),material('#6f5039')],pineGeo=shadeT1Canopy(makeNeedleCanopy(T,0,false),8),farPineGeo=shadeT1Canopy(makeNeedleCanopy(T,0,true),8),trees=[];const midLeaves=leaves.map(m=>material(m.color.clone().lerp(new T.Color('#819b80'),.25),{roughness:m.roughness})),farLeaves=leaves.map(m=>material(m.color.clone().lerp(new T.Color('#819b80'),.56),{roughness:m.roughness})),farTrunks=trunks.map(m=>material(m.color.clone().lerp(new T.Color('#829080'),.40),{roughness:m.roughness}));
@@ -203,13 +205,13 @@ export function makeT1World(T){
   const crown=group(0,h*.48,0,root);const a=(seed%3-1)*.10,palette=lod===2?farLeaves:lod===1?midLeaves:leaves,branchPalette=lod===2?farTrunks:trunks;
   rod(branchPalette[seed%3],[0,0,0],[a,h*(kind==='pine'?.98:.72),.03],h*.055,root);
   if(kind==='pine'){
-   const q=mesh(lod===2?farPineGeo:pineGeo,lod===2?farLeaf:lod===1?midLeaf:nearLeaf,a,-h*.37,0,crown);q.scale.set(h*.74,h*.98,h*.74);q.rotation.y=seed*2.399;q.name='art02a1-needle-crown';
+   const q=mesh(lod===2?farPineGeo:pineGeo,crownPalettes[lod][seed%4],a,-h*.37,0,crown);q.scale.set(h*.74,h*.98,h*.74);q.rotation.y=seed*2.399;q.name='art02a1-needle-crown';
   }else{
    const wide=kind==='spreading'?1.13:.80;
    for(let j=0;j<5;j++){const angle=j*2.399+seed*.67,rx=Math.cos(angle)*h*.18*wide,rz=Math.sin(angle)*h*.14;
     rod(branchPalette[(seed+j)%3],[a,h*.39,0],[rx,h*(.61+.035*(j%3)),rz],h*.025,root);
    }
-   const leaf=mesh(lod===2?farCanopyGeo:canopyGeo,lod===2?farLeaf:lod===1?midLeaf:nearLeaf,a,h*.19,0,crown);
+   const leaf=mesh(lod===2?farCanopyGeo:canopyGeo,crownPalettes[lod][seed%4],a,h*.19,0,crown);
    const mass=lod===2?1.32:lod===1?1.17:1;leaf.scale.set(h*.34*wide*mass,h*(kind==='spreading'?.32:.39)*mass,h*.34*mass);if(lod)leaf.position.y-=h*.08;
    leaf.rotation.y=seed*2.399;leaf.name='art02-leaf-crown';
   }
@@ -278,13 +280,20 @@ export function makeT1World(T){
  }
  // Follow the valley into both bends. The ends taper AND sink below the
  // ground, so even an orthographic camera cannot see a blunt water cap.
- const waterVerts=[],waterIndices=[],waterColors=[],waterSections=[],waterTint=new T.Color(),waterSteps=65;
- for(let i=0;i<waterSteps;i++){const d=13.8+i*.26,center=valleyCenter(d),envelope=ease(i/10)*ease((waterSteps-1-i)/12),half=.012+(.27+.075*Math.sin(i*.29))*envelope,offset=.052*envelope-.075*(1-envelope);
+ const waterVerts=[],waterIndices=[],waterColors=[],waterUV=[],waterSections=[],waterTint=new T.Color(),waterSteps=65;
+ for(let i=0;i<waterSteps;i++){const d=13.8+i*.26,center=valleyCenter(d),envelope=ease(i/10)*ease((waterSteps-1-i)/12),half=.012+(.35+.08*Math.sin(i*.29))*envelope,offset=.052*envelope-.075*(1-envelope);
   waterSections.push({d,center,half,offset});
-  for(const side of [-1,0,1]){const u=center+side*half,[x,z]=landPoint(u,d);waterVerts.push(x,surfaceY(u,d)+offset,z);waterTint.set(side===0?'#a1c5b2':'#86b1a2').lerp(new T.Color('#789e93'),.18*(1-envelope)+.08*Math.sin(i*.41));waterColors.push(waterTint.r,waterTint.g,waterTint.b);}
+  for(const side of [-1,0,1]){const u=center+side*half,[x,z]=landPoint(u,d);waterVerts.push(x,surfaceY(u,d)+offset,z);waterTint.set(side===0?'#459bb6':'#b0e1d3').lerp(new T.Color('#82b9c4'),.18*(1-envelope)+.08*Math.sin(i*.41));waterColors.push(waterTint.r,waterTint.g,waterTint.b);waterUV.push((side+1)*.5,i/(waterSteps-1));}
   if(i<waterSteps-1)for(let j=0;j<2;j++){const a=i*3+j;waterIndices.push(a,a+1,a+3,a+1,a+4,a+3);}}
- const waterGeo=new T.BufferGeometry();waterGeo.setAttribute('position',new T.Float32BufferAttribute(waterVerts,3));waterGeo.setAttribute('color',new T.Float32BufferAttribute(waterColors,3));waterGeo.setIndex(waterIndices);waterGeo.computeVertexNormals();
- const pool=mesh(waterGeo,material('#ffffff',{roughness:.66,side:T.DoubleSide,vertexColors:true}),0,0,0,canyon);pool.name='t23-mineral-pool';pool.castShadow=false;pool.receiveShadow=false;
+ const waterGeo=new T.BufferGeometry();waterGeo.setAttribute('position',new T.Float32BufferAttribute(waterVerts,3));waterGeo.setAttribute('color',new T.Float32BufferAttribute(waterColors,3));waterGeo.setAttribute('uv',new T.Float32BufferAttribute(waterUV,2));waterGeo.setIndex(waterIndices);waterGeo.computeVertexNormals();
+ const waterTime={value:0},waterMat=material('#ffffff',{roughness:.30,metalness:.04,side:T.DoubleSide,vertexColors:true});
+ waterMat.onBeforeCompile=shader=>{shader.uniforms.oddpotWaterTime=waterTime;shader.vertexShader='varying vec2 oddpotWaterUV;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\noddpotWaterUV=uv;');shader.fragmentShader='varying vec2 oddpotWaterUV; uniform float oddpotWaterTime;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+ float v=oddpotWaterUV.y*70.0-oddpotWaterTime*0.75;
+ float wave=sin(v+sin(oddpotWaterUV.x*14.0)*1.1);
+ float gleam=smoothstep(0.77,1.0,wave)*smoothstep(0.15,0.45,sin(oddpotWaterUV.x*20.0+v*0.19));
+ float edge=pow(abs(oddpotWaterUV.x*2.0-1.0),8.0)*0.15;
+ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.68,0.91,0.94),gleam*0.23+edge);`);};
+ const pool=mesh(waterGeo,waterMat,0,0,0,canyon);pool.name='t23-mineral-pool';pool.castShadow=false;pool.receiveShadow=false;
  // Three steam vents beside the thermal water, above the bank instead of
  // a screen-space haze. Reuse the chimney's soft texture below.
  const ventOrigins=[17.8,21.2,24.9].map((d,i)=>{const u=valleyCenter(d)+(i%2?-.48:.48),[x,z]=landPoint(u,d);return new T.Vector3(x,surfaceY(u,d)+.04,z);});
@@ -331,7 +340,11 @@ export function makeT1World(T){
  }
  const slime=new T.Group();scene.add(slime);const slimeBody=ell(material('#83c7a2'),0,.27,0,.32,.31,.29,slime);for(const x of [-.10,.1])ell(wood,x,.33,.25,.035,.04,.025,slime);
  const mushroom=new T.Group();scene.add(mushroom);ell(plaster,0,.19,0,.12,.23,.12,mushroom);ell(material('#b96c51'),0,.40,0,.27,.15,.26,mushroom);for(const x of [-.10,.10])ell(plaster,x,.51,.04,.055,.035,.06,mushroom);
- const cloudMat=material('#fff0d5'),clouds=[];for(let i=0;i<3;i++){const g=new T.Group();scene.add(g);for(let k=0;k<4;k++)ell(cloudMat,(k-1.5)*.48,Math.sin(k*2)*.12,0,.55,.27,.35,g);clouds.push(g);}
+ // Soft sculpted cloud silhouettes with a shared procedural texture; no ground shadow.
+ const cw=128,ch=64,cp=new Uint8Array(cw*ch*4),lobes=[[-.54,-.13,.42,.38],[-.24,.11,.38,.56],[.09,.25,.40,.62],[.39,.02,.40,.43],[.63,-.17,.30,.29]];
+ for(let y=0;y<ch;y++)for(let x=0;x<cw;x++){const u=(x+.5)/cw*2-1,v=(y+.5)/ch*2-1;let shape=0;for(const [cx,cy,rx,ry] of lobes){const r=Math.hypot((u-cx)/rx,(v-cy)/ry);shape=Math.max(shape,1-r);}const a=ease(shape/.18),shade=sat(.68+v*.38+shape*.19),j=(y*cw+x)*4;cp[j]=Math.round(210+45*shade);cp[j+1]=Math.round(225+30*shade);cp[j+2]=Math.round(238+17*shade);cp[j+3]=Math.round(255*a);}
+ const cloudTexture=new T.DataTexture(cp,cw,ch,T.RGBAFormat);cloudTexture.colorSpace=T.SRGBColorSpace;cloudTexture.needsUpdate=true;cloudTexture.minFilter=T.LinearFilter;cloudTexture.magFilter=T.LinearFilter;
+ const clouds=Array.from({length:3},(_,i)=>{const o=new T.Sprite(new T.SpriteMaterial({map:cloudTexture,transparent:true,depthWrite:false,toneMapped:false,fog:false,opacity:.9}));o.name='art04-cloud-'+i;scene.add(o);return o;});
  // Soft procedural texture works in real Three AND headless geometry tests.
  // Each billboard has its own lifetime opacity: no visible hard sphere bubbles.
  const texSize=64,pixels=new Uint8Array(texSize*texSize*4);
@@ -342,7 +355,7 @@ export function makeT1World(T){
  const canyonSteam=[];for(let i=0;i<12;i++){const m=new T.SpriteMaterial({map:steamTexture,color:'#e6e7d1',transparent:true,opacity:0,depthWrite:false,fog:true});const o=new T.Sprite(m);o.name='t23c-thermal-steam-'+i;o.renderOrder=3;scene.add(o);canyonSteam.push(o);}
 
  const sky=new T.HemisphereLight('#e1ecf3','#56663e',1.0),sun=new T.DirectionalLight('#ffe2b2',3.1);
- sun.name='t2-moving-sun';sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-9,right:9,top:9,bottom:-9,near:.5,far:45});sun.shadow.bias=-.00025;sun.shadow.normalBias=.018;sun.shadow.radius=2;
+ sun.name='t2-moving-sun';sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-9,right:9,top:9,bottom:-9,near:.5,far:45});sun.shadow.bias=-.00025;sun.shadow.normalBias=.018;sun.shadow.radius=3;
  scene.add(sky,sun,sun.target);sun.target.position.set(0,0,0);
  const warm=new T.PointLight('#ffb458',0,5,1.7);warm.position.set(0,1.8,2.6);scene.add(warm);
  const moonlight=new T.DirectionalLight('#a9c6ff',.25);moonlight.position.set(6,8,-2);scene.add(moonlight);
@@ -363,7 +376,7 @@ export function makeT1World(T){
  const skyDisc=(lunar)=>{const o=mesh(skyDiscGeo,new T.MeshBasicMaterial({map:celestialTexture(lunar),transparent:true,alphaTest:.005,depthTest:false,depthWrite:false,fog:false,toneMapped:false}),0,0,0);o.name=lunar?'t2-lunar-disc':'t2-solar-disc';o.castShadow=false;o.receiveShadow=false;o.renderOrder=10;return o;};
  const sunOrb=skyDisc(false),moonOrb=skyDisc(true);
  const weatherFx=makeLD02Weather(T,scene);
- const bgDay=new T.Color('#97c6cc'),bgDusk=new T.Color('#d8a583'),bgNight=new T.Color('#283a59'),bg=new T.Color();
+ const bgDay=new T.Color('#a3d5e5'),bgDusk=new T.Color('#d8a583'),bgNight=new T.Color('#283a59'),bg=new T.Color();
  const colorA=new T.Color(),colorB=new T.Color();let modeBefore='',entryX=0,entryZ=2.95;
  const clamp=x=>Math.max(0,Math.min(1,x)),smooth=x=>{x=clamp(x);return x*x*(3-2*x);};
  function update(t,night,reduced=false,presentation={}){const time=reduced?0:t,mode=presentation.mode||'title',hour=presentation.hour??(night?20.5:8.5),progress=presentation.progress||0;
@@ -396,7 +409,7 @@ export function makeT1World(T){
   }else{chef.root.visible=false;door.rotation.y=0;chef.update(time,{moving:false,facing:'front',working:false,carrying:false});}
   slime.position.set(2.9+Math.sin(time*.38)*.55,.03+Math.max(0,Math.sin(time*2.1))*.15,3.7+Math.cos(time*.38)*.38);slimeBody.scale.y=.30+Math.sin(time*3.1)*.045;
   mushroom.position.set(-2.8+Math.sin(time*.27)*.65,.03,3.6+Math.cos(time*.27)*.38);mushroom.rotation.z=Math.sin(time*2)*.09;
-  clouds.forEach((c,i)=>c.position.set(-7+i*5.5+Math.sin(time*.052+i)*2.5,6.4+i*.4,-6-i*.8));
+  waterTime.value=time;
   smoke.forEach((o,i)=>{const age=(time*.20+i*.103+(i%3)*.013)%1,drift=age*age*.90;
    o.position.set(smokeOrigin.x+drift+Math.sin(age*6+time*.56+i*.4)*age*.12,smokeOrigin.y+age*1.66,smokeOrigin.z+Math.sin(age*3.5+i*.4)*age*.23);
    const size=.19+age*.76;o.scale.set(size*(1+age*.25),size*.86,1);o.material.rotation=Math.sin(i*1.73+time*.25)*.55;
@@ -408,8 +421,8 @@ export function makeT1World(T){
 
   sign.rotation.z=Math.sin(time*1.7)*.055;flags.forEach((g,i)=>{g.rotation.x=Math.sin(time*2.4+i*.73)*.26;g.rotation.z=Math.sin(time*1.7+i)*.09;});flora.forEach((g,i)=>{g.rotation.z=Math.sin(time*1.35+i*.8)*.12;});
   const clock=oddpotCelestialAt(hour),{day,evening}=clock,alt=clock.sun.altitude;
-  sun.position.set(clock.sun.x/.84*12,Math.max(.9,alt*12),5);sun.intensity=day*(2.65+Math.max(0,alt)*.65);moonlight.position.set(clock.moon.x/.84*12,Math.max(.9,clock.moon.altitude*12),-2);sun.color.copy(colorA.set('#fff0d5').lerp(colorB.set('#ffb16a'),evening));
-  sky.color.copy(colorA.set('#9bb6f2').lerp(colorB.set('#dbe9f4'),day));sky.intensity=.50+day*.58;moonlight.intensity=(1-day)*.64;glass.emissiveIntensity=.08+(1-day)*1.8;warm.intensity=(1-day)*(3.7+Math.sin(time*3.6)*.18);
+  sun.position.set(clock.sun.x/.84*12,Math.max(.9,alt*12),5);sun.intensity=day*(2.45+Math.max(0,alt)*.6);moonlight.position.set(clock.moon.x/.84*12,Math.max(.9,clock.moon.altitude*12),-2);sun.color.copy(colorA.set('#fff0d5').lerp(colorB.set('#ffb16a'),evening));
+  sky.color.copy(colorA.set('#9bb6f2').lerp(colorB.set('#dbe9f4'),day));sky.intensity=.55+day*.66;sky.groundColor.set('#829568');moonlight.intensity=(1-day)*.64;glass.emissiveIntensity=.08+(1-day)*1.8;warm.intensity=(1-day)*(3.7+Math.sin(time*3.6)*.18);
   moteMat.opacity=.16+(1-day)*.65;motes.forEach((o,i)=>{o.position.set(Math.sin(i*38.6+time*.19)*4.0,.6+(Math.sin(time*.7+i*1.9)+1)*.8,2.2+Math.cos(i*12.5+time*.22)*2.2);o.visible=!reduced;});
   // One orbit for every scene and time. Preserve the authored sky layer,
   // move the smaller discs above the landscape; light still uses the shared clock.
@@ -420,10 +433,11 @@ export function makeT1World(T){
    orb.quaternion.copy(camera.quaternion);orb.scale.setScalar(w*size);orb.material.opacity=body.opacity;orb.visible=body.opacity>0;
   }
   const weatherId=presentation.weatherId,weatherStrength=presentation.weatherStrength??1,wet=weatherId==='rain',fog=weatherId==='mist';
+   clouds.forEach((c,i)=>{const cx=[-.71,.69,.88][i]+Math.sin(time*.045+i*1.6)*.07,cy=[.66,.50,.79][i],width=w*[.63,.73,.42][i];c.position.copy(center).addScaledVector(back,-6).addScaledVector(right,cx*w).addScaledVector(up,cy*h);c.scale.set(width,width*.48,1);c.material.color.copy(colorA.set('#788aa8').lerp(colorB.set('#fff8ec'),day));c.material.opacity=(.38+.52*day)*(1-(wet?.32:fog?.22:0)*weatherStrength);});
   weatherFx.update(weatherId,time,wet?{x:-13,z:-13,w:26,d:24,height:6.8}:{x:-8,z:-5,w:16,d:15},{reduced,ground:(x,z)=>surfaceY(landAcross(x,z),landDepth(x,z)),allowed:(x,z)=>Math.abs(x)>3.8||z>2.8||z<-2.9,strength:weatherStrength,maxDrops:360});
   if(wet||fog){const k=weatherStrength;sun.intensity*=1-(wet?.60:.48)*k;sky.intensity*=1-.18*k;sunOrb.material.opacity*=1-(wet?.72:.48)*k;moonOrb.material.opacity*=1-(wet?.45:.28)*k;}
   bg.copy(bgNight).lerp(bgDay,day).lerp(bgDusk,evening*.75);if(wet||fog)bg.lerp(colorA.set(wet?'#758e9c':'#a7b7ad'),(.22+.28*day)*weatherStrength);
-  scene.background=null;if(!scene.fog)scene.fog=new T.Fog(bg,67,113);else scene.fog.color.copy(bg);scene.fog.near=fog?56:67;scene.fog.far=fog?92:113;scene.userData.sky='linear-gradient(180deg,#'+bg.clone().multiplyScalar(.72).getHexString()+' 0%,#'+bg.getHexString()+' 45%,#'+bg.clone().lerp(new T.Color('#e8d7a4'),day*.28).getHexString()+' 100%)';
+  scene.background=null;if(!scene.fog)scene.fog=new T.Fog(bg,67,113);else scene.fog.color.copy(bg);scene.fog.near=fog?49:58;scene.fog.far=fog?85:105;scene.userData.sky='linear-gradient(180deg,#'+bg.clone().lerp(new T.Color('#72b9df'),day*.36).getHexString()+' 0%,#'+bg.getHexString()+' 45%,#'+bg.clone().lerp(new T.Color('#e8d7a4'),day*.18).getHexString()+' 100%)';
  }
  function resize(w,h){const aspect=w/Math.max(1,h),v=Math.max(9.4,10.0/aspect);camera.left=-v*aspect/2;camera.right=v*aspect/2;camera.top=v/2;camera.bottom=-v/2;const aim=new T.Vector3(.35,2.65,.25),original=new T.Vector3(6.6,5.9,12.3);camera.position.copy(original).addScaledVector(original.clone().sub(aim).normalize(),42);camera.lookAt(aim);camera.updateProjectionMatrix();camera.updateMatrixWorld(true);}
 
@@ -454,9 +468,9 @@ export function makeT1World(T){
   }
   return {before,after};
  }
- return {scene,camera,update,resize,weatherFx,door,chef,departureMates,sun,sunOrb,moonOrb,crown,chimney,smoke,smokeOrigin,trees,roofPlanes,ridgeLayers,groves,forest,canyon,canyonWalls,pool,waterSections,rockDetails,canyonSteam,ventOrigins,surfaceY,canopyGeo,farCanopyGeo,ground,terrainHeight,ridgeHeight,landDepth,landAcross,pathMask,meadowPockets,understory,sky,compactStatic};
+ return {scene,camera,update,resize,weatherFx,door,chef,departureMates,sun,sunOrb,moonOrb,crown,chimney,smoke,smokeOrigin,trees,roofPlanes,ridgeLayers,groves,forest,canyon,canyonWalls,pool,waterSections,waterTime,clouds,rockDetails,canyonSteam,ventOrigins,surfaceY,canopyGeo,farCanopyGeo,ground,terrainHeight,ridgeHeight,landDepth,landAcross,pathMask,meadowPockets,understory,sky,compactStatic};
 }
-export const T1_RENDERER_REVISION='cb3-art03.1';
+export const T1_RENDERER_REVISION='cb3-art04.1';
 export function enableT1(){
  let state=null,pending=false;const recovery=createRecovery();
  function leave(){if(!state)return;const {renderer,world,host}=state;state=null;const gs=new Set(),ms=new Set();world.scene.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.geometry)gs.add(o.geometry);for(const m of [].concat(o.material||[]))ms.add(m)});gs.forEach(g=>g.dispose());const textures=new Set();ms.forEach(m=>{if(m.map)textures.add(m.map);m.dispose();});textures.forEach(t=>t.dispose());renderer.dispose();renderer.forceContextLoss();renderer.domElement.remove();host.dataset.t1Renderer='2d';host.style.background='';}
