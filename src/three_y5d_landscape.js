@@ -58,7 +58,45 @@ export function landscapePlan(f,style,route=[]){
   for(let i=0;i<5;i++){const x=i%2?w+.88:-.88,y=(i+1)*h/6;springs.push({x,y,size:1.05+rnd(seed,i+2300)*.30,rot:rnd(seed,i+2400)*6.28,kind:'outer'});}
  }
  if(style==='steam'||style==='ember')for(const [i,o] of (f.obstacles||[]).entries())outcrops.push({x:o.x+.5,y:o.y+.5,size:.83+rnd(seed,i+2500)*.17,rot:rnd(seed,i+2600)*6.28});
- return {seed,rim,plants,springs,outcrops};
+ for(const p of rim)if(p.kind==='grove')p.species=vegetationKind(seed,p.x,p.y,style);
+  return {seed,rim,plants,springs,outcrops};
+}
+// ART02A.1: spatially coherent grove composition, independent of gameplay RNG.
+export function vegetationKind(seed,x,y,style='meadow'){
+ if(!['meadow','garden','slope'].includes(style))return 'broadleaf';
+ const phase=rnd(seed,6200)*Math.PI*2,field=.54*Math.sin(x*.54+y*.26+phase)+.32*Math.cos(y*.62-x*.18-phase)+.14*Math.sin(x*.24-y*.35+phase);
+ return field>(style==='slope'?-.12:style==='garden'?.66:.49)?'pine':'broadleaf';
+}
+export function vegetationPocketPlan(sites,seed,allowed=()=>true){
+ const result=[];
+ for(const [i,p] of sites.entries())for(let j=0;j<3;j++){
+  const id=i*3+j,a=rnd(seed,id+7100)*Math.PI*2,r=.65+rnd(seed,id+7300)*.50,x=p.x+Math.cos(a)*r,y=p.y+Math.sin(a)*r;
+  if(!allowed(x,y)||sites.some(q=>Math.hypot(x-q.x,y-q.y)<.52)||result.some(q=>Math.hypot(x-q.x,y-q.y)<.50))continue;
+  result.push({x,y,size:.20+rnd(seed,id+7500)*.19,rot:rnd(seed,id+7700)*Math.PI*2,kind:j===0?'fern':'shrub'});
+ }
+ return result;
+}
+// Folded needle sprays, staggered around the central leader. Lower branches
+// droop and spread, upper branches taper; no perfect cone rings or spheres.
+export function needleCrownData(variant=0,far=false){
+ const v=((variant%3)+3)%3,seed=8131+v*7919,positions=[],indices=[],tones=[],shades=[];
+ for(let tier=0;tier<5;tier++){
+  const radius=[.44,.39,.31,.23,.13][tier],y=[.22,.39,.57,.73,.88][tier],n=far?6:10;
+  for(let j=0;j<n;j++){
+   const id=tier*31+j,a=j*2*Math.PI/n+tier*1.19+v*.47+(rnd(seed,id)-.5)*.25;
+   const len=radius*(.84+.25*rnd(seed,id+200)),width=len*(far?.39:.28),cx=Math.cos(a),cz=Math.sin(a),wx=-cz,wz=cx;
+   const start=positions.length/3,baseY=y+(rnd(seed,id+400)-.5)*.08;
+   const profile=[[.04,0,.11],[.40,-1,.025],[.40,0,.095],[.40,1,.025],[.78,-.58,-.015],[.78,0,.045],[.78,.58,-.015],[1,0,-.08]];
+   for(const [t,w,h] of profile){positions.push(cx*len*t+wx*width*w,baseY+h*(.72+radius*.5),cz*len*t+wz*width*w);tones.push(Math.min(3,Math.floor(tier*.55)+(j%4===0?1:0)));shades.push(.88+.14*rnd(seed,id+600)+h*.25);}
+   indices.push(start,start+1,start+2,start,start+2,start+3,start+1,start+4,start+5,start+1,start+5,start+2,start+2,start+5,start+6,start+2,start+6,start+3,start+4,start+7,start+5,start+5,start+7,start+6);
+  }
+ }
+ return {positions,indices,tones,shades};
+}
+export function makeNeedleCanopy(T,variant=0,far=false){
+ const d=needleCrownData(variant,far),g=new T.BufferGeometry(),colors=[],palette=['#365c43','#49754a','#65874d','#829b5a'].map(c=>new T.Color(c));
+ for(let i=0;i<d.tones.length;i++){const c=palette[d.tones[i]],s=d.shades[i];colors.push(c.r*s,c.g*s,c.b*s);}
+ g.setAttribute('position',new T.Float32BufferAttribute(d.positions,3));g.setAttribute('color',new T.Float32BufferAttribute(colors,3));g.setIndex(d.indices);g.computeVertexNormals();g.computeBoundingSphere();return g;
 }
 // ART01-A: one continuous, deterministic canopy silhouette, shared by
 // playable obstacle trees and instanced border trees. Resolution changes,
@@ -193,6 +231,7 @@ export function makeLandscapeY5d(T,parent,f,style,route,sine){
  const strata=makeStrata(),stone=mat(palette[4],{vertexColors:true}),lightStone=mat(palette[5],{vertexColors:true}),plainStone=mat(palette[4],{vertexColors:true}),leaf=[mat(palette[4]),mat(palette[5]),mat(palette[1])],wood=mat(style==='roots'?'#584234':'#72563c'),fungus=mat(style==='glow'?'#6eaba5':'#9b8f75'),petal=mat(palette[6]),grass=mat(palette[5],!rock?{side:T.DoubleSide}:{}),understory=style==='meadow'?mat('#648b48',{side:T.DoubleSide}):grass,mineral=mat(palette[6],{roughness:.45});
  const meadowCanopies=!rock&&style!=='glow'?[0,1,2].map(v=>own(makeOrganicCanopy(T,v,true,style))):[];
  const meadowLeaf=meadowCanopies.map(()=>mat('#ffffff',{vertexColors:true,side:T.DoubleSide}));
+ const needles=meadowCanopies.length?own(makeNeedleCanopy(T,0,true)):null;
  function add(key,g,m,x,y,z,sx,sy,sz,ry=0,rx=0,rz=0){if(!batches.has(key))batches.set(key,{g,m,items:[]});batches.get(key).items.push({x,y,z,sx,sy,sz,ry,rx,rz});}
  const elevation=(x,y)=>landscapeSample(f,style,x,y,[],plan.seed).height;
  for(const [i,p] of plan.rim.entries()){
@@ -203,7 +242,7 @@ export function makeLandscapeY5d(T,parent,f,style,route,sine){
   }else if(style==='glow'){const high=(p.back?1.55:.88)*s;for(let j=0;j<2;j++){const x=p.x+(j-.5)*.38*s;add('stems',stem,wood,x,y+high*.43,z,.11*s,high*.86,.11*s,p.rot);add('fungi',crown,fungus,x,y+high*.91,z,.47*s,.19*s,.42*s,p.rot+j);}}
   else {const high=(p.back?2.4:1.20)*s*(.78+rnd(plan.seed,i+3100)*.55);
    add('wood',trunk,wood,p.x,y+high*.43,z,.13*s,high*.86,.15*s,p.rot);
-   {const v=i%3;add('organicLeaf'+v,meadowCanopies[v],meadowLeaf[v],p.x,y+high*.91,z,.84*s,.62*s,.80*s,p.rot);}
+   {const v=i%3;if(p.species==='pine')add('needleLeaf',needles,meadowLeaf[0],p.x,y+high*.20,z,high*.82,high*1.02,high*.82,p.rot);else add('organicLeaf'+v,meadowCanopies[v],meadowLeaf[v],p.x,y+high*.91,z,.84*s,.62*s,.80*s,p.rot);}
    if(style==='roots')for(let j=0;j<2;j++)add('wood',trunk,wood,p.x+(j?1:-1)*.28*s,y+.10*s,z,.11*s,.62*s,.10*s,p.rot,0,(j?1:-1)*1.2);
   }
  }
