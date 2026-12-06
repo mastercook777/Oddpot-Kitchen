@@ -1,3 +1,7 @@
+# v0.16-CB3-ART03 · Outdoor Art & Lighting Overhaul（候选）
+- Title/外景转场：去除草地重复纹理，调整哑光材质与饱和度、加强暖主光及冷补光、树冠顶点遮蔽、林下灌木草簇与远山轮廓，减少坡面碎石。保留 Logo、玩法、存档、室内与探索。
+- [规格](docs/ART03_OUTDOOR_LIGHTING_SPEC.md)；正式以 L2 公网证据为准，玩家真机审美与 FPS 待验收。
+
 # v0.16-CB3-ART02B · Natural Landscape Polish（候选）
 - Title/外景转场：世界空间草地纹理、自然暖土路径、地表色层、墙根接触暗部、低矮植被群落；日月轨迹上移及缩小，2D 同源。保留建筑、Logo、角色、河谷、玩法与存档。
 - [规格及预检](docs/ART02B_NATURAL_LANDSCAPE_SPEC.md)。正式发布以 L2 同 SHA 公网证据为准，真机视觉与 FPS 待验收。
