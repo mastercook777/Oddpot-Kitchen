@@ -1,3 +1,6 @@
+# v0.16-CB3-ART05 · Natural World Reconstruction（候选）
+- 外景使用连续山势、坡度生态过渡、独立河道水位与急流泡沫、真实立体云模型；保留餐馆、Logo、日月、旧存档和玩法。[规格](docs/ART05_NATURAL_WORLD_SPEC.md)；正式以 L2 与同 SHA 公网证据为准。
+
 # v0.16-CB3-ART04 · Title 环境氛围（候选）
 - 缩小 Logo 和菜单、存档信息并入继续按钮、设置齿轮、标题隐藏调试标记（debug=1 可见）；统一暖光、冷远景、树冠色阶、柔和云及河面流纹；原转场/天气/存档不变。
 - [规格](docs/ART04_TITLE_ATMOSPHERE_SPEC.md)；新增真实几何、动态冻结、UI 和缓存回归，完整 CI 与公网待验证。

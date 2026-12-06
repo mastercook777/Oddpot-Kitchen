@@ -4,7 +4,7 @@
 **前一批次：** [NF07 · 连续成长回归](NF07_PROGRESSION_AUDIT_SPEC.md)，正式状态以 L2 完整证据为准。
 **前批次：** [NF09 · 食堂生机与经营真实性](NF09_LIVING_RESTAURANT_SPEC.md)，候选待 L2 证据；前批 [NF08](NF08_CREW_INTEGRATION_SPEC.md)。
 **当前批次：** [NF13 · 经营毕业回归与立绘按需预热](NF13_GRADUATION_PORTRAIT_SPEC.md)，候选待 L2；[NF12 会宴备战](NF12_APPRAISAL_READINESS_SPEC.md) 已合入 main，1B 遗迹独立专项后置。
-试玩：[正式 CB3](https://mastercook777.github.io/Oddpot-Kitchen/?render=3d&cb3=1&build=cb3-art04) / [旧入口](https://mastercook777.github.io/Oddpot-Kitchen/?render=3d)，不清旧存档。
+试玩：[正式 CB3](https://mastercook777.github.io/Oddpot-Kitchen/?render=3d&cb3=1&build=cb3-art05) / [旧入口](https://mastercook777.github.io/Oddpot-Kitchen/?render=3d)，不清旧存档。
 按需：[当前实现](PROJECT_STATE.md) · [开发路线](ROADMAP.md) · [叙事 Bible](NARRATIVE_BIBLE.md) · [3D 标准](ODDPOT_3D_STYLE_STANDARD.md) · [规格模板](FEATURE_SPEC_TEMPLATE.md) · [发布历史](../CHANGELOG.md) · [旧主文档完整快照](archive/README.md)。产品事实以实际 main 和代码为准，历史规格按相关模块读取。
 
 - ART01-A 森林美术切片：[规格](ART01A_PROCEDURAL_FOREST_SPEC.md)。本轮只做程序化森林；候选专项已通过，正式状态以 L2 公网证据为准；视觉与真机待试玩。后续优先美术验证，不进入 Chapter 1B。
@@ -26,3 +26,5 @@
 - [ART03A · Logo 3.0 正式资源](ART03A_TITLE_BRAND_SPEC.md)：玩家选定的完整底板美术，透明 WebP 替换标题 SVG；基于 ART03 室外光影正式合并版本，真实 CI / 公网验收待完成。
 
 - [ART04 Title 氛围](ART04_TITLE_ATMOSPHERE_SPEC.md)：候选，正式状态以 L2 同 SHA 公网证据为准。
+
+- [ART05 · 自然世界重构](ART05_NATURAL_WORLD_SPEC.md)：基于玩家 ART04 实机反馈；连续河谷、独立水面、真实云体；L2 与真机观感待验证。
