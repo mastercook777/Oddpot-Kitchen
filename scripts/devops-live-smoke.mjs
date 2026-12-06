@@ -29,6 +29,8 @@ try{
  }
  const app=await readFile('src/app.js','utf8'),build=app.match(/entry.searchParams.get\('build'\)!=='([^']+)'/)?.[1];
  assert.ok(build,'cache key exists');
+ const entrySource=await readFile('index.html','utf8'),titleRevision=entrySource.match(/const titleRevision='([^']+)'/)?.[1];
+ assert.ok(titleRevision,'title renderer revision declared');
  const url=new URL(origin);url.searchParams.set('render','3d');url.searchParams.set('cb3','1');url.searchParams.set('build',build);url.searchParams.set('verify',sha);
  report.entry=url.href;
  browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH||'/usr/bin/google-chrome',args:['--no-sandbox','--disable-dev-shm-usage','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
@@ -39,6 +41,8 @@ try{
   try{
    const entry=new URL(url);if(width===320)entry.searchParams.set('build','cb3-t23');await boot(page,entry.href);assert.equal(new URL(page.url()).searchParams.get('build'),build);
    await page.locator('canvas[data-oddpot-title="3d"]').waitFor({state:'visible',timeout:45000});
+   await page.waitForFunction(rev=>document.querySelector('canvas[data-oddpot-title="3d"]')?.dataset.t1Revision===rev&&globalThis.__oddpotBuild?.rendererRevisions?.title===rev,titleRevision,{timeout:45000});
+   assert.equal(await page.locator('canvas[data-oddpot-title="3d"]').getAttribute('data-t1-revision'),titleRevision);
    assert.equal(await page.evaluate(()=>localStorage.getItem('oddpot-cb3-trial-v1')),null);
    assert.ok(await page.locator('[data-t1="continue"]').isDisabled());
    const celestial=await assertCelestialPixels(page,'sun',out+'/title-'+width+'.png');
@@ -74,7 +78,7 @@ try{
     await page.locator('[data-act="to-menu"]').click();await nf03dFinish('hearth.day1.menu',2);await page.locator('[data-act="to-prep"]').click();await nf03dFinish('hearth.day1.prep',3);
     await page.locator('[data-act="open"]').click();await page.locator('[data-nf-story="hearth.day1.service"]').waitFor({timeout:45000});const serviceBefore=await readJourney();await page.waitForTimeout(1800);assert.equal((await readJourney()).service.time,serviceBefore.service.time);await page.screenshot({path:out+'/nf03d-service-dialogue.png'});await nf03dFinish('hearth.day1.service',3);await page.waitForFunction(t=>JSON.parse(localStorage.getItem('oddpot-cb3-trial-v1')).service.time>t,serviceBefore.service.time,{timeout:15000});report.nf03dFieldAndService=true;assert.deepEqual(errors,[]);
    }
-   report.scenes.push({width,height,title3d:true,restaurant3d:true,noticeboard:true,mailbox:true,framing,continue:true,isolatedSave:true,departureWeather:true,celestial,errors});
+   report.scenes.push({width,height,title3d:true,titleRevision,restaurant3d:true,noticeboard:true,mailbox:true,framing,continue:true,isolatedSave:true,departureWeather:true,celestial,errors});
   }catch(e){await page.screenshot({path:out+'/failure-'+width+'.png'}).catch(()=>{});throw e;}finally{await ctx.close();}
  }
  const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});const page=await ctx.newPage();
