@@ -26,7 +26,7 @@ import {ensureChapterProgress,firstStarAvailable,firstStarRequested,requestFirst
 export {ensureChapterProgress,firstStarAvailable,firstStarRequested,requestFirstStar,FOURTH_TABLE_COST};
 import {ensureSecondAppraisal,secondStarAvailable,secondStarRequested,requestSecondStar,scoreSecondStar} from './restaurant_second_star_v013d.js';
 export {ensureSecondAppraisal,secondStarAvailable,secondStarRequested,requestSecondStar};
-import {ensureThirdAppraisal,thirdStarAvailable,thirdStarRequested,requestThirdStar,feastSeats,scoreThirdStar} from './restaurant_third_star_v015.js';
+import {ensureThirdAppraisal,thirdStarAvailable,thirdStarRequested,requestThirdStar,feastSeats,scoreThirdStar,FEAST_GUESTS} from './restaurant_third_star_v015.js';
 export {ensureThirdAppraisal,thirdStarAvailable,thirdStarRequested,requestThirdStar};
 export const PHASES=['forecast','field','research','menu','prep','service','report','upgrade'];
 export const SAVE_KEY='oddpot-prototype-v04';
@@ -1162,6 +1162,22 @@ export function prepDish(s,id){
  s.prepCost+=materialCost(craft.ingredientIds);return true;
 }
 function customerFit(r,customerId,syn,craft=null){if(craft?.formulaId)r={...r,tags:craft.recipeTags};const customer=CUSTOMERS[customerId];let fit=clamp(50+r.tags.filter(t=>customer.likes.includes(t)).length*20-Math.max(0,(craft?.price??r.price)-customer.budget)*4,0,100);if(syn==='辛香暖胃'&&customerId==='adventurer'&&r.tags.includes('辣'))fit+=10;if(syn==='菌香组合'&&(customerId==='family'||customerId==='critic')&&r.tags.includes('菌香'))fit+=10;if(customerId==='adventurer'&&r.station==='GRILL'&&r.tags.includes('肉'))fit+=7;return clamp(fit+(craft?.guestFitDelta?.[customerId]||0),0,100)}
+// NF12: independent, read-only feast preview; no future orders are generated.
+export function nfFeastPreparation(s){
+ if(!nfProgressive(s)||s.nfStory.wanwei!==true||s.chapterProgress?.stars!==2||!['forecast','prep'].includes(s.phase))return [];
+ const snapshot=clone(s),menu=formalCBRegularMenu(snapshot),syn=synergyFor(menu,snapshot.cbExperiment?.crafts||formalCBChapter(snapshot)?.crafts);
+ const options=[...new Set(menu)].filter(id=>snapshot.recipes[id]&&chapterRecipeAvailable(snapshot,id)&&RECIPES[id]).map(id=>{
+  const craft=recipeCraftSnapshot(snapshot,id);
+  const prepared=(snapshot.prepVariants?.[id]||[]).some(p=>p.variantId===craft.variantId);
+  return {id,craft,available:canUse(snapshot,craft.ingredientIds)||prepared};
+ });
+ return FEAST_GUESTS.map(segment=>{
+  const customer=CUSTOMERS[segment];
+  const ranked=options.map(x=>({...x,score:customerFit(RECIPES[x.id],segment,syn,x.craft)})).sort((a,b)=>b.score-a.score||a.craft.price-b.craft.price||a.id.localeCompare(b.id));
+  const best=ranked.find(x=>x.available)||ranked[0];
+  return {segment,name:customer.name,likes:[...customer.likes],recipeId:best?.id||null,recipeName:best?RECIPES[best.id].name:null,fit:best?.score??null,available:best?.available||false};
+ });
+}
 export function selectArrivalDish(s,o){
  // Only select food when the customer reaches the door: changing a menu at
  // intermission affects future orders, never rewrites an already seated order.
