@@ -68,15 +68,20 @@ import {oddpotCelestialAt} from '../src/celestial_clock.js';
  }
  assert.ok(colors.size>=5,'natural clay color variation');
  assert.deepEqual(world.ridgeLayers,[world.ground]);assert.ok(world.ground.geometry.attributes.color.count===world.ground.geometry.attributes.position.count,'continuous terrain vertex color');
- const turf=world.ground.material.map;assert.equal(turf.name,'art02b-painted-grass');assert.equal(turf.image.width,256);assert.equal(turf.image.height,256);assert.equal(turf.wrapS,T.RepeatWrapping);assert.equal(turf.wrapT,T.RepeatWrapping);assert.equal(turf.generateMipmaps,true);
- const gp=world.ground.geometry.attributes.position,uv=world.ground.geometry.attributes.uv;for(let i=0;i<gp.count;i+=151){assert.ok(Math.abs(uv.getX(i)-gp.getX(i)/2.5)<.00001);assert.ok(Math.abs(uv.getY(i)-gp.getZ(i)/2.5)<.00001);}
+ assert.equal(world.ground.material.map,null,'ART03 removes periodic turf texture');assert.ok(world.ground.material.roughness>=.9&&world.ground.receiveShadow);
+ const gp=world.ground.geometry.attributes.position;assert.ok(gp.count>30000);
+ const leafColors=world.farCanopyGeo.attributes.color;let lo=1,hi=0;for(let i=0;i<leafColors.count;i++){const v=leafColors.getY(i);lo=Math.min(lo,v);hi=Math.max(hi,v);}assert.ok(hi>lo*2,'far crown baked interior-to-tip shade');
+ assert.ok(world.understory.children.length>=12&&world.understory.children.length<=162,'bounded forest understory');
+ for(const o of world.understory.children){const u=world.landAcross(o.position.x,o.position.z),d=world.landDepth(o.position.x,o.position.z);assert.ok(Math.abs(o.position.y-world.surfaceY(u,d))<.11&&!o.castShadow);}
+ world.update(0,0,false,{mode:'title',hour:12});assert.ok(world.sun.intensity>world.sky.intensity*2,'directional daylight dominates fill');
+ world.update(0,1,false,{mode:'title',hour:20.5});assert.ok(world.sun.intensity<world.sky.intensity,'night stays distinct');
  assert.ok(world.pathMask(0,3)>.9&&world.pathMask(2,3)<.01,'continuous road center and clean verge');
  assert.ok(world.meadowPockets.children.length>=60&&world.meadowPockets.children.length<180,'bounded clustered foreground');
  for(const o of world.meadowPockets.children){assert.ok(world.pathMask(o.position.x,o.position.z)<=.12&&!o.castShadow);}
 
  assert.equal(world.groves.length,3);assert.equal(world.trees.length,6);assert.equal(world.canopyGeo.attributes.position.count,132*14);assert.equal(world.farCanopyGeo.attributes.position.count,102*14);assert.ok(world.farCanopyGeo.index.count<world.canopyGeo.index.count,'far LOD reduces leaf count');assert.equal(world.canopyGeo.attributes.color.count,world.canopyGeo.attributes.position.count);for(const g of world.groves){assert.equal(g.children.length,12);for(const t of g.children){assert.ok(world.landDepth(t.position.x,t.position.z)>16);assert.equal(t.userData.ridgeLayer,0);assert.ok(Math.abs(t.position.y-world.ridgeHeight(t.position.x,t.position.z,1))<.1);}}
  // T2.3 chapter geography, real sky discs and door choreography.
- assert.ok(world.forest.children.length===3&&world.canyonWalls.length===2&&world.pool.parent===world.canyon);assert.ok(world.canyonWalls.every(o=>o.geometry.groups.length===3&&!o.castShadow&&o.geometry.attributes.color.count===o.geometry.attributes.position.count&&o.geometry.attributes.position.count>150));assert.equal(world.rockDetails.length,38);
+ assert.ok(world.forest.children.length===3&&world.canyonWalls.length===2&&world.pool.parent===world.canyon);assert.ok(world.canyonWalls.every(o=>o.geometry.groups.length===3&&!o.castShadow&&o.geometry.attributes.color.count===o.geometry.attributes.position.count&&o.geometry.attributes.position.count>150));assert.equal(world.rockDetails.length,18);
  const nearCanopies=world.trees.find(t=>t.kind==='spreading').crown.children.filter(o=>o.geometry===world.canopyGeo);assert.equal(nearCanopies.length,1);assert.ok(nearCanopies[0].material.vertexColors&&nearCanopies[0].name==='art02-leaf-crown');
  const middleTrees=world.scene.getObjectByName('t21-midground').children.filter(o=>o.userData.lod===1),farTrees=world.groves.flatMap(g=>g.children);assert.equal(middleTrees.length,10);
  const hs=xs=>xs.map(o=>o.userData.authoredHeight);assert.ok(Math.max(...hs(farTrees))<Math.min(...hs(middleTrees))&&Math.max(...hs(middleTrees))<Math.min(...hs(world.trees.map(t=>t.root))),'strict near/mid/far scale gradient');
