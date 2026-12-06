@@ -95,3 +95,30 @@ export function nfPortraitMarkup(kind,speaker,actorId){
  const asset=nfPortraitAsset(kind,speaker,actorId);if(!asset)return fallback;
  return '<img data-nf-portrait="'+kind+'" data-nf-asset="'+asset+'" src="'+NF02B_URLS[asset]+'" alt="" width="768" height="1024" decoding="async" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span class="nf-raster-fallback" hidden>'+fallback+'</span>';
 }
+
+// NF13: a bounded, serial, best-effort warm cache for the next actual dialogue.
+// A browser may evict decoded pixels; the visible img remains authoritative.
+const NF13_WARM_LIMIT=4;
+const nf13WarmCache=new Map();
+let nf13WarmQueue=[],nf13WarmBusy=false;
+function nf13WarmDrain(){
+ if(nf13WarmBusy||globalThis.document?.hidden||typeof globalThis.Image!=='function')return;
+ while(nf13WarmQueue.length){
+  const id=nf13WarmQueue.shift();
+  if(nf13WarmCache.has(id)){const saved=nf13WarmCache.get(id);nf13WarmCache.delete(id);nf13WarmCache.set(id,saved);continue;}
+  while(nf13WarmCache.size>=NF13_WARM_LIMIT)nf13WarmCache.delete(nf13WarmCache.keys().next().value);
+  const img=new globalThis.Image();
+  nf13WarmCache.set(id,img);nf13WarmBusy=true;
+  let finished=false;
+  const done=()=>{if(finished)return;finished=true;img.onload=null;img.onerror=null;nf13WarmBusy=false;nf13WarmDrain();};
+  img.onerror=done;
+  img.onload=()=>{try{if(typeof img.decode==='function'){Promise.resolve(img.decode()).then(done,done);return;}}catch{}done();};
+  img.decoding='async';img.fetchPriority='low';img.src=NF02B_URLS[id];
+  return;
+ }
+}
+export function nfWarmPortraits(lines=[]){
+ if(globalThis.document?.hidden||typeof globalThis.Image!=='function')return;
+ nf13WarmQueue=[...new Set(lines.map(l=>nfPortraitAsset(l.sprite,l.speaker,l.actorId)).filter(Boolean))].slice(0,NF13_WARM_LIMIT);
+ nf13WarmDrain();
+}
