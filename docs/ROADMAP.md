@@ -10,3 +10,6 @@
 3. 第一章毕业：Chapter 1A 三星经营毕业、1B 专属迷宫/Boss/稳定通路、1C 章节整合。双重毕业不可互相替代；前期系统冻结后 FTUE、第一章 Alpha，再云港；[Narrative Bible](NARRATIVE_BIBLE.md) 权威。长线经济/完整迁移/第二章不阻塞首章。工程优化仅实际瓶颈且玩家授权。
 ## 当前/历史边界
 NF04D6 已发布且玩家认可优化，门前整装非关键美术冻结；DEVOPS-03 工程专项完成；详见 [PROJECT_STATE](PROJECT_STATE.md)。旧活跃队列及版本证据完整保留在 [archive](archive/README.md)，不重新立项。用户可随实际试玩反馈改变优先级。
+
+## 当前优先级：ART01
+先完成 ART01-A 森林美术验证切片，真实试玩后再决定其他地图推广，保持纯 Three.js 路线和性能预算。美术验证期间暂停 Chapter 1B 及其他新玩法。不得把代码或 CI 通过等同于美术验收。

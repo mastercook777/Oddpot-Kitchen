@@ -1,3 +1,7 @@
+# v0.16-CB3-ART01A（发布候选）
+- 程序化森林美术：有机树冠、植被和地表层次，保留原有探索、碰撞与存档。
+- [ART01-A 规格](docs/ART01A_PROCEDURAL_FOREST_SPEC.md)；[候选 3D 专项](https://github.com/mastercook777/Oddpot-Kitchen/actions/runs/47621674728) 成功（886 项规则测试），正式发布以 L2 和公网证据为准；真机与视觉待验收。
+
 # v0.16-CB3-NF13（候选）
 - Chapter 1A 六组经营毕业回放，三组适应菜单分别第10/11/12日三星，无重复账本ID。
 - 对当前真实剧情与来访角色按需串行预热 WebP，有限保留，不重绘、不改经营、不全量加载；在线/离线同步。
