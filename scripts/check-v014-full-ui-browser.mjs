@@ -419,7 +419,7 @@ try{
 
 
  // T2 desktop portrait frame must not stretch into a landscape banner.
- {const desktop=await browser.newPage({viewport:{width:1440,height:900}});await desktop.goto(url+'?cb3=1',{waitUntil:'networkidle'});await desktop.locator('.t22-lockup').waitFor();assert.equal(await desktop.locator('#t22grain').count(),1);const frame=await desktop.locator('.t1-screen').boundingBox();assert.ok(frame.width/frame.height<=.64,'portrait aspect '+JSON.stringify(frame));assert.ok(Math.abs(frame.x+frame.width/2-720)<3,'centered desktop stage');await desktop.screenshot({path:output+'/cb3-t23a-desktop.png'});await desktop.close();}
+ {const desktop=await browser.newPage({viewport:{width:1440,height:900}});await desktop.goto(url+'?cb3=1',{waitUntil:'networkidle'});const logo=desktop.locator('img[data-title-logo="v3"]');await logo.waitFor();await logo.evaluate(img=>img.decode());assert.ok(await logo.evaluate(img=>img.naturalWidth===1024&&img.naturalHeight===758));const logoBox=await logo.boundingBox();assert.ok(Math.abs(logoBox.width/logoBox.height-1024/758)<.02,'brand aspect');assert.ok(!(await desktop.locator('.t3-logo-fallback').isVisible()));const frame=await desktop.locator('.t1-screen').boundingBox();assert.ok(frame.width/frame.height<=.64,'portrait aspect '+JSON.stringify(frame));assert.ok(Math.abs(frame.x+frame.width/2-720)<3,'centered desktop stage');await desktop.screenshot({path:output+'/cb3-t23a-desktop.png'});await desktop.close();}
  // New CB3 atlas: actual independent save, scroll tabs in normal flow, paper/dark contrast.
  for(const [width,height] of [[320,568],[375,667],[390,844]]){
   const s=newCB3Trial(15742);s.phase='research';
