@@ -1,3 +1,7 @@
+# v0.16-CB3-ART03A · Logo 3.0（候选）
+- 玩家定稿母版裁透明空边，1024×758 WebP 正式标题，保持自然比例；旧 SVG 仅错误回退，离线版内嵌同源资源。新增实际图片解码、比例和公网指纹验收。保留 ART03 室外光影全部改动。
+- [规格](docs/ART03A_TITLE_BRAND_SPEC.md)；正式以 L2 公网证据为准。
+
 # v0.16-CB3-ART03 · Outdoor Art & Lighting Overhaul（候选）
 - Title/外景转场：去除草地重复纹理，调整哑光材质与饱和度、加强暖主光及冷补光、树冠顶点遮蔽、林下灌木草簇与远山轮廓，减少坡面碎石。保留 Logo、玩法、存档、室内与探索。
 - [规格](docs/ART03_OUTDOOR_LIGHTING_SPEC.md)；正式以 L2 公网证据为准，玩家真机审美与 FPS 待验收。
