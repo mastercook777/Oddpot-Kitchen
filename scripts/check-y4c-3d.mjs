@@ -96,17 +96,21 @@ import {oddpotCelestialAt} from '../src/celestial_clock.js';
  const landRay=new T.Raycaster();landRay.camera=world.camera;
  world.scene.updateMatrixWorld(true);
  for(const g of world.groves)for(const tree of g.children){landRay.set(new T.Vector3(tree.position.x,12,tree.position.z),new T.Vector3(0,-1,0));const hit=landRay.intersectObject(world.ground,false)[0];assert.ok(hit&&Math.abs(hit.point.y-tree.position.y)<.17,'grounded distant tree '+tree.name);}
- for(const rock of [...world.canyonWalls,world.pool]){const p=rock.geometry.attributes.position;for(let i=0;i<p.count;i+=4){landRay.set(new T.Vector3(p.getX(i),12,p.getZ(i)),new T.Vector3(0,-1,0));const hit=landRay.intersectObject(world.ground,false)[0];assert.ok(hit&&Math.abs(hit.point.y-p.getY(i))<.24,'grounded canyon '+rock.name+' '+i+' '+hit?.point.y+' '+p.getY(i));}}
- // T2.3c: river sections must narrow and pass UNDER the rendered terrain
- // at both ends, with a visible surface at the center and a curved course.
+ for(const rock of world.canyonWalls){const p=rock.geometry.attributes.position;for(let i=0;i<p.count;i+=4){landRay.set(new T.Vector3(p.getX(i),12,p.getZ(i)),new T.Vector3(0,-1,0));const hit=landRay.intersectObject(world.ground,false)[0];assert.ok(hit&&Math.abs(hit.point.y-p.getY(i))<.24,'grounded canyon '+rock.name+' '+i+' '+hit?.point.y+' '+p.getY(i));}}
+ // ART05: independent hydraulic grade, level cross sections, deep channel.
  const sections=world.waterSections,wp=world.pool.geometry.attributes.position;
- assert.equal(wp.count,sections.length*3);assert.ok(sections.length>=60);
- for(const i of [0,1,sections.length-2,sections.length-1,Math.floor(sections.length/2)]){
-  const j=i*3+1,sec=sections[i];landRay.set(new T.Vector3(wp.getX(j),12,wp.getZ(j)),new T.Vector3(0,-1,0));const hit=landRay.intersectObject(world.ground,false)[0];assert.ok(hit);assert.ok(Math.abs(wp.getY(j)-hit.point.y-sec.offset)<.003,'river follows actual terrain');
-  if(i<2||i>=sections.length-2){assert.ok(sec.half<.04&&hit.point.y-wp.getY(j)>.05,'buried narrow river end');}else assert.ok(wp.getY(j)>hit.point.y+.04&&sec.half>.17,'visible middle river');
+ assert.equal(wp.count,sections.length*3);assert.ok(sections.length>=90);
+ let visible=0,steep=0,flat=0;
+ for(let i=0;i<sections.length;i++){const j=i*3+1,sec=sections[i];
+  assert.ok(Math.abs(wp.getY(j)-sec.y)<1e-5&&Math.abs(wp.getY(j-1)-wp.getY(j+1))<1e-6,'level cross section');
+  if(i>0){const prev=sections[i-1],grade=(sec.level-prev.level)/(sec.d-prev.d);assert.ok(grade>=0,'downstream never climbs');if(grade>.22)steep++;if(grade<.035)flat++;}
+  if(i>15&&i<sections.length-16){landRay.set(new T.Vector3(wp.getX(j),12,wp.getZ(j)),new T.Vector3(0,-1,0));const hit=landRay.intersectObject(world.ground,false)[0];assert.ok(hit);if(wp.getY(j)>hit.point.y+.04)visible++;}
  }
+ assert.ok(visible>=55&&steep>=8&&flat>=45,'carved water channel, cascades and pools');
  assert.ok(Math.abs(sections.at(-1).center-sections[0].center)>.8,'river bends into distance');
- assert.equal(world.pool.geometry.attributes.uv.count,wp.count);assert.equal(world.clouds.length,3);assert.ok(world.clouds.every(o=>o.isSprite&&o.material.map===world.clouds[0].material.map&&!o.material.depthWrite));
+ assert.equal(world.pool.geometry.attributes.uv.count,wp.count);assert.equal(world.clouds.length,3);
+ assert.ok(world.clouds.every(o=>o.isMesh&&!o.isSprite&&!o.material.map&&o.geometry.attributes.position.count>1000&&o.geometry.attributes.normal.count===o.geometry.attributes.position.count&&o.material.isMeshStandardMaterial&&!o.castShadow),'lit continuous 3D clouds, no billboards');
+ for(const o of world.clouds){o.geometry.computeBoundingBox();const size=o.geometry.boundingBox.getSize(new T.Vector3());assert.ok(size.z>.9&&size.y>.9&&size.x>1.5,'real three dimensional volume');}
  const treeColors=new Set(world.trees.flatMap(t=>t.crown.children.filter(o=>o.material?.vertexColors).map(o=>o.material.color.getHexString())));assert.ok(treeColors.size>=3,'ART04 canopy color families');
  world.update(1,0,false,{mode:'title',hour:8.5});const cloudBefore=world.clouds[0].position.clone();assert.equal(world.waterTime.value,1);world.update(7,0,false,{mode:'title',hour:8.5});assert.equal(world.waterTime.value,7);assert.ok(world.clouds[0].position.distanceTo(cloudBefore)>.001);
  world.update(1,0,true,{mode:'title',hour:8.5});const cloudStill=world.clouds[0].position.clone();world.update(7,0,true,{mode:'title',hour:8.5});assert.equal(world.waterTime.value,0);assert.ok(world.clouds[0].position.equals(cloudStill));
@@ -729,7 +733,7 @@ for(const [width,height] of [[320,568],[375,667],[390,844]]){
   await trial.route('https://cdn.jsdelivr.net/npm/three@0.170.0/build/**',async route=>{const name=new URL(route.request().url()).pathname.split('/').at(-1);if(!/^three[.a-z]+\\.js$/.test(name))return route.abort();await route.fulfill({status:200,contentType:'text/javascript',headers:{'access-control-allow-origin':'*'},body:await readFile('node_modules/three/build/'+name,'utf8')});});
   await trial.addInitScript(()=>localStorage.setItem('oddpot-prototype-v04','legacy-sentinel'));
   await trial.goto(url+'?render=3d&cb3=1',{waitUntil:'domcontentloaded'});await trial.waitForFunction(()=>globalThis.__oddpotBuild?.boot==='ready',null,{timeout:22000});
-  await trial.locator('canvas[data-oddpot-title="3d"]').waitFor({state:'visible',timeout:25000});await trial.waitForFunction(()=>document.querySelector('canvas[data-oddpot-title="3d"]')?.dataset.t1Revision==='cb3-art04.1'&&globalThis.__oddpotBuild?.rendererRevisions?.title==='cb3-art04.1',null,{timeout:25000});assert.equal(await trial.evaluate(()=>localStorage.getItem('oddpot-cb3-trial-v1')),null);assert.ok(await trial.locator('[data-t1="continue"]').isDisabled());await assertCelestialPixels(trial,'sun',out+'/cb3-t23d-title.png');await trial.locator('[data-t1="new"]').click();await trial.locator('.t1-screen[data-mode="enter"]').waitFor();assert.ok(await trial.locator('canvas[data-oddpot-title="3d"]').count());await trial.locator('.stage.forecast').waitFor({timeout:20000});
+  await trial.locator('canvas[data-oddpot-title="3d"]').waitFor({state:'visible',timeout:25000});await trial.waitForFunction(()=>document.querySelector('canvas[data-oddpot-title="3d"]')?.dataset.t1Revision==='cb3-art05.1'&&globalThis.__oddpotBuild?.rendererRevisions?.title==='cb3-art05.1',null,{timeout:25000});assert.equal(await trial.evaluate(()=>localStorage.getItem('oddpot-cb3-trial-v1')),null);assert.ok(await trial.locator('[data-t1="continue"]').isDisabled());await assertCelestialPixels(trial,'sun',out+'/cb3-t23d-title.png');await trial.locator('[data-t1="new"]').click();await trial.locator('.t1-screen[data-mode="enter"]').waitFor();assert.ok(await trial.locator('canvas[data-oddpot-title="3d"]').count());await trial.locator('.stage.forecast').waitFor({timeout:20000});
   await trial.waitForFunction(()=>document.documentElement.dataset.oddpot3d==='active',null,{timeout:20000});
   const read=()=>trial.evaluate(()=>JSON.parse(localStorage.getItem('oddpot-cb3-trial-v1')));
 
