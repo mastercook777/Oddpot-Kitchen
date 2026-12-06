@@ -1939,6 +1939,17 @@ if(Array.isArray(v.ldEventSchedule)&&!v.done&&ldTriggerServiceEvent(s,v))break;
  }
 return true}
 export function challengeScore(v){const n=v.orders.length,served=v.orders.filter(o=>o.status==='served'),svc=Math.round(v.orders.reduce((x,o)=>x+(o.sat||0),0)/n),theme=Math.round(served.reduce((x,o)=>x+(RECIPES[o.recipeId].tags.some(t=>['辣','爆香'].includes(t))?100:50),0)/Math.max(n,1)),fulfillment=Math.round(100*served.length/n),judge=v.orders.find(o=>o.id===v.judgeOrderId)||v.orders[6],signature=judge?.status==='served'&&RECIPES[judge.recipeId].tags.some(t=>['辣','爆香'].includes(t))?(judge.quality||0):0;return {service:svc,theme,fulfillment,signature,score:Math.round(.4*svc+.25*theme+.2*fulfillment+.15*signature)} }
+// C1A: read only the latest actual failed appraisal, never invent missing old-save metrics.
+export function nfAppraisalRetry(s){
+ if(!nfProgressive(s))return null;
+ const p=s.chapterProgress||{}, stars=p.stars||0;
+ let q=stars===0?p.lastResult:stars===1?p.secondAppraisal?.lastResult:stars===2?p.thirdAppraisal?.lastResult:null;
+ if(!q||q.passed!==false||(stars===1&&q.stage!==(p.secondAppraisal?.stage||1)))return null;
+ if(stars===2)return {summary:'上次评鉴：'+q.recognized+'/3席认可 · '+q.served+'/6单 · 利润 '+q.profit+' 金币',advice:q.recognized<2?'优先照顾三席评鉴客人的口味与等待。':q.served<6?'提前备餐并保证厨位分流，争取完成六单。':'检查原料、工资和经营成本，避免亏损。'};
+ const tips={coverage:'补足食材并提前备餐，提高实际接待率。',satisfaction:'根据今日客群调整菜单，优先照顾等待较久的客人。',fit:'选择更贴合客人口味的菜单。',craft:'研发更高品质的标准工艺。',queueScore:'改善餐桌周转与出餐衔接。',earnings:'检查原料成本、售价与工资。',diversity:'让两种不同料理真正售出。',teamwork:'让伙伴参与实际制作和送餐。'};
+ const advice=stars===0&&q.coverage<67?tips.coverage:stars===1&&q.served<6?'提前备餐，争取实际售出六单。':stars===1&&q.coverage<40?tips.coverage:stars===1&&q.stage===2&&q.diversity<2?tips.diversity:tips[q.weakest]||'查看营业表现，再调整今晚的菜单。';
+ return {summary:'上次评鉴：'+q.score+'/'+q.target+'分 · 接待 '+q.coverage+'%'+(stars===1?' · '+q.served+'/6单':''),advice};
+}
 export function closeService(s){const v=s.service;if(!v||!v.done||v.reportBuilt)return false;v.reportBuilt=true;const served=v.orders.filter(o=>o.status==='served');const left=v.orders.filter(o=>o.status==='left');const rej=v.orders.filter(o=>o.status==='rejected');const byDish={},byCraft={},orderedByDish={};
 for(const o of v.orders)if(o.orderedAt!=null&&o.recipeId)orderedByDish[o.recipeId]=(orderedByDish[o.recipeId]||0)+1;
 for(const o of served){
@@ -1972,14 +1983,14 @@ const rating=v.ratingAttempt?scoreFirstStar(v.orders):null;
  }
  if(secondRating){
   const p=ensureChapterProgress(s),q=ensureSecondAppraisal(s);
-  q.lastAttemptDay=kitchenDayKey(s);q.lastScore=secondRating.score;q.requestDay=null;
+  q.lastAttemptDay=kitchenDayKey(s);q.lastScore=secondRating.score;q.lastResult=clone(secondRating);q.requestDay=null;
   if(secondRating.passed&&v.secondStarStage===1){q.stage=2;q.stage1Result={day:kitchenDayKey(s),score:secondRating.score};}
   else if(secondRating.passed&&v.secondStarStage===2&&
    uniqueAdd(s.ledger,'chapter-hearth-star-2','restaurant_star',{chapterId:'hearth',stars:2})){p.stars=2;}
  }
 if(rating){
  const p=ensureChapterProgress(s);
- p.lastAttemptDay=kitchenDayKey(s);p.lastScore=rating.score;p.requestDay=null;
+ p.lastAttemptDay=kitchenDayKey(s);p.lastScore=rating.score;p.lastResult=clone(rating);p.requestDay=null;
  if(rating.passed&&uniqueAdd(s.ledger,'chapter-hearth-star-1','restaurant_star',{chapterId:'hearth',stars:1}))
   p.stars=1;
 }
