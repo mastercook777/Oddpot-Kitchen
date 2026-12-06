@@ -9,7 +9,7 @@ import {createWeaponRig} from './three_y3b_weapon_pose.js?v=z2c4-nf04d4';
 import {createFieldEnemyModel} from './three_y3_enemy_models.js?v=z2c4';
 import {departureEcologyZ2c4} from './field_ecology_v011b2.js?v=z2c4';
 import {createRecovery,sharedThree,visibleHost} from './three_y6a_recovery.js?v=y6a';
-import {makeLandscapeY5d} from './three_y5d_landscape.js?v=art01c';
+import {makeLandscapeY5d,makeOrganicCanopy,makeArtRock,makeArtShrub,makeArtGrass} from './three_y5d_landscape.js?v=art02a';
 import {roundedFactory} from './three_y1_models.js?v=y1';
 // Art-only scene: the existing DOM buttons remain authoritative for every action.
 let instance=null,entered=false,lastAt=-Infinity,cadence=previewCadence();
@@ -55,6 +55,8 @@ function makeDiorama(T){
   scene.fog=new T.Fog(scene.background,20,37);const sun=lights(scene,{x:5,z:5});const weatherFx=makeLD02Weather(T,scene),sky=scene.background.clone();
   const root=group(scene),spring=r==='spring',cloud=r==='cloud',style=spring?'spring':'meadow';
   const windCrowns=[],windGrass=[],ripples=[];let streamCurve=null;
+  const leafCrown=makeOrganicCanopy(T,1,false,'meadow'),shrubGeo=makeArtShrub(T,0),rockGeo=[0,1,2].map(v=>makeArtRock(T,v)),leafMat=mat('#ffffff',{vertexColors:true,side:T.DoubleSide}),artStone=mat('#979486',{vertexColors:true,roughness:.96});
+  function artRock(x,y,z,sx,sy,sz,i,m=artStone){const o=mesh(root,rockGeo[i%3],m,x,y,z);o.scale.set(sx,sy,sz);o.rotation.y=i*2.399;return o;}
   const points=[{x:5,y:9},{x:4.4,y:7.1},{x:5.6,y:5.2},{x:4.4,y:3.5},{x:5,y:1}];
   const scenery=Array.from({length:125},(_,i)=>({x:.5+(Math.sin(i*127.1)*43758.5453%1+1)%1*9,y:.5+(Math.sin(i*311.7)*13758.5453%1+1)%1*9}));
   const f={worldW:10,worldH:10,biome:{encounterSeed:24017,zoneId:'departure-'+r},scenery,nodes:[],obstacles:spring?[{x:1,y:2},{x:7,y:1},{x:8,y:6},{x:4,y:2}]:[],hazards:[]};
@@ -70,10 +72,10 @@ function makeDiorama(T){
   // More intentional masses around the trail: pine silhouettes, warm stones and bushes.
   const pineDark=mat('#37543d'),pineMid=mat('#557344'),pineLight=mat('#82995b'),bark=mat('#735238');
   function pine(x,z,size){const p=group(root,x,0,z);p.scale.setScalar(size);cyl(p,bark,0,.62,0,.10,.16,1.24,9);const canopy=group(p,0,.70,0);windCrowns.push(canopy);for(let k=0;k<4;k++){const yy=k*.39,r=.64-k*.10;const crown=mesh(canopy,new T.ConeGeometry(r,.92,9),[pineDark,pineMid,pineMid,pineLight][k],0,yy,0);crown.rotation.y=k*.8;}return p;}
-  if(!spring&&!cloud){for(const [x,z,k] of [[.4,3.9,.9],[.7,5.4,1],[1.0,7.3,.7],[3.2,1.4,1.1],[4.1,1.0,.8],[6.3,1.2,1],[8.9,2.2,1.1],[9.3,5.3,.9],[9.1,7.1,.8],[.5,8.2,.65]])pine(x,z,k);
-   for(let i=0;i<18;i++){const a=i*2.399,x=i%2?.65+(i%3)*.18:9.25-(i%3)*.16,z=1.4+(i%9)*.84;ell(root,i%3?pineMid:pineLight,x,.20,z,.32,.25,.25);if(i%3===0)ell(root,rock,x+.15,.13,z+.23,.21,.14,.24);}
-     const grassGeo=new T.ConeGeometry(.034,.26,3);for(let i=0;i<10;i++){const x=i%2?2.05+(i%3)*.27:7.65-(i%3)*.25,z=3.9+(i%5)*.67,g=group(root,x,0,z);windGrass.push(g);for(let j=0;j<3;j++){const blade=mesh(g,grassGeo,pineLight,(j-1)*.075,.13,0);blade.rotation.z=(j-1)*.2;blade.castShadow=false;}}
-  }else if(spring){const rust=mat('#a65e3c'),terracotta=mat('#bd8050');for(let i=0;i<13;i++){const side=i%2?1:-1,x=5+side*(3.4+(i%3)*.43),z=1.2+(i%6)*.82;ell(root,i%3?rust:terracotta,x,.4+(i%3)*.19,z,.55,.63+(i%3)*.26,.54);}}
+  if(!spring&&!cloud){const sites=[[.4,3.9,.9],[.7,5.4,1],[1.0,7.3,.7],[3.2,1.4,1.1],[4.1,1.0,.8],[6.3,1.2,1],[8.9,2.2,1.1],[9.3,5.3,.9],[9.1,7.1,.8],[.5,8.2,.65]];for(const [i,[x,z,k]] of sites.entries()){if(i===2||i===8){pine(x,z,k);continue;}const p=group(root,x,0,z);p.scale.setScalar(k);cyl(p,bark,0,.64,0,.095,.18,1.28,9);const canopy=group(p,0,1.31,0);windCrowns.push(canopy);const q=mesh(canopy,leafCrown,leafMat,0,.26,0);q.scale.set(.83,.64,.79);q.rotation.y=i*2.399;for(let j=0;j<4;j++){const a=j*Math.PI/2+i,branch=cyl(p,bark,Math.cos(a)*.13,.14,Math.sin(a)*.13,.045,.08,.38,7);branch.rotation.set(Math.sin(a)*.95,0,-Math.cos(a)*.95);}}
+   for(let i=0;i<18;i++){const a=i*2.399,x=i%2?.65+(i%3)*.18:9.25-(i%3)*.16,z=1.4+(i%9)*.84;const shrub=mesh(root,shrubGeo,leafMat,x,.15,z);shrub.scale.set(.37,.25,.34);shrub.rotation.y=i*2.399;if(i%3===0)artRock(x+.15,.12,z+.23,.21,.14,.24,i);}
+     const grassGeo=makeArtGrass(T);for(let i=0;i<10;i++){const x=i%2?2.05+(i%3)*.27:7.65-(i%3)*.25,z=3.9+(i%5)*.67,g=group(root,x,0,z);windGrass.push(g);for(let j=0;j<3;j++){const blade=mesh(g,grassGeo,pineLight,(j-1)*.075,.13,0);blade.scale.set(.065,.26,.07);blade.rotation.y=i*2.399+j;blade.rotation.z=(j-1)*.2;blade.castShadow=false;}}
+  }else if(spring){const rust=mat('#a65e3c'),terracotta=mat('#bd8050');for(let i=0;i<13;i++){const side=i%2?1:-1,x=5+side*(3.4+(i%3)*.43),z=1.2+(i%6)*.82;const sy=.63+(i%3)*.26;artRock(x,sy*.88,z,.55,sy,.54,i,i%3?rust:terracotta);}}
   // Foreground clearing and visible destinations: existing terrain plus hand-built landmarks.
   // A regional ecology sample, not a route map; no route flags or restaurant origin.
   const ecology=departureEcologyZ2c4(r),actors=group(root),enemyMats={basalt:mat('#50464a'),basaltLight:mat('#7d6660'),red,ember:mat('#e68441'),sulfur:mat('#d9b758'),ink:mat('#3a3931'),purple:mat('#9678a6'),cream,barkLight:woodLight,gold:brass,bark:woodDark,stone2:rock,moss:green,copper:brass,green,blue:teal};
@@ -84,7 +86,7 @@ function makeDiorama(T){
   const contact=new T.MeshBasicMaterial({map:shadowTex,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1});
   mats.add(contact);
   const homes=r==='forest'?[[2.3,4.15],[7.65,5.05],[4.55,5.25]]:[[2.35,4.25],[7.25,4.85],[5.05,5.35]],critters=ecology.enemies.map((kind,i)=>{const model=createFieldEnemyModel(T,actors,{kind},{group,ball:ell,cyl,box,branch},enemyMats);model.scale.setScalar(kind==='boar'?1.5:1.85);model.traverse(o=>{if(o.isMesh)o.castShadow=false;});const shadow=mesh(root,new T.PlaneGeometry(kind==='boar'?2.2:1.55,kind==='boar'?2.0:1.55),contact,0,.021,0);shadow.rotation.x=-Math.PI/2;shadow.castShadow=false;shadow.receiveShadow=false;return {kind,model,shadow,x:homes[i%3][0],z:homes[i%3][1]};});
-  for(let i=0;i<14;i++){const a=i*2.399,x=(i%2?7.9:2.1)+Math.sin(a)*1.1,z=3.3+Math.cos(a)*.95;if(spring)ell(root,rock,x,.16,z,.24,.20,.30);else {cyl(root,woodLight,x,.08,z,.035,.045,.16,8);ell(root,i%3?red:cream,x,.19,z,.13,.07,.12);}}
+  for(let i=0;i<14;i++){const a=i*2.399,x=(i%2?7.9:2.1)+Math.sin(a)*1.1,z=3.3+Math.cos(a)*.95;if(spring)artRock(x,.17,z,.24,.20,.30,i);else {cyl(root,woodLight,x,.08,z,.035,.045,.16,8);ell(root,i%3?red:cream,x,.19,z,.13,.07,.12);}}
 
   const camera=new T.OrthographicCamera(-6,6,5,-5,.1,70);camera.position.set(5,14,17);camera.lookAt(5,0,5.55);
   return {scene,root,camera,sun,landscape,critters,ecology,weatherFx,motion:()=>[windCrowns[0]?.rotation.z??0,windGrass[0]?.rotation.z??0,ripples[0]?.position.x??0],update(t,weather){const wet=weather==='rain',fog=weather==='mist';sun.intensity=wet?1.25:fog?1.75:3.1;sun.color.set(wet?'#b3cfe0':fog?'#d9e3c8':'#ffe0ac');scene.background.copy(sky);if(wet)scene.background.lerp(new T.Color('#71899a'),.6);scene.fog.color.copy(scene.background);scene.fog.near=fog?12:20;scene.fog.far=fog?30:37;weatherFx.update(weather,t,{x:0,z:0,w:10,d:10},{reduced:globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches||false,density:.85,maxDrops:140});const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches||false,clock=reduced?0:t;landscape.update(clock);
@@ -98,7 +100,7 @@ function makeDiorama(T){
    if(d.skull){d.skull.rotation.y=p.head;d.skull.rotation.x=v.kind==='boar'?.24*pause:0;}
    for(const [j,l] of d.limbs.entries())l.rotation.x=Math.sin(clock*4.2+j*Math.PI+i)*p.limb*(1-pause*.85);
    for(const [j,w] of d.wings.entries())w.rotation.z=Math.sin(clock*(v.kind==='gust_moth'?11:3.8)+j*Math.PI)*p.wing;
-  }},dispose(){for(const fx of [weatherFx.lines,weatherFx.splashes,weatherFx.leaves,weatherFx.mist]){fx.geometry.dispose();fx.material.dispose();fx.dispose?.();scene.remove(fx);}shadowTex.dispose();sun.shadow.map?.dispose();for(const o of landscape.resources)o.dispose?.();for(const v of critters)for(const mat of v.model.userData.flashMats||[])mat.dispose();}};
+  }},dispose(){for(const fx of [weatherFx.lines,weatherFx.splashes,weatherFx.leaves,weatherFx.mist]){fx.geometry.dispose();fx.material.dispose();fx.dispose?.();scene.remove(fx);}shadowTex.dispose();sun.shadow.map?.dispose();for(const o of landscape.resources)o.dispose?.();for(const g of [leafCrown,shrubGeo,...rockGeo])if(!geo.has(g))g.dispose();for(const v of critters)for(const mat of v.model.userData.flashMats||[])mat.dispose();}};
  }
  function buildBench(){
   const scene=new T.Scene();scene.background=new T.Color('#394d3d');lights(scene,{x:0,z:0},false);const root=group(scene);

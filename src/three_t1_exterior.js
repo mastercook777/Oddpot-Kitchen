@@ -1,3 +1,4 @@
+import {makeOrganicCanopy,makeArtRock,makeArtShrub,makeArtGrass} from './three_y5d_landscape.js?v=art02a';
 import {makeLD02Weather} from './three_ld02_weather.js?v=cb3-ld02d';
 import {oddpotCelestialAt} from './celestial_clock.js?v=cb3-t23d';
 import {sharedThree,createRecovery,visibleHost} from './three_y6a_recovery.js?v=y6a';
@@ -156,11 +157,12 @@ export function makeT1World(T){
  // overlapping leaf clusters. Shared meshes keep the near grove affordable.
  // Same irregular crown family at two mesh resolutions; silhouette and
  // branch construction are shared. Middle-distance trees keep detail=2.
- const canopyGeo=new T.IcosahedronGeometry(1,2),farCanopyGeo=new T.IcosahedronGeometry(1,1);
- for(const geo of [canopyGeo,farCanopyGeo]){const pos=geo.attributes.position;for(let i=0;i<pos.count;i++){const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i),n=1+.045*Math.sin(x*13+y*21+z*17)+.025*Math.cos(x*31-z*19);pos.setXYZ(i,x*n,y*n,z*n);}geo.computeVertexNormals();}
+ const canopyGeo=makeOrganicCanopy(T,0,false,'meadow'),farCanopyGeo=makeOrganicCanopy(T,0,true,'meadow');
+ const shrubGeo=makeArtShrub(T,1),artGrassGeo=makeArtGrass(T),artRocks=[0,1,2].map(v=>makeArtRock(T,v));
+ const nearLeaf=material('#ffffff',{vertexColors:true,side:T.DoubleSide}),midLeaf=material('#e8eee1',{vertexColors:true,side:T.DoubleSide}),farLeaf=material('#ccd8c5',{vertexColors:true,side:T.DoubleSide});
+ const artStone=material('#a39e87',{vertexColors:true,roughness:.96});
  const leaves=[material('#53754b'),material('#6a8d50'),material('#87a55b'),material('#a0b768'),material('#476e52')];
  const trunks=[material('#826045'),material('#967052'),material('#6f5039')],pineGeo=new T.ConeGeometry(1,1,10),trees=[];const midLeaves=leaves.map(m=>material(m.color.clone().lerp(new T.Color('#819b80'),.25),{roughness:m.roughness})),farLeaves=leaves.map(m=>material(m.color.clone().lerp(new T.Color('#819b80'),.56),{roughness:m.roughness})),farTrunks=trunks.map(m=>material(m.color.clone().lerp(new T.Color('#829080'),.40),{roughness:m.roughness}));
- const canopy=(g,m,x,y,z,a,b,c,far=false)=>{const o=mesh(far?farCanopyGeo:canopyGeo,m,x,y,z,g);o.scale.set(a,b,c);return o;};
  function tree(x,z,h,kind,seed,far=false){
   const root=group(x,terrainHeight(x,z),z);root.name='t21-tree-'+kind+'-'+seed;root.userData.kind=kind;const lod=far?(landDepth(x,z)>16?2:1):0;root.userData.lod=lod;root.userData.authoredHeight=h;
   const crown=group(0,h*.48,0,root);const a=(seed%3-1)*.10,palette=lod===2?farLeaves:lod===1?midLeaves:leaves,branchPalette=lod===2?farTrunks:trunks;
@@ -168,13 +170,13 @@ export function makeT1World(T){
   if(kind==='pine'){
    for(let j=0;j<4;j++){const q=mesh(pineGeo,palette[(j+seed)%palette.length],a+Math.sin(seed+j*2)*h*.024,h*(.40+.16*j),0,root);q.scale.set(h*(.27-.048*j),h*.35,h*(.24-.04*j));q.rotation.y=j*.37;q.rotation.z=Math.sin(seed+j)*.045;}
   }else{
-   const wide=kind==='spreading'?1.13:.76;
+   const wide=kind==='spreading'?1.13:.80;
    for(let j=0;j<5;j++){const angle=j*2.399+seed*.67,rx=Math.cos(angle)*h*.18*wide,rz=Math.sin(angle)*h*.14;
     rod(branchPalette[(seed+j)%3],[a,h*.39,0],[rx,h*(.61+.035*(j%3)),rz],h*.025,root);
-    canopy(crown,palette[(seed+j)%palette.length],rx,h*(.18+.025*(j%3)),rz,h*(.19+.023*(j%2))*wide,h*(kind==='spreading'?.20:.27),h*.19,lod===2);
    }
-   canopy(crown,palette[(seed+2)%5],a,h*.38,0,h*.23*wide,h*.25,h*.22,lod===2);
-   for(let j=0;j<3;j++){const angle=j*2.094+seed,rx=Math.cos(angle)*h*.20*wide,rz=Math.sin(angle)*h*.17;canopy(crown,palette[(j+2)%5],rx,h*.32,rz,h*.125,h*.135,h*.13,lod===2);}
+   const leaf=mesh(lod===2?farCanopyGeo:canopyGeo,lod===2?farLeaf:lod===1?midLeaf:nearLeaf,a,h*.19,0,crown);
+   leaf.scale.set(h*.34*wide,h*(kind==='spreading'?.32:.39),h*.34);
+   leaf.rotation.y=seed*2.399;leaf.name='art02-leaf-crown';
   }
   if(far)root.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false;}});
   else {for(let j=0;j<3;j++){const ang=j*2.094+seed;rod(trunks[seed%3],[0,.13,0],[Math.cos(ang)*h*.12,.018,Math.sin(ang)*h*.12],h*.025,root);}trees.push({crown,root,seed,kind});}
@@ -183,7 +185,7 @@ export function makeT1World(T){
  const nearTrees=group(0,0,0);nearTrees.name='t21-near-grove';
  for(const [x,z,h,k,seed] of [[-4.55,-1.7,3.6,'spreading',1],[4.9,-1.2,3.35,'spreading',2],[-5.35,1.6,2.75,'pine',3],[5.5,2.0,2.35,'upright',4],[-3.55,-4.8,3.85,'upright',5],[3.8,-5.2,4.25,'pine',6]])nearTrees.add(tree(x,z,h,k,seed));
 
- for(let i=0;i<38;i++){let x=Math.sin(i*47.21)*8,z=Math.cos(i*32.1)*7;if(Math.abs(x)<3.0&&z>-3&&z<6)continue;ell(i%2?darkGrass:leaf2,x,.12,z,.24+(i%3)*.12,.13,.26);}
+ for(let i=0;i<38;i++){let x=Math.sin(i*47.21)*8,z=Math.cos(i*32.1)*7;if(Math.abs(x)<3.0&&z>-3&&z<6)continue;const shrub=mesh(shrubGeo,nearLeaf,x,terrainHeight(x,z)+.13,z);shrub.scale.set(.32+(i%3)*.09,.21,.32);shrub.rotation.y=i*2.399;}
  for(const [x,z] of [[-3.2,.5],[3.0,1.1],[-4.0,2.5],[4.4,-.2]]){box(stone,x,.16,z,.52,.32,.49);for(let k=0;k<3;k++)ell(material(k===1?'#f5ce79':'#e3b1a0'),x+(k-1)*.14,.38,z,.065,.07,.065);}
  for(const x of [-2.9,2.9]){box(wood,x,.31,1.2,.57,.62,.55);box(roofDark,x,.61,1.2,.61,.08,.59);}
  const flags=[];for(let i=0;i<6;i++){const x=.5+i*.47,z=2.88,y=2.15-Math.sin(i*Math.PI/5)*.30;const flag=group(x,y,z);flag.name='t2-pennant-'+i;const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute([-.15,0,0,.15,0,0,0,-.32,0],3));g.computeVertexNormals();mesh(g,material(i%2?'#be794a':'#e0c080',{side:T.DoubleSide}),0,0,0,flag);flags.push(flag);}
@@ -223,9 +225,9 @@ export function makeT1World(T){
  }
  // Small broken strata/thermal mineral deposits share the landscape's
  // low-poly language. Each rests on the exact ground surface.
- const screeGeo=new T.IcosahedronGeometry(1,0),screeMats=['#a7987b','#c0af8c','#90836a','#c3bc99'].map(c=>material(c,{flatShading:true,roughness:1}));
+ const screeGeo=artRocks[0],screeMats=['#a7987b','#c0af8c','#90836a','#c3bc99'].map(c=>material(c,{flatShading:true,roughness:1}));
  for(let i=0;i<18;i++){const side=i%2?1:-1,d=15.1+(i%9)*1.31+random(i+48)*.36,u=valleyCenter(d)+side*(.83+random(i+101)*.56),[x,z]=landPoint(u,d),h=.06+random(i+83)*.09;
-  const o=mesh(screeGeo,screeMats[i%4],x,surfaceY(u,d)+h*.28,z,canyon);o.scale.set(.12+random(i+8)*.17,h,.09+random(i+23)*.15);o.rotation.y=i*1.37;o.castShadow=false;o.receiveShadow=false;o.name='t23c-mineral-scree';rockDetails.push(o);}
+  const o=mesh(screeGeo,screeMats[i%4],x,surfaceY(u,d)+h*.85,z,canyon);o.scale.set(.12+random(i+8)*.17,h,.09+random(i+23)*.15);o.rotation.y=i*1.37;o.castShadow=false;o.receiveShadow=false;o.name='t23c-mineral-scree';rockDetails.push(o);}
  // Follow the valley into both bends. The ends taper AND sink below the
  // ground, so even an orthographic camera cannot see a blunt water cap.
  const waterVerts=[],waterIndices=[],waterColors=[],waterSections=[],waterTint=new T.Color(),waterSteps=65;
@@ -246,9 +248,9 @@ export function makeT1World(T){
  const fore=group(0,0,0);fore.name='t21-foreground-detail';
  // Camera-side low tufts and stones supply a real foreground, below the
  // menu. They use the terrain height, with no separately colored screen layer.
- for(let i=0;i<40;i++){const z=6.6+(i%8)*1.5,x=(i%2?-1:1)*(1.9+(i%7)*1.1)+Math.sin(i*8)*.4,y=terrainHeight(x,z);const g=group(x,y,z,fore);for(let j=0;j<3;j++){const o=ell(j%2?darkGrass:leaf2,(j-1)*.11,.11,0,.05,.15+.02*(i%3),.065,g);o.rotation.z=(j-1)*.44;}if(i%5===0)ell(stone,.19,.06,.16,.15,.10,.12,g);g.traverse(o=>{if(o.isMesh)o.castShadow=false;});}
+ for(let i=0;i<40;i++){const z=6.6+(i%8)*1.5,x=(i%2?-1:1)*(1.9+(i%7)*1.1)+Math.sin(i*8)*.4,y=terrainHeight(x,z);const g=group(x,y,z,fore);for(let j=0;j<3;j++){const o=mesh(artGrassGeo,j%2?darkGrass:leaf2,(j-1)*.11,.11,0,g);o.scale.set(.09,.23+.02*(i%3),.10);o.rotation.y=i*2.399+j;o.rotation.z=(j-1)*.30;}if(i%5===0){const o=mesh(artRocks[i%3],artStone,.19,.075,.16,g);o.scale.set(.15,.09,.12);o.rotation.y=i*.71;}g.traverse(o=>{if(o.isMesh)o.castShadow=false;});}
 
- for(let i=0;i<24;i++){const z=3.7+(i%5)*.62,x=(i%2?-1:1)*(1.3+(i%6)*.59)+Math.sin(i*5)*.13;if(Math.abs(x)<1.1)continue;const rock=ell(i%3?stone:edgeMat,x,.045,z,.13+(i%3)*.055,.07,.10,fore);rock.rotation.y=i*.71;}
+ for(let i=0;i<24;i++){const z=3.7+(i%5)*.62,x=(i%2?-1:1)*(1.3+(i%6)*.59)+Math.sin(i*5)*.13;if(Math.abs(x)<1.1)continue;const rock=mesh(artRocks[i%3],artStone,x,terrainHeight(x,z)+.058,z,fore);rock.scale.set(.13+(i%3)*.055,.07,.10);rock.rotation.y=i*.71;}
  for(const [x,z] of [[-3.7,3.6],[3.25,4.5],[-2.65,5.2],[4.15,3.5]]){const g=group(x,.015,z,fore);for(let j=0;j<4;j++){const a=j*2.4,rx=Math.cos(a)*.17,rz=Math.sin(a)*.13;rod(moss,[rx,0,rz],[rx,.22+(j%2)*.08,rz],.012,g);ell(j%2?cream:violet,rx,.25+(j%2)*.08,rz,.065,.046,.063,g);}}
  // Grounded window box, herbs and hanging pepper strings add miniature craft.
  box(wood,1.48,.96,1.53,1.06,.23,.34);

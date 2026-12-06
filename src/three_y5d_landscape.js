@@ -125,7 +125,44 @@ export function makeOrganicCanopy(T,variant=0,far=false,style='meadow'){
  g.setAttribute('position',new T.Float32BufferAttribute(d.positions,3));g.setAttribute('color',new T.Float32BufferAttribute(colors,3));g.setIndex(d.indices);g.computeVertexNormals();g.computeBoundingSphere();
  return g;
 }
-function makeArtGrass(T){
+// ART02: deterministic sculpted stone, with a broad buried foot, angled
+// shoulder planes and an offset broken top. Same unit bounds in all scenes.
+export function artRockData(variant=0){
+ const v=((variant%3)+3)%3,seed=7481+v*997,n=8,positions=[],indices=[],shades=[];
+ const radii=[.64,.94,.84,.48],heights=[-1,-.53,.19,.73],lean=[-.14,.12,.03][v];
+ for(let k=0;k<4;k++)for(let j=0;j<n;j++){
+  const a=j*2*Math.PI/n+v*.23,r=radii[k]*(.86+.14*rnd(seed,j*7+2));
+  const y=heights[k]+(k===0?0:(rnd(seed,j*11+k*29)-.5)*.16);
+  positions.push(Math.cos(a)*r+lean*k/3,y,Math.sin(a)*r*.91+(k/3)*.08);
+  shades.push([.78,.89,.96,1][k]*(.94+.09*rnd(seed,j+k*13)));
+ }
+ for(let k=0;k<3;k++)for(let j=0;j<n;j++){
+  const a=k*n+j,b=k*n+(j+1)%n;indices.push(a,a+n,b,b,a+n,b+n);
+ }
+ const bottom=positions.length/3;positions.push(0,-1,0);shades.push(.78);
+ const top=positions.length/3;positions.push(lean,.79,.08);shades.push(1);
+ for(let j=0;j<n;j++){indices.push(bottom,j,(j+1)%n,top,3*n+(j+1)%n,3*n+j);}
+ return {positions,indices,shades};
+}
+export function makeArtRock(T,variant=0){
+ const d=artRockData(variant),g=new T.BufferGeometry();
+ g.setAttribute('position',new T.Float32BufferAttribute(d.positions,3));
+ g.setAttribute('color',new T.Float32BufferAttribute(d.shades.flatMap(s=>[s,s,s]),3));
+ g.setIndex(d.indices);
+ const flat=g.toNonIndexed();g.dispose();flat.computeVertexNormals();flat.computeBoundingSphere();
+ return flat;
+}
+// Low shrub: the same folded leaf profile, one branch tuft rather than a
+// whole tree. 17 leaves, no expensive spherical filler or extra draw calls.
+export function makeArtShrub(T,variant=0,style='meadow'){
+ const d=leafCrownData(variant,true),g=new T.BufferGeometry(),count=17*14,colors=[];
+ const palette=art01cLeafPalette(style).map(c=>new T.Color(c));
+ for(let i=0;i<count;i++){const c=palette[d.tones[i]],s=d.shades[i];colors.push(c.r*s,c.g*s,c.b*s);}
+ g.setAttribute('position',new T.Float32BufferAttribute(d.positions.slice(0,count*3),3));
+ g.setAttribute('color',new T.Float32BufferAttribute(colors,3));g.setIndex(d.indices.slice(0,17*48));
+ g.translate(0,-.38,0);g.computeVertexNormals();g.computeBoundingSphere();return g;
+}
+export function makeArtGrass(T){
  // Folded curved ribbon, rooted at the old cone's base, no extra shadow pass.
  const p=[],indices=[];for(let i=0;i<=4;i++){const t=i/4,w=.46*(1-t)*(.75+.25*Math.sin(Math.PI*t)),z=.32*t*t,y=t-.5;p.push(-w,y,z,0,y,z+.085*(1-t),w,y,z);}
  for(let i=0;i<4;i++)for(let j=0;j<2;j++){const a=i*3+j,b=a+3;indices.push(a,b,a+1,a+1,b,b+1);}
@@ -151,9 +188,9 @@ export function makeLandscapeY5d(T,parent,f,style,route,sine){
  geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));geo.computeVertexNormals();
  const ground=new T.Mesh(geo,mat('#ffffff',{vertexColors:true}));ground.position.set(w/2,0,h/2/sine);ground.receiveShadow=true;parent.add(ground);
  // Shared faceted forms and real multi-ring strata: all statics instanced by material.
- const boulder=own(new T.IcosahedronGeometry(1,1)),crown=own(new T.IcosahedronGeometry(1,1)),trunk=own(new T.CylinderGeometry(.56,1,1,8)),blade=own(!rock?makeArtGrass(T):new T.ConeGeometry(1,1,4)),shard=own(new T.CylinderGeometry(0,1,1,6)),stem=own(new T.CylinderGeometry(.72,1,1,7));
+ const boulder=own(makeArtRock(T,0)),crown=own(new T.IcosahedronGeometry(1,1)),trunk=own(new T.CylinderGeometry(.56,1,1,8)),blade=own(!rock?makeArtGrass(T):new T.ConeGeometry(1,1,4)),shard=own(new T.CylinderGeometry(0,1,1,6)),stem=own(new T.CylinderGeometry(.72,1,1,7));
  const makeStrata=()=>{const verts=[],idx=[],cols=[],radii=[.91,1,.94,.98,.76,.69],ys=[0,.12,.26,.48,.72,1],n=12;for(let k=0;k<ys.length;k++)for(let j=0;j<n;j++){const a=j*2*Math.PI/n,r=radii[k]*(.91+.09*Math.sin(j*3.1));verts.push(Math.cos(a)*r,ys[k],Math.sin(a)*r);const shade=[.61,.86,.72,.95,.81,1][k];cols.push(shade,shade,shade);}for(let k=0;k<ys.length-1;k++)for(let j=0;j<n;j++){const a=k*n+j,b=k*n+(j+1)%n;idx.push(a,a+n,b,b,a+n,b+n);}for(let j=1;j<n-1;j++)idx.push((ys.length-1)*n,(ys.length-1)*n+j+1,(ys.length-1)*n+j);const g=own(new T.BufferGeometry());g.setAttribute('position',new T.Float32BufferAttribute(verts,3));g.setAttribute('color',new T.Float32BufferAttribute(cols,3));g.setIndex(idx);g.computeVertexNormals();return g;};
- const strata=makeStrata(),stone=mat(palette[4],{vertexColors:true}),lightStone=mat(palette[5],{vertexColors:true}),plainStone=mat(palette[4]),leaf=[mat(palette[4]),mat(palette[5]),mat(palette[1])],wood=mat(style==='roots'?'#584234':'#72563c'),fungus=mat(style==='glow'?'#6eaba5':'#9b8f75'),petal=mat(palette[6]),grass=mat(palette[5],!rock?{side:T.DoubleSide}:{}),understory=style==='meadow'?mat('#648b48',{side:T.DoubleSide}):grass,mineral=mat(palette[6],{roughness:.45});
+ const strata=makeStrata(),stone=mat(palette[4],{vertexColors:true}),lightStone=mat(palette[5],{vertexColors:true}),plainStone=mat(palette[4],{vertexColors:true}),leaf=[mat(palette[4]),mat(palette[5]),mat(palette[1])],wood=mat(style==='roots'?'#584234':'#72563c'),fungus=mat(style==='glow'?'#6eaba5':'#9b8f75'),petal=mat(palette[6]),grass=mat(palette[5],!rock?{side:T.DoubleSide}:{}),understory=style==='meadow'?mat('#648b48',{side:T.DoubleSide}):grass,mineral=mat(palette[6],{roughness:.45});
  const meadowCanopies=!rock&&style!=='glow'?[0,1,2].map(v=>own(makeOrganicCanopy(T,v,true,style))):[];
  const meadowLeaf=meadowCanopies.map(()=>mat('#ffffff',{vertexColors:true,side:T.DoubleSide}));
  function add(key,g,m,x,y,z,sx,sy,sz,ry=0,rx=0,rz=0){if(!batches.has(key))batches.set(key,{g,m,items:[]});batches.get(key).items.push({x,y,z,sx,sy,sz,ry,rx,rz});}

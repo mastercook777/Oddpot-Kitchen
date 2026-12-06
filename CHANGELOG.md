@@ -59,3 +59,6 @@
 - **DEVOPS-03** [工程规格](docs/DEVOPS_03_ADAPTIVE_PIPELINE.md)：L0 文档、L1 批次、L2 正式发布；工程验收以实际 PR/Actions 为准，游戏版本不变。
 ## 更早历史
 [完整旧文档快照及证据](docs/archive/README.md)；[DEVOPS-01](docs/DEVOPS_01_RELEASE_PIPELINE.md)、[DEVOPS-02](docs/DEVOPS_02_CI_LATENCY.md)。专项规格保持原路径。
+
+## v0.16-CB3-ART02A（候选）
+- Title/出发/探索共享折叶树、低灌木与非球状岩石；不改规则、镜头、存档。见 [ART02](docs/ART02_WORLD_ART_SPEC.md)。L2 及视觉验收待核。
