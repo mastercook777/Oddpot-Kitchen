@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {leafCrownData} from '../src/three_y5d_landscape.js';
+import {leafCrownData,landscapePlan,pathDistance} from '../src/three_y5d_landscape.js';
 test('ART01B folded leaf geometry deterministic, independent, bounded and nondegenerate',()=>{
  for(let v=0;v<3;v++)for(const far of [false,true]){
   const d=leafCrownData(v,far);
@@ -23,4 +23,12 @@ test('ART01B folded leaf geometry deterministic, independent, bounded and nondeg
   for(let i=0;i<d.tones.length;i+=14){assert.ok(d.shades[i+2]>d.shades[i+1]);assert.ok(d.shades[i+5]>d.shades[i+4]);}
  }
  assert.notDeepEqual(leafCrownData(0),leafCrownData(1));
+});
+
+test('ART01B understory is deterministic and kept clear of routes and gameplay cells',()=>{
+ const f={worldW:12,worldH:16,biome:{zoneId:'herb_path',encounterSeed:42},obstacles:[{x:3,y:4},{x:8,y:9}],nodes:[{x:5,y:6}],hazards:[{x:7,y:10}]},route=[{x:1,y:1},{x:10,y:12}];
+ const before=JSON.stringify(f),p=landscapePlan(f,'meadow',route),q=p.plants.filter(x=>x.kind==='understory');
+ assert.ok(q.length>8&&q.length<80);assert.deepEqual(p,landscapePlan(f,'meadow',route));assert.equal(JSON.stringify(f),before);
+ for(const a of q){assert.ok(pathDistance(a.x,a.y,route)>=.88);for(const b of [{x:3.5,y:4.5},{x:8.5,y:9.5},{x:5,y:6},{x:7.5,y:10.5}])assert.ok(Math.hypot(a.x-b.x,a.y-b.y)>=.88);}
+ assert.equal(landscapePlan(f,'glow',route).plants.filter(x=>x.kind==='understory').length,0);
 });
