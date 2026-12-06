@@ -1,4 +1,4 @@
-import {makeOrganicCanopy,makeArtRock,makeArtShrub,makeArtGrass,makeNeedleCanopy,vegetationPocketPlan} from './three_y5d_landscape.js?v=art02a1';
+import {makeOrganicCanopy,makeArtRock,makeArtShrub,makeArtGrass,makeNeedleCanopy,vegetationPocketPlan} from './three_y5d_landscape.js?v=art02a2';
 import {makeLD02Weather} from './three_ld02_weather.js?v=cb3-ld02d';
 import {oddpotCelestialAt} from './celestial_clock.js?v=cb3-t23d';
 import {sharedThree,createRecovery,visibleHost} from './three_y6a_recovery.js?v=y6a';
@@ -26,11 +26,13 @@ export function makeT1World(T){
  const valleyCenter=d=>3.15+.47*Math.sin((d-16)*.38)+1.28*ease((d-23)/6)-.46*(1-ease((d-14)/3));
  const canyonEnvelope=d=>ease((d-12)/4)*(1-ease((d-27)/7));
  const canyonSlope=(u,d)=>{const delta=u-valleyCenter(d),a=Math.abs(delta),bank=ease((a-.63)/.88)*(1-ease((a-2.2)/2.2));
-  return canyonEnvelope(d)*ease((u-.12)/.9)*(bank*(1.1+.32*Math.sin(d*.73+Math.sign(delta)*.9))-.26*(1-ease(a/.77)));};
+  return canyonEnvelope(d)*ease((u-.12)/.9)*(bank*(1.35+.36*Math.sin(d*.73+Math.sign(delta)*.9)+.16*Math.cos(d*1.63+delta*2.1))-.34*(1-ease(a/.77)));};
  const terrainHeight=(x,z)=>{const u=landAcross(x,z),d=landDepth(x,z),near=sat((Math.hypot(x*.85,z*.78)-5)/4);
   const base=-.018+near*(.22*Math.sin(x*.31+z*.15)+.16*Math.cos(z*.35-x*.17)+.12*Math.sin(z*.51+x*.2));
   const hills=ease((d-7)/7)*(1-ease((d-27)/12))*(.45+.22*Math.sin(u*.48+d*.17)+.17*Math.cos(u*.29-d*.33));
-  return base+hills+canyonSlope(u,d);};
+  const woodedRidges=ease((d-9)/5)*(1-ease((d-28)/9))*ease((-u+.25)/2.0)*(.28+.36*Math.sin(d*.48+u*.66)+.22*Math.cos(u*1.04-d*.22));
+  const shoulder=ease((d-13)/6)*(1-ease((d-29)/8))*ease((u-4.6)/2.4)*(.38+.20*Math.sin(d*.71+u*.4));
+  return base+hills+woodedRidges+shoulder+canyonSlope(u,d);};
  const ridgeHeight=(x,z,_layer)=>terrainHeight(x,z);
  const terrainSegments=180,terrainGeo=new T.PlaneGeometry(160,160,terrainSegments,terrainSegments);terrainGeo.rotateX(-Math.PI/2);
  const gp=terrainGeo.attributes.position,gcolors=[],grassTint=new T.Color(),grassLight=new T.Color('#a5ba75'),distanceTint=new T.Color('#849d79'),cliffTint=new T.Color('#a59b7b');
@@ -39,7 +41,10 @@ export function makeT1World(T){
   const q=.5+.22*Math.sin(x*.43+z*.37)+.16*Math.cos(z*.77-x*.32),fade=ease((d-8)/24);
   grassTint.set('#718d50').lerp(grassLight,sat(q)).lerp(distanceTint,fade*.83);
   // A continuous shaded woodland floor links mid and distant groves without painting a hard-edged slab.
-  const woodland=Math.exp(-Math.pow((u+3.6+.18*(d-18))/2.9,2)-Math.pow((d-18)/5.8,2))*ease((d-9)/4);grassTint.lerp(darkGrass.color,woodland*.28);
+  const woodland=Math.exp(-Math.pow((u+3.6+.18*(d-18))/2.9,2)-Math.pow((d-18)/5.8,2))*ease((d-9)/4);const groveFloor=sat(.58+.25*Math.sin(u*1.27+d*.71)+.17*Math.cos(u*.92-d*1.29));
+  grassTint.lerp(darkGrass.color,woodland*(.33+.28*groveFloor));
+  const upland=ease((d-10)/6)*(1-ease((d-30)/8)),patch=sat(.5+.28*Math.sin(u*.89+d*.42)+.18*Math.sin(u*1.81-d*.62));grassTint.lerp(grassLight,upland*patch*.26);
+  const riverMargin=ease((d-13)/3)*(1-ease((d-29)/5))*Math.exp(-Math.pow((Math.abs(u-valleyCenter(d))-.72)/.32,2));grassTint.lerp(new T.Color('#789875'),riverMargin*.38);
   const bank=sat(canyonSlope(u,d)/1.45)*ease((d-14)/3);grassTint.lerp(cliffTint,bank*.76);
   gcolors.push(grassTint.r,grassTint.g,grassTint.b);}
  terrainGeo.setAttribute('color',new T.Float32BufferAttribute(gcolors,3));terrainGeo.computeVertexNormals();
@@ -205,21 +210,21 @@ export function makeT1World(T){
  for(let cluster=0;cluster<3;cluster++){
   const g=group(0,0,0,forest);g.name='t22-distant-grove-'+cluster;groves.push(g);
   const cu=[-4.6,-3.0,-1.35][cluster],cd=[17.6,19.6,21.5][cluster];
-  for(let i=0;i<6;i++){const u=cu+(i%3-1)*.52+Math.sin(i*4+cluster)*.19,d=cd+Math.floor(i/3)*.78+Math.cos(i*3)*.23,[x,z]=landPoint(u,d);const t=tree(x,z,1.06-cluster*.08+(i%3)*.095,cluster===2?'pine':(i%3===1?'upright':'spreading'),30+cluster*10+i,true);t.position.y=surfaceY(u,d)-.045;t.userData.ridgeLayer=0;g.add(t);}
+  for(let i=0;i<12;i++){const row=Math.floor(i/4),col=i%4,u=cu+(col-1.5)*.52+Math.sin(i*4+cluster)*.23+(row%2)*.19,d=cd+row*.67+Math.cos(i*3)*.27,[x,z]=landPoint(u,d);const t=tree(x,z,1.03-cluster*.07+(i%3)*.10,cluster===2?(i%5===0?'upright':'pine'):(i%5===3?'pine':i%3===1?'upright':'spreading'),30+cluster*20+i,true);t.position.y=surfaceY(u,d)-.045;t.userData.ridgeLayer=0;g.add(t);}
  }
  // Transition trees connect the edge of the grove to the farther hillside.
- for(let i=0;i<5;i++){const [x,z]=landPoint(-5.7+i*.66+Math.sin(i*2.4)*.14,13.4+i*.43+Math.cos(i*2.1)*.22);const t=tree(x,z,1.38+(i%3)*.13,'spreading',91+i,true);t.position.y=surfaceY(landAcross(x,z),landDepth(x,z))-.045;mid.add(t);}
+ for(let i=0;i<10;i++){const row=Math.floor(i/5),j=i%5,[x,z]=landPoint(-5.7+j*.66+Math.sin(i*2.4)*.22+row*.26,12.9+j*.38+row*1.04+Math.cos(i*2.1)*.25);const t=tree(x,z,1.38+(i%3)*.13,i===4||i===8?'pine':'spreading',91+i,true);t.position.y=surfaceY(landAcross(x,z),landDepth(x,z))-.045;mid.add(t);}
  const canyon=group(0,0,0,distant);canyon.name='t23-thermal-canyon';
  const rockMaterials=['#998c72','#b1a181','#a09277','#b7a788'].map(c=>material(c,{flatShading:true,roughness:1,side:T.DoubleSide,vertexColors:true}));
  // Strata are sampled on the existing valley slopes, with small shifts
  // in the exposed bands and broken mineral tones rather than extra slabs.
  const canyonWalls=[],rockTone=new T.Color(),rockDetails=[];
  for(const side of [-1,1]){
-  const verts=[],indices=[],colors=[],geom=new T.BufferGeometry(),steps=25,rows=7;
-  for(let i=0;i<steps;i++){const d=14.5+i*.57;
-   for(let j=0;j<rows;j++){const u=valleyCenter(d)+side*(.64+j*.175+.07*Math.sin(i*.85+j*.65)),[x,z]=landPoint(u,d);
-    verts.push(x,surfaceY(u,d)+.042+(j===0?-.035:0),z);
-    const shade=.85+.12*random(i*17+j*3+side*9)+.035*Math.sin(i*.42+j*2);
+  const verts=[],indices=[],colors=[],geom=new T.BufferGeometry(),steps=37,rows=7;
+  for(let i=0;i<steps;i++){const d=14.5+i*.38;
+   for(let j=0;j<rows;j++){const u=valleyCenter(d)+side*(.64+j*.175+.075*Math.sin(i*.57+j*.82)+.03*Math.sin(i*1.81+j*2.3)),[x,z]=landPoint(u,d);
+    verts.push(x,surfaceY(u,d)+.026+(j===0?-.019:j%2===0?.085:.018)+.018*Math.sin(i*.71+j*1.9),z);
+    const shade=.77+.14*random(i*17+j*3+side*9)+.045*Math.sin(i*.42+j*2)+(j%2===0?.075:0);
     rockTone.setRGB(shade,shade,shade*(j%3===0?.97:1));colors.push(rockTone.r,rockTone.g,rockTone.b);
    }}
   for(let band=0;band<3;band++){const start=indices.length;for(let j=band*2;j<band*2+2;j++)for(let i=0;i<steps-1;i++){const a=i*rows+j,b=a+1,c=a+rows,e=c+1;indices.push(a,b,c,b,e,c);}geom.addGroup(start,indices.length-start,band);}
@@ -228,8 +233,12 @@ export function makeT1World(T){
  // Small broken strata/thermal mineral deposits share the landscape's
  // low-poly language. Each rests on the exact ground surface.
  const screeGeo=artRocks[0],screeMats=['#a7987b','#c0af8c','#90836a','#c3bc99'].map(c=>material(c,{flatShading:true,roughness:1}));
- for(let i=0;i<18;i++){const side=i%2?1:-1,d=15.1+(i%9)*1.31+random(i+48)*.36,u=valleyCenter(d)+side*(.83+random(i+101)*.56),[x,z]=landPoint(u,d),h=.06+random(i+83)*.09;
-  const o=mesh(screeGeo,screeMats[i%4],x,surfaceY(u,d)+h*.85,z,canyon);o.scale.set(.12+random(i+8)*.17,h,.09+random(i+23)*.15);o.rotation.y=i*1.37;o.castShadow=false;o.receiveShadow=false;o.name='t23c-mineral-scree';rockDetails.push(o);}
+ for(let i=0;i<38;i++){const side=i%2?1:-1,d=15.1+(i%19)*.64+random(i+48)*.39,u=valleyCenter(d)+side*(.84+random(i+101)*.72),[x,z]=landPoint(u,d),h=.055+random(i+83)*.15;
+  const o=mesh(screeGeo,screeMats[i%4],x,surfaceY(u,d)+h*.85,z,canyon);o.scale.set(.13+random(i+8)*.22,h,.10+random(i+23)*.21);o.rotation.y=i*1.37;o.castShadow=false;o.receiveShadow=false;o.name='t23c-mineral-scree';rockDetails.push(o);}
+ // Shelves of weathered stone and pockets of hardy shrubs on the upper bank.
+ for(let i=0;i<22;i++){const side=i%2?1:-1,d=15.2+(i%11)*1.13+random(i+280)*.55,u=valleyCenter(d)+side*(1.77+random(i+310)*.45),[x,z]=landPoint(u,d),y=surfaceY(u,d);
+  const o=mesh(i%3===0?shrubGeo:artRocks[i%3],i%3===0?farLeaf:screeMats[i%4],x,y+.06,z,canyon);o.scale.set(.27+random(i+350)*.23,.13+random(i+370)*.13,.24+random(i+390)*.17);o.rotation.y=i*2.399;o.castShadow=false;o.receiveShadow=false;o.name='art02a2-bank-pocket';
+ }
  // Follow the valley into both bends. The ends taper AND sink below the
  // ground, so even an orthographic camera cannot see a blunt water cap.
  const waterVerts=[],waterIndices=[],waterColors=[],waterSections=[],waterTint=new T.Color(),waterSteps=65;

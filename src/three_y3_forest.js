@@ -1,7 +1,7 @@
 import {makeLD02Weather} from './three_ld02_weather.js?v=cb3-ld02d';
 import {createFieldEnemyModel} from './three_y3_enemy_models.js?v=z2c4';
 import {createRecovery,sharedThree,visibleHost} from './three_y6a_recovery.js?v=y6a';
-import {makeLandscapeY5d,landscapeSeed,makeOrganicCanopy,makeArtRock,makeArtShrub,makeNeedleCanopy,vegetationKind} from './three_y5d_landscape.js?v=art02a1';
+import {makeLandscapeY5d,landscapeSeed,makeOrganicCanopy,makeArtRock,makeArtShrub,makeNeedleCanopy,vegetationKind} from './three_y5d_landscape.js?v=art02a2';
 // Y3a: read-only 3D forest. No physics, inventory or combat simulation.
 import {roundedFactory} from './three_y1_models.js?v=y1';
 import {makeLivingCrew} from './three_ld01_crew.js?v=nf04d2';
@@ -39,8 +39,29 @@ export function enableY3(){
   try{if(!instance)instance=createForest(lib);instance.draw(canvas,s.field,t,w,h,camera,sx,sy,s.cb3Trial&&s.activeWorld!=='cloud'?(s.field.weatherId||'clear'):null);recovery.success();return true;}catch(e){fail(e);return false;}
  }};
 }
+// Draw only the hidden portion of the live hero, never hide the scenery.
+export function makeHeroOcclusion(T,scene,root){
+ const group=new T.Group();group.name='art02a2-hidden-hero';scene.add(group);
+ const ghost=new T.MeshBasicMaterial({color:'#f3e6b8',transparent:true,opacity:.43,depthTest:true,depthFunc:T.GreaterDepth,depthWrite:false,side:T.DoubleSide,toneMapped:false,fog:false,stencilWrite:true,stencilRef:1,stencilFunc:T.NotEqualStencilFunc,stencilZPass:T.ReplaceStencilOp});
+ const proxies=new Map();
+ function sync(){
+  root.updateWorldMatrix(true,true);
+  for(const proxy of proxies.values())proxy.visible=false;
+  root.traverseVisible(o=>{
+   if(!o.isMesh||!o.geometry)return;
+   const mats=Array.isArray(o.material)?o.material:[o.material];
+   // The opaque live hero writes its visible pixels AFTER opaque scenery.
+   if(mats.some(m=>!m||m.transparent||m.opacity<1))return;
+   for(const m of mats){m.stencilWrite=true;m.stencilRef=1;m.stencilFunc=T.AlwaysStencilFunc;m.stencilZPass=T.ReplaceStencilOp;}
+   o.renderOrder=Math.max(o.renderOrder,20);
+   let proxy=proxies.get(o);if(!proxy){proxy=new T.Mesh(o.geometry,ghost);proxy.matrixAutoUpdate=false;proxy.frustumCulled=false;proxy.renderOrder=1000;proxy.name='art02a2-hero-mask';group.add(proxy);proxies.set(o,proxy);}
+   proxy.geometry=o.geometry;proxy.matrix.copy(o.matrixWorld);proxy.matrixWorldNeedsUpdate=true;proxy.visible=true;
+  });
+ }
+ return {group,ghost,sync,dispose(){scene.remove(group);proxies.clear();ghost.dispose();}};
+}
 function createForest(T){
- const renderer=new T.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'}),element=renderer.domElement;
+ const renderer=new T.WebGLRenderer({antialias:true,alpha:false,stencil:true,powerPreference:'high-performance'}),element=renderer.domElement;
  Object.assign(element.style,{position:'absolute',inset:'0',width:'100%',height:'100%',zIndex:'0',pointerEvents:'none'});
  element.setAttribute('aria-hidden','true');element.dataset.oddpotForest='3d';
  let disposed=false;element.addEventListener('webglcontextlost',e=>{e.preventDefault();if(!disposed)fail(new Error('WebGL context lost'));});
@@ -72,16 +93,25 @@ function createForest(T){
  const rescuedBoar=makeLivingCrew(T,rounded,'boar');actors.add(rescuedBoar.root);rescuedBoar.root.scale.setScalar(.67);rescuedBoar.root.visible=false;
  const matePan=group(companion.rig.grips[1]);box(matePan,material('#76543b'),0,-.075,0,.055,.15,.055);const panHead=cyl(matePan,material('#626b64',.4,.5),0,-.21,0,.14,.14,.045);panHead.rotation.x=Math.PI/2;matePan.visible=false;
  const mateFork=group(rescuedBoar.root);box(mateFork,material('#76543b'),0,0,.40,.054,.054,1.28);box(mateFork,material('#626b64',.4,.5),0,0,1.035,.16,.047,.07);for(const x of [-.060,.060]){box(mateFork,material('#626b64',.4,.5),x,0,1.17,.031,.038,.30);box(mateFork,material('#c6c9b8',.4,.6),x,0,1.34,.023,.027,.07);}mateFork.visible=false;
- const weaponRig=createWeaponRig(T,hero,rounded),combatFx=makeFieldFx3D(T,scene,SINE),telegraphs=makeTelegraphLayer(T,scene,SINE),bladeTrail=makeBladeTrail(T,scene);
+ const weaponRig=createWeaponRig(T,hero,rounded),heroOcclusion=makeHeroOcclusion(T,scene,hero.root),combatFx=makeFieldFx3D(T,scene,SINE),telegraphs=makeTelegraphLayer(T,scene,SINE),bladeTrail=makeBladeTrail(T,scene);
  let meadowCanopies=[],meadowLeaf=[],shrubGeo=null,needleGeo=null;const rockStone=new T.MeshStandardMaterial({color:'#99988a',vertexColors:true,roughness:.96}),rockShade=new T.MeshStandardMaterial({color:'#778273',vertexColors:true,roughness:.96});
  function tree(parent,o,i){const p=group(parent);place(p,o.x+.5,o.y+.5);
   if(style==='glow'&&(i%3!==1)){const canopy=group(p);for(let j=0;j<3;j++){const x=(j-1)*.25,z=(j%2)*.22,h=.45+random(i*19+j+layoutSeed%10007)*.95;cyl(p,cream,x,h*.45,z,.075,.13,h*.9);const r=.25+h*.13;ball(canopy,cap,x,h,z,r,.13+h*.055,r*.94);ball(canopy,glow,x,h-.08,z,r*.77,.045,r*.77);for(let k=0;k<6;k++){const a=k*Math.PI/3;ball(canopy,cap,x+Math.cos(a)*r*.78,h-.047,z+Math.sin(a)*r*.78,.09,.035,.09,false);}}treeCrowns.push({crown:canopy,x:o.x+.5,y:o.y+.5,h:1.35});return;}
   if(style==='roots'&&i%3!==2){const h=1.25+random(i*13+layoutSeed%10007)*.86,upper=group(p);branch(p,[0,0,0],[.09,h*.55,0],.23,.31,oldBark);branch(upper,[.09,h*.55,0],[.14,h,0],.16,.23,oldBark);for(let j=0;j<6;j++){const a=j*1.047+i*.37,r=.39+random(j*17+i)*.08;branch(p,[0,.29+j%2*.09,0],[Math.cos(a)*r,.025,Math.sin(a)*r],.06,.12,oldBark);branch(p,[Math.cos(a)*.25,.09,Math.sin(a)*.25],[Math.cos(a)*r,.02,Math.sin(a)*r],.025,.065,barkLight);}for(const k of [-1,1])branch(upper,[.09,h*.6,0],[k*.39,h+.19,.12],.045,.12,oldBark);for(let j=0;j<4;j++){const a=j*2.399;ball(p,cap,Math.cos(a)*.24,.16+j*.045,Math.sin(a)*.24,.12+j*.02,.05,.12,false);}treeCrowns.push({crown:upper,x:o.x+.5,y:o.y+.5,h});return;}
   if(style==='garden'&&i%3===0){const v=i%3,q=mesh(p,meadowCanopies[v],meadowLeaf[v],0,.24,0);q.scale.set(.44,.30,.44);q.rotation.y=i*2.399;for(let j=0;j<4;j++){const a=j*1.57;ball(p,gold,Math.cos(a)*.29,.38,Math.sin(a)*.29,.065,.065,.065,false);}return;}
   if(i%5===2){const main=mesh(p,rocks[i%3],rockStone,-.10,.32,-.035);main.scale.set(.40,.35,.38);main.rotation.y=i*.73;const small=mesh(p,rocks[(i+1)%3],rockShade,.24,.14,.14);small.scale.set(.22,.17,.23);small.rotation.y=i*.73+1.3;const chip=mesh(p,rocks[(i+2)%3],rockShade,-.27,.065,.29,false);chip.scale.set(.12,.08,.12);chip.rotation.y=i*1.7;if(shrubGeo){const tuft=mesh(p,shrubGeo,meadowLeaf[0],-.33,.09,-.17,false);tuft.scale.set(.16,.12,.16);tuft.rotation.y=i;}return;}
-  const seed=layoutSeed%10007,variant=(i+seed)%4,h=1.12+random(i*7+seed)*.68+(variant===0?.35:0),lean=(random(i*19+seed)-.5)*.26;branch(p,[0,0,0],[lean,h,0],style==='meadow'?.135:.12,style==='meadow'?.23:.21,bark);for(let j=0;j<5;j++){const a=j*Math.PI*2/5;branch(p,[0,.20,0],[Math.cos(a)*.38,.015,Math.sin(a)*.38],.045,.095,bark);}
+  const seed=layoutSeed%10007,variant=(i+seed)%4,h=1.12+random(i*7+seed)*.68+(variant===0?.35:0),lean=(random(i*19+seed)-.5)*.26;
+  // Conifers are constructed independently: narrow central leader and no broadleaf forks.
+  if(vegetationKind(seed,o.x+.5,o.y+.5,style)==='pine'){
+   const base=h*.17,canopyHeight=h*1.42,top=base+canopyHeight*.94;
+   branch(p,[0,0,0],[0,top,0],.025,.105,bark);
+   for(let j=0;j<3;j++){const a=j*2.094+i*.47;branch(p,[0,.11,0],[Math.cos(a)*.20,.014,Math.sin(a)*.20],.025,.055,bark);}
+   const crown=group(p,0,base,0),q=mesh(crown,needleGeo,meadowLeaf[0],0,0,0);q.scale.set(h*.98,canopyHeight,h*.98);q.rotation.y=i*2.399;
+   treeCrowns.push({crown,x:o.x+.5,y:o.y+.5,h:top});return;
+  }
+  branch(p,[0,0,0],[lean,h,0],style==='meadow'?.135:.12,style==='meadow'?.23:.21,bark);for(let j=0;j<5;j++){const a=j*Math.PI*2/5;branch(p,[0,.20,0],[Math.cos(a)*.38,.015,Math.sin(a)*.38],.045,.095,bark);}
   for(const k of [-1,1])branch(p,[.03,h*.62,0],[k*.29,h+.18,.07],.07,.10,barkLight);
-  const crown=group(p,lean,h,0);if(vegetationKind(seed,o.x+.5,o.y+.5,style)==='pine'){const q=mesh(crown,needleGeo,meadowLeaf[0],0,-h*.76,0);q.scale.set(h*1.02,h*1.29,h*1.02);q.rotation.y=i*2.399;branch(crown,[0,-h*.10,0],[0,h*.45,0],.025,.055,bark);treeCrowns.push({crown,x:o.x+.5,y:o.y+.5,h});return;}
+  const crown=group(p,lean,h,0);
    const spread=variant===0?.90:variant===1?1.10:1.0;
   {for(let j=0;j<3;j++){const a=j*2.094+i*2.399;branch(p,[lean*.72,h*.76,0],[lean+Math.cos(a)*.32,h+.27,Math.sin(a)*.32],.042,.087,bark);}const v=variant%3,q=mesh(crown,meadowCanopies[v],meadowLeaf[v],0,.32,0);q.scale.set(.80*spread,.62,.76*spread);q.rotation.y=i*2.399;}
   for(let j=0;j<3;j++){const a=j*2.399+i;const x=Math.cos(a)*.26,z=Math.sin(a)*.26;ball(p,moss,x,.075,z,.14,.045,.12,false);}
@@ -150,7 +180,7 @@ function createForest(T){
   const key=[f.worldW,f.worldH,f.biome?.zoneId,f.biome?.encounterSeed,f.segmentIndex,(f.obstacles||[]).map(o=>o.x+','+o.y).join(';')].join('|');if(key!==mapKey)rebuild(f,key);
   const v=y3CameraFrame(cam,w,h,sx,sy),center=y3Ground(v.x,v.y);camera.left=-v.halfW;camera.right=v.halfW;camera.top=v.halfH;camera.bottom=-v.halfH;camera.position.set(center.x,SINE*20,center.z+COS*20);camera.lookAt(center.x,0,center.z);camera.updateProjectionMatrix();
   const wet=weatherId==='rain',fog=weatherId==='mist',breeze=weatherId==='breeze';sun.intensity=wet?1.2:fog?1.5:2.6;hemi.intensity=wet?1.7:2.1;sun.color.set(theme.light);if(wet)sun.color.lerp(new T.Color('#aac9df'),.62);scene.background.set(theme.sky);if(fog){if(!scene.fog)scene.fog=new T.Fog('#9eb9ac',12,30);}else scene.fog=null;weatherFx.update(weatherId,t,{x:0,z:0,w:f.worldW||9,d:(f.worldH||11)/SINE},{reduced:globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches||false});element.dataset.ldSplashCount=String(weatherFx.splashes.count);element.dataset.ldWeather=weatherId||'';element.dataset.ldWeatherFx=weatherId?'world-'+weatherId:'';
-  for(const [i,q] of treeCrowns.entries()){q.crown.visible=!(f.pos.y<q.y&&q.y-f.pos.y<(q.h||1.2)*.92&&Math.abs(f.pos.x-q.x)<.86);q.crown.rotation.z=style==='roots'?0:Math.sin(t*.65+i*.73)*(breeze?.07:.025);}
+  for(const [i,q] of treeCrowns.entries()){q.crown.visible=true;q.crown.rotation.z=style==='roots'?0:Math.sin(t*.65+i*.73)*(breeze?.07:.025);}
   landscape?.update(t);
   for(const [i,v] of vents.entries()){const p=springVentVisual(v.hz,f.elapsed,f.biome);v.jet.visible=true;
    for(const [j,o] of v.bubbles.entries()){const q=ventParticlePose(p,j,f.elapsed+i*.19);o.position.set(q.x,q.y,q.z);o.quaternion.copy(camera.quaternion);o.scale.set(q.scale*2.5,q.scale*3.2,1);o.material.uniforms.opacity.value=q.opacity;o.material.uniforms.time.value=f.elapsed;}
@@ -170,8 +200,8 @@ function createForest(T){
     mateFork.position.copy(rear);mateFork.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),axis);element.dataset.nfBoarPhase=pose.phase;const shaftDir=new T.Vector3(0,0,1).applyQuaternion(mateFork.quaternion);element.dataset.nfBoarGripError=String(front.clone().sub(mateFork.position).cross(shaftDir).length());element.dataset.nfBoarAxis=shaftDir.toArray().join(',');element.dataset.nfBoarExtension=String(pose.extension);
    }
   }
-  place(hero.root,f.pos.x,f.pos.y);const facing=y3Facing(f.facing);hero.update(t,{facing,moving:!!f.moving,working:false,carrying:false});const aim=f.weapon?.type==='GRILL'&&f.skillFx>0&&f.skillOrigin?.type==='GRILL'?{x:f.skillOrigin.dx,y:f.skillOrigin.dy}:f.attackFx?.ttl>0&&Number.isFinite(f.attackFx.dx)?{x:f.attackFx.dx,y:f.attackFx.dy}:f.facing;if(aim&&Math.hypot(aim.x,aim.y)>.01)hero.root.rotation.y=Math.atan2(aim.x,aim.y/SINE);const skill=skillMotion(f);if(skill?.type==='WOK')hero.root.rotation.y+=skill.spin;weaponRig.update(f,t);const nativeBlade=bladeTrail.draw(f,weaponRig);
+  place(hero.root,f.pos.x,f.pos.y);const facing=y3Facing(f.facing);hero.update(t,{facing,moving:!!f.moving,working:false,carrying:false});const aim=f.weapon?.type==='GRILL'&&f.skillFx>0&&f.skillOrigin?.type==='GRILL'?{x:f.skillOrigin.dx,y:f.skillOrigin.dy}:f.attackFx?.ttl>0&&Number.isFinite(f.attackFx.dx)?{x:f.attackFx.dx,y:f.attackFx.dy}:f.facing;if(aim&&Math.hypot(aim.x,aim.y)>.01)hero.root.rotation.y=Math.atan2(aim.x,aim.y/SINE);const skill=skillMotion(f);if(skill?.type==='WOK')hero.root.rotation.y+=skill.spin;weaponRig.update(f,t);heroOcclusion.sync();element.dataset.heroOcclusion='depth-stencil';const nativeBlade=bladeTrail.draw(f,weaponRig);
   if(ambient){const dummy=ambientDummy;for(let i=0;i<32;i++){dummy.position.set(random(i*31)*f.worldW+Math.sin(t*.5+i)*.13,.22+random(i*23)*1.9+Math.sin(t*.7+i)*.08,(random(i*53)*f.worldH)/SINE+Math.cos(t*.4+i)*.14);dummy.updateMatrix();ambient.setMatrixAt(i,dummy.matrix);}ambient.instanceMatrix.needsUpdate=true;}
   const fork=weaponRig.forkWorld(),fluidFx=combatFx.draw(f,t,nativeBlade,fork,camera);element.dataset.fireVolume=String(fluidFx.volume);element.dataset.forkAxis=fork?fork.axis.toArray().join(','):'';element.dataset.forkTip=fork?fork.tip.toArray().join(','):'';element.dataset.forkAxial=fork?.locked?'1':'0';element.dataset.fluidCount=String(fluidFx.count);element.dataset.fluidKinds=fluidFx.kinds;element.dataset.forkPhase=fork?.phase||'idle';element.dataset.skillKind=skill?.type||'';const gripError=weaponRig.forkGripError();element.dataset.forkGripError=gripError==null?'':String(gripError);element.dataset.telegraphCount=String(telegraphs.draw(f,t));renderer.render(scene,camera);document.documentElement.dataset.oddpotForest3d='active';
- },dispose(){disposed=true;element.remove();bladeTrail.dispose();combatFx.dispose();telegraphs.dispose();const geometries=new Set(),materials=new Set();scene.traverse(o=>{if(o.geometry)geometries.add(o.geometry);if(o.material)for(const m of Array.isArray(o.material)?o.material:[o.material])materials.add(m);});for(const g of geometries)g.dispose();for(const m of materials)m.dispose();for(const g of boxCache.values())g.dispose();for(const g of cylinderCache.values())g.dispose();for(const g of uniqueTerrain)g.dispose();for(const g of rocks)g.dispose();rockStone.dispose();rockShade.dispose();renderer.dispose();renderer.forceContextLoss();}};
+ },dispose(){disposed=true;element.remove();heroOcclusion.dispose();bladeTrail.dispose();combatFx.dispose();telegraphs.dispose();const geometries=new Set(),materials=new Set();scene.traverse(o=>{if(o.geometry)geometries.add(o.geometry);if(o.material)for(const m of Array.isArray(o.material)?o.material:[o.material])materials.add(m);});for(const g of geometries)g.dispose();for(const m of materials)m.dispose();for(const g of boxCache.values())g.dispose();for(const g of cylinderCache.values())g.dispose();for(const g of uniqueTerrain)g.dispose();for(const g of rocks)g.dispose();rockStone.dispose();rockShade.dispose();renderer.dispose();renderer.forceContextLoss();}};
 }

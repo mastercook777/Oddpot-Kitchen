@@ -68,11 +68,11 @@ import {oddpotCelestialAt} from '../src/celestial_clock.js';
  }
  assert.ok(colors.size>=5,'natural clay color variation');
  assert.deepEqual(world.ridgeLayers,[world.ground]);assert.ok(world.ground.geometry.attributes.color.count===world.ground.geometry.attributes.position.count,'continuous terrain vertex color');
- assert.equal(world.groves.length,3);assert.equal(world.trees.length,6);assert.equal(world.canopyGeo.attributes.position.count,132*14);assert.equal(world.farCanopyGeo.attributes.position.count,102*14);assert.ok(world.farCanopyGeo.index.count<world.canopyGeo.index.count,'far LOD reduces leaf count');assert.equal(world.canopyGeo.attributes.color.count,world.canopyGeo.attributes.position.count);for(const g of world.groves){assert.equal(g.children.length,6);for(const t of g.children){assert.ok(world.landDepth(t.position.x,t.position.z)>16);assert.equal(t.userData.ridgeLayer,0);assert.ok(Math.abs(t.position.y-world.ridgeHeight(t.position.x,t.position.z,1))<.1);}}
+ assert.equal(world.groves.length,3);assert.equal(world.trees.length,6);assert.equal(world.canopyGeo.attributes.position.count,132*14);assert.equal(world.farCanopyGeo.attributes.position.count,102*14);assert.ok(world.farCanopyGeo.index.count<world.canopyGeo.index.count,'far LOD reduces leaf count');assert.equal(world.canopyGeo.attributes.color.count,world.canopyGeo.attributes.position.count);for(const g of world.groves){assert.equal(g.children.length,12);for(const t of g.children){assert.ok(world.landDepth(t.position.x,t.position.z)>16);assert.equal(t.userData.ridgeLayer,0);assert.ok(Math.abs(t.position.y-world.ridgeHeight(t.position.x,t.position.z,1))<.1);}}
  // T2.3 chapter geography, real sky discs and door choreography.
- assert.ok(world.forest.children.length===3&&world.canyonWalls.length===2&&world.pool.parent===world.canyon);assert.ok(world.canyonWalls.every(o=>o.geometry.groups.length===3&&!o.castShadow&&o.geometry.attributes.color.count===o.geometry.attributes.position.count&&o.geometry.attributes.position.count>150));assert.equal(world.rockDetails.length,18);
+ assert.ok(world.forest.children.length===3&&world.canyonWalls.length===2&&world.pool.parent===world.canyon);assert.ok(world.canyonWalls.every(o=>o.geometry.groups.length===3&&!o.castShadow&&o.geometry.attributes.color.count===o.geometry.attributes.position.count&&o.geometry.attributes.position.count>150));assert.equal(world.rockDetails.length,38);
  const nearCanopies=world.trees.find(t=>t.kind==='spreading').crown.children.filter(o=>o.geometry===world.canopyGeo);assert.equal(nearCanopies.length,1);assert.ok(nearCanopies[0].material.vertexColors&&nearCanopies[0].name==='art02-leaf-crown');
- const middleTrees=world.scene.getObjectByName('t21-midground').children.filter(o=>o.userData.lod===1),farTrees=world.groves.flatMap(g=>g.children);assert.equal(middleTrees.length,5);
+ const middleTrees=world.scene.getObjectByName('t21-midground').children.filter(o=>o.userData.lod===1),farTrees=world.groves.flatMap(g=>g.children);assert.equal(middleTrees.length,10);
  const hs=xs=>xs.map(o=>o.userData.authoredHeight);assert.ok(Math.max(...hs(farTrees))<Math.min(...hs(middleTrees))&&Math.max(...hs(middleTrees))<Math.min(...hs(world.trees.map(t=>t.root))),'strict near/mid/far scale gradient');
  for(const [trees,geometry,lod] of [[middleTrees,world.canopyGeo,1],[farTrees,world.farCanopyGeo,2]])for(const tree of trees){let count=0,pines=0;tree.traverse(o=>{if(o.geometry===geometry)count++;if(o.isMesh&&o.name==='art02a1-needle-crown'&&o.material.vertexColors)pines++;});assert.equal(tree.userData.lod,lod);if(tree.userData.kind==='pine')assert.equal(pines,1);else assert.equal(count,1,'same folded crown construction at each LOD '+tree.name);}
  const pos2=o=>new T.Box3().setFromObject(o).getCenter(new T.Vector3()).project(world.camera);assert.ok(pos2(world.canyonWalls[0]).x<pos2(world.canyonWalls[1]).x);
@@ -221,6 +221,21 @@ await checkPortraitCapture(browser,url,out+'/portrait-capture',{local:true});
   await page.addInitScript(s=>localStorage.setItem('oddpot-cb3-trial-v1',JSON.stringify(s)),home);
   await page.goto(url+'?render=3d&cb3=1&title=skip',{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>document.querySelector('canvas[data-nf11-shell-batches]')&&document.documentElement.dataset.oddpot3d==='active',null,{timeout:30000});
+  // Actual WebGL framebuffer test: clear hero, partially occluded hero, and clear scenery.
+  const occlusion=await page.evaluate(async()=>{
+   const T=await import('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js'),{makeHeroOcclusion}=await import('/src/three_y3_forest.js?v=art02a2');
+   const renderer=new T.WebGLRenderer({stencil:true,antialias:false,preserveDrawingBuffer:true});renderer.setSize(64,64);
+   const s=new T.Scene();s.background=new T.Color('#141414');const camera=new T.OrthographicCamera(-2,2,2,-2,.1,10);camera.position.z=5;
+   const root=new T.Group();s.add(root);const g=new T.BoxGeometry(1,1,1),hero=new T.Mesh(g,new T.MeshBasicMaterial({color:'#ff0000'}));root.add(hero);
+   const tree=new T.Mesh(g,new T.MeshBasicMaterial({color:'#006600'}));tree.position.set(.5,0,1);s.add(tree);
+   const ghost=makeHeroOcclusion(T,s,root),gl=renderer.getContext(),pixel=(x,y)=>{const p=new Uint8Array(4);gl.readPixels(x,y,1,1,gl.RGBA,gl.UNSIGNED_BYTE,p);return [...p];};
+   ghost.sync();renderer.render(s,camera);const visible=pixel(28,32),hidden=pixel(36,32),uncoveredTree=pixel(45,32);
+   tree.position.x=1.6;ghost.sync();renderer.render(s,camera);const clear=pixel(36,32);
+   ghost.dispose();g.dispose();hero.material.dispose();tree.material.dispose();renderer.dispose();renderer.forceContextLoss();return {visible,hidden,uncoveredTree,clear};
+  });
+  assert.ok(occlusion.visible[0]>200&&occlusion.visible[1]<15&&occlusion.clear[0]>200&&occlusion.clear[1]<15,JSON.stringify(occlusion));
+  assert.ok(occlusion.hidden[0]>occlusion.uncoveredTree[0]+40&&occlusion.hidden[1]>occlusion.uncoveredTree[1]&&occlusion.hidden[0]<200,JSON.stringify(occlusion));
+  assert.ok(occlusion.uncoveredTree[0]<15&&occlusion.uncoveredTree[1]>60,JSON.stringify(occlusion));
   const shell=await page.locator('canvas[data-nf11-shell-batches]').evaluate(c=>({batches:Number(c.dataset.nf11ShellBatches),instances:Number(c.dataset.nf11ShellInstances),drawCalls:Number(c.dataset.nf11DrawCalls),triangles:Number(c.dataset.nf11Triangles)}));
   assert.ok(shell.instances>=280&&shell.batches<=24&&shell.drawCalls>0&&shell.triangles>0,JSON.stringify(shell));
   await page.screenshot({path:out+'/nf11-kitchen-home-390.png'});

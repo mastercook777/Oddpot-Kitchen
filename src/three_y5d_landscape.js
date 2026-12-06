@@ -94,7 +94,7 @@ export function needleCrownData(variant=0,far=false){
  return {positions,indices,tones,shades};
 }
 export function makeNeedleCanopy(T,variant=0,far=false){
- const d=needleCrownData(variant,far),g=new T.BufferGeometry(),colors=[],palette=['#365c43','#49754a','#65874d','#829b5a'].map(c=>new T.Color(c));
+ const d=needleCrownData(variant,far),g=new T.BufferGeometry(),colors=[],palette=['#416b43','#548047','#6b9651','#82a45a'].map(c=>new T.Color(c));
  for(let i=0;i<d.tones.length;i++){const c=palette[d.tones[i]],s=d.shades[i];colors.push(c.r*s,c.g*s,c.b*s);}
  g.setAttribute('position',new T.Float32BufferAttribute(d.positions,3));g.setAttribute('color',new T.Float32BufferAttribute(colors,3));g.setIndex(d.indices);g.computeVertexNormals();g.computeBoundingSphere();return g;
 }
