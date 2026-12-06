@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {leafCrownData,landscapePlan,pathDistance} from '../src/three_y5d_landscape.js';
+import {leafCrownData,landscapePlan,pathDistance,art01cLeafPalette} from '../src/three_y5d_landscape.js';
 test('ART01B folded leaf geometry deterministic, independent, bounded and nondegenerate',()=>{
  for(let v=0;v<3;v++)for(const far of [false,true]){
   const d=leafCrownData(v,far);
@@ -31,4 +31,11 @@ test('ART01B understory is deterministic and kept clear of routes and gameplay c
  assert.ok(q.length>8&&q.length<80);assert.deepEqual(p,landscapePlan(f,'meadow',route));assert.equal(JSON.stringify(f),before);
  for(const a of q){assert.ok(pathDistance(a.x,a.y,route)>=.88);for(const b of [{x:3.5,y:4.5},{x:8.5,y:9.5},{x:5,y:6},{x:7.5,y:10.5}])assert.ok(Math.hypot(a.x-b.x,a.y-b.y)>=.88);}
  assert.equal(landscapePlan(f,'glow',route).plants.filter(x=>x.kind==='understory').length,0);
+});
+
+test('ART01C uses distinct ecology colours while preserving approved meadow palette',()=>{
+ assert.deepEqual(art01cLeafPalette(),['#3d6e40','#528344','#639449','#77a154']);
+ const styles=['meadow','glow','roots','garden'];
+ assert.equal(new Set(styles.map(s=>art01cLeafPalette(s).join(','))).size,styles.length);
+ for(const style of styles){const palette=art01cLeafPalette(style);assert.equal(palette.length,4);assert.ok(palette.every(c=>/^#[0-9a-f]{6}$/.test(c)));palette[0]='changed';assert.notEqual(art01cLeafPalette(style)[0],'changed');}
 });
