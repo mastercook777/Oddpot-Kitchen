@@ -16,3 +16,5 @@
 - [ART02A](ART02_WORLD_ART_SPEC.md) 候选：标题/整装/探索同源叶冠、灌木与雕塑岩石；L2 证据待核，餐馆与料理台后续专项。
 
 - [ART02A.1 植被与景观](ART02A1_VEGETATION_SPEC.md)：候选，实际 L2 证据及玩家真机画面待核。
+
+- [ART02A.2 遮挡与纵深地景](ART02A2_DEPTH_LANDSCAPE_SPEC.md)：本轮候选，须通过 L2 和发布验证。
