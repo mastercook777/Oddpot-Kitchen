@@ -1,3 +1,7 @@
+# v0.16-CB3-ART01B（发布候选）
+- herb_path 程序化可辨叶片、分枝及林下植被；近132/远102叶片，合并与实例化，不改玩法及存档。
+- [规格与实际截图迭代](docs/ART01B_LEAF_FOREST_SPEC.md)。正式状态以 L2 和同 SHA 公网验证为准；真机体验待玩家验收。
+
 # v0.16-CB3-ART01A（发布候选）
 - 程序化森林美术：有机树冠、植被和地表层次，保留原有探索、碰撞与存档。
 - [ART01-A 规格](docs/ART01A_PROCEDURAL_FOREST_SPEC.md)；[候选 3D 专项](https://github.com/mastercook777/Oddpot-Kitchen/actions/runs/47621674728) 成功（886 项规则测试），正式发布以 L2 和公网证据为准；真机与视觉待验收。

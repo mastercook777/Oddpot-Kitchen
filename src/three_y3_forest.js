@@ -1,7 +1,7 @@
 import {makeLD02Weather} from './three_ld02_weather.js?v=cb3-ld02d';
 import {createFieldEnemyModel} from './three_y3_enemy_models.js?v=z2c4';
 import {createRecovery,sharedThree,visibleHost} from './three_y6a_recovery.js?v=y6a';
-import {makeLandscapeY5d,landscapeSeed,makeOrganicCanopy} from './three_y5d_landscape.js?v=art01a';
+import {makeLandscapeY5d,landscapeSeed,makeOrganicCanopy} from './three_y5d_landscape.js?v=art01b';
 // Y3a: read-only 3D forest. No physics, inventory or combat simulation.
 import {roundedFactory} from './three_y1_models.js?v=y1';
 import {makeLivingCrew} from './three_ld01_crew.js?v=nf04d2';
@@ -79,10 +79,10 @@ function createForest(T){
   if(style==='roots'&&i%3!==2){const h=1.25+random(i*13+layoutSeed%10007)*.86,upper=group(p);branch(p,[0,0,0],[.09,h*.55,0],.23,.31,oldBark);branch(upper,[.09,h*.55,0],[.14,h,0],.16,.23,oldBark);for(let j=0;j<6;j++){const a=j*1.047+i*.37,r=.39+random(j*17+i)*.08;branch(p,[0,.29+j%2*.09,0],[Math.cos(a)*r,.025,Math.sin(a)*r],.06,.12,oldBark);branch(p,[Math.cos(a)*.25,.09,Math.sin(a)*.25],[Math.cos(a)*r,.02,Math.sin(a)*r],.025,.065,barkLight);}for(const k of [-1,1])branch(upper,[.09,h*.6,0],[k*.39,h+.19,.12],.045,.12,oldBark);for(let j=0;j<4;j++){const a=j*2.399;ball(p,cap,Math.cos(a)*.24,.16+j*.045,Math.sin(a)*.24,.12+j*.02,.05,.12,false);}treeCrowns.push({crown:upper,x:o.x+.5,y:o.y+.5,h});return;}
   if(style==='garden'&&i%3===0){for(let j=0;j<4;j++){const a=j*1.57;ball(p,leaves[j],Math.cos(a)*.24,.27,Math.sin(a)*.24,.30,.25,.30);ball(p,gold,Math.cos(a)*.27,.40,Math.sin(a)*.27,.065,.065,.065,false);}return;}
   if(i%5===2){for(let j=0;j<3;j++){const a=mesh(p,rock,j===0?stone:stone2,(j-1)*.22,.22+j*.025,(j%2)*.16);a.scale.set(.36-j*.06,.27+j*.06,.34-j*.05);a.rotation.y=i*.73+j;}ball(p,moss,-.10,.36,.05,.27,.07,.20);return;}
-  const seed=layoutSeed%10007,variant=(i+seed)%4,h=1.12+random(i*7+seed)*.68+(variant===0?.35:0),lean=(random(i*19+seed)-.5)*.26;branch(p,[0,0,0],[lean,h,0],.12,.21,bark);for(let j=0;j<5;j++){const a=j*Math.PI*2/5;branch(p,[0,.20,0],[Math.cos(a)*.38,.015,Math.sin(a)*.38],.045,.095,bark);}
+  const seed=layoutSeed%10007,variant=(i+seed)%4,h=1.12+random(i*7+seed)*.68+(variant===0?.35:0),lean=(random(i*19+seed)-.5)*.26;branch(p,[0,0,0],[lean,h,0],style==='meadow'?.135:.12,style==='meadow'?.23:.21,bark);for(let j=0;j<5;j++){const a=j*Math.PI*2/5;branch(p,[0,.20,0],[Math.cos(a)*.38,.015,Math.sin(a)*.38],.045,.095,bark);}
   for(const k of [-1,1])branch(p,[.03,h*.62,0],[k*.29,h+.18,.07],.07,.10,barkLight);
   const crown=group(p,lean,h,0);const spread=variant===0?.90:variant===1?1.10:1.0;
-  if(style==='meadow'){const v=variant%3,q=mesh(crown,meadowCanopies[v],meadowLeaf[v],0,.37,0);q.scale.set(.76*spread,.53,.72*spread);q.rotation.y=i*2.399;}
+  if(style==='meadow'){for(let j=0;j<3;j++){const a=j*2.094+i*2.399;branch(p,[lean*.72,h*.76,0],[lean+Math.cos(a)*.32,h+.27,Math.sin(a)*.32],.042,.087,bark);}const v=variant%3,q=mesh(crown,meadowCanopies[v],meadowLeaf[v],0,.32,0);q.scale.set(.80*spread,.62,.76*spread);q.rotation.y=i*2.399;}
   else{
   for(let j=0;j<8;j++){const a=j*2.399+i*.71,r=j===0?0:(.27+random(i+j*31+seed)*.15)*spread;const q=ball(crown,leaves[(i+j)%4],Math.cos(a)*r,.13+random(i*53+j+seed)*.34,Math.sin(a)*r,(.34+random(j*11+i)*.12)*spread,.25+random(i*13+j)*.13,.37*spread);q.rotation.y=a;q.rotation.z=.18*Math.sin(a);}
   for(let j=0;j<3;j++)ball(crown,leaves[(j+2)%4],(j-1)*.18,.49+j*.07,(j%2)*.13,.33*spread,.24,.32*spread);
@@ -92,7 +92,7 @@ function createForest(T){
  }
  function rebuild(f,key){if(terrain)scene.remove(terrain);for(const r of uniqueTerrain)r.dispose();uniqueTerrain=[];terrain=group(scene);treeCrowns=[];vents=[];pools=[];mapKey=key;
   style=field3DTheme(f)||'meadow';theme=THEMES[style];zone=f.biome?.zoneId||'herb_path';scene.background.set(theme.sky);sun.color.set(theme.light);hemi.color.set(style==='glow'||style==='oasis'?'#c7f2eb':style==='ember'?'#ffd5b3':'#f0ead1');leaves.forEach((m,i)=>m.color.set(theme.leaf[i]));grasses.forEach((m,i)=>m.color.set(theme.grass[i]));element.dataset.biome=zone;element.dataset.theme=style;element.dataset.region=isSpring()?'spring':'forest';
-  meadowCanopies=[];meadowLeaf=[];if(style==='meadow'){meadowCanopies=[0,1,2].map(v=>makeOrganicCanopy(T,v));meadowLeaf=[1,2,3].map(i=>new T.MeshStandardMaterial({color:theme.leaf[i],vertexColors:true,roughness:.90}));uniqueTerrain.push(...meadowCanopies,...meadowLeaf);}
+  meadowCanopies=[];meadowLeaf=[];if(style==='meadow'){meadowCanopies=[0,1,2].map(v=>makeOrganicCanopy(T,v));meadowLeaf=[0,1,2].map(()=>new T.MeshStandardMaterial({color:'#ffffff',vertexColors:true,roughness:.90,side:T.DoubleSide}));uniqueTerrain.push(...meadowCanopies,...meadowLeaf);}
   const mw=f.worldW,mh=f.worldH,goal=(f.nodes||[]).find(n=>n.key==='target');
   const route=goal?fieldTilePath(f,f.spawn||f.pos,goal,{avoidHazards:true}):[];
   layoutSeed=landscapeSeed(f);landscape=makeLandscapeY5d(T,terrain,f,style,route,SINE);uniqueTerrain.push(...landscape.resources);
