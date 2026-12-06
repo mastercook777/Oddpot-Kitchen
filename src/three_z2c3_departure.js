@@ -9,7 +9,7 @@ import {createWeaponRig} from './three_y3b_weapon_pose.js?v=z2c4-nf04d4';
 import {createFieldEnemyModel} from './three_y3_enemy_models.js?v=z2c4';
 import {departureEcologyZ2c4} from './field_ecology_v011b2.js?v=z2c4';
 import {createRecovery,sharedThree,visibleHost} from './three_y6a_recovery.js?v=y6a';
-import {makeLandscapeY5d} from './three_y5d_landscape.js?v=y5d';
+import {makeLandscapeY5d} from './three_y5d_landscape.js?v=art01c';
 import {roundedFactory} from './three_y1_models.js?v=y1';
 // Art-only scene: the existing DOM buttons remain authoritative for every action.
 let instance=null,entered=false,lastAt=-Infinity,cadence=previewCadence();
