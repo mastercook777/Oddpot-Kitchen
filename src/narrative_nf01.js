@@ -1,4 +1,4 @@
-import {nfStoryJoinCrew,nfProgressive,nfPrepRecommendation,nfFieldCompanionAvailable,nfBoarEscort,nfBoarJoin,ldCrewProfile,resolveLDLife,REGULAR_GUESTS,LD_CREW,nfMarketNextEncounter,nfMarketMeet,NF04D_MARKET_ORDER,firstStarAvailable,totalBusinessDay} from './engine.js?v=nf04d1-nf08';
+import {nfStoryJoinCrew,nfProgressive,nfPrepRecommendation,nfFieldCompanionAvailable,nfBoarEscort,nfBoarJoin,ldCrewProfile,resolveLDLife,REGULAR_GUESTS,LD_CREW,nfMarketNextEncounter,nfMarketMeet,NF04D_MARKET_ORDER,firstStarAvailable,totalBusinessDay} from './engine.js?v=nf10b';
 // Narrative presentation is not an alternative transaction engine.
 // All eight scenes are grounded in the already available Living Days offer.
 const NF01_VOICES=Object.freeze({
@@ -134,7 +134,22 @@ export function nfStoryVisitReady(s,story,hero){
  if(!v?.storyAppraiser||v.storyId!==story.id)s.nfVisit={key:'story-visit:'+story.id,storyId:story.id,storyAppraiser:true,guestId:'hearth_appraiser',kind:'appraiser',name:'评鉴师',stage:story.cursor>0?'talk':'arrival',elapsed:0,origin:{x:hero?.x??.5,y:hero?.y??.474}};
  return s.nfVisit.stage==='talk';
 }
+// NF10B: appraisal dialogue reads the real service/report, never grants stars.
+const nf10SecondResult=s=>s.phase==='report'&&s.report?.absoluteDay===totalBusinessDay(s)&&s.chapterProgress?.secondAppraisal?.lastAttemptDay===nfAppraiserDay(s)&&[1,2].includes(s.report?.secondRating?.stage);
+const nf10ThirdResult=s=>s.phase==='report'&&s.report?.absoluteDay===totalBusinessDay(s)&&s.chapterProgress?.thirdAppraisal?.lastAttemptDay===nfAppraiserDay(s)&&!!s.report?.thirdRating;
+const nf10SecondAdvice={coverage:'有些客人没吃到饭，先改善接待。',queueScore:'等位流失太多，改善餐桌和出餐衔接。',earnings:'检查经营成本与售价。',satisfaction:'多照顾客人真正喜欢的口味。',craft:'继续打磨菜品工艺。',diversity:'试着让不同的菜真正卖出去。',teamwork:'让伙伴参与实际出餐与送餐。'};
 const NF03_EVENTS=Object.freeze([
+ {id:'hearth.appraiser.second.attempt',priority:100,eligible:s=>nfWanweiEnabled(s)&&s.phase==='service'&&[1,2].includes(s.service?.secondStarStage)&&!s.service.done,instance:s=>'hearth.appraiser.second.attempt.'+nfAppraiserDay(s)+'.'+s.service.secondStarStage,lines:s=>[
+ nfAppraiserLine(s.service.secondStarStage===1?'二星评鉴分两晚。今晚先看接待、等位和经营收益，至少售出六单、完成四成订单，综合七十分。':'上一阶段已通过。今晚考察满意度、工艺、菜单多样性与协作；至少售出六单、完成四成订单、售出两种不同菜，综合八十四分。'),nfKett('明白，今晚就让实际营业来证明吧！')]},
+ {id:'hearth.appraiser.second.result',priority:100,eligible:s=>nfWanweiEnabled(s)&&nf10SecondResult(s),instance:s=>'hearth.appraiser.second.result.'+nfAppraiserDay(s)+'.'+s.report.secondRating.stage,lines:s=>{const q=s.report.secondRating;return [
+ nfAppraiserLine('今晚评鉴得分 '+q.score+' / '+q.target+'。'+(q.passed?(q.stage===1?'第一阶段通过了。还要完成下一晚的料理与协作评鉴，才能取得第二枚星章。':'恭喜！两阶段评鉴全部通过，第二枚星章属于你们了。'):'这次还没有通过。'+(q.served<6?'至少需要实际售出六单。':q.coverage<40?'订单完成率至少需要四成。':q.stage===2&&q.diversity<2?'至少要卖出两种不同的料理。':nf10SecondAdvice[q.weakest]||'看看日报再准备下一次评鉴。'))),
+ nfKett(q.passed?(q.stage===1?'好，下一次就专心磨练菜单和伙伴配合！':'谢谢您！我们再接再厉。'):'记住了，下次再来。')];}},
+ {id:'hearth.appraiser.third.attempt',priority:100,eligible:s=>nfWanweiEnabled(s)&&s.phase==='service'&&!!s.service?.thirdStarJudgeIds?.length&&!s.service.done,instance:s=>'hearth.appraiser.third.attempt.'+nfAppraiserDay(s),lines:()=>[
+ nfAppraiserLine('今晚是万味会宴。三席评鉴客人中至少两席满意度达到七十五分；全晚至少售出六单，经营不能亏损。'),nfKett('用我们的拿手菜招待他们，其他客人也不能怠慢！')]},
+ {id:'hearth.appraiser.third.result',priority:100,eligible:s=>nfWanweiEnabled(s)&&nf10ThirdResult(s),instance:s=>'hearth.appraiser.third.result.'+nfAppraiserDay(s),lines:s=>{const q=s.report.thirdRating;return [
+ nfAppraiserLine('三席评鉴有 '+q.recognized+' 席认可，实际售出 '+q.served+' 单，经营利润 '+q.profit+' 金币。'),
+ nfAppraiserLine(q.passed?'恭喜，万味会宴通过！第三枚餐馆星章证明了你们的经营实力。':'还未通过会宴。'+(q.recognized<2?'至少要让两席评鉴客人满意。':q.served<6?'至少要实际售出六单。':'今晚经营亏损了，先调整菜单和成本。')),
+ nfKett(q.passed?'谢谢您！接下来也要弄清师傅留下的线索。':'我会按账本里的问题再准备一次。')];}},
  {id:'hearth.appraiser.intro',priority:83,eligible:s=>nfWanweiEnabled(s)&&s.phase==='forecast'&&firstStarAvailable(s),instance:()=> 'hearth.appraiser.intro',lines:()=>[
  nfAppraiserLine('我是边境厨师公会的评鉴师。听说这里重新开张了。想申请餐馆星章的话，得让我看看你们真正的营业表现。'),
  nfKett('星章？那我可得认真准备一晚了！'),
@@ -205,8 +220,8 @@ const NF03_EVENTS=Object.freeze([
   ]},
  {id:'hearth.crew.boar.rumor',priority:60,eligible:s=>s.phase==='forecast'&&s.nfStory.mapGate===true&&(s.chapterProgress?.stars||0)>=1,
   instance:()=> 'hearth.crew.boar.rumor',lines:()=>[
-   nfKett('拿到一枚万味星章了！刚才听街坊说，热泉峡谷有个懂炭火的旅厨，最近却没见他回来。'),
-   nfKett('那边的路比森林难走。现在有些经验了，可以去峡谷找找他的消息。热泉峡谷，开放！')
+   nfKett('拿到第一枚餐馆星章了！刚才听街坊说，热泉峡谷有个懂炭火的旅厨，最近却没见他回来。'),
+   nfKett('那边的路比森林难走。现在有些经验了，可以去峡谷找找他的消息。明天也可以从这条新路线出发。')
   ]},
  {id:'hearth.crew.boar.distress',priority:120,eligible:s=>s.phase==='field'&&s.field?.nfRescue?.status==='trapped'&&!s.field.settled,instance:()=> 'hearth.crew.boar.distress',lines:s=>[
   {speaker:'？？？',sprite:'boar',actorId:'boar',text:'喂——！有人吗？救命啊！这大家伙堵住了我的去路！'},nfKett('那边有人！难道就是街坊提到的炭火料理师？'),...(s.field.companionId==='raccoon'?[{speaker:'阿火',sprite:'raccoon',text:'老板，我们得打败这大家伙，救他出来！'}]:[nfKett('先打败首领，再过去救他！')])]},

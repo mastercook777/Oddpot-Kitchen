@@ -1,5 +1,5 @@
 # Oddpot Kitchen · 当前实现与技术边界
-**最近已验证正式基线** NF06 / e5eebed；main CI 47505238955、Pages 47505238041、公网 47505238864 成功。
+**最近已验证正式基线** NF10A / c5efa947；main CI 47580257159、公网（含同 SHA Pages）47580257264 成功。
 ## NF08 候选范围
 [NF08 规格](NF08_CREW_INTEGRATION_SPEC.md)：救援前剧情、暂住、上岗及服务差异；候选待全量门禁。
 ## NF07 候选范围
@@ -24,3 +24,6 @@
 
 ## NF10A 候选范围
 [规格](NF10A_PERFORMANCE_FOUNDATION_SPEC.md)：后台跳过无效帧；已渲染 3D 剧情背景按需绘制，开发测试档 URL 加 `&perf=1` 可看 RAF、帧间隔、JS 耗时及场景绘制请求统计。正常玩法仍按 RAF，不强制降帧；真机性能尚未实测。候选待 L2。
+
+## NF10B 候选范围
+[规格](NF10B_APPRAISAL_AND_GROWTH_SPEC.md)：二三星实际评鉴对白、烤架跨日强化及小炭障碍净空。待 L2 验证。

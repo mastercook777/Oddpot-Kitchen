@@ -559,12 +559,12 @@ export function buySteamer(s){
 export function grillAvailable(s){return s.phase==='upgrade'&&nfBoarKnown(s)&&localStars(s)>=2&&ensureKitchen(s).thirdUnlocked&&!s.kitchen.grillOwned&&s.coins>=GRILL_COST}
 export function buyGrill(s){
  if(!grillAvailable(s)||!transact(s,'grill-fork-bundle','upgrade',{},-GRILL_COST))return false;
- s.kitchen.grillOwned=true;return true;
+ s.kitchen.grillOwned=true;s.kitchen.grillPurchasedDay=totalBusinessDay(s);return true;
 }
 export const COOKWARE_UPGRADE_COST={WOK:60,POT:75,GRILL:90,STEAM:95};
 export function cookwareUpgradeCost(s,type){
  const k=ensureKitchen(s);
- return nfUpgradeUnlocked(s,type)&&['WOK','POT','GRILL','STEAM'].includes(type)&&(type!=='GRILL'||k.grillOwned)&&(type!=='STEAM'||activeWorld(s)==='cloud'&&k.steamerOwned)&&k.mastery[type]<2?COOKWARE_UPGRADE_COST[type]:null;
+ return nfUpgradeUnlocked(s,type)&&['WOK','POT','GRILL','STEAM'].includes(type)&&(type!=='GRILL'||(k.grillOwned&&(!nfProgressive(s)||k.grillPurchasedDay!==totalBusinessDay(s))))&&(type!=='STEAM'||activeWorld(s)==='cloud'&&k.steamerOwned)&&k.mastery[type]<2?COOKWARE_UPGRADE_COST[type]:null;
 }
 export function buyCookwareUpgrade(s,type){
  if(s.phase!=='upgrade')return false;
