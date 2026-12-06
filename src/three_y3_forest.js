@@ -82,7 +82,7 @@ function createForest(T){
   const seed=layoutSeed%10007,variant=(i+seed)%4,h=1.12+random(i*7+seed)*.68+(variant===0?.35:0),lean=(random(i*19+seed)-.5)*.26;branch(p,[0,0,0],[lean,h,0],.12,.21,bark);for(let j=0;j<5;j++){const a=j*Math.PI*2/5;branch(p,[0,.20,0],[Math.cos(a)*.38,.015,Math.sin(a)*.38],.045,.095,bark);}
   for(const k of [-1,1])branch(p,[.03,h*.62,0],[k*.29,h+.18,.07],.07,.10,barkLight);
   const crown=group(p,lean,h,0);const spread=variant===0?.90:variant===1?1.10:1.0;
-  if(style==='meadow'){const v=variant%3,q=mesh(crown,meadowCanopies[v],meadowLeaf[v],0,.37,0);q.scale.set(.76*spread,.53,.72*spread);q.rotation.y=i*2.399;}
+  if(style==='meadow'){const v=variant%3,q=mesh(crown,meadowCanopies[v],meadowLeaf[v],0,.37,0);q.scale.set(.80*spread,.62,.76*spread);q.rotation.y=i*2.399;}
   else{
   for(let j=0;j<8;j++){const a=j*2.399+i*.71,r=j===0?0:(.27+random(i+j*31+seed)*.15)*spread;const q=ball(crown,leaves[(i+j)%4],Math.cos(a)*r,.13+random(i*53+j+seed)*.34,Math.sin(a)*r,(.34+random(j*11+i)*.12)*spread,.25+random(i*13+j)*.13,.37*spread);q.rotation.y=a;q.rotation.z=.18*Math.sin(a);}
   for(let j=0;j<3;j++)ball(crown,leaves[(j+2)%4],(j-1)*.18,.49+j*.07,(j%2)*.13,.33*spread,.24,.32*spread);

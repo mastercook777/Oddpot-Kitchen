@@ -52,40 +52,48 @@ export function organicCanopySample(x,y,z,variant=0){
  const spread=[1.08,.90,1.00][v],rise=[.91,1.13,1.00][v];
  return {x:x*radial*spread+.075*y*Math.sin(v+1),y:y*radial*rise+.085*side*Math.sin(3*a+v),z:z*radial*(v===2?1.08:.96),shade:Math.max(.63,Math.min(1.04,.79+.17*y+.055*Math.sin(6*x+5*z+v)+.035*Math.cos(9*y-4*z)))};
 }
-// ART01B: a single indexed mesh of separate folded leaves. No filler sphere.
+// ART01B: deliberately broad, overlapping leaves rather than a mottled ball.
+// Every branch tuft has a lower drooping tier, upper tier and young central leaves.
 export function leafCrownData(variant=0,far=false){
- const v=((variant%3)+3)%3,seed=3019+v*104729,n=far?24:32;
- const positions=[],indices=[],tones=[],shades=[],clusters=[[0,.43,0]];
- for(let j=0;j<6;j++){
-  const a=j*Math.PI/3+v*.29,r=.46+.055*Math.sin(j*2.3+v);
-  clusters.push([Math.cos(a)*r,-.07+.12*Math.sin(j*2.4+v),Math.sin(a)*r]);
+ const v=((variant%3)+3)%3,seed=3019+v*104729;
+ const positions=[],indices=[],tones=[],shades=[],clusters=[[0,.38,0]];
+ for(let j=0;j<5;j++){
+  const a=j*2*Math.PI/5+v*.37,r=.40+.055*Math.sin(j*2.3+v);
+  clusters.push([Math.cos(a)*r,-.04+.10*Math.sin(j*2.4+v),Math.sin(a)*r]);
  }
- const spread=[1.08,.92,1][v],rise=[.92,1.12,1][v];
- for(let k=0;k<clusters.length;k++)for(let j=0;j<n;j++){
-  const id=k*101+j,rand=p=>rnd(seed,id*17+p),a=j*2.399963+k*.87+v*.34;
-  const ny=1-2*(j+.5)/n,r=Math.sqrt(Math.max(0,1-ny*ny)),nx=Math.cos(a)*r,nz=Math.sin(a)*r;
-  const center=clusters[k],radius=(k===0?.49:.51)*(.91+.15*rand(1));
-  const x=center[0]+nx*radius,y=center[1]+ny*radius,z=center[2]+nz*radius;
-  const tx=-Math.sin(a),tz=Math.cos(a),bx=ny*Math.cos(a),by=-r,bz=ny*Math.sin(a);
-  const angle=(rand(2)-.5)*2.5+Math.PI/2,ca=Math.cos(angle),sa=Math.sin(angle);
-  const ux=tx*ca+bx*sa,uy=by*sa,uz=tz*ca+bz*sa;
-  const wx=tx*(-sa)+bx*ca,wy=by*ca,wz=tz*(-sa)+bz*ca;
-  const length=(.45+.13*rand(3))*(far?1.08:1),width=length*(.30+.09*rand(4));
-  const tone=ny<-.32?0:rand(5)<.22?2:rand(6)<.12?3:1;
-  const shade=.84+.16*rand(7)+.07*Math.max(0,ny),start=positions.length/3;
-  const profile=[[0,0,-.045],[.28,-.78,0],[.28,0,.085],[.28,.78,0],[.65,-1,.016],[.65,0,.115],[.65,1,.016],[1,0,-.095]];
+ const spread=[1.08,.94,1][v],rise=[.96,1.10,1][v];
+ const tiers=far?[8,6,3]:[10,8,4];
+ let leafCount=0;
+ for(let k=0;k<clusters.length;k++)for(let tier=0;tier<3;tier++)for(let j=0;j<tiers[tier];j++){
+  const id=k*197+tier*53+j,rand=p=>rnd(seed,id*17+p);
+  const a=j*2*Math.PI/tiers[tier]+k*1.71+tier*.46+v*.34+(rand(0)-.5)*.35;
+  const cx=Math.cos(a),cz=Math.sin(a),pitch=[-.46,-.12,.22][tier]+(rand(1)-.5)*.36;
+  const cp=Math.cos(pitch),sp=Math.sin(pitch),ux=cx*cp,uy=sp,uz=cz*cp;
+  const wx=cz,wy=0,wz=-cx,nx=-cx*sp,ny=cp,nz=-cz*sp;
+  const center=clusters[k],base=[.07,.055,.035][tier];
+  const x=center[0]+cx*base,y=center[1]+[0,.19,.31][tier]+(rand(2)-.5)*.055,z=center[2]+cz*base;
+  const length=([.65,.57,.39][tier]+.12*rand(3))*(far?1.055:1),width=length*(.31+.055*rand(4));
+  const tone=tier===0?(rand(5)<.42?0:1):tier===1?(rand(5)<.74?1:2):(rand(5)<.75?2:3);
+  const shade=.88+.16*rand(6),start=positions.length/3;
+  // Broad oval with tapered tip, a curved blade and an intentionally legible ridge.
+  const profile=[[0,0,0],[.19,-.63,.035],[.19,0,.095],[.19,.63,.035],[.42,-1,.038],[.42,0,.13],[.42,1,.038],[.68,-.80,-.005],[.68,0,.078],[.68,.80,-.005],[.86,-.40,-.055],[.86,0,-.009],[.86,.40,-.055],[1,0,-.13]];
   for(let m=0;m<profile.length;m++){
-   const [t,w,h]=profile[m],u=(t-.5)*length,side=w*width,fold=h*length;
+   const [t,w,h]=profile[m],u=t*length,side=w*width,fold=h*length;
    positions.push((x+ux*u+wx*side+nx*fold)*spread,(y+uy*u+wy*side+ny*fold)*rise,z+uz*u+wz*side+nz*fold);
-   tones.push(tone);shades.push(shade*(m===2||m===5?1.13:m===1||m===4?.91:1));
+   tones.push(tone);
+   const mid=m===2||m===5||m===8||m===11;
+   shades.push(shade*(.87+.13*t)*(mid?1.17:m===0?.85:1));
   }
-  for(const q of [0,1,2,0,2,3,1,4,5,1,5,2,2,5,6,2,6,3,4,7,5,5,7,6])indices.push(start+q);
+  indices.push(start,start+1,start+2,start,start+2,start+3);
+  for(let row=0;row<3;row++){const a=start+1+row*3,b=a+3;indices.push(a,b,b+1,a,b+1,a+1,a+1,b+1,b+2,a+1,b+2,a+2);}
+  indices.push(start+10,start+13,start+11,start+11,start+13,start+12);
+  leafCount++;
  }
- return {positions,indices,tones,shades,leafCount:clusters.length*n};
+ return {positions,indices,tones,shades,leafCount};
 }
 export function makeOrganicCanopy(T,variant=0,far=false){
  const d=leafCrownData(variant,far),g=new T.BufferGeometry(),colors=[];
- const palette=['#35613b','#5d913e','#83af50','#a3c568'].map(c=>new T.Color(c));
+ const palette=['#35643c','#4c823f','#689a48','#85ae56'].map(c=>new T.Color(c));
  for(let i=0;i<d.tones.length;i++){const c=palette[d.tones[i]],s=d.shades[i];colors.push(c.r*s,c.g*s,c.b*s);}
  g.setAttribute('position',new T.Float32BufferAttribute(d.positions,3));g.setAttribute('color',new T.Float32BufferAttribute(colors,3));g.setIndex(d.indices);g.computeVertexNormals();g.computeBoundingSphere();
  return g;
@@ -131,7 +139,7 @@ export function makeLandscapeY5d(T,parent,f,style,route,sine){
   }else if(style==='glow'){const high=(p.back?1.55:.88)*s;for(let j=0;j<2;j++){const x=p.x+(j-.5)*.38*s;add('stems',stem,wood,x,y+high*.43,z,.11*s,high*.86,.11*s,p.rot);add('fungi',crown,fungus,x,y+high*.91,z,.47*s,.19*s,.42*s,p.rot+j);}}
   else {const high=(p.back?2.4:1.20)*s*(.78+rnd(plan.seed,i+3100)*.55);
    add('wood',trunk,wood,p.x,y+high*.43,z,.13*s,high*.86,.15*s,p.rot);
-   if(style==='meadow'){const v=i%3;add('organicLeaf'+v,meadowCanopies[v],meadowLeaf[v],p.x,y+high*.91,z,.83*s,.57*s,.78*s,p.rot);}
+   if(style==='meadow'){const v=i%3;add('organicLeaf'+v,meadowCanopies[v],meadowLeaf[v],p.x,y+high*.91,z,.84*s,.62*s,.80*s,p.rot);}
    else for(let j=0;j<3;j++){const a=j*2.4+p.rot,ss=(j===2?.62:.76)*s;add('leaf'+j,crown,leaf[j],p.x+Math.cos(a)*.24*s,y+high*(.70+j*.14),z+Math.sin(a)*.24*s,ss,.52*ss,ss,p.rot+j);}
    if(style==='roots')for(let j=0;j<2;j++)add('wood',trunk,wood,p.x+(j?1:-1)*.28*s,y+.10*s,z,.11*s,.62*s,.10*s,p.rot,0,(j?1:-1)*1.2);
   }
