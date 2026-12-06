@@ -7,7 +7,7 @@ import {createRecovery,sharedThree,visibleHost} from './three_y6a_recovery.js?v=
 import {dinerFloor,dinerQueueGuests,dinerGuide,ldWeatherId,ldRainNightFill} from './restaurant_scene_v075.js?v=y4d-ld02d-nf09';
 import {RECIPES,CUSTOMERS} from './data.js';
 import {selectDiningSpeech,selectStaffSpeech} from './diner_ambience_v077.js?v=ld03a';
-import {homeKitchenChatter,ldHomeSpeechPalette,nfSyncCrewMarker} from './home_kitchen_v013j.js?v=nf04d-nf09';
+import {homeKitchenChatter,ldHomeSpeechPalette,nfSyncCrewMarker} from './home_kitchen_v013j.js?v=nf11';
 import {roundedFactory} from './three_y1_models.js?v=y1';
 import {makeChefY2} from './three_y2b_chef.js?v=z2c12-nf04d4';
 import {ldCrewSpecies,makeLivingCrew} from './three_ld01_crew.js?v=nf05a';
@@ -99,7 +99,7 @@ function createDiner(T){
  const scene=new T.Scene();scene.background=new T.Color('#343b36');
  const camera=new T.OrthographicCamera(-6,6,7,-7,.1,60);camera.position.set(5,23,25);camera.lookAt(5,0,8.7);
  const rounded=roundedFactory(T),mat=(color,roughness=.85,metalness=0)=>new T.MeshStandardMaterial({color,roughness,metalness});
- const wood=mat('#9a6846'),top=mat('#c99a65'),dark=mat('#59402f'),mortar=mat('#625951'),stone=mat('#898477'),brass=mat('#c6a16a',.45,.4),iron=mat('#485c58',.5,.4),cream=mat('#eddbb6'),teal=mat('#557b70'),red=mat('#b55e4d'),green=mat('#728e57'),blue=mat('#628a9b'),violet=mat('#ad92c2');
+ const wood=mat('#986744',.78),top=mat('#d4aa75',.69),dark=mat('#624330',.88),mortar=mat('#79685b'),stone=mat('#aaa08b',.92),brass=mat('#d0a66b',.38,.46),iron=mat('#435951',.48,.38),cream=mat('#f1dfb8'),teal=mat('#47766a',.75),red=mat('#b55e4d'),green=mat('#728e57'),blue=mat('#628a9b'),violet=mat('#ad92c2');
  const sphere=new T.SphereGeometry(1,16,12),boxCache=new Map(),cylCache=new Map();
  function mesh(p,g,m,x,y,z){const o=new T.Mesh(g,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;p.add(o);return o;}
  function group(p,x=0,y=0,z=0){const o=new T.Group();o.position.set(x,y,z);p.add(o);return o;}
@@ -110,11 +110,20 @@ function createDiner(T){
  const plate=(p,x,y,z)=>dishes.create(p,x,y,z);
  // Real 10x12 floor: same x/z normalization for all furniture and actors.
  box(scene,5,-.22,7.90,10.45,.44,13.6,mortar,.1);
- const woods=['#a67650','#b18157','#9b6c47','#b68a60'].map(c=>mat(c));
- for(let j=0;j<23;j++)for(let i=0;i<7;i++){const a=Math.max(0,i*1.6-(j%2)*.8),b=Math.min(10,i*1.6-(j%2)*.8+1.6);if(b>a+.025)box(scene,(a+b)/2,.02,1.35+j*.58,b-a-.018,.035,.56,woods[(i+j*3)%4]);}
- for(let j=0;j<5;j++)for(let i=0;i<14;i++)box(scene,i*.714+.357,.05,1.6+j*.66,.69,.04,.64,stone);
+ // Static kitchen shell: identical bounds and shadows, batched by geometry/material.
+ // No per-frame allocations or additional dynamic light sources.
+ const staticBatches=new Map();
+ function staticBox(x,y,z,w,h,d,m){const key=[w.toFixed(5),h,d,m.uuid].join(':');let b=staticBatches.get(key);if(!b){b={w,h,d,m,points:[]};staticBatches.set(key,b);}b.points.push([x,y,z]);}
+ const woods=['#ac8059','#bb9168','#a57852','#bd9266'].map(c=>mat(c));
+ const tiles=['#8d9381','#a3a38d','#959780'].map(c=>mat(c,.92));
+ for(let j=0;j<23;j++)for(let i=0;i<7;i++){const a=Math.max(0,i*1.6-(j%2)*.8),b=Math.min(10,i*1.6-(j%2)*.8+1.6);if(b>a+.025)staticBox((a+b)/2,.02,1.35+j*.58,b-a-.018,.035,.56,woods[(i+j*3)%4]);}
+ for(let j=0;j<5;j++)for(let i=0;i<14;i++)staticBox(i*.714+.357,.05,1.6+j*.66,.69,.04,.64,tiles[(i+j*2)%3]);
  box(scene,5,1.52,1.20,10.35,3.04,.35,mortar);
- for(let j=0;j<7;j++)for(let i=0;i<15;i++){let x=i*.67+.33;if(x<4.12||x>5.9||j<2||j>5)box(scene,x,j*.43+.21,1.40,.64,.40,.14,stone);}
+ const wallStones=['#b1a58f','#a59b87','#bcb099'].map(c=>mat(c,.93));
+ for(let j=0;j<7;j++)for(let i=0;i<15;i++){let x=i*.67+.33;if(x<4.12||x>5.9||j<2||j>5)staticBox(x,j*.43+.21,1.40,.64,.40,.14,wallStones[(i*2+j)%3]);}
+ const shellMatrix=new T.Matrix4();
+ for(const b of staticBatches.values()){const o=new T.InstancedMesh(new T.BoxGeometry(b.w,b.h,b.d),b.m,b.points.length);o.name='nf11-static-shell';b.points.forEach(([x,y,z],i)=>o.setMatrixAt(i,shellMatrix.makeTranslation(x,y,z)));o.instanceMatrix.needsUpdate=true;o.computeBoundingSphere();o.castShadow=true;o.receiveShadow=true;scene.add(o);}
+ element.dataset.nf11ShellBatches=String(staticBatches.size);element.dataset.nf11ShellInstances=String([...staticBatches.values()].reduce((n,b)=>n+b.points.length,0));
  for(const x of [0,10]){box(scene,x,1.52,1.4,.25,3.04,.45,dark,.03);box(scene,x,.19,7.95,.28,.38,13.1,stone,.04);}
  box(scene,5,3.05,1.30,10.45,.22,.44,wood,.04);
  box(scene,5,1.78,1.48,1.78,1.48,.10,mat('#8ab7b5'));for(const x of [4.09,5,5.91])box(scene,x,1.78,1.56,.11,1.60,.14,dark,.02);for(const y of [1.0,1.78,2.56])box(scene,5,y,1.56,1.9,.13,.17,dark,.025);box(scene,5,.92,1.62,2,.12,.42,top,.03);
@@ -134,7 +143,7 @@ function createDiner(T){
  for(const x of [.85,9.15]){cyl(scene,x,.26,wz(.885),.22,.16,.48,wood);for(let i=0;i<5;i++)ball(scene,x+Math.cos(i*2.4)*.15,.62+Math.sin(i)*.07,wz(.885)+Math.sin(i*2.4)*.12,.15,.25,.13,green);}
  const alcoves=[.255,.745].map(x=>{const p=group(scene,wx(x),0,wz(.555));box(p,0,.04,0,2.65,.045,1.72,teal,.04);for(const dx of [-1.25,1.25])box(p,dx,.055,0,.035,.025,1.70,brass,.008);return p;});
  const tables=[],candleMat=new T.MeshStandardMaterial({color:'#fff0c9',emissive:'#ffbc72',emissiveIntensity:.45,roughness:.92});
- for(let i=0;i<4;i++){const p=group(scene);for(const x of [-.57,.57])for(const z of [-.37,.37])box(p,x,.34,z,.14,.68,.14,dark,.025);box(p,0,.76,0,1.65,.16,1.12,top,.045);box(p,0,.85,0,.36,.025,1.14,teal,.009);
+ for(let i=0;i<4;i++){const p=group(scene);for(const x of [-.57,.57])for(const z of [-.37,.37])box(p,x,.34,z,.14,.68,.14,dark,.025);box(p,0,.76,0,1.65,.16,1.12,top,.045);box(p,0,.68,0,1.48,.10,.96,wood,.035);box(p,0,.85,0,.48,.025,1.14,teal,.009);
   for(const x of [-1.02,1.02]){for(const dx of [-.16,.16])for(const dz of [-.16,.16])box(p,x+dx,.18,dz,.075,.36,.075,dark,.015);box(p,x,.39,0,.49,.12,.49,wood,.035);box(p,x,.465,0,.44,.08,.43,teal,.025);}
   // Tableware lies entirely on existing furniture; no new floor blockers.
   const centerpiece=group(p,0,.88,-.38);cyl(centerpiece,0,.035,0,.082,.075,.07,brass,12);cyl(centerpiece,0,.13,0,.045,.050,.15,cream,12);const wick=ball(centerpiece,0,.235,0,.023,.044,.023,candleMat);wick.castShadow=false;wick.visible=false;
@@ -182,13 +191,13 @@ function createDiner(T){
  const steamGeo=new T.PlaneGeometry(1,1),steamMats=Array.from({length:4},(_,i)=>new T.ShaderMaterial({uniforms:{time:{value:0},opacity:{value:0},seed:{value:i*1.7}},vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',fragmentShader:'varying vec2 vUv;uniform float time;uniform float opacity;uniform float seed;void main(){vec2 p=vUv*2.0-1.0;float n=sin(p.x*8.0+p.y*6.0-time*2.2+seed)*sin(p.y*10.0-p.x*5.0+seed);float a=pow(max(0.0,1.0-length(p)),1.5)*(.72+.28*n);gl_FragColor=vec4(.95,.90,.79,a*opacity);}',transparent:true,depthWrite:false,side:T.DoubleSide}));
  const flameGeo=new T.ConeGeometry(1,1,9);
  const stoves=[];
- for(let i=0;i<3;i++){const p=group(scene);box(p,0,.29,0,1.56,.58,1.05,stone,.08);box(p,0,.64,0,1.68,.14,1.16,mortar,.04);box(p,0,.25,.535,.72,.27,.045,dark,.025);
+ for(let i=0;i<3;i++){const p=group(scene);box(p,0,.29,0,1.56,.58,1.05,stone,.08);box(p,0,.64,0,1.68,.14,1.16,mortar,.04);box(p,0,.25,.535,.72,.27,.045,dark,.025);box(p,0,.48,.53,1.22,.075,.055,brass,.015);for(const sign of [-1,1])box(p,sign*.61,.24,.535,.09,.30,.05,wood,.018);
   const flames=[];for(let k=0;k<3;k++){const flame=mesh(p,flameGeo,flameMat,(k-1)*.16,.25,.58);flame.scale.set(.095,.23,.075);flame.castShadow=false;flames.push(flame);}
   const vessels={};for(const kind of ['WOK','POT','GRILL','STEAM','LOCKED'])vessels[kind]=group(p);
-  const wok=vessels.WOK;mesh(wok,new T.LatheGeometry([[.025,0],[.25,.04],[.42,.17],[.48,.28]].map(v=>new T.Vector2(...v)),32),new T.MeshStandardMaterial({color:'#485e59',side:T.DoubleSide,metalness:.45,roughness:.45}),0,.75,0);box(wok,.60,1.01,0,.42,.08,.09,dark,.02);
-  const pot=vessels.POT;cyl(pot,0,.96,0,.43,.39,.46,iron,32);cyl(pot,0,1.22,0,.45,.45,.08,brass,32);ball(pot,0,1.29,0,.08,.06,.08,dark);for(const q of [-1,1])box(pot,q*.47,.98,0,.16,.11,.19,brass,.025);
-  const grill=vessels.GRILL;box(grill,0,.87,0,1.32,.29,.88,iron,.04);for(let j=0;j<7;j++)box(grill,-.52+j*.17,1.035,0,.045,.035,.77,brass,.008);
-  const steam=vessels.STEAM;for(let j=0;j<2;j++){cyl(steam,0,.84+j*.23,0,.43,.43,.22,top,32);cyl(steam,0,.73+j*.23,0,.45,.45,.04,dark,32);}cyl(steam,0,1.21,0,.45,.45,.08,cream,32);
+  const wok=vessels.WOK;mesh(wok,new T.LatheGeometry([[.025,0],[.25,.04],[.42,.17],[.48,.28]].map(v=>new T.Vector2(...v)),32),new T.MeshStandardMaterial({color:'#354c44',side:T.DoubleSide,metalness:.48,roughness:.40}),0,.75,0);const rim=mesh(wok,new T.TorusGeometry(.48,.026,8,32),iron,0,1.03,0);rim.rotation.x=Math.PI/2;box(wok,.60,1.01,0,.42,.08,.09,dark,.02);box(wok,-.51,1.015,0,.14,.075,.15,brass,.02);
+  const pot=vessels.POT;cyl(pot,0,.96,0,.43,.39,.46,teal,32);cyl(pot,0,.79,0,.40,.40,.07,brass,24);cyl(pot,0,1.19,0,.45,.45,.055,brass,32);cyl(pot,0,1.23,0,.37,.45,.07,iron,32);ball(pot,0,1.29,0,.08,.06,.08,brass);for(const q of [-1,1])box(pot,q*.47,.98,0,.16,.11,.19,brass,.025);
+  const grill=vessels.GRILL;box(grill,0,.87,0,1.32,.29,.88,iron,.04);box(grill,0,1.016,0,1.14,.022,.69,dark,.018);for(let j=0;j<7;j++)box(grill,-.52+j*.17,1.035,0,.045,.035,.77,brass,.008);for(const sign of [-1,1])box(grill,sign*.57,.90,.447,.11,.11,.04,brass,.018);box(grill,0,.88,.447,.65,.08,.035,wood,.012);
+  const steam=vessels.STEAM;for(let j=0;j<2;j++){cyl(steam,0,.84+j*.23,0,.43,.43,.22,top,32);cyl(steam,0,.73+j*.23,0,.45,.45,.04,dark,32);}cyl(steam,0,1.21,0,.45,.45,.08,cream,32);cyl(steam,0,1.265,0,.13,.19,.045,wood,16);
   box(vessels.LOCKED,0,.81,0,1.34,.17,.91,dark,.04);for(const k of [-1,1])box(vessels.LOCKED,0,.93,0,1.13,.08,.12,top,.01).rotation.y=k*.61;
   const wisps=steamMats.map(m=>{const o=mesh(p,steamGeo,m,0,1.4,0);o.castShadow=false;o.receiveShadow=false;return o;});
   stoves.push({p,flames,vessels,wisps});
@@ -229,7 +238,7 @@ function createDiner(T){
   for(const list of pool.values())for(const a of list)a.used=false;
   const guestModes=new Set(),guestSpecies=new Set();let eatCount=0,reviewCount=0;
   for(const a of actors){const m=actor(a.kind,a.id,a.kind==='appraiser'?'appraiser':a.kind==='boarResident'?'boar':ldCrewSpecies(s,a.kind));m.used=true;m.root.visible=true;let direction=a.direction==='up'?'back':a.direction==='down'?'front':a.direction;if(!direction&&m.last){const dx=a.x-m.last.x,dz=a.y-m.last.y;if(Math.hypot(dx,dz)>.0004)direction=Math.abs(dx)>Math.abs(dz)?dx<0?'left':'right':dz<0?'back':'front';}if(a.seat&&a.order)direction=(a.order.seatId??0)===0?'right':'left';m.facing=direction||m.facing||'front';m.last={x:a.x,y:a.y};m.root.position.set(wx(a.x),a.seat?.37:0,wz(a.y));if(a.order&&a.order.status==='entering'&&t-(a.order.doorAt??t)<.55){const q=clamp((t-(a.order.doorAt??t))/.55,0,1);m.root.position.z+=(1-q)*1.1;}const action=dinerAction(a,layout,s.cb3Trial&&s.phase!=='service'?null:v);if(m.stool){m.stool.visible=action.mode==='cook'&&!a.walk;if(m.stool.visible)m.root.position.y+=.12;}if(m.dish)m.dish.visible=action.mode==='carry';if(m.rank){m.rank.visible=(a.level||1)>1;m.rank.children[1].visible=(a.level||1)>2;}if(a.plate&&m.dish)m.dish.userData.setDish(a.plateRecipeId);const life=m.update(t,{id:a.guestId||a.id,order:a.order,waiting:!!a.waiting,facing:m.facing,moving:!!a.walk,working:action.mode==='cook',carrying:action.mode==='carry',seated:!!a.seat,eating:a.order?.status==='eating',review:a.order?.status==='review'});if(a.order&&life){guestModes.add(life.mode);guestSpecies.add(a.kind);if(life.mode==='eat')eatCount++;if(life.mode==='review')reviewCount++;}if(action.mode==='cook'){const st=action.station,dx=wx(st.x-a.x),dz=wz(st.z-a.y);m.root.rotation.y=Math.atan2(dx,dz);}const target=action.mode==='cook'?new T.Vector3(wx(action.station.x),({WOK:.95,POT:1.17,GRILL:1.07,STEAM:1.19})[action.type]||.95,wz(action.station.z)+.15):null;m.serviceRig?.update(action,t,!!a.walk,m.dish,target,a.kind,a.level||1);}
-  for(const [i,l] of lanterns.entries())l.intensity=2.65+.22*Math.sin(t*4.7+i*1.9)+.13*Math.sin(t*9.3+i);updateWeather(s,t,v);camera.updateMatrixWorld(true);renderer.render(scene,camera);
+  for(const [i,l] of lanterns.entries())l.intensity=2.65+.22*Math.sin(t*4.7+i*1.9)+.13*Math.sin(t*9.3+i);updateWeather(s,t,v);camera.updateMatrixWorld(true);renderer.render(scene,camera);element.dataset.nf11DrawCalls=String(renderer.info.render.calls);element.dataset.nf11Triangles=String(renderer.info.render.triangles);
   const c=canvas.getContext('2d');c.clearRect(0,0,w,h);
   if(!v){const section=parent.closest('.v016-scene');if(section){
    const anchors={stock:[.155,1.73/12,1.72],book:[.83,1.6/12,1.63],bento:[.245,.408,1.15],crew:[.755,.408,1.18],door:[.50,.93,.05]};
