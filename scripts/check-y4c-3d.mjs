@@ -227,7 +227,7 @@ await checkPortraitCapture(browser,url,out+'/portrait-capture',{local:true});
   const fixture=newCB3Trial(15742);fixture.onboarding.enabled=false;fixture.phase='service';fixture.dining.tableCount=4;
   assert.ok(createService(fixture,{walkable:true}));fixture.service.ratingAttempt=false;fixture.service.secondStarStage=2;fixture.service.thirdStarJudgeIds=[];fixture.service.time=0;
   const frames=await page.evaluate(async s=>{
-   const {drawDiner}=await import('./src/scenes_v04.js?v=nf11');
+   const {drawDiner}=await import('./src/scenes_v04.js?v=z2d3a-ld02d-ld04g-nf02c-nf04a1-nf04b-nf04d1-nf09-nf11');
    const canvas=document.querySelector('#diner-canvas');const times=[0,.05,.1,.15,.5,.55,.9,.95,1,1.05,1.1,1.15,1.8,1.85,2.4,2.45,2.95,3,3.05];
    return times.map(t=>{s.service.time=Math.floor(t);drawDiner(canvas,s,0,t);const room=canvas.parentElement.querySelector('canvas[data-nf11-appraiser-pose]');if(!room)throw Error('actual appraisal actor missing');return JSON.parse(room.dataset.nf11AppraiserPose);});
   },fixture);
