@@ -38,6 +38,8 @@ export function makeT1World(T){
  for(let i=0;i<gp.count;i++){const u=grid(gp.getX(i)),d=grid(-gp.getZ(i)),[x,z]=landPoint(u,d);gp.setXYZ(i,x,terrainHeight(x,z),z);
   const q=.5+.22*Math.sin(x*.43+z*.37)+.16*Math.cos(z*.77-x*.32),fade=ease((d-8)/24);
   grassTint.set('#718d50').lerp(grassLight,sat(q)).lerp(distanceTint,fade*.83);
+  // A continuous shaded woodland floor links mid and distant groves without painting a hard-edged slab.
+  const woodland=Math.exp(-Math.pow((u+3.6+.18*(d-18))/2.9,2)-Math.pow((d-18)/5.8,2))*ease((d-9)/4);grassTint.lerp(darkGrass.color,woodland*.28);
   const bank=sat(canyonSlope(u,d)/1.45)*ease((d-14)/3);grassTint.lerp(cliffTint,bank*.76);
   gcolors.push(grassTint.r,grassTint.g,grassTint.b);}
  terrainGeo.setAttribute('color',new T.Float32BufferAttribute(gcolors,3));terrainGeo.computeVertexNormals();
@@ -166,7 +168,7 @@ export function makeT1World(T){
  function tree(x,z,h,kind,seed,far=false){
   const root=group(x,terrainHeight(x,z),z);root.name='t21-tree-'+kind+'-'+seed;root.userData.kind=kind;const lod=far?(landDepth(x,z)>16?2:1):0;root.userData.lod=lod;root.userData.authoredHeight=h;
   const crown=group(0,h*.48,0,root);const a=(seed%3-1)*.10,palette=lod===2?farLeaves:lod===1?midLeaves:leaves,branchPalette=lod===2?farTrunks:trunks;
-  rod(branchPalette[seed%3],[0,0,0],[a,h*.72,.03],h*.055,root);
+  rod(branchPalette[seed%3],[0,0,0],[a,h*(kind==='pine'?.98:.72),.03],h*.055,root);
   if(kind==='pine'){
    const q=mesh(lod===2?farPineGeo:pineGeo,lod===2?farLeaf:lod===1?midLeaf:nearLeaf,a,-h*.37,0,crown);q.scale.set(h*.74,h*.98,h*.74);q.rotation.y=seed*2.399;q.name='art02a1-needle-crown';
   }else{
@@ -183,7 +185,7 @@ export function makeT1World(T){
   return root;
  }
  const nearTrees=group(0,0,0);nearTrees.name='t21-near-grove';
- for(const [x,z,h,k,seed] of [[-4.55,-1.7,3.6,'spreading',1],[4.9,-1.2,3.35,'spreading',2],[-5.35,1.6,2.75,'upright',3],[5.5,2.0,2.35,'upright',4],[-3.55,-4.8,3.85,'upright',5],[3.8,-5.2,4.25,'spreading',6]])nearTrees.add(tree(x,z,h,k,seed));
+ for(const [x,z,h,k,seed] of [[-4.55,-1.7,3.6,'spreading',1],[4.9,-1.2,3.35,'spreading',2],[-5.35,1.6,2.75,'upright',3],[5.5,2.0,2.35,'upright',4],[-3.55,-4.8,3.85,'upright',5],[3.8,-5.2,4.25,'pine',6]])nearTrees.add(tree(x,z,h,k,seed));
 
  for(const p of vegetationPocketPlan(trees.map(t=>({x:t.root.position.x,y:t.root.position.z})),2417,(x,z)=>Math.abs(x)>3.65&&Math.abs(x)<7.6&&z>-6.8&&z<4.7)){const shrub=mesh(shrubGeo,nearLeaf,p.x,terrainHeight(p.x,p.y)+.13,p.y);shrub.scale.set(p.size*1.3,p.size*.72,p.size);shrub.rotation.y=p.rot;}
  for(const [x,z] of [[-3.2,.5],[3.0,1.1],[-4.0,2.5],[4.4,-.2]]){box(stone,x,.16,z,.52,.32,.49);for(let k=0;k<3;k++)ell(material(k===1?'#f5ce79':'#e3b1a0'),x+(k-1)*.14,.38,z,.065,.07,.065);}

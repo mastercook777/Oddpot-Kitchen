@@ -42,7 +42,7 @@ import {oddpotCelestialAt} from '../src/celestial_clock.js';
  assert.ok(world.smokeOrigin.y>=potBounds.max.y-.08&&Math.abs(world.smokeOrigin.x-world.chimney.position.x)<.001);
  const ground=world.scene.getObjectByName('t21-continuous-ground');assert.ok(bounds(ground).getSize(new T.Vector3()).x>=100);
  for(const n of ['t21-near-grove','t21-midground','t21-distant-ridges','t21-foreground-detail'])assert.ok(world.scene.getObjectByName(n)?.children.length>0,n);
- assert.ok(new Set(world.trees.map(o=>o.kind)).size>=3);
+ assert.ok(new Set(world.trees.map(o=>o.kind)).size>=3);const nearPine=world.trees.find(o=>o.kind==='pine');const needle=nearPine.crown.getObjectByName('art02a1-needle-crown');assert.ok(needle?.material.vertexColors&&needle.geometry.attributes.position.count===400,'near conifer uses shared folded branch sprays');
  assert.ok(world.smoke.length>=8&&world.smoke.every(o=>o.isSprite&&o.material.transparent&&!o.material.depthWrite&&o.material.map===world.smoke[0].material.map));
  const pixels=world.smoke[0].material.map.image.data;assert.equal(pixels[3],0);assert.ok(pixels[(32*64+32)*4+3]>150);
  for(let t=0;t<6;t+=.2){world.update(t,0,false,{mode:'title',hour:8.5,progress:0});assert.ok(world.smoke.every(o=>o.position.y>=world.smokeOrigin.y-.001&&o.position.y<world.smokeOrigin.y+1.67&&o.material.opacity>=0&&o.material.opacity<=.45));}
