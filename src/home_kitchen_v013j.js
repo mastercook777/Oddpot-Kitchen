@@ -49,14 +49,19 @@ export function nf09BoarResident(s,time,reduced=false){
  const P=ldHomePoint,service=s.phase==='service',route=service?[P(.915,.895,'rest','left',5),P(.915,.474,'inspect','left',4),P(.915,.895,'prep','up',3)]:[P(.45,.332,'rest','down',4),P(.55,.332,'prep','left',3),P(.50,.332,'inspect','up',3),P(.50,.474,'walk','down',0),P(.50,.895,'walk','down',0),P(.915,.895,'rest','left',5),P(.50,.895,'walk','left',0),P(.50,.474,'walk','up',0),P(.50,.332,'chat','left',3)];
  return {id:'home-boar-resident',kind:'boarResident',...ldHomeRoutine(route,time+7.3,.92,reduced),working:false};
 }
+// NF11: same continuous simulation clock as guests, not integer service.time.
 export function nf09AppraiserActor(s,time,reduced=false){
  const v=s?.service,report=s?.phase==='report';
  if(!s?.cb3Trial||s.activeWorld==='cloud'||!['service','report'].includes(s.phase))return null;
  if(report?!(s.report?.rating||s.report?.secondRating||s.report?.thirdRating):!(v?.ratingAttempt||v?.secondStarStage||v?.thirdStarJudgeIds?.length))return null;
- const t=Math.max(0,v?.time||0),q=reduced||report?1:Math.min(1,t/3);
- const x=q<.35?.50:.50-(q-.35)/.65*.35,y=q<.35?.945-(q/.35)*.05:.895;
- const observing=v?.events?.slice(-8).some(e=>e.t>=t-3&&['ordered','served','delivered','seated','left','rejected','helper_finished','queue_left'].includes(e.type));
- return {id:'nf09-appraiser',kind:'appraiser',guestId:'hearth_appraiser',x,y,direction:q<.35?'up':q<1?'left':'up',walk:q<1,working:false,activity:q<1?'walk':report?'chat':observing?'inspect':'rest',activityTime:time%4};
+ const base=Math.max(0,Number.isFinite(v?.time)?v.time:0),t=report?base:Math.max(base,Number.isFinite(time)?time:base);
+ // Padded front aisle: clear of all two/three/four-table layouts.
+ const duration=3,first=.05*12,second=.35*10,dist=Math.min(1,t/duration)*(first+second);
+ const walking=!report&&t<duration,vertical=dist<first;
+ const x=report?.15:vertical?.50:.50-Math.min(.35,(dist-first)/10);
+ const y=report?.895:vertical?.945-dist/12:.895;
+ const recent=v?.events?.slice(-8).findLast(e=>e.t>=t-3&&['ordered','served','delivered','seated','left','rejected','helper_finished','queue_left'].includes(e.type));
+ return {id:'nf09-appraiser',kind:'appraiser',guestId:'hearth_appraiser',x,y,direction:walking?(vertical?'up':'left'):'up',walk:walking,working:false,activity:walking?'walk':report?'chat':recent?'inspect':'rest',activityTime:reduced?0:t%4};
 }
 export function ldHomeActors(s,time,reduced=false){
  const crew=s.crew||{},evening=['report','upgrade'].includes(s.phase),prep=['menu','prep','research'].includes(s.phase),day=(s.cycle||1)*3+(s.day||1);
