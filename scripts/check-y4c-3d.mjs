@@ -68,6 +68,12 @@ import {oddpotCelestialAt} from '../src/celestial_clock.js';
  }
  assert.ok(colors.size>=5,'natural clay color variation');
  assert.deepEqual(world.ridgeLayers,[world.ground]);assert.ok(world.ground.geometry.attributes.color.count===world.ground.geometry.attributes.position.count,'continuous terrain vertex color');
+ const turf=world.ground.material.map;assert.equal(turf.name,'art02b-painted-grass');assert.equal(turf.image.width,256);assert.equal(turf.image.height,256);assert.equal(turf.wrapS,T.RepeatWrapping);assert.equal(turf.wrapT,T.RepeatWrapping);assert.equal(turf.generateMipmaps,true);
+ const gp=world.ground.geometry.attributes.position,uv=world.ground.geometry.attributes.uv;for(let i=0;i<gp.count;i+=151){assert.ok(Math.abs(uv.getX(i)-gp.getX(i)/2.5)<.00001);assert.ok(Math.abs(uv.getY(i)-gp.getZ(i)/2.5)<.00001);}
+ assert.ok(world.pathMask(0,3)>.9&&world.pathMask(2,3)<.01,'continuous road center and clean verge');
+ assert.ok(world.meadowPockets.children.length>=60&&world.meadowPockets.children.length<180,'bounded clustered foreground');
+ for(const o of world.meadowPockets.children){assert.ok(world.pathMask(o.position.x,o.position.z)<=.12&&!o.castShadow);}
+
  assert.equal(world.groves.length,3);assert.equal(world.trees.length,6);assert.equal(world.canopyGeo.attributes.position.count,132*14);assert.equal(world.farCanopyGeo.attributes.position.count,102*14);assert.ok(world.farCanopyGeo.index.count<world.canopyGeo.index.count,'far LOD reduces leaf count');assert.equal(world.canopyGeo.attributes.color.count,world.canopyGeo.attributes.position.count);for(const g of world.groves){assert.equal(g.children.length,12);for(const t of g.children){assert.ok(world.landDepth(t.position.x,t.position.z)>16);assert.equal(t.userData.ridgeLayer,0);assert.ok(Math.abs(t.position.y-world.ridgeHeight(t.position.x,t.position.z,1))<.1);}}
  // T2.3 chapter geography, real sky discs and door choreography.
  assert.ok(world.forest.children.length===3&&world.canyonWalls.length===2&&world.pool.parent===world.canyon);assert.ok(world.canyonWalls.every(o=>o.geometry.groups.length===3&&!o.castShadow&&o.geometry.attributes.color.count===o.geometry.attributes.position.count&&o.geometry.attributes.position.count>150));assert.equal(world.rockDetails.length,38);
@@ -117,7 +123,7 @@ import {oddpotCelestialAt} from '../src/celestial_clock.js';
   for(const [mode,hour,kind] of [['title',8.5,'sun'],['title',20.5,'moon'],['enter',8.5,'sun'],['enter',20.5,'moon'],['depart',8.5,'sun'],['noon',12,'sun'],['dusk',16.5,'sun'],['dusk',20.5,'moon'],['dawn',2,'moon'],['dawn',7.2,'sun']]){
    world.update(0,hour>18||hour<6?1:0,false,{mode,hour,progress:.5});world.scene.updateMatrixWorld(true);
    const orb=kind==='sun'?world.sunOrb:world.moonOrb,p=orb.position.clone().project(world.camera),radius=orb.scale.x/world.camera.right;
-   const expected=oddpotCelestialAt(hour)[kind];assert.ok(orb.visible&&Math.abs(p.x)+radius<.999&&p.y>=.40-1e-9&&p.y<=.56+1e-8,'safe sky orbit '+mode+' '+hour+' '+p.toArray());assert.ok(Math.abs(p.x-expected.x)<1e-9&&Math.abs(p.y-expected.y)<1e-9&&orb.material.opacity===expected.opacity);
+   const expected=oddpotCelestialAt(hour)[kind];assert.ok(orb.visible&&Math.abs(p.x)+radius<.999&&p.y>=.76-1e-9&&p.y<=.95+1e-8,'safe sky orbit '+mode+' '+hour+' '+p.toArray());assert.ok(Math.abs(p.x-expected.x)<1e-9&&Math.abs(p.y-expected.y)<1e-9&&orb.material.opacity===expected.opacity);
    for(const otherMode of ['title','enter','depart','noon','dusk','dawn']){world.update(1,0,false,{mode:otherMode,hour,progress:.5});world.scene.updateMatrixWorld(true);const actual=orb.position.clone().project(world.camera);assert.ok(actual.distanceTo(p)<1e-9,'same hour identical projection '+otherMode+' '+hour);}
 
   }

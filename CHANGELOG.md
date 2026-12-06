@@ -1,3 +1,7 @@
+# v0.16-CB3-ART02B · Natural Landscape Polish（候选）
+- Title/外景转场：世界空间草地纹理、自然暖土路径、地表色层、墙根接触暗部、低矮植被群落；日月轨迹上移及缩小，2D 同源。保留建筑、Logo、角色、河谷、玩法与存档。
+- [规格及预检](docs/ART02B_NATURAL_LANDSCAPE_SPEC.md)。正式发布以 L2 同 SHA 公网证据为准，真机视觉与 FPS 待验收。
+
 # v0.16-CB3-ART01C（发布候选）
 - 推广 ART01B 已获玩家认可的叶片网格、分枝、生态色板及曲面草叶，保留特殊生物群落与地图规则。
 - 冻结对白期间表现时钟，保持角色位置连续，保留 NF10A 性能门禁。在线与离线同源。[规格](docs/ART01C_FOREST_UNIFICATION_SPEC.md)，正式状态以 L2 同 SHA 公网验证为准。
