@@ -25,7 +25,7 @@ export function y3Eligible(s){const f=s?.field;return s?.phase==='field'&&!!f?.a
 export function y3Ground(x,y){return {x,z:y/SINE};}
 export function y3CameraFrame(camera,w,h,sx=0,sy=0){const k=camera.scale;return {x:(w/2-camera.offsetX-sx)/k,y:(h/2-camera.offsetY-sy)/k,halfW:w/k/2,halfH:h/k/2};}
 export const Y3_CAMERA_PROFILES=Object.freeze({a:Object.freeze({pitch:55,fov:0}),b:Object.freeze({pitch:50,fov:0}),c:Object.freeze({pitch:50,fov:22})});
-export function y3CameraProfile(search='',cb3=false){const p=new URLSearchParams(search);const id=p.get('fieldCameraLab');return cb3&&p.get('cb3')==='1'&&(id==='b'||id==='c')?id:'a';}
+export function y3CameraProfile(search='',cb3=false){const p=new URLSearchParams(search),id=p.get('fieldCameraLab');if(!cb3||p.get('cb3')!=='1')return 'a';return id===null?'c':['a','b','c'].includes(id)?id:'a';}
 export function y3CameraPose(v,id='a'){
  const p=Y3_CAMERA_PROFILES[id]||Y3_CAMERA_PROFILES.a,rad=p.pitch*Math.PI/180,si=Math.sin(rad),co=Math.cos(rad),aspect=v.halfW/v.halfH;
  const center=y3Ground(v.x,v.y),half=v.halfH*si/SINE;
@@ -192,6 +192,7 @@ function createForest(T){
   const rw=Math.max(1,Math.round(w*Math.min(devicePixelRatio||1,1.35))),rh=Math.max(1,Math.round(h*Math.min(devicePixelRatio||1,1.35)));if(rw!==lastW||rh!==lastH){renderer.setSize(rw,rh,false);lastW=rw;lastH=rh;}
   const key=[f.worldW,f.worldH,f.biome?.zoneId,f.biome?.encounterSeed,f.segmentIndex,(f.obstacles||[]).map(o=>o.x+','+o.y).join(';')].join('|');if(key!==mapKey)rebuild(f,key);
   const v=y3CameraFrame(cam,w,h,sx,sy),pose=y3CameraPose(v,id),center=pose.center;projectionFrame=v;profileId=pose.id;camera=pose.fov?perspective:ortho;
+  if(f.biome?.generation==='art16'){sun.target.position.set(center.x,0,center.z);sun.position.set(center.x-5,15,center.z-4);}else{sun.target.position.set(6,0,10);sun.position.set(-4,13,3);}
   if(pose.fov){camera.fov=pose.fov;camera.aspect=pose.aspect;}else{camera.left=-pose.halfW;camera.right=pose.halfW;camera.top=pose.halfH;camera.bottom=-pose.halfH;}
   camera.position.set(...pose.position);camera.lookAt(center.x,0,center.z);camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
   element.dataset.fieldCameraProfile=pose.id;element.dataset.fieldCameraProjection=pose.fov?'perspective':'orthographic';element.dataset.fieldCameraPitch=String(pose.pitch);
