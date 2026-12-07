@@ -967,3 +967,11 @@ html,body,#app{height:min(100dvh,var(--nf09-view-height,100dvh));max-height:min(
  radial-gradient(circle at 71% 8%,#fff4d8 0 .8px,transparent 1.5px),radial-gradient(circle at 87% 17%,#e0e8ff 0 1px,transparent 1.8px),
  radial-gradient(circle at 94% 5%,#d6e1ff 0 .7px,transparent 1.5px),radial-gradient(circle at 14% 28%,#e8ecff 0 .8px,transparent 1.5px),
  radial-gradient(circle at 81% 26%,#fff5d8 0 .8px,transparent 1.5px),radial-gradient(circle at 47% 22%,#e0e8ff 0 .7px,transparent 1.5px)}
+
+/* ART17: same physical workbench and controls; visual finish only for formal 3D. */
+#app .r42a-prep:has(canvas[data-research-room=art17]) .r42a-world{border-color:#9b8054;border-radius:6px;box-shadow:0 2px 0 #543d28}
+#app .r42a-prep:has(canvas[data-research-room=art17]) .r42a-tray{background:#42392c;border-color:#9a794f}
+#app .r42a-prep:has(canvas[data-research-room=art17]) .r42a-shelf{background:linear-gradient(180deg,transparent 75%,#6b5035 75%,#957047 82%,#543b29 96%);border-bottom-color:#a48155!important}
+#app .r42a-prep:has(canvas[data-research-room=art17]) .r42a-shelf>button:not(.picked){background:linear-gradient(#3d4937,#303c30);border-color:#6f795d}
+#app .r42a-prep:has(canvas[data-research-room=art17]) .r42a-shelf>button.picked{background:#536044;border-color:#e7c58a}
+#app .cb3-live-workbench :is(.v063-live-pan,.v014c-hearth):has(canvas[data-research-room=art17]){border-color:#947650;border-radius:6px}

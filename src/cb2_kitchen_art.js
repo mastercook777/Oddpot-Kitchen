@@ -1,21 +1,62 @@
 // CB2-R2b: visual-only kitchen scenery and thermal phenomena.
 // All geometry/materials are registered with the owning Y4b renderer.
-export function makeKitchenArt(T,{work,range,cook,mat,group,box,cyl,lathe,ring,mesh,geos,mats}){
+export function makeKitchenArt(T,{work,range,cook,mat,group,box,cyl,lathe,ring,mesh,geos,mats,room=false}){
  const root=group(work),props={},fx=group(cook);
  const plaster=mat('#b59b74'),mortar=mat('#655447'),brick=[mat('#936e50'),mat('#a07d59'),mat('#84634b')],beam=mat('#583b29'),wood=mat('#94613c'),edge=mat('#c18d53'),black=mat('#262a25',.25),iron=mat('#535d53',.4),copper=mat('#b27d46',.55),ceramic=mat('#e0c89b'),green=mat('#657b57'),cloth=mat('#9a5440'),ash=mat('#5c4a3b'),char=mat('#392a24');
  const wall=group(root,0,0,-2.45);
- box(wall,plaster,0,1.53,0,7.5,3.35,.19);
+ if(!room)box(wall,plaster,0,1.53,0,7.5,3.35,.19);
+ else{
+  // Separate wall sections leave an actual opening for the window.
+  const lime=mat('#e5d0a9'),sill=mat('#a87849'),sky=mat('#b7d5cf'),hill=mat('#829f77'),far=mat('#a1b69b'),leaf=mat('#54754e'),soil=mat('#8e795d');
+  box(wall,lime,-3.225,1.53,0,1.05,3.35,.19);
+  box(wall,lime,1.075,1.53,0,5.35,3.35,.19);
+  box(wall,lime,-2.15,.66,0,1.10,1.60,.19);
+  box(wall,lime,-2.15,2.99,0,1.10,.43,.19);
+  const view=group(wall,-2.15,2.13,-.55);
+  box(view,sky,0,0,-.60,1.85,1.65,.08);
+  box(view,soil,0,-.65,-.05,1.85,.08,1.1);
+  for(let i=0;i<3;i++){
+   const mound=mesh(view,new T.SphereGeometry(1,12,8),far,-.57+i*.53,-.53,-.43);
+   mound.scale.set(.51,.39+i*.06,.22);
+  }
+  for(let i=0;i<3;i++){
+   const tree=group(view,-.47+i*.43,-.62,-.13-(i%2)*.14);
+   cyl(tree,beam,0,.22,0,.025,.045,.44,8);
+   for(let j=0;j<3;j++){const crown=mesh(tree,new T.IcosahedronGeometry(1,1),j===1?hill:leaf,Math.sin(j*2.3)*.10,.43+j*.08,0);crown.scale.set(.20,.22,.16);}
+  }
+  for(const x of [-2.73,-1.57])box(wall,beam,x,2.12,.15,.12,1.42,.15);
+  for(const y of [1.44,2.79])box(wall,beam,-2.15,y,.15,1.28,.12,.15);
+  box(wall,sill,-2.15,1.41,.30,1.44,.10,.46);
+  box(wall,sill,-2.15,2.12,.16,1.12,.065,.10);
+  box(wall,sill,-2.15,2.12,.16,.065,1.28,.10);
+  box(root,beam,0,-.82,0,6.58,.94,4.48);
+  const floorMat=[mat('#99744d'),mat('#a48056'),mat('#92704b')];
+  for(let i=0;i<9;i++)box(root,floorMat[i%3],0,-1.33,-2.85+i*.71,7.85,.10,.70);
+  for(const x of [-1.80,0,1.80]){
+   box(root,wood,x,-.77,2.28,1.65,.76,.11);
+   box(root,edge,x,-.77,2.35,1.42,.55,.035);
+   box(root,beam,x,-.59,2.40,.35,.07,.075);
+  }
+  box(root,lime,-3.68,1.29,-1.45,.17,2.80,2.0);
+  box(root,beam,-3.56,2.67,-1.45,.16,.14,2.0);
+  box(root,beam,-3.56,.46,-1.45,.14,.12,2.0);
+  const shade=new T.MeshBasicMaterial({color:'#422d20',transparent:true,opacity:.14,depthWrite:false});mats.add(shade);
+  const shadeGeo=new T.CircleGeometry(1,32);geos.add(shadeGeo);
+  for(const [x,z,sx,sz] of [[0,0,1.98,1.44],[-2.25,.82,.59,.50],[2.25,.25,.54,.56]]){
+   const o=mesh(root,shadeGeo,shade,x,.045,z);o.rotation.x=-Math.PI/2;o.scale.set(sx,sz,1);
+  }
+ }
  box(wall,mortar,0,.48,.12,7.5,1.03,.12);
  for(let row=0;row<3;row++)for(let i=0;i<9;i++){const x=(i-4)*.84+(row%2)*.4;box(wall,brick[(i+row)%3],x,.16+row*.32,.20,.79,.28,.12);}
  for(const x of [-3.35,3.35])box(wall,beam,x,1.55,.22,.24,3.30,.22);
  box(wall,beam,0,2.97,.24,7.1,.22,.24);
  box(wall,beam,0,1.02,.29,7.1,.14,.28);
- const shelf=group(wall,-.65,2.17,.38);box(shelf,wood,0,0,0,3.7,.14,.65);box(shelf,edge,0,.06,.32,3.75,.055,.08);
+ const shelf=group(wall,room?.47:-.65,room?2.18:2.17,.38);box(shelf,wood,0,0,0,3.7,.14,.65);box(shelf,edge,0,.06,.32,3.75,.055,.08);
  for(const x of [-1.48,1.48]){const o=box(shelf,beam,x,-.22,.05,.12,.48,.12);o.rotation.x=-.48;}
  function jar(p,x,y,z,m=ceramic,s=1){const g=group(p,x,y,z);g.scale.setScalar(s);lathe(g,m,[[0,0],[.16,0],[.23,.09],[.24,.36],[.15,.43],[.14,.5]],0,0,0);cyl(g,wood,0,.51,0,.16,.17,.07);ring(g,copper,.19,.012,.15);box(g,ceramic,0,.28,.24,.19,.14,.018);return g;}
  jar(shelf,-1.2,.1,0,green,.88);jar(shelf,-.65,.1,0,ceramic,.75);jar(shelf,.05,.1,0,cloth,.9);jar(shelf,.70,.1,0,green,.67);
  const bowls=group(shelf,1.35,.1,0);for(let i=0;i<3;i++)lathe(bowls,ceramic,[[0,0],[.18,0],[.25,.10],[.26,.12],[.23,.12],[.16,.03],[0,.03]],0,i*.075,0);
- const rack=group(wall,1.75,1.82,.27);box(rack,beam,0,0,0,1.65,.12,.15);
+ const rack=group(wall,room?2.54:1.75,room?1.48:1.82,.27);box(rack,beam,0,0,0,1.65,.12,.15);
  for(let i=0;i<3;i++){const g=group(rack,(i-1)*.48,-.12,.11);cyl(g,copper,0,0,0,.035,.035,.13);box(g,wood,0,-.28,0,.07,.50,.065);if(i===0){const o=ring(g,iron,.13,.035,-.57);o.rotation.x=0;o.position.z=.01;}else box(g,i===1?iron:edge,0,-.58,0,.22,.23,.055);}
  // Front apron, real recessed-looking firebox, masonry courses and copper rivets.
  box(root,beam,0,-.29,2.34,6.78,.39,.12);box(root,edge,0,-.11,2.39,6.76,.055,.065);
