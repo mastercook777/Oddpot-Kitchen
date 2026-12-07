@@ -34,3 +34,10 @@ test('T3c pairs dark and paper text tokens without changing time semantics',()=>
  for(const [fg,bg] of [['fff1d2','3f5038'],['e4d5b5','3f5038'],['fff1d2','526a48'],['493321','ead5a8'],['654a30','e1c99b'],['594831','e0cda6'],['fff1d2','3a4b39'],['e4d5b5','3a4b39']])assert.ok(ratio(fg,bg)>=4.5,fg+' on '+bg);
  assert.ok(tail.includes('color:var(--hc-text-dark)!important'));assert.ok(tail.includes('.v075-finish'));assert.ok(tail.includes('[data-sheet-kind="crew"]'));assert.ok(tail.includes('[data-sheet-kind="ui2-menu"]'));
 });
+
+test('ART14A CTA priority does not change navigation or economy semantics',()=>{
+ const tool=new Function('nfPrepRecommendation','game','esc','z2a2Icon',app.slice(app.indexOf('function t3Tool('),app.indexOf('function t3DepartureDock('))+';return t3Tool;')(()=>false,{},s=>s,()=>'<svg/>');
+ for(const [act,kind] of [['ui2-depart','navigate'],['start-research','core'],['t3-depart','advance'],['to-prep','advance'],['open','advance'],['to-upgrade','navigate'],['next-day','advance']]){const html=tool(act,'x','test',kind);assert.ok(html.includes('t3-primary'));assert.ok(html.includes('data-cta-priority="primary"'));assert.ok(html.includes('data-time-action="'+kind+'"'));}
+ for(const [act,kind] of [['to-menu','navigate'],['ui2-prep','core'],['back-from-departure','navigate']])assert.ok(tool(act,'x','test',kind).includes('data-cta-priority="secondary"'));
+ assert.ok(tool('skip-field','x','test','alternate').includes('data-cta-priority="utility"'));assert.ok(tool('start-research','x','test','core',true).includes(' disabled '));assert.ok(css.includes('.t3a-prop.t3-primary'));
+});

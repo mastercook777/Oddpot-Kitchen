@@ -285,7 +285,7 @@ try{
    if(phase!=='upgrade'){
     assert.match(await hud.locator('.r45-phase small').innerText(),phase==='forecast'?/07:12/:phase==='menu'?/14:00/:/17:00/);
     const look=await page.locator('.dock .t3a-prop').evaluateAll(es=>es.map(b=>{const r=b.getBoundingClientRect(),c=getComputedStyle(b),icon=b.querySelector('svg');return {kind:b.dataset.timeAction,act:b.dataset.act,left:r.left,right:r.right,bottom:r.bottom,w:r.width,h:r.height,bg:c.backgroundImage,fill:c.backgroundColor,shadow:c.boxShadow,icon:!!icon}}));
-    assert.equal(look.length,5);assert.ok(look.every(r=>r.left>=0&&r.right<=width+1&&r.bottom<=height+1&&r.w>=44&&r.h>=44&&r.icon));
+    const primary=page.locator('.dock [data-cta-priority="primary"]');assert.equal(await primary.count(),1);assert.equal(await primary.getAttribute('data-act'),({forecast:'ui2-depart',menu:'to-prep',prep:'open'})[phase]);assert.match(await primary.evaluate(e=>getComputedStyle(e).backgroundImage),/rgb\(248, 230, 176\)/);assert.equal(look.length,5);assert.ok(look.every(r=>r.left>=0&&r.right<=width+1&&r.bottom<=height+1&&r.w>=44&&r.h>=44&&r.icon));
     assert.ok(look.filter(r=>r.kind==='utility').every(r=>r.fill==='rgba(0, 0, 0, 0)'&&r.bg==='none'&&r.shadow==='none'),'loose prop icons '+JSON.stringify(look));
     assert.ok(look.filter(r=>['advance','core','navigate'].includes(r.kind)&&r.shadow!=='none').every(r=>r.bg.includes('gradient')));
     assert.ok(await hud.locator('.ui2-hud-chip').evaluateAll(es=>es.every(e=>getComputedStyle(e).backgroundColor==='rgba(0, 0, 0, 0)'&&getComputedStyle(e).boxShadow==='none')));
@@ -318,7 +318,7 @@ try{
    if(phase==='menu'){
     const back=page.locator('.ui2-room-dock [data-act="back-to-research"]');assert.ok(await back.isVisible());assert.equal(await page.locator('.ui2-room-dock .ui2-tool').first().getAttribute('data-act'),'back-to-research');const box=await back.boundingBox();assert.ok(box.x>=0&&box.x+box.width<=width&&box.width>=44);
     const saved=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('oddpot-cb3-trial-v1'))),baseline=await saved();
-    for(let i=0;i<2;i++){await page.locator('.ui2-room-dock [data-act="back-to-research"]').click();assert.equal(await page.locator('.stage.research').count(),1);assert.equal(await page.locator('.t3-research-dock .t3a-prop').count(),2);assert.equal(await page.locator('.t3-research-dock [data-act="start-research"]').getAttribute('data-time-action'),'core');if(i===0)await page.screenshot({path:output+'/cb3-t3a-research-'+width+'.png'});await page.locator('[data-act="to-menu"]').click();assert.equal(await page.locator('.stage.menu').count(),1);assert.equal(await page.locator('.t1-screen').count(),0);}
+    for(let i=0;i<2;i++){await page.locator('.ui2-room-dock [data-act="back-to-research"]').click();assert.equal(await page.locator('.stage.research').count(),1);assert.equal(await page.locator('.t3-research-dock .t3a-prop').count(),2);assert.equal(await page.locator('.t3-research-dock [data-act="start-research"]').getAttribute('data-time-action'),'core');assert.match(await page.locator('.t3-research-dock [data-act="start-research"]').evaluate(e=>getComputedStyle(e).backgroundImage),/rgb\(248, 230, 176\)/);if(i===0)await page.screenshot({path:output+'/cb3-t3a-research-'+width+'.png'});await page.locator('[data-act="to-menu"]').click();assert.equal(await page.locator('.stage.menu').count(),1);assert.equal(await page.locator('.t1-screen').count(),0);}
     const after=await saved();for(const k of ['step','day','cycle','coins','inventory','cbBuild','menu','ledger','lastCook','researchReceipt','premiumMenu','prep'])assert.deepEqual(after[k],baseline[k],'same period retains '+k);
     await page.locator('.dock [data-act="ui2-menu"]').click();
     await auditHearthText(page,['.r31-cap-head strong','.r31-cap-head>b','.r31-cap-status','.r3-menu-hint','.cb3-card-name','.cb3-card-ribbon b','.cb3-cost','.cb3-card-stats span','.cb3-card-ingredients','.cb3-card-affixes small','.r3-effective','.r3-stock-count span','.r3-stock-count b','.v010-premium-entry span','.v010-premium-entry strong'],'CB3 menu '+width);
@@ -329,6 +329,21 @@ try{
    }
    await hud.locator('[data-act="settings"]').click();assert.ok(await page.locator('.sheet').isVisible());await page.close();
   }
+ }
+
+ // ART14A: actual opening action, fallback renderer, uncropped moon before the fade.
+ {
+  const s=newCB3Trial(15742);s.onboarding.enabled=false;s.phase='prep';
+  const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,locale:'zh-CN',reducedMotion:'no-preference'});
+  try{
+   await page.addInitScript(v=>localStorage.setItem('oddpot-cb3-trial-v1',JSON.stringify(v)),s);
+   await page.goto(url+'?cb3=1',{waitUntil:'networkidle'});
+   await page.locator('[data-t1="continue"]').click();await page.locator('[data-t1="skip"]').click();await page.locator('.stage.prep').waitFor();
+   await page.locator('[data-act="open"]').click();await page.locator('.t1-screen[data-mode="dusk"]').waitFor();
+   await page.waitForFunction(()=>{const screen=document.querySelector('.t1-screen[data-mode="dusk"]'),moon=screen?.querySelector('.t23b-fallback-celestial[data-kind="moon"]'),sun=screen?.querySelector('.t23b-fallback-celestial[data-kind="sun"]'),curtain=document.querySelector('#oddpot-t2-curtain');return moon&&sun&&curtain&&Number(moon.style.opacity)>.95&&Number(sun.style.opacity)===0&&Number(curtain.style.opacity)<.1;},null,{timeout:5000});
+   const committed=await page.evaluate(()=>JSON.parse(localStorage.getItem('oddpot-cb3-trial-v1')));assert.equal(committed.phase,'service');assert.ok(committed.service);
+   await page.locator('.stage.service').waitFor({timeout:10000});
+  }finally{await page.close();}
  }
 
  // T3b actual CB3 evening UI and committed report -> growth boundary, three widths.
@@ -396,7 +411,7 @@ try{
    await page.locator('[data-act="ui2-depart"]').click();
    assert.match(await page.locator('.r45-phase').innerText(),/07:12/);assert.ok(await page.locator('[data-act="t3-depart"]').isDisabled());
    await page.locator('[data-route]').first().click();assert.equal(await page.locator('[data-route]').first().getAttribute('aria-pressed'),'true');
-   assert.equal(await page.locator('.t1-screen').count(),0);assert.equal((await saved()).field,morning.field);assert.ok(await page.locator('[data-act="t3-depart"]').isEnabled());
+   assert.equal(await page.locator('.t1-screen').count(),0);assert.equal((await saved()).field,morning.field);assert.ok(await page.locator('[data-act="t3-depart"]').isEnabled());assert.match(await page.locator('[data-act="t3-depart"]').evaluate(e=>getComputedStyle(e).backgroundImage),/rgb\(248, 230, 176\)/);
    await page.locator('[data-act="t3-depart"]').click();await page.locator('.t1-screen[data-mode="depart"]').waitFor();
    const field=await saved();assert.equal(field.phase,'field');assert.ok(field.field&&!field.field.settled);assert.equal(field.day,2);
    await page.locator('[data-t1="skip"]').click();await page.locator('.stage.field').waitFor();assert.equal((await saved()).day,2);
