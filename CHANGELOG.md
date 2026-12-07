@@ -1,3 +1,6 @@
+# v0.16-CB3-ART06 · Living Landscape（候选）
+- 标题及同源外景：独立瀑布水面与冲击潭、水纹、远山及森林群落、较小分层实体云、草地色层与群落、双生物安全巡游、炊烟/招牌微动；保留 Logo、建筑、存档及业务规则。[规格](docs/ART06_LIVING_LANDSCAPE_SPEC.md)。正式状态以 L2 同 SHA 公网证据为准。
+
 # v0.16-CB3-ART05 · Natural World Reconstruction（候选）
 - 外景使用连续山势、坡度生态过渡、独立河道水位与急流泡沫、真实立体云模型；保留餐馆、Logo、日月、旧存档和玩法。[规格](docs/ART05_NATURAL_WORLD_SPEC.md)；正式以 L2 与同 SHA 公网证据为准。
 
