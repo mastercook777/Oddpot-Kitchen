@@ -132,7 +132,7 @@ export function art16ExpandFieldMap(source,seed=0){
   const score=p=>isTarget?p.noise:(Math.min(6,Math.min(...map.nodes.map(q=>art16TileDist(p,q))))*.24+p.noise*1.3);
   choices.sort((a,b)=>score(b)-score(a));
   const p=choices[0];
-  if(!p)throw new Error('ART16 has no safe harvest site: '+source.biome.zoneId);
+  if(!p)return expandFieldMap(source,seed,false);
   map.nodes.push({...node,x:p.x,y:p.y});occupied.add(worldKey(p.x,p.y));
  }
  const candidates=[];
