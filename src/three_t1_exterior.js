@@ -38,8 +38,9 @@ export function makeT1World(T){
  const sat=v=>Math.max(0,Math.min(1,v)),ease=v=>{v=sat(v);return v*v*(3-2*v);};
  // ART05: a single watershed, with a monotonic hydraulic grade.
  const valleyCenter=d=>2.95+.65*Math.sin((d-16)*.31)+1.35*ease((d-23)/7)-.42*(1-ease((d-14)/3));
- const riverLevel=d=>.09+.018*(d-13.8)+.60*ease((d-20.1)/1.05)+.43*ease((d-25.0)/1.7);
- const riverHalf=d=>.40+.13*Math.exp(-Math.pow((d-17.1)/2,2))+.19*Math.exp(-Math.pow((d-19.7)/1.3,2))-.11*Math.exp(-Math.pow((d-21)/.9,2))+.08*Math.sin(d*.54);
+ const fallStart=20.1,fallEnd=20.78,fallDrop=.86;
+ const riverLevel=d=>.09+.018*(d-13.8)+fallDrop*ease((d-fallStart)/(fallEnd-fallStart))+.20*ease((d-24.0)/3.2);
+ const riverHalf=d=>.39+.10*Math.exp(-Math.pow((d-17.1)/2,2))+.40*Math.exp(-Math.pow((d-19.35)/.95,2))-.10*Math.exp(-Math.pow((d-20.8)/.65,2))+.055*Math.sin(d*.54);
  const canyonEnvelope=d=>ease((d-12.2)/3)*(1-ease((d-29)/3.7));
  const canyonSlope=(u,d)=>{const a=Math.abs(u-valleyCenter(d)),bank=ease((a-.72)/1.35)*(1-ease((a-2.8)/3.3));
   return canyonEnvelope(d)*bank*(.65+.33*Math.sin(d*.34+Math.sign(u-valleyCenter(d))*.7)+.14*Math.cos(d*.82+u*.73));};
@@ -48,9 +49,10 @@ export function makeT1World(T){
   const hills=ease((d-7)/7)*(1-ease((d-29)/12))*(.44+.17*Math.sin(u*.32+d*.17)+.15*Math.cos(u*.28-d*.24));
   const west=1.02*Math.exp(-Math.pow((u+4.1+.10*(d-19))/4.7,2)-Math.pow((d-20)/7.8,2));
   const east=1.45*Math.exp(-Math.pow((u-7.0-.10*(d-20))/4.6,2)-Math.pow((d-24)/8.1,2));
-  const far=ease((d-24)/8)*(1-ease((d-55)/16))*(2.35*Math.exp(-Math.pow((u+10+.09*d)/6.4,2))+2.65*Math.exp(-Math.pow((u-9.5)/7,2))+.82*Math.exp(-Math.pow((u+1.5)/7.8,2)))*(.91+.09*Math.cos(d*.18+u*.30));
+  const far=ease((d-23)/8)*(1-ease((d-55)/16))*(3.05*Math.exp(-Math.pow((u+10+.09*d)/6.4,2))+3.15*Math.exp(-Math.pow((u-9.5)/7,2))+1.15*Math.exp(-Math.pow((u+1.5)/7.8,2)))*(.91+.09*Math.cos(d*.18+u*.30));
   const land=base+hills+west+east+far+canyonSlope(u,d),a=Math.abs(u-valleyCenter(d)),half=riverHalf(d),level=riverLevel(d);
-  const bed=level-.32+.12*ease(a/(half+.20));
+  const fallCut=.36*Math.exp(-Math.pow((d-20.45)/.85,2));
+  const bed=level-.37-fallCut+.10*ease(a/(half+.20));
   const bank=level-.20+(.58+.22*Math.sin(d*.47+u*.5))*ease((a-half-.15)/.95);
   const channel=bed+(bank-bed)*ease((a-half-.11)/.47);
   const carve=canyonEnvelope(d)*(1-ease((a-half-.33)/1.52));
@@ -73,7 +75,8 @@ export function makeT1World(T){
   const q=.5+.22*Math.sin(x*.43+z*.37)+.16*Math.cos(z*.77-x*.32),fade=ease((d-8)/24);
   grassTint.set('#85aa58').lerp(grassLight,sat(q)).lerp(distanceTint,fade*.83);
   const meadow=sat(.5+.22*Math.sin(x*.37+z*.24)+.20*Math.cos(z*.51-x*.31));
-  grassTint.lerp(grassLight,meadow*(1-fade)*.22);
+  const meadowPatch=sat(.50+.27*Math.sin(x*.73+z*.49)+.18*Math.cos(z*.86-x*.58));
+  grassTint.lerp(grassLight,meadow*(1-fade)*.28).lerp(darkGrass.color,meadowPatch*meadowPatch*(1-fade)*.13);
   const wallDist=Math.hypot(Math.max(0,Math.abs(x)-2.65),Math.max(0,Math.abs(z+.5)-2.05));
   grassTint.lerp(contactTint,Math.exp(-wallDist*wallDist*2.8)*.27);
   // A continuous shaded woodland floor links mid and distant groves without painting a hard-edged slab.
@@ -248,8 +251,8 @@ export function makeT1World(T){
  const groves=[];
  for(let cluster=0;cluster<3;cluster++){
   const g=group(0,0,0,forest);g.name='t22-distant-grove-'+cluster;groves.push(g);
-  const cu=[-4.6,-3.0,-1.35][cluster],cd=[17.6,19.6,21.5][cluster];
-  for(let i=0;i<12;i++){const row=Math.floor(i/4),col=i%4,u=cu+(col-1.5)*.61+Math.sin(i*4+cluster)*.35+(row%2)*.25,d=cd+row*.73+Math.cos(i*3+cluster)*.37,[x,z]=landPoint(u,d);const t=tree(x,z,1.03-cluster*.07+(i%3)*.10,cluster===2?(i%5===0?'upright':'pine'):(i%5===3?'pine':i%3===1?'upright':'spreading'),30+cluster*20+i,true);t.position.y=surfaceY(u,d)-.045;t.userData.ridgeLayer=0;g.add(t);}
+  const cu=[-4.55,-3.10,-1.40][cluster],cd=[17.6,19.25,21.0][cluster];
+  for(let i=0;i<12;i++){const row=Math.floor(i/4),col=i%4,u=cu+(col-1.5)*.55+Math.sin(i*4+cluster)*.28+(row%2)*.20,d=cd+row*.62+Math.cos(i*3+cluster)*.32,[x,z]=landPoint(u,d);const t=tree(x,z,1.03-cluster*.07+(i%3)*.10,cluster===2?(i%5===0?'upright':'pine'):(i%5===3?'pine':i%3===1?'upright':'spreading'),30+cluster*20+i,true);t.position.y=surfaceY(u,d)-.045;t.userData.ridgeLayer=0;g.add(t);}
  }
  // Transition trees connect the edge of the grove to the farther hillside.
  for(let i=0;i<10;i++){const row=Math.floor(i/5),j=i%5,[x,z]=landPoint(-5.7+j*.66+Math.sin(i*2.4)*.22+row*.26,12.9+j*.38+row*1.04+Math.cos(i*2.1)*.25);const t=tree(x,z,1.38+(i%3)*.13,i===4||i===8?'pine':'spreading',91+i,true);t.position.y=surfaceY(landAcross(x,z),landDepth(x,z))-.045;mid.add(t);}
@@ -282,54 +285,59 @@ export function makeT1World(T){
  // low-poly language. Each rests on the exact ground surface.
  const screeGeo=artRocks[0],screeMats=['#a7987b','#c0af8c','#90836a','#c3bc99'].map(c=>material(c,{flatShading:true,roughness:1}));
  for(let i=0;i<18;i++){const side=i%2?1:-1,d=15.1+(i%9)*1.28+random(i+48)*.39,u=valleyCenter(d)+side*(.84+random(i+101)*.72),[x,z]=landPoint(u,d),h=.055+random(i+83)*.15;
-  const o=mesh(screeGeo,screeMats[i%4],x,surfaceY(u,d)+h*.32,z,canyon);o.scale.set(.13+random(i+8)*.22,h,.10+random(i+23)*.21);o.rotation.y=i*1.37;o.castShadow=false;o.receiveShadow=false;o.name='t23c-mineral-scree';rockDetails.push(o);}
+  const o=mesh(screeGeo,screeMats[i%4],x,surfaceY(u,d)+h*.32,z,canyon);o.scale.set(.16+random(i+8)*.24,h*.65,.16+random(i+23)*.23);o.rotation.y=i*1.37;o.castShadow=false;o.receiveShadow=false;o.name='t23c-mineral-scree';rockDetails.push(o);}
  // Shelves of weathered stone and pockets of hardy shrubs on the upper bank.
  for(let i=0;i<22;i++){const side=i%2?1:-1,d=15.2+(i%11)*1.13+random(i+280)*.55,u=valleyCenter(d)+side*(1.77+random(i+310)*.45),[x,z]=landPoint(u,d),y=surfaceY(u,d);
   const o=mesh(i%3===0?shrubGeo:artRocks[i%3],i%3===0?farLeaf:screeMats[i%4],x,y+.06,z,canyon);o.scale.set(.27+random(i+350)*.23,.13+random(i+370)*.13,.24+random(i+390)*.17);o.rotation.y=i*2.399;o.castShadow=false;o.receiveShadow=false;o.name='art02a2-bank-pocket';
  }
  // Independent water profile: pools, two cascades and narrow buried ends.
- const waterVerts=[],waterIndices=[],waterColors=[],waterUV=[],waterSections=[],waterTint=new T.Color(),waterSteps=97;
+ const waterVerts=[],waterIndices=[],fallIndices=[],waterColors=[],waterUV=[],waterSections=[],waterTint=new T.Color(),waterSteps=97;
  for(let i=0;i<waterSteps;i++){const d=13.8+i*(16.6/(waterSteps-1)),center=valleyCenter(d),envelope=ease(i/12)*ease((waterSteps-1-i)/12),half=.012+riverHalf(d)*envelope;
   const level=riverLevel(d),y=level-(1-ease(i/12))*.30;
   waterSections.push({d,center,half,level,y});
   const rapid=ease((riverLevel(d+.18)-riverLevel(d-.18)-.025)/.10);
   for(const side of [-1,0,1]){const u=center+side*half,[x,z]=landPoint(u,d);waterVerts.push(x,y,z);waterTint.set(side===0?'#348d9b':'#82c5bc').lerp(new T.Color('#c5e9df'),rapid*.52);waterColors.push(waterTint.r,waterTint.g,waterTint.b);waterUV.push((side+1)*.5,d);}
-  if(i<waterSteps-1)for(let j=0;j<2;j++){const a=i*3+j;waterIndices.push(a,a+1,a+3,a+1,a+4,a+3);}}
+  if(i<waterSteps-1)for(let j=0;j<2;j++){const a=i*3+j,midD=d+8.3/(waterSteps-1);(midD>=fallStart&&midD<=fallEnd?fallIndices:waterIndices).push(a,a+1,a+3,a+1,a+4,a+3);}}
  const waterGeo=new T.BufferGeometry();waterGeo.setAttribute('position',new T.Float32BufferAttribute(waterVerts,3));waterGeo.setAttribute('color',new T.Float32BufferAttribute(waterColors,3));waterGeo.setAttribute('uv',new T.Float32BufferAttribute(waterUV,2));waterGeo.setIndex(waterIndices);waterGeo.computeVertexNormals();
  const waterTime={value:0},waterMat=material('#ffffff',{roughness:.36,metalness:.02,side:T.DoubleSide,vertexColors:true});
  waterMat.onBeforeCompile=shader=>{shader.uniforms.oddpotWaterTime=waterTime;shader.vertexShader='varying vec2 oddpotWaterUV;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\noddpotWaterUV=uv;');shader.fragmentShader='varying vec2 oddpotWaterUV; uniform float oddpotWaterTime;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
   float d=oddpotWaterUV.y,x=oddpotWaterUV.x,t=oddpotWaterTime;
-  float rapid=max(exp(-pow((d-20.55)/0.55,2.0)),exp(-pow((d-25.75)/0.85,2.0)));
-  float foot=max(exp(-pow((d-19.95)/0.46,2.0)),exp(-pow((d-24.87)/0.52,2.0)));
-  float v=d*13.0+t*(2.6+rapid*4.5);
+  float rapid=exp(-pow((d-20.44)/0.46,2.0));
+  float foot=exp(-pow((d-19.95)/0.55,2.0));
+  float v=d*13.0+t*(2.6+rapid*6.5);
   float ripples=smoothstep(0.58,0.96,sin(v+sin(x*16.0+d*3.0)*0.90));
   float strands=smoothstep(0.18,0.78,sin(x*36.0+sin(v*0.43)*0.85));
   float edge=smoothstep(0.80,0.99,abs(x*2.0-1.0))*0.33;
-  float foam=clamp(ripples*(0.12+0.48*rapid)*strands+foot*(0.26+0.35*ripples)+edge*(0.35+0.65*ripples),0.0,0.84);
+  float foam=clamp(ripples*(0.10+0.22*rapid)*strands+rapid*(0.30+0.48*strands)+foot*(0.36+0.35*ripples)+edge*(0.35+0.65*ripples),0.0,0.92);
   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.81,0.96,0.93),foam);`);};
- const pool=mesh(waterGeo,waterMat,0,0,0,canyon);pool.name='art05-watershed-stream';pool.castShadow=false;pool.receiveShadow=false;
+ const pool=mesh(waterGeo,waterMat,0,0,0,canyon);pool.name='art06-watershed-stream';pool.castShadow=false;pool.receiveShadow=false;
+ const fallGeo=waterGeo.clone();fallGeo.setIndex(fallIndices);fallGeo.computeVertexNormals();const waterfall=mesh(fallGeo,waterMat,0,0,0,canyon);waterfall.name='art06-waterfall-sheet';waterfall.castShadow=false;waterfall.receiveShadow=false;
+ // Retain continuous shared vertex positions at the lip and plunge pool.
+ const splashGeo=new T.RingGeometry(.40,.49,24);splashGeo.rotateX(-Math.PI/2);const splashRings=[];for(let i=0;i<3;i++){const d=19.97-i*.14,[x,z]=landPoint(valleyCenter(d),d),m=new T.MeshBasicMaterial({color:'#d6f3e9',transparent:true,opacity:.3,depthWrite:false,side:T.DoubleSide}),o=mesh(splashGeo,m,x,riverLevel(d)+.018,z,canyon);o.name='art06-plunge-ripple';o.castShadow=false;o.receiveShadow=false;splashRings.push(o);}
  // Three steam vents beside the thermal water, above the bank instead of
  // a screen-space haze. Reuse the chimney's soft texture below.
- const ventOrigins=[17.8,21.2,24.9].map((d,i)=>{const u=valleyCenter(d)+(i%2?-.48:.48),[x,z]=landPoint(u,d);return new T.Vector3(x,surfaceY(u,d)+.04,z);});
+ const ventOrigins=[19.75,20.0,24.9].map((d,i)=>{const u=valleyCenter(d)+(i%2?-.48:.48),[x,z]=landPoint(u,d);return new T.Vector3(x,surfaceY(u,d)+.04,z);});
 
  // The road winds behind the right wing into the woods, not to a platform edge.
  // ART02B: the winding side road shares the terrain material and surface.
  for(let i=0;i<9;i++){const x=-4.5-i*.29,z=-1.2-i*.55;box(wood,x,.25,z,.11,.51,.11,mid);if(i<8)rod(wood,[x,.37,z],[x-.29,.37,z-.55],.042,mid);}
- const fore=group(0,0,0);fore.name='t21-foreground-detail';
+ // Reserve two small walkable meadow glades before placing solid ground props.
+ const ecologyGlade=(x,z,r=.30)=>Math.abs(Math.abs(x)-2.05)<.52+r+.44&&z>4.15-r-.44&&z<6.02+r+.44;
+ const solidGround=[];const fore=group(0,0,0);fore.name='t21-foreground-detail';
  // Camera-side low tufts and stones supply a real foreground, below the
  // menu. They use the terrain height, with no separately colored screen layer.
- for(let i=0;i<40;i++){const z=6.6+(i%8)*1.5,x=(i%2?-1:1)*(1.9+(i%7)*1.1)+Math.sin(i*8)*.4,y=terrainHeight(x,z);const g=group(x,y,z,fore);for(let j=0;j<3;j++){const o=mesh(artGrassGeo,j%2?darkGrass:leaf2,(j-1)*.11,.11,0,g);o.scale.set(.09,.23+.02*(i%3),.10);o.rotation.y=i*2.399+j;o.rotation.z=(j-1)*.30;}if(i%5===0){const o=mesh(artRocks[i%3],artStone,.19,.075,.16,g);o.scale.set(.15,.09,.12);o.rotation.y=i*.71;}g.traverse(o=>{if(o.isMesh)o.castShadow=false;});}
+ for(let i=0;i<40;i++){const z=6.6+(i%8)*1.5,x=(i%2?-1:1)*(1.9+(i%7)*1.1)+Math.sin(i*8)*.4,y=surfaceY(landAcross(x,z),landDepth(x,z));if(pathMask(x,z)>.12||random(i+203)<.23)continue;const g=group(x,y,z,fore);for(let j=0;j<3;j++){const o=mesh(artGrassGeo,j%2?darkGrass:leaf2,(j-1)*.11,.11,0,g);o.scale.set(.09,.23+.02*(i%3),.10);o.rotation.y=i*2.399+j;o.rotation.z=(j-1)*.30;}if(i%5===0&&!ecologyGlade(x+.19,z+.16,.16)){solidGround.push([x+.19,z+.16,.16]);const o=mesh(artRocks[i%3],artStone,.19,.075,.16,g);o.scale.set(.15,.09,.12);o.rotation.y=i*.71;}g.traverse(o=>{if(o.isMesh)o.castShadow=false;});}
 
- for(let i=0;i<24;i++){const z=3.7+(i%5)*.62,x=(i%2?-1:1)*(1.3+(i%6)*.59)+Math.sin(i*5)*.13;if(Math.abs(x)<1.1)continue;const rock=mesh(artRocks[i%3],artStone,x,terrainHeight(x,z)+.058,z,fore);rock.scale.set(.13+(i%3)*.055,.07,.10);rock.rotation.y=i*.71;}
+ for(let i=0;i<24;i++){const z=3.7+(i%5)*.62,x=(i%2?-1:1)*(1.3+(i%6)*.59)+Math.sin(i*5)*.13;if(Math.abs(x)<1.1||ecologyGlade(x,z,.26))continue;solidGround.push([x,z,.26]);const rock=mesh(artRocks[i%3],artStone,x,terrainHeight(x,z)+.058,z,fore);rock.scale.set(.13+(i%3)*.055,.07,.10);rock.rotation.y=i*.71;}
  for(const [x,z] of [[-3.7,3.6],[3.25,4.5],[-2.65,5.2],[4.15,3.5]]){const g=group(x,.015,z,fore);for(let j=0;j<4;j++){const a=j*2.4,rx=Math.cos(a)*.17,rz=Math.sin(a)*.13;rod(moss,[rx,0,rz],[rx,.22+(j%2)*.08,rz],.012,g);ell(j%2?cream:violet,rx,.25+(j%2)*.08,rz,.065,.046,.063,g);}}
  // Low meadow colonies around path margins and tree lines; deterministic,
  // rooted on actual triangles and batched by shared geometry/material.
  const meadowPockets=group(0,0,0,fore);meadowPockets.name='art02b-meadow-pockets';
  const meadowMats=[material('#699549',{side:T.DoubleSide}),material('#8eaf58',{side:T.DoubleSide}),material('#4e783e',{side:T.DoubleSide})];
- const meadowCenters=[[-2.4,3.3],[-3.7,4.7],[2.0,3.8],[3.6,5.6],[-2.4,7.0],[2.6,8.0],[-5.6,1.2],[5.5,-.8],[-5.4,-3.4],[4.0,-5.5],[-6.0,6.7],[6.2,8.0]];
+ const meadowCenters=[[-2.4,3.3],[-3.7,4.7],[2.0,3.8],[3.6,5.6],[-2.4,7.0],[2.6,8.0],[-5.6,1.2],[5.5,-.8],[-5.4,-3.4],[4.0,-5.5],[-6.0,6.7],[6.2,8.0],[-1.6,8.8],[3.8,10.2]];
  for(let i=0;i<meadowCenters.length;i++){
   const [cx,cz]=meadowCenters[i];
-  for(let j=0;j<12;j++){
+  for(let j=0;j<10;j++){
    const n=500+i*23+j,a=random(n)*Math.PI*2,r=.16+Math.sqrt(random(n+81))*.74,x=cx+Math.cos(a)*r,z=cz+Math.sin(a)*r;
    if(pathMask(x,z)>.12||Math.abs(x)<2.85&&z<2.6&&z>-3.4)continue;
    const y=surfaceY(landAcross(x,z),landDepth(x,z)),o=mesh(artGrassGeo,meadowMats[j%3],x,y+.065,z,meadowPockets);
@@ -352,12 +360,21 @@ export function makeT1World(T){
    departureMates.set(id,{actor,fork});
   }return departureMates.get(id);
  }
+ // Authored solid footprints use the same world coordinates as the building and fences.
+ const patrolRects=[[-2.6,2.6,-2.6,1.45],[2.05,3.95,-1.65,1.25],[-2.4,-.3,1.7,2.6],[-.85,.85,1.35,2.05],[-3.35,-3.05,1.48,4.15],[3.05,3.35,1.48,4.15],[2.85,3.95,.9,2.15],[-1.10,1.10,1.1,7.8]];
+ const patrolCircles=[...solidGround,...trees.map(t=>[t.root.position.x,t.root.position.z,.38]),[2.94,2.88,.10],[3.0,1.1,.39],[-3.2,.5,.39],[-4,2.5,.39],[4.4,-.2,.39]];
+ const patrolSafe=(x,z,r)=>!patrolRects.some(([a,b,c,d])=>Math.hypot(Math.max(a-x,0,x-b),Math.max(c-z,0,z-d))<r+.08)&&!patrolCircles.some(([a,b,k])=>Math.hypot(x-a,z-b)<r+k+.06);
+ function patrolPlan(side,r){const candidates=[];for(let j=0;j<8;j++)for(let i=0;i<6;i++){const x=side*(1.58+i*.19),z=4.25+j*.25;if(patrolSafe(x,z,r))candidates.push([x,z]);}
+  const segmentSafe=(a,b)=>Array.from({length:21},(_,i)=>i/20).every(t=>patrolSafe(a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,r));
+  const start=candidates[0];if(!start)throw new Error('ART06 no safe ecology site');let best=[start,start],span=0;for(const a of candidates)for(const b of candidates){const d=Math.hypot(b[0]-a[0],b[1]-a[1]);if(d>span&&segmentSafe(a,b)){best=[a,b];span=d;}}return best;}
+ const slimeRoute=patrolPlan(1,.36),mushroomRoute=patrolPlan(-1,.32);
+ const patrolAt=(route,t,offset=0)=>{const phase=(t+offset)%14,forward=phase<7,movePhase=forward?phase:phase-7,progress=ease((movePhase-1.3)/4.5),a=route[forward?0:1],b=route[forward?1:0];return {x:a[0]+(b[0]-a[0])*progress,z:a[1]+(b[1]-a[1])*progress,moving:movePhase>1.3&&movePhase<5.8,facing:Math.atan2(b[0]-a[0],b[1]-a[1])};};
  const slime=new T.Group();scene.add(slime);const slimeBody=ell(material('#83c7a2'),0,.27,0,.32,.31,.29,slime);for(const x of [-.10,.1])ell(wood,x,.33,.25,.035,.04,.025,slime);
  const mushroom=new T.Group();scene.add(mushroom);ell(plaster,0,.19,0,.12,.23,.12,mushroom);ell(material('#b96c51'),0,.40,0,.27,.15,.26,mushroom);for(const x of [-.10,.10])ell(plaster,x,.51,.04,.055,.035,.06,mushroom);
  // One continuous sculpted cloud mesh, not a billboard or separate balls.
  function cloudGeometry(seed){
   const g=new T.SphereGeometry(1,48,24),p=g.attributes.position;
-  const lobes=[[-.51,-.06,.02,.58,.40,.63],[-.20,.13,-.09,.55,.61,.66],[.18,.23,.03,.50,.66,.68],[.53,-.05,.09,.53,.43,.57],[0,-.17,.05,.80,.37,.62]];
+  const lobes=[[-.53,-.08,.02,.55,.43,.61],[-.23,.21,-.09,.48,.67,.58],[.19,.32,.03,.48,.76,.62],[.54,-.02,.09,.50,.48,.57],[0,-.15,.05,.77,.39,.60]];
   for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i);let radius=0;
    for(let k=0;k<lobes.length;k++){const [cx,cy,cz,rx,ry,rz]=lobes[k],ox=cx+.035*Math.sin(seed+k*2.1),oy=cy+.035*Math.cos(seed+k),a=x*x/(rx*rx)+y*y/(ry*ry)+z*z/(rz*rz),b=x*ox/(rx*rx)+y*oy/(ry*ry)+z*cz/(rz*rz),c=ox*ox/(rx*rx)+oy*oy/(ry*ry)+cz*cz/(rz*rz)-1,disc=b*b-a*c;
     if(disc<=0)continue;const r=(b+Math.sqrt(disc))/a,h=Math.max(.12-Math.abs(radius-r),0)/.12;radius=Math.max(radius,r)+h*h*.03;}
@@ -365,7 +382,7 @@ export function makeT1World(T){
   g.computeVertexNormals();return g;
  }
  const cloudMat=material('#e9e4d6',{roughness:1,metalness:0,fog:true});
- const cloudSites=[[-4.1,23.4,3.75,1.95,.95,1.02],[3.65,24.5,3.05,2.10,1.02,1.10],[5.05,28.3,3.95,1.36,.73,.82]];
+ const cloudSites=[[-4.25,22.0,4.5,1.08,.67,.70],[3.75,26.0,4.25,1.15,.73,.72],[5.1,31.5,5.0,.75,.48,.50]];
  const clouds=cloudSites.map(([u,d,y,sx,sy,sz],i)=>{const [x,z]=landPoint(u,d),o=mesh(cloudGeometry(i+11),cloudMat,x,y,z);o.name='art05-volume-cloud-'+i;o.scale.set(sx,sy,sz);o.rotation.y=Math.atan2(-rz,rx);o.castShadow=false;o.receiveShadow=false;return o;});
  // Soft procedural texture works in real Three AND headless geometry tests.
  // Each billboard has its own lifetime opacity: no visible hard sphere bubbles.
@@ -429,10 +446,12 @@ export function makeT1World(T){
   }else if(mode==='title'){
    const cycle=time%18,walk=cycle<5||cycle>=9&&cycle<14,p=cycle<5?cycle/5:cycle<9?1:cycle<14?1-(cycle-9)/5:0;chef.root.visible=true;door.rotation.y=0;chef.root.position.set(-.65+2.25*p,.04,3.05);chef.update(time*.64,{moving:walk&&!reduced,facing:cycle<9?'right':'left',working:false,carrying:false});
   }else{chef.root.visible=false;door.rotation.y=0;chef.update(time,{moving:false,facing:'front',working:false,carrying:false});}
-  slime.position.set(2.9+Math.sin(time*.38)*.55,.03+Math.max(0,Math.sin(time*2.1))*.15,3.7+Math.cos(time*.38)*.38);slimeBody.scale.y=.30+Math.sin(time*3.1)*.045;
-  mushroom.position.set(-2.8+Math.sin(time*.27)*.65,.03,3.6+Math.cos(time*.27)*.38);mushroom.rotation.z=Math.sin(time*2)*.09;
+  const sp=patrolAt(slimeRoute,time),mp=patrolAt(mushroomRoute,time,4),hop=sp.moving?Math.max(0,Math.sin(time*5.4))*.13:0;
+  slime.position.set(sp.x,surfaceY(landAcross(sp.x,sp.z),landDepth(sp.x,sp.z))+.035+hop,sp.z);slime.rotation.y=sp.facing;slimeBody.scale.set(.32-hop*.16,.31+hop*.24,.29-hop*.12);
+  mushroom.position.set(mp.x,surfaceY(landAcross(mp.x,mp.z),landDepth(mp.x,mp.z))+.035+(mp.moving?Math.max(0,Math.sin(time*4.2))*.055:0),mp.z);mushroom.rotation.y=mp.facing;mushroom.rotation.z=mp.moving?Math.sin(time*4.2)*.055:0;
+  splashRings.forEach((o,i)=>{const age=(time*.48+i/3)%1;o.scale.setScalar(.34+age*.72);o.material.opacity=.36*(1-age)*(.65+.35*(1-night));});
   waterTime.value=time;
-  smoke.forEach((o,i)=>{const age=(time*.20+i*.103+(i%3)*.013)%1,drift=age*age*.90;
+  smoke.forEach((o,i)=>{const age=(time*.20+i*.103+(i%3)*.013)%1,drift=age*age*.68;
    o.position.set(smokeOrigin.x+drift+Math.sin(age*6+time*.56+i*.4)*age*.12,smokeOrigin.y+age*1.66,smokeOrigin.z+Math.sin(age*3.5+i*.4)*age*.23);
    const size=.19+age*.76;o.scale.set(size*(1+age*.25),size*.86,1);o.material.rotation=Math.sin(i*1.73+time*.25)*.55;
    o.material.opacity=.44*smooth(age/.13)*(1-smooth((age-.47)/.53))*(1-night*.30);
@@ -441,7 +460,7 @@ export function makeT1World(T){
    o.position.set(origin.x+age*age*.24+Math.sin(age*5+i)*age*.06,origin.y+age*1.12,origin.z+age*.10);o.scale.set(size*(.85+age*.18),size*1.20,1);o.material.rotation=Math.sin(i*.9+time*.13)*.35;o.material.opacity=.33*smooth(age/.14)*(1-smooth((age-.42)/.58))*(1-night*.35);});
   trees.forEach(({crown,kind,seed})=>{{crown.rotation.z=Math.sin(time*.85+seed*.73)*.018;crown.rotation.x=Math.sin(time*.72+seed)*.012;}});
 
-  sign.rotation.z=Math.sin(time*1.7)*.055;flags.forEach((g,i)=>{g.rotation.x=Math.sin(time*2.4+i*.73)*.26;g.rotation.z=Math.sin(time*1.7+i)*.09;});flora.forEach((g,i)=>{g.rotation.z=Math.sin(time*1.35+i*.8)*.12;});
+  sign.rotation.z=Math.sin(time*.95)*.035;flags.forEach((g,i)=>{g.rotation.x=Math.sin(time*2.4+i*.73)*.26;g.rotation.z=Math.sin(time*1.7+i)*.09;});flora.forEach((g,i)=>{g.rotation.z=Math.sin(time*1.35+i*.8)*.12;});
   const clock=oddpotCelestialAt(hour),{day,evening}=clock,alt=clock.sun.altitude;
   sun.position.set(clock.sun.x/.84*12,Math.max(.9,alt*12),5);sun.intensity=day*(2.45+Math.max(0,alt)*.6);moonlight.position.set(clock.moon.x/.84*12,Math.max(.9,clock.moon.altitude*12),-2);sun.color.copy(colorA.set('#fff0d5').lerp(colorB.set('#ffb16a'),evening));
   sky.color.copy(colorA.set('#9bb6f2').lerp(colorB.set('#dbe9f4'),day));sky.intensity=.55+day*.66;sky.groundColor.set('#829568');moonlight.intensity=(1-day)*.64;glass.emissiveIntensity=.08+(1-day)*1.8;warm.intensity=(1-day)*(3.7+Math.sin(time*3.6)*.18);
@@ -455,7 +474,7 @@ export function makeT1World(T){
    orb.quaternion.copy(camera.quaternion);orb.scale.setScalar(w*size);orb.material.opacity=body.opacity;orb.visible=body.opacity>0;
   }
   const weatherId=presentation.weatherId,weatherStrength=presentation.weatherStrength??1,wet=weatherId==='rain',fog=weatherId==='mist';
-   clouds.forEach((c,i)=>{const [u,d,y]=cloudSites[i],[x,z]=landPoint(u+Math.sin(time*.042+i*1.6)*.38,d+Math.sin(time*.023+i)*.11);c.position.set(x,y+.035*Math.sin(time*.05+i),z);});
+   clouds.forEach((c,i)=>{const [u,d,y]=cloudSites[i],[x,z]=landPoint(u+Math.sin(time*(.034-i*.007)+i*1.6)*(.42-i*.08),d+Math.sin(time*.018+i)*.08);c.position.set(x,y+.035*Math.sin(time*.05+i),z);});
    cloudMat.color.copy(colorA.set('#71839d').lerp(colorB.set('#e9e4d6'),day)).lerp(new T.Color('#9aaab3'),(wet?.42:fog?.20:0)*weatherStrength);cloudMat.emissive.set('#62768f');cloudMat.emissiveIntensity=.16*(1-day);
   weatherFx.update(weatherId,time,wet?{x:-13,z:-13,w:26,d:24,height:6.8}:{x:-8,z:-5,w:16,d:15},{reduced,ground:(x,z)=>surfaceY(landAcross(x,z),landDepth(x,z)),allowed:(x,z)=>Math.abs(x)>3.8||z>2.8||z<-2.9,strength:weatherStrength,maxDrops:360});
   if(wet||fog){const k=weatherStrength;sun.intensity*=1-(wet?.60:.48)*k;sky.intensity*=1-.18*k;sunOrb.material.opacity*=1-(wet?.72:.48)*k;moonOrb.material.opacity*=1-(wet?.45:.28)*k;}
@@ -469,7 +488,7 @@ export function makeT1World(T){
  let compacted=false;
  function compactStatic(){
   if(compacted)return {before:0,after:0};compacted=true;
-  const dynamic=new Set([weatherFx.lines,weatherFx.leaves,weatherFx.mist,weatherFx.splashes,door,sign,chef.root,slime,mushroom,sunOrb,moonOrb,...clouds,...smoke,...canyonSteam,...motes,...flora,...flags,...trees.map(t=>t.crown)]);
+  const dynamic=new Set([weatherFx.lines,weatherFx.leaves,weatherFx.mist,weatherFx.splashes,door,sign,chef.root,slime,mushroom,sunOrb,moonOrb,...clouds,...smoke,...canyonSteam,...splashRings,...motes,...flora,...flags,...trees.map(t=>t.crown)]);
   const batches=new Map();let before=0;
   scene.updateMatrixWorld(true);
   function walk(o){
@@ -491,9 +510,9 @@ export function makeT1World(T){
   }
   return {before,after};
  }
- return {scene,camera,update,resize,weatherFx,door,chef,departureMates,sun,sunOrb,moonOrb,crown,chimney,smoke,smokeOrigin,trees,roofPlanes,ridgeLayers,groves,forest,canyon,canyonWalls,pool,waterSections,waterTime,riverLevel,riverHalf,terrainGrade,clouds,rockDetails,canyonSteam,ventOrigins,surfaceY,canopyGeo,farCanopyGeo,ground,terrainHeight,ridgeHeight,landDepth,landAcross,pathMask,meadowPockets,understory,sky,compactStatic};
+ return {scene,camera,update,resize,weatherFx,door,chef,departureMates,sun,sunOrb,moonOrb,crown,chimney,smoke,smokeOrigin,trees,roofPlanes,ridgeLayers,groves,forest,canyon,canyonWalls,pool,waterfall,splashRings,slime,mushroom,slimeRoute,mushroomRoute,patrolSafe,patrolAt,fallStart,fallEnd,waterSections,waterTime,riverLevel,riverHalf,terrainGrade,clouds,rockDetails,canyonSteam,ventOrigins,surfaceY,canopyGeo,farCanopyGeo,ground,terrainHeight,ridgeHeight,landDepth,landAcross,pathMask,meadowPockets,understory,sky,compactStatic};
 }
-export const T1_RENDERER_REVISION='cb3-art05.1';
+export const T1_RENDERER_REVISION='cb3-art06';
 export function enableT1(){
  let state=null,pending=false;const recovery=createRecovery();
  function leave(){if(!state)return;const {renderer,world,host}=state;state=null;const gs=new Set(),ms=new Set();world.scene.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.geometry)gs.add(o.geometry);for(const m of [].concat(o.material||[]))ms.add(m)});gs.forEach(g=>g.dispose());const textures=new Set();ms.forEach(m=>{if(m.map)textures.add(m.map);m.dispose();});textures.forEach(t=>t.dispose());renderer.dispose();renderer.forceContextLoss();renderer.domElement.remove();host.dataset.t1Renderer='2d';host.style.background='';}
