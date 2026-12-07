@@ -1,6 +1,9 @@
 # Oddpot Kitchen · 当前开发路线
 2026-12-07；现行流程 [AGENTS](../AGENTS.md)，历史不作新授权。
 
+## ART13A · 可视范围与夜间修复（候选）
+[规格](ART13A_VIEWPORT_NIGHT_SPEC.md)：先完成实际手机画面可见性及昼夜亮度回归；不扩玩法。
+
 ## ART13 · Night diner polish（候选）
 [规格](ART13_NIGHT_DINER_SPEC.md)：在 ART12 基础上按玩家反馈精修并完成发布验收，不重做镜头、不扩玩法；角色及其他场景后续另排。
 

@@ -41,7 +41,7 @@ const wx=dinerWorldX,wz=dinerWorldZ;
   return {view:'restaurant',half:Math.max(5.65/aspect,8.35),aspect,position:[5,23,25],target:[5,0,8.7]};
  }
 // ART11: opt-in, fixed heading, same real scene and interaction projection.
-export const Y2_CAMERA_LAB_REVISION='cb3-art13-diner';
+export const Y2_CAMERA_LAB_REVISION='cb3-art13a-diner';
 export const Y2_CAMERA_PROFILES=Object.freeze({
  a:Object.freeze({label:'A · 55° 正交（原版）',pitch:54.7}),
  b:Object.freeze({label:'B · 50° 正交',pitch:50}),
@@ -94,7 +94,22 @@ export function y2Art12Camera(frame,layout){
   if(horizontalFit>distance){distance=horizontalFit;limiter='horizontal';}
   if(verticalFit>distance){distance=verticalFit;limiter='vertical';}
  }
+ // ART13A: preserve D heading and the play envelope, but also fit the near meadow.
+ // The visible strip must accommodate plants outside the physical side wall.
+ for(const xx of [-.94,10.94]){
+  const yy=.42,zz=6.1,depth=(yy-y)*si+(zz-z)*co;
+  const fit=depth+Math.abs(xx-x)/(tangent*frame.aspect*.94);
+  if(fit>distance){distance=fit;limiter='meadow';}
+ }
  return {...frame,target,position:[x,y+distance*si,z+distance*co],cameraProfile:'d',projection:'perspective',fov:22,art12Limiter:limiter};
+}
+// Primary foliage lies immediately outside the foundation, not in the distant meadow.
+export const ART13A_NEAR_POCKETS=Object.freeze([[-.83,2.65,.28,.69],[-.83,5.45,.28,.76],[-.85,8.0,.28,.75],[10.83,3.2,.28,.72],[10.83,5.95,.28,.76],[10.85,8.6,.28,.75]]);
+export function art13aFireflyPositions(){
+ return Array.from({length:16},(_,i)=>{
+  const [x,z]=ART13A_NEAR_POCKETS[i%ART13A_NEAR_POCKETS.length],a=i*2.399;
+  return [x+.11*Math.cos(a),.38+.23*(.5+.5*Math.sin(i*1.7)),z+.38*Math.sin(a)];
+ }).flat();
 }
 function makeCameraLab(){
  if(!labEnabled)return null;
@@ -256,7 +271,7 @@ function createDiner(T){
  const art12Exterior=group(scene);art12Exterior.name='art12-exterior';art12Exterior.visible=false;
  const exteriorGround=-.445,land=new T.PlaneGeometry(100,110,100,110);land.rotateX(-Math.PI/2);
  const lp=land.attributes.position,colors=[],grassBase=new T.Color('#85a458'),grassLight=new T.Color('#a6bc70'),grassShade=new T.Color('#557746'),soil=new T.Color('#cbb083'),tint=new T.Color();
- const pockets=[[-1.55,3.4,1.15,.95],[-1.4,9.3,1.2,1.4],[11.6,5.8,1.25,1.2],[11.5,12.1,1.35,1.45],[-.7,18.8,1.5,1.05],[9.7,19.3,1.4,1.1],[2.2,-.75,1.3,.85],[8.7,-1.1,1.35,.95],[-3.1,22.3,1.65,1.25],[12.8,21.6,1.65,1.3]];
+ const pockets=[...ART13A_NEAR_POCKETS,[-1.55,3.4,1.15,.95],[-1.4,9.3,1.2,1.4],[11.6,5.8,1.25,1.2],[11.5,12.1,1.35,1.45],[-.7,18.8,1.5,1.05],[9.7,19.3,1.4,1.1],[2.2,-.75,1.3,.85],[8.7,-1.1,1.35,.95],[-3.1,22.3,1.65,1.25],[12.8,21.6,1.65,1.3]];
  const smooth=(a,b,x)=>{const q=clamp((x-a)/(b-a),0,1);return q*q*(3-2*q);};
  const pathCenter=z=>5+.65*Math.sin((z-17)*.16);
  const pathMask=(x,z)=>smooth(16.4,17.1,z)*(1-smooth(1.22,1.8,Math.abs(x-pathCenter(z))+.11*Math.sin(z*1.6)));
@@ -294,20 +309,20 @@ function createDiner(T){
  const blades=[],shrubs=[],rocks=[],bladePalette=['#739b49','#a4b961','#52763d','#839e58'];
  for(let i=0;i<pockets.length;i++){const [cx,cz,rx,rz]=pockets[i];for(let j=0;j<13;j++){
    const a=i*2.37+j*2.399,r=.18+.75*Math.sqrt((j+.5)/13),x=cx+Math.cos(a)*rx*r,z=cz+Math.sin(a)*rz*r;
-   if((x>-.54&&x<10.54&&z>.48&&z<16.78)||pathMask(x,z)>.12)continue;
+   if((x>-.58&&x<10.58&&z>.48&&z<16.78)||pathMask(x,z)>.12)continue;
    const h=.25+.22*(.5+.5*Math.sin(j*2.1+i));blades.push([x,z,exteriorGround+h*.5,.22,h,.30,a,bladePalette[(i+j)%4]]);
   }
-  if(i%2===0)shrubs.push([cx,cz,exteriorGround+.09,.72,.55,.67,i*2.4]);
+  const near=i<ART13A_NEAR_POCKETS.length;
+  if(i%2===0)shrubs.push([cx,cz,exteriorGround+.09,near?.46:.72,near?.43:.55,near?.56:.67,i*2.4]);
   else rocks.push([cx,cz,exteriorGround+.065,.34,.16,.25,i*2.4]);
  }
  const grassBatch=plantBatch('art12-meadow-grass',makeArtGrass(T),new T.MeshStandardMaterial({color:'#ffffff',side:T.DoubleSide,roughness:1}),blades);
  const shrubBatch=plantBatch('art12-meadow-shrubs',makeArtShrub(T,1),new T.MeshStandardMaterial({color:'#91a96c',vertexColors:true,side:T.DoubleSide,roughness:.95}),shrubs);
  const rockBatch=plantBatch('art12-meadow-rocks',makeArtRock(T,1),new T.MeshStandardMaterial({color:'#a39e87',vertexColors:true,roughness:.96}),rocks);
  // ART13: exterior fireflies, a single draw with no extra light or shadow.
- const fireflyPositions=[];
- for(let i=0;i<16;i++){const [x,z]=pockets[i%pockets.length];fireflyPositions.push(x+.35*Math.cos(i*2.4),exteriorGround+.43+.20*Math.sin(i*1.7),z+.36*Math.sin(i*2.4));}
+ const fireflyPositions=art13aFireflyPositions();
  const fireflyGeo=new T.BufferGeometry();fireflyGeo.setAttribute('position',new T.Float32BufferAttribute(fireflyPositions,3));
- const fireflyMat=new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{time:{value:0},motion:{value:1},pixelRatio:{value:1}},vertexShader:'uniform float time;uniform float motion;uniform float pixelRatio;varying float glow;void main(){float seed=position.x*1.7+position.z*.9;vec3 p=position+motion*vec3(.17*sin(time*.65+seed),.11*sin(time*.9+seed),.15*cos(time*.53+seed));glow=.35+.65*(.5+.5*sin(time*.85*motion+seed));gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.0);gl_PointSize=5.0*pixelRatio;}',fragmentShader:'varying float glow;void main(){float r=length(gl_PointCoord-.5)*2.0;float a=pow(max(0.0,1.0-r),2.0)*glow;gl_FragColor=vec4(.90,1.0,.49,a);}',blending:T.AdditiveBlending});
+ const fireflyMat=new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{time:{value:0},motion:{value:1},pixelRatio:{value:1}},vertexShader:'uniform float time;uniform float motion;uniform float pixelRatio;varying float glow;void main(){float seed=position.x*1.7+position.z*.9;vec3 p=position+motion*vec3(.17*sin(time*.65+seed),.11*sin(time*.9+seed),.15*cos(time*.53+seed));glow=.35+.65*(.5+.5*sin(time*.85*motion+seed));gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.0);gl_PointSize=8.0*pixelRatio;}',fragmentShader:'varying float glow;void main(){float r=length(gl_PointCoord-.5)*2.0;float a=(.70*(1.0-smoothstep(.12,.48,r))+.30*pow(max(0.0,1.0-r),2.0))*glow;gl_FragColor=vec4(.94,1.0,.53,a);}',blending:T.AdditiveBlending});
  const fireflies=new T.Points(fireflyGeo,fireflyMat);fireflies.name='art13-fireflies';fireflies.visible=false;art12Exterior.add(fireflies);
  // ART12-C: tie existing kitchen props together at the wall and below foot level.
  const art12Kitchen=group(scene);art12Kitchen.name='art12-kitchen-structure';art12Kitchen.visible=false;
@@ -412,7 +427,7 @@ function createDiner(T){
  for(const x of [2.45,7.55]){cyl(scene,x,2.15,2.46,.36,.70,.35,iron,32);cyl(scene,x,2.67,2.46,.14,.14,.85,iron);cyl(scene,x,1.96,2.46,.72,.72,.06,brass,32);}
  const hemi=new T.HemisphereLight('#e0e7da','#76634d',1.58);scene.add(hemi);const sun=new T.DirectionalLight('#ffdfb1',3.1);sun.position.set(-3,10,4);sun.target.position.set(5,0,6);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-9,right:9,top:9,bottom:-9,near:.5,far:35});sun.shadow.normalBias=.03;scene.add(sun,sun.target);
  // Gentle indirect warm bounce across the dining room, with no new visible lamp or halo.
- const diningFill=[.52,.74].map(z=>{const l=new T.PointLight('#ffe0ba',0,4.25,2);l.position.set(5,2.65,wz(z));l.castShadow=false;scene.add(l);return l;});
+ const diningFill=[.52,.74].map(z=>{const l=new T.PointLight('#ffe0ba',0,6.5,2);l.position.set(5,2.65,wz(z));l.castShadow=false;scene.add(l);return l;});
  const lanterns=[];for(const x of [2.2,7.8]){box(scene,x,2.25,1.59,.19,.34,.19,brass,.04);ball(scene,x,2.25,1.72,.11,.14,.11,flameMat);const l=new T.PointLight('#ffbf79',3,5,1.8);l.position.set(x,2.25,1.95);scene.add(l);lanterns.push(l);for(const k of [-1,1])box(scene,x+k*.15,2.25,1.76,.035,.36,.035,brass,.009);box(scene,x,2.44,1.72,.36,.065,.28,brass,.018);box(scene,x,2.06,1.72,.36,.065,.28,brass,.018);}
  // Guest models are independent of staff and selected by the actual segment.
  // Real roles have different silhouettes, not simply a recolored chef.
@@ -455,23 +470,28 @@ function createDiner(T){
     sun.position.set(evening?-5:1,evening?12:17,evening?10:9);sun.shadow.normalBias=.018;sun.shadow.bias=-.00025;sun.shadow.radius=4;hemi.groundColor.set(evening?'#46524d':'#81916a');
     const weather=ldWeatherId(s),wet=weather==='rain',fog=weather==='mist';
     scene.background.set(evening?'#15252c':'#343b36');
-    ground.material.color.set(evening?'#43566b':'#ffffff');
-    grassBatch.material.color.set(evening?'#627d8d':'#ffffff');
-    shrubBatch.material.color.set(evening?'#556b76':'#91a96c');
-    rockBatch.material.color.set(evening?'#64747d':'#a39e87');
+    ground.material.color.set(evening?'#b3c4da':'#ffffff');
+    ground.material.emissive.set(evening?'#33485e':'#000000');ground.material.emissiveIntensity=evening?.32:0;
+    grassBatch.material.color.set(evening?'#c0d0e0':'#ffffff');
+    shrubBatch.material.color.set(evening?'#819a96':'#91a96c');
+    rockBatch.material.color.set(evening?'#9ca8b6':'#a39e87');
     if(evening){
-     hemi.color.set('#9bb4d4');hemi.intensity=wet?.65:.79;
-     sun.color.set('#a9c5ea');sun.intensity=wet?.42:fog?.50:.66;
-     for(const l of lanterns)l.intensity=5.2;
-     for(const l of diningFill)l.intensity=1.45;
+     hemi.color.set('#b7cce9');hemi.intensity=wet?1.02:1.23;
+     hemi.groundColor.set('#77818a');
+     sun.color.set('#a9c5ea');sun.intensity=wet?.50:fog?.64:.85;
+     for(const l of lanterns)l.intensity=6.1;
+     for(const l of diningFill)l.intensity=4.1;
      for(const item of tables){item.wick.visible=item.p.visible;item.candle.intensity=item.p.visible?.82:0;}
     }
-    fireflies.visible=evening&&!wet&&!fog;
-    fireflyMat.uniforms.time.value=t;fireflyMat.uniforms.motion.value=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches?0:1;fireflyMat.uniforms.pixelRatio.value=renderer.getPixelRatio();
+    fireflies.visible=evening&&!wet&&!fog&&frame.view==='restaurant';
+    fireflyMat.uniforms.time.value=t;fireflyMat.uniforms.motion.value=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches?0:1;fireflyMat.uniforms.pixelRatio.value=dpr;
    }else{scene.background.set('#343b36');fireflies.visible=false;sun.position.set(-3,10,4);sun.shadow.normalBias=.03;sun.shadow.bias=0;sun.shadow.radius=1;hemi.groundColor.set('#76634d');}
    element.dataset.art13Night=art12&&evening?'1':'0';element.dataset.art13Fireflies=fireflies.visible?'16':'0';
   element.dataset.art12LockedStorage=art12&&stoves[2].reserve.visible?'1':'0';element.dataset.art12RugCount=art12?String(tables.filter(q=>q.rug.visible).length):'0';
-  camera.updateMatrixWorld(true);renderer.render(scene,camera);element.dataset.nf11DrawCalls=String(renderer.info.render.calls);element.dataset.nf11Triangles=String(renderer.info.render.triangles);
+  camera.updateMatrixWorld(true);
+  const inFrame=(x,y,z)=>{const q=tmp.set(x,y,z).project(camera);return Math.abs(q.x)<.98&&Math.abs(q.y)<.98&&Math.abs(q.z)<1;};
+  if(art12){element.dataset.art13aVisibleGrass=String(blades.filter(([x,z,y])=>inFrame(x,y,z)).length);let visible=0;if(fireflies.visible)for(let i=0;i<fireflyPositions.length;i+=3){const [x,y,z]=fireflyPositions.slice(i,i+3),seed=x*1.7+z*.9,m=fireflyMat.uniforms.motion.value;if(inFrame(x+m*.17*Math.sin(t*.65+seed),y+m*.11*Math.sin(t*.9+seed),z+m*.15*Math.cos(t*.53+seed)))visible++;}element.dataset.art13aVisibleFireflies=String(visible);}else{element.dataset.art13aVisibleGrass='0';element.dataset.art13aVisibleFireflies='0';}
+  renderer.render(scene,camera);element.dataset.nf11DrawCalls=String(renderer.info.render.calls);element.dataset.nf11Triangles=String(renderer.info.render.triangles);
   const c=canvas.getContext('2d');c.clearRect(0,0,w,h);
   if(!v){const section=parent.closest('.v016-scene');if(section){
    const anchors={stock:[.155,1.73/12,1.72],book:[.83,1.6/12,1.63],bento:[.245,.408,1.15],crew:[.755,.408,1.18],door:[.50,.93,.05]};

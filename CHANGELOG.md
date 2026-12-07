@@ -1,3 +1,6 @@
+# v0.16-CB3-ART13A · Viewport and night hotfix（候选）
+- D 镜头适度横向留白、近墙低植被/萤火虫、冷蓝室外与暖色室内亮度修复；新增投影范围断言。[规格](docs/ART13A_VIEWPORT_NIGHT_SPEC.md)。完整 L2 和真机观感待核。
+
 # v0.16-CB3-ART13 · Night diner polish（候选）
 - 厨位边缘矩形碰撞与操作点、红桌布、真实窗洞与低侧墙、草簇及生活小物、夜间冷暖分区及轻量萤火虫。[规格](docs/ART13_NIGHT_DINER_SPEC.md)。待完整 L2 与真机观感验收。
 

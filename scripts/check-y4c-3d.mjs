@@ -192,7 +192,7 @@ import {oddpotCelestialAt} from '../src/celestial_clock.js';
  world.scene.traverse(o=>{if(o.isInstancedMesh)o.dispose();o.geometry?.dispose();if(o.material){for(const m of [].concat(o.material))m.dispose();}});
 }
 
-import {y2Layout,y2CameraFrame,y2ApplyCamera,y2CameraExperiment,Y2_CAMERA_PROFILES,y2Art12Camera,y2Art12Envelope} from '../src/three_y2_diner.js';
+import {y2Layout,y2CameraFrame,y2ApplyCamera,y2CameraExperiment,Y2_CAMERA_PROFILES,y2Art12Camera,y2Art12Envelope,ART13A_NEAR_POCKETS,art13aFireflyPositions} from '../src/three_y2_diner.js';
 import {makeChefZ2c9} from '../src/three_z2c9_kett.js';
 import {makeChefZ2c9b} from '../src/three_z2c9b_kett.js';
 import {makeChefY2} from '../src/three_y2b_chef.js';
@@ -238,6 +238,10 @@ for(const [w,h] of [[320,500],[390,620],[430,710],[320,320],[475,315],[320,110]]
   const base=y2CameraFrame(phase,w,h,layout),frame=y2Art12Camera(base,layout);
   const camera=new T.PerspectiveCamera(22,frame.aspect,.1,200);y2ApplyCamera(camera,frame);
   assert.equal(frame.cameraProfile,'d');assert.equal(camera.fov,22);
+  const onScreen=([x,y,z])=>{const q=new T.Vector3(x,y,z).project(camera);return Math.abs(q.x)<.98&&Math.abs(q.y)<.98&&Math.abs(q.z)<1;};
+  assert.ok(ART13A_NEAR_POCKETS.filter(([x,z])=>onScreen([x,-.2,z])).length>=4,'near meadow in real camera '+w+'x'+h);
+  const fly=art13aFireflyPositions(),visible=Array.from({length:fly.length/3},(_,i)=>fly.slice(i*3,i*3+3)).filter(onScreen).length;
+  assert.ok(visible>=8,'firefly base positions in real camera '+w+'x'+h+' '+visible);
   assert.ok(Math.abs(Math.atan2(frame.position[1],frame.position[2]-frame.target[2])*180/Math.PI-50)<1e-8);
   for(const p of y2Art12Envelope(layout)){
    const q=new T.Vector3(...p).project(camera);
@@ -435,7 +439,10 @@ for(const count of [3,4]){
   await page.addInitScript(s=>localStorage.setItem('oddpot-cb3-trial-v1',JSON.stringify(s)),fixture);
   await page.goto(url+'?render=3d&cb3=1&title=skip',{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>document.querySelector('canvas[data-art13-night="1"][data-art13-fireflies="16"]')&&document.documentElement.dataset.oddpot3d==='active',null,{timeout:30000});
-  await page.screenshot({path:out+'/art13-clear-night-service-390.png'});assert.deepEqual(errors,[]);
+  const room=page.locator('canvas[data-art13-night="1"]');
+  await page.waitForFunction(()=>{const c=document.querySelector('canvas[data-art13-night="1"]');return Number(c?.dataset.art13aVisibleGrass)>=12&&Number(c?.dataset.art13aVisibleFireflies)>=6;},null,{timeout:15000});
+  console.log('ART13A real canvas projection',await room.evaluate(c=>({grass:c.dataset.art13aVisibleGrass,fireflies:c.dataset.art13aVisibleFireflies,width:c.clientWidth,height:c.clientHeight})));
+  await page.screenshot({path:out+'/art13a-clear-night-service-390.png'});assert.deepEqual(errors,[]);
  }finally{await page.close();}
 }
 // LD02C actual rainy night: light only the existing four tabletops.
