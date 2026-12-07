@@ -3,7 +3,7 @@ import {oddpotPhaseHour} from '../src/celestial_clock.js';
 const app=readFileSync(new URL('../src/app.js',import.meta.url),'utf8');
 const css=readFileSync(new URL('../src/formal_ui_v2.css',import.meta.url),'utf8');
 const hour=new Function('oddpotPhaseHour',app.slice(app.indexOf('function t3WorkHour('),app.indexOf('function t3Workstation('))+';return t3WorkHour;')(oddpotPhaseHour);
-test('T3 display clock preserves legacy and uses ART14 CB3 times',()=>{const s={cb3Trial:true,cycle:1,day:1};for(const p of ['forecast','field'])assert.equal(hour(p,s),'07:12');for(const p of ['research','menu']){assert.equal(hour(p),'12:00');assert.equal(hour(p,s),'14:00');assert.equal(hour(p,{...s,prepReachedDay:'1-1'}),'17:00');}assert.equal(hour('prep',s),'17:00');assert.equal(hour('service',s),'18:00');});
+test('T3 display clock preserves legacy and uses ART14 CB3 times',()=>{const s={cb3Trial:true,cycle:1,day:1};for(const p of ['forecast','field'])assert.equal(hour(p,s),'清晨');for(const p of ['research','menu']){assert.equal(hour(p),'午后');assert.equal(hour(p,s),'午后');assert.equal(hour(p,{...s,prepReachedDay:'1-1'}),'黄昏');}assert.equal(hour('prep',s),'黄昏');assert.equal(hour('service',s),'夜间');});
 test('T3 semantics distinguish free navigation, research, and time boundary',()=>{for(const [act,kind] of [['ui2-depart','navigate'],['back-from-departure','navigate'],['start-research','core'],['to-menu','navigate'],['back-to-research','navigate'],['to-prep','advance'],['skip-field','alternate'],['t3-depart','advance']])assert.match(app,new RegExp("t3Tool\\('"+act+"',[^\\n]*?'"+kind+"'"));assert.ok(css.includes('.t3-advance'));assert.ok(css.includes('.t3-core'));assert.ok(app.includes('!canMenu(game)'));});
 test('T3 route card selects before explicit departure; old entry retains direct route',()=>{const click=app.slice(app.indexOf("const route=e.target.closest('[data-route]')"),app.indexOf("const item=e.target.closest('[data-ingredient]')"));assert.match(click,/t3RouteDraft=route.dataset.route;render\(\)\}return\}const entered=enterField/);assert.ok(app.includes("if(act==='t3-depart'){if(formalCBChapter(game))t3EnterRoute(t3RouteDraft)"));assert.ok(app.includes("if(selectedRegion!==region.dataset.region)t3RouteDraft=''"));});
 
@@ -17,7 +17,7 @@ test('T3a preparation uses the same semantic component and existing opening guar
 });
 
 test('T3b full cycle visual scope is separate from the workstation clock',()=>{
- assert.equal(hour('report'),'02:00');assert.equal(hour('upgrade'),'02:00');
+ assert.equal(hour('report'),'深夜');assert.equal(hour('upgrade'),'深夜');
  assert.match(app,/formalCBChapter\(game\)\?'t3b-hearthcraft'/);
  assert.match(app,/t3Workstation\(\)\|\|\['report','upgrade'\]\.includes\(game.phase\)/);
  assert.match(app,/t3Tool\('to-upgrade','home','食堂成长','navigate'/);

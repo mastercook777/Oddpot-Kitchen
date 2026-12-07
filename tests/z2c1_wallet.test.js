@@ -17,6 +17,6 @@ test('Z2c1 morning and non-live route use a single compact HUD with real resourc
 
 test('R4.5 actual CB3 chapter uses the compact HUD with real resources',()=>{
  const g=newCB3Trial(15742);g.phase='forecast';g.coins=92;g.reputation=7;
- assert.ok(formalCBChapter(g));const home=render(g);assert.match(home,/r45-hud/);assert.match(home,/开店前/);assert.match(home,/07:12/);assert.match(home,/第 2 天/);assert.match(home,/当前金币 92/);assert.match(home,/声望 7 · 4 座/);assert.match(home,/data-act="settings"/);
- g.phase='field';g.field=null;assert.match(render(g),/门前整装/);assert.match(render(g),/07:12/);assert.match(render(g),/背包容量/);
+ assert.ok(formalCBChapter(g));const home=render(g);assert.match(home,/r45-hud/);assert.match(home,/开店前/);assert.match(home,/清晨/);assert.match(home,/第 2 天/);assert.match(home,/当前金币 92/);assert.match(home,/声望 7 · 4 座/);assert.match(home,/data-act="settings"/);
+ g.phase='field';g.field=null;assert.match(render(g),/门前整装/);assert.match(render(g),/清晨/);assert.match(render(g),/背包容量/);
 });

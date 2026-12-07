@@ -1,4 +1,4 @@
-import {oddpotRoomLight,oddpotLightFrame} from './celestial_clock.js?v=cb3-art14';
+import {oddpotRoomLight,oddpotLightFrame} from './celestial_clock.js?v=cb3-art14b';
 import {makeArtGrass,makeArtRock,makeArtShrub} from './three_y5d_landscape.js?v=art02a2';
 import {makeLD02Weather} from './three_ld02_weather.js?v=cb3-ld02d';
 import {disposeSceneRenderer} from './ui_foundation_z2ed0.js?v=z2ed0';
