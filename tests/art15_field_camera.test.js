@@ -2,10 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {y3CameraFrame,y3CameraPose,y3CameraProfile} from '../src/three_y3_forest.js';
 import {fieldCamera} from '../src/field_camera_v011b1.js';
-test('ART15 opt-in is isolated to explicit CB3 and unknown values preserve A',()=>{
+test('ART16 defaults to C only for explicit CB3, preserves A/B and unknown fallback',()=>{
  assert.equal(y3CameraProfile('?cb3=1&fieldCameraLab=b',true),'b');
  assert.equal(y3CameraProfile('?cb3=1&fieldCameraLab=c',true),'c');
- for(const [q,cb3] of [['?cb3=1',true],['?fieldCameraLab=c',true],['?cb3=1&fieldCameraLab=c',false],['?cb3=1&fieldCameraLab=d',true]])assert.equal(y3CameraProfile(q,cb3),'a');
+ assert.equal(y3CameraProfile('?cb3=1',true),'c');assert.equal(y3CameraProfile('?cb3=1&fieldCameraLab=a',true),'a');
+ for(const [q,cb3] of [['?fieldCameraLab=c',true],['?cb3=1&fieldCameraLab=c',false],['?cb3=1&fieldCameraLab=d',true]])assert.equal(y3CameraProfile(q,cb3),'a');
 });
 test('ART15 original ground coverage across portrait viewports, shake and edge positions',()=>{
  const baseSin=Math.sin(55*Math.PI/180);
