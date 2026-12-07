@@ -106,6 +106,16 @@ function createDiner(T){
  function box(p,x,y,z,w,h,d,m,soft=0){const k=[w,h,d].join(':');if(!boxCache.has(k))boxCache.set(k,new T.BoxGeometry(w,h,d));return mesh(p,soft?rounded(w,h,d,soft):boxCache.get(k),m,x,y,z);}
  function cyl(p,x,y,z,a,b,h,m,n=20){const k=[a,b,h,n].join(':');if(!cylCache.has(k))cylCache.set(k,new T.CylinderGeometry(a,b,h,n));return mesh(p,cylCache.get(k),m,x,y,z);}
  function ball(p,x,y,z,a,b,c,m){const o=mesh(p,sphere,m,x,y,z);o.scale.set(a,b,c);return o;}
+ // ART10: hand-authored variation is stable by furniture identity, never by frame.
+ const fabric=[mat('#9d5548'),mat('#63806b'),mat('#b78c54'),mat('#72868f')],plaster=mat('#e1cfab',.96),linen=mat('#e7d7b5',.98),terracotta=mat('#ad6747',.91);
+ const tableStyles=[{color:0,width:.39,offset:-.035,angle:-.035,accent:'vase'},{color:1,width:.45,offset:.035,angle:.024,accent:'bowl'},{color:2,width:.32,offset:-.045,angle:.045,accent:'none'},{color:3,width:.42,offset:.018,angle:-.028,accent:'vase'}];
+ // A continuous cloth follows the tabletop and droops over the far edge. No gameplay footprint.
+ function runner(p,style){
+  const pos=[],uv=[],idx=[],rows=[[.53,.852], [.22,.854],[-.10,.853],[-.40,.854],[-.55,.846],[-.577,.80],[-.589,.725]];
+  for(let j=0;j<rows.length;j++){const [z,y]=rows[j];for(let k=0;k<=4;k++){const u=k/4,x=(u-.5)*style.width+style.offset+.012*Math.sin(j*.95+k*1.2),wave=.004*Math.sin(k*2+j*.8)+(j>4?.009*Math.sin(k*2):0);pos.push(x,y+wave,z);uv.push(u,j/(rows.length-1));if(j&&k){const a=j*5+k;idx.push(a-6,a-1,a,a-6,a,a-5);}}}
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();
+  const m=fabric[style.color].clone();m.side=T.DoubleSide;const o=mesh(p,g,m,0,0,0);o.name='art10-cloth';o.rotation.y=style.angle;o.castShadow=false;return o;
+ }
  const dishes=makeDishFactory(T,rounded,RECIPES),guestFactory=makeGuestFactory(T,rounded);
  const plate=(p,x,y,z)=>dishes.create(p,x,y,z);
  // Real 10x12 floor: same x/z normalization for all furniture and actors.
@@ -116,7 +126,7 @@ function createDiner(T){
  function staticBox(x,y,z,w,h,d,m){const key=[w.toFixed(5),h,d,m.uuid].join(':');let b=staticBatches.get(key);if(!b){b={w,h,d,m,points:[]};staticBatches.set(key,b);}b.points.push([x,y,z]);}
  const woods=['#ac8059','#bb9168','#a57852','#bd9266'].map(c=>mat(c));
  const tiles=['#8d9381','#a3a38d','#959780'].map(c=>mat(c,.92));
- for(let j=0;j<23;j++)for(let i=0;i<7;i++){const a=Math.max(0,i*1.6-(j%2)*.8),b=Math.min(10,i*1.6-(j%2)*.8+1.6);if(b>a+.025)staticBox((a+b)/2,.02,1.35+j*.58,b-a-.018,.035,.56,woods[(i+j*3)%4]);}
+ for(let j=0;j<23;j++)for(let i=0;i<7;i++){const a=Math.max(0,i*1.6-(j%2)*.8),b=Math.min(10,i*1.6-(j%2)*.8+1.6);if(b>a+.025)staticBox((a+b)/2,.02,1.35+j*.58,b-a-.018,.035,.56,woods[((i*13+j*7+i*j*3+j*j)%11)%4]);}
  for(let j=0;j<5;j++)for(let i=0;i<14;i++)staticBox(i*.714+.357,.05,1.6+j*.66,.69,.04,.64,tiles[(i+j*2)%3]);
  box(scene,5,1.52,1.20,10.35,3.04,.35,mortar);
  const wallStones=['#b1a58f','#a59b87','#bcb099'].map(c=>mat(c,.93));
@@ -128,9 +138,19 @@ function createDiner(T){
  box(scene,5,3.05,1.30,10.45,.22,.44,wood,.04);
  box(scene,5,1.78,1.48,1.78,1.48,.10,mat('#8ab7b5'));for(const x of [4.09,5,5.91])box(scene,x,1.78,1.56,.11,1.60,.14,dark,.02);for(const y of [1.0,1.78,2.56])box(scene,5,y,1.56,1.9,.13,.17,dark,.025);box(scene,5,.92,1.62,2,.12,.42,top,.03);
  for(const x of [3.4,6.6]){box(scene,x,1.53,1.48,.15,2.95,.28,wood,.03);}
- const pantry=group(scene,1.55,0,1.73);box(pantry,0,1.03,0,1.8,2.06,.52,dark,.04);for(let j=0;j<3;j++){box(pantry,0,.56+j*.56,.12,1.77,.085,.62,top,.025);for(let i=0;i<5;i++){const x=-.66+i*.33;cyl(pantry,x,.72+j*.56,.18,.11,.13,.24,[red,green,brass][(i+j)%3]);cyl(pantry,x,.86+j*.56,.18,.105,.105,.05,cream);}}
+ // Cream plaster over the upper masonry: retain the existing batched structure and low stone skirt.
+ for(const [x,w] of [[2.08,4.16],[7.96,4.08]])box(scene,x,2.13,1.51,w,1.78,.13,plaster,.04);
+ box(scene,5,2.79,1.51,1.82,.43,.13,plaster,.025);
+ for(const x of [.22,3.40,6.60,9.78]){box(scene,x,2.12,1.64,.16,1.80,.13,dark,.045);box(scene,x,1.24,1.57,.22,.14,.19,wood,.028);}
+ box(scene,5,1.24,1.58,9.8,.12,.14,wood,.03);
+ // One asymmetrical hanging cloth by the pantry, not mirrored on the other side.
+ const towel=group(scene,2.91,1.77,1.76);box(towel,0,.17,0,.31,.045,.06,wood,.015);
+ const towelGeo=new T.PlaneGeometry(.27,.46,5,5),tv=towelGeo.attributes.position;
+ for(let i=0;i<tv.count;i++){const x=tv.getX(i),y=tv.getY(i);tv.setZ(i,.035*Math.cos(x*27)+.018*Math.sin(y*10));tv.setY(i,y+.014*Math.sin(x*17));}tv.needsUpdate=true;towelGeo.computeVertexNormals();
+ const towelMat=linen.clone();towelMat.side=T.DoubleSide;mesh(towel,towelGeo,towelMat,0,-.04,.06).castShadow=false;
+ const pantry=group(scene,1.55,0,1.73);box(pantry,0,1.03,0,1.8,2.06,.52,dark,.04);for(let j=0;j<3;j++){box(pantry,0,.56+j*.56,.12,1.77,.085,.62,top,.025);for(let i=0;i<5;i++){const x=-.66+i*.33+.015*Math.sin(i*2+j),height=[.19,.28,.23,.16,.25][(i+j*2)%5],radius=[.095,.12,.105,.115,.10][(i*2+j)%5],base=.603+j*.56;cyl(pantry,x,base+height/2,.18,radius*.88,radius,height,[terracotta,green,brass,cream][(i+j*3)%4],16);cyl(pantry,x,base+height+.018,.18,radius*.84,radius*.87,.036,dark,16);}}
  const ledger=group(scene,8.3,1.6,1.6);box(ledger,0,0,0,1.12,.82,.13,dark,.035);box(ledger,0,0,.075,.93,.62,.035,cream,.02);for(let i=0;i<4;i++)box(ledger,0,.18-i*.115,.103,.65-i%2*.12,.025,.02,wood);
- for(const [a,b] of [[.075,.390],[.610,.925]]){const x=wx((a+b)/2),w=wx(b-a),z=wz(.408);box(scene,x,.43,z,w,.86,.48,wood,.04);box(scene,x,.91,z,w+.09,.16,.57,top,.04);for(let i=0;i<3;i++){const xx=x+(i-1)*w/3;box(scene,xx,.43,z+.25,w/3-.08,.64,.04,dark,.02);box(scene,xx,.43,z+.28,w/3-.18,.52,.03,wood,.02);box(scene,xx+.18,.56,z+.31,.09,.05,.04,brass,.015);}for(let j=0;j<3;j++)cyl(scene,x-.55+j*.22,1.10,z,.085,.10,.22,[red,green,brass][j]);}
+ for(const [a,b] of [[.075,.390],[.610,.925]]){const x=wx((a+b)/2),w=wx(b-a),z=wz(.408);box(scene,x,.43,z,w,.86,.48,wood,.04);box(scene,x,.91,z,w+.09,.16,.57,top,.04);for(let i=0;i<3;i++){const xx=x+(i-1)*w/3;box(scene,xx,.43,z+.25,w/3-.08,.64,.04,dark,.02);box(scene,xx,.43,z+.28,w/3-.18,.52,.03,wood,.02);box(scene,xx+.18,.56,z+.31,.09,.05,.04,brass,.015);}if(a<.2){for(let j=0;j<3;j++){const h=[.15,.23,.19][j];cyl(scene,x-.55+j*.23,1.0+h/2,z,.08,.10,h,[terracotta,green,cream][j],16);}}else{const board=box(scene,x-.46,1.017,z,.57,.045,.34,wood,.018);board.rotation.y=-.12;const bowl=cyl(scene,x+.53,1.06,z,.18,.12,.10,terracotta,20);bowl.rotation.y=.18;}}
  // The existing action buttons point at these real display props.
  const lunch=group(scene,2.45,1.02,wz(.408));box(lunch,0,.10,0,.58,.20,.37,wood,.035);box(lunch,0,.23,0,.62,.085,.41,top,.025);box(lunch,0,.16,0,.08,.26,.43,red,.015);
  const roster=group(scene,7.55,1.0,wz(.408));box(roster,0,.17,0,.47,.34,.13,dark,.025);box(roster,0,.17,.076,.40,.27,.025,cream,.015);for(let i=0;i<3;i++)box(roster,0,.24-i*.075,.095,.27,.018,.015,wood);
@@ -143,14 +163,18 @@ function createDiner(T){
  for(const x of [.85,9.15]){cyl(scene,x,.26,wz(.885),.22,.16,.48,wood);for(let i=0;i<5;i++)ball(scene,x+Math.cos(i*2.4)*.15,.62+Math.sin(i)*.07,wz(.885)+Math.sin(i*2.4)*.12,.15,.25,.13,green);}
  const alcoves=[.255,.745].map(x=>{const p=group(scene,wx(x),0,wz(.555));box(p,0,.04,0,2.65,.045,1.72,teal,.04);for(const dx of [-1.25,1.25])box(p,dx,.055,0,.035,.025,1.70,brass,.008);return p;});
  const tables=[],candleMat=new T.MeshStandardMaterial({color:'#fff0c9',emissive:'#ffbc72',emissiveIntensity:.45,roughness:.92});
- for(let i=0;i<4;i++){const p=group(scene);for(const x of [-.57,.57])for(const z of [-.37,.37])box(p,x,.34,z,.14,.68,.14,dark,.025);box(p,0,.76,0,1.65,.16,1.12,top,.045);box(p,0,.68,0,1.48,.10,.96,wood,.035);box(p,0,.85,0,.48,.025,1.14,teal,.009);
+ for(let i=0;i<4;i++){const p=group(scene);for(const x of [-.57,.57])for(const z of [-.37,.37])box(p,x,.34,z,.14,.68,.14,dark,.025);box(p,0,.75,0,1.65,.18,1.12,top,.075);box(p,0,.67,0,1.48,.10,.96,wood,.035);const style=tableStyles[i];runner(p,style);
   for(const x of [-1.02,1.02]){for(const dx of [-.16,.16])for(const dz of [-.16,.16])box(p,x+dx,.18,dz,.075,.36,.075,dark,.015);box(p,x,.39,0,.49,.12,.49,wood,.035);box(p,x,.465,0,.44,.08,.43,teal,.025);}
   // Tableware lies entirely on existing furniture; no new floor blockers.
-  const centerpiece=group(p,0,.88,-.38);cyl(centerpiece,0,.035,0,.082,.075,.07,brass,12);cyl(centerpiece,0,.13,0,.045,.050,.15,cream,12);const wick=ball(centerpiece,0,.235,0,.023,.044,.023,candleMat);wick.castShadow=false;wick.visible=false;
+  const centerpiece=group(p,[.0,.08,-.06,.035][i],.88,-.38);cyl(centerpiece,0,.035,0,.082,.075,.07,brass,12);cyl(centerpiece,0,.13,0,.045,.050,.15,cream,12);const wick=ball(centerpiece,0,.235,0,.023,.044,.023,candleMat);wick.castShadow=false;wick.visible=false;
   // Lights stay in scene even with fewer tables; zero intensity for unused seats.
   const candle=new T.PointLight('#ffd3a2',0,2.9,2);candle.castShadow=false;scene.add(candle);
-  for(const k of [-1,1]){const cup=group(p,k*.40,.875,.38);cyl(cup,0,.06,0,.077,.065,.12,teal,16);cyl(cup,0,.123,0,.072,.072,.009,dark,16);const handle=mesh(cup,new T.TorusGeometry(.042,.013,6,16),teal,k*.079,.067,0);handle.rotation.y=Math.PI/2;box(p,k*.40,.87,-.17,.27,.018,.11,cream,.004);}
-  const meals=[plate(p,-.40,.88,.04),plate(p,.40,.88,.04)];tables.push({p,meals,candle,wick});}
+  for(const k of [-1,1]){const cup=group(p,k*.40+.018*Math.sin(i*1.7+k),.875,.38+.018*Math.cos(i+k));cup.rotation.y=.26*Math.sin(i*2+k);cyl(cup,0,.06,0,.077,.065,.12,teal,16);cyl(cup,0,.123,0,.072,.072,.009,dark,16);const handle=mesh(cup,new T.TorusGeometry(.042,.013,6,16),teal,k*.079,.067,0);handle.rotation.y=Math.PI/2;box(p,k*.40,.87,-.17,.27,.018,.11,cream,.004);}
+  // Small center accents stay between the two plate/seat envelopes.
+  if(style.accent==='vase'){const g=group(p,.02,.85,.36);mesh(g,new T.LatheGeometry([[.06,0],[.105,.035],[.11,.11],[.068,.19],[.048,.21],[.058,.24]].map(a=>new T.Vector2(...a)),16),terracotta,0,0,0);for(let j=0;j<3;j++){const x=.035*Math.sin(j*2.4+i);const stem=cyl(g,x,.29+j*.024,.01,.009,.012,.16,green,6);stem.rotation.z=.16*(j-1);ball(g,x,.39+j*.025,.01,.035,.025,.035,j===1?cream:linen);}}
+  if(style.accent==='bowl'){const g=group(p,-.03,.85,.36);mesh(g,new T.LatheGeometry([[.055,0],[.105,.02],[.14,.075],[.12,.083],[.08,.035]].map(a=>new T.Vector2(...a)),16),terracotta,0,0,0);for(let j=0;j<3;j++)ball(g,(j-1)*.045,.07,.02,.033,.035,.033,j%2?green:red);}
+  const meals=[plate(p,-.40,.88,.04),plate(p,.40,.88,.04)];tables.push({p,meals,candle,wick,style,centerpiece});}
+ element.dataset.art10TableStyles=JSON.stringify(tableStyles);
  // LD02B cutaway frontage: low walls keep tables readable; central doorway stays clear.
  const front=group(scene),frontZ=wz(.985);
  for(const x of [2.02,7.98]){box(front,x,.25,frontZ,4.04,.50,.26,stone,.035);box(front,x,.53,frontZ,4.04,.10,.34,wood,.025);}
@@ -182,9 +206,9 @@ function createDiner(T){
   front.visible=!!id;const closed=s.phase==='report'||s.phase==='upgrade';doors[0].rotation.y=closed?0:-Math.PI*.48;doors[1].rotation.y=closed?0:Math.PI*.48;
   weatherFx.update(id,t,{x:.25,z:frontZ+.24,w:9.5,d:Math.max(.3,porchZ+1.45-frontZ-.24)},{reduced:reduce,ground:()=>.055,density:2.8,allowed:(x,z)=>x>.15&&x<9.85&&z>frontZ+.14&&z<porchZ+1.55});
   element.dataset.ldSplashCount=String(weatherFx.splashes.count);
-  const nightFill=ldRainNightFill(id,s.phase);for(let i=0;i<tables.length;i++){const item=tables[i],lit=nightFill&&item.p.visible;item.wick.visible=!!lit;item.candle.position.set(item.p.position.x,1.44,item.p.position.z-.38);item.candle.intensity=lit?.70+.025*Math.sin(t*.9+i*2.1):0;}
+  const nightFill=ldRainNightFill(id,s.phase);for(let i=0;i<tables.length;i++){const item=tables[i],lit=nightFill&&item.p.visible;item.wick.visible=!!lit;item.candle.position.set(item.p.position.x+item.centerpiece.position.x,1.44,item.p.position.z-.38);item.candle.intensity=lit?.70+.025*Math.sin(t*.9+i*2.1):0;}
   for(const l of diningFill)l.intensity=nightFill?.95:0;element.dataset.ldNightFill=nightFill?String(tables.filter(a=>a.wick.visible).length):'0';
-  hemi.color.set(wet?'#b7cedb':fog?'#d3d9d1':'#f1e6cf');hemi.intensity=(v?1.65:1.9)*(wet?.83:fog?.94:1);sun.color.set(wet?'#c4d3de':fog?'#dddcd1':'#ffdfaa');sun.intensity=(v?2.2:3.1)*(wet?.53:fog?.65:1);
+  hemi.color.set(wet?'#b7cedb':fog?'#d3d9d1':'#e0e7da');hemi.intensity=(v?1.38:1.58)*(wet?.87:fog?.95:1);sun.color.set(wet?'#c4d3de':fog?'#dddcd1':'#ffdfaa');sun.intensity=(v?2.25:3.05)*(wet?.60:fog?.72:1);
   element.dataset.ldWeather=id||'';element.dataset.ldWeatherFx=wet?'rain-porch':fog?'mist-porch':id==='breeze'?'leaves-porch':id==='clear'?'clear':'legacy';element.dataset.ldFrontage=id?'cutaway-door':'';
  }
  const flameMat=mat('#f2a052');flameMat.emissive.set('#ff842d');flameMat.emissiveIntensity=1.6;
@@ -203,7 +227,7 @@ function createDiner(T){
   stoves.push({p,flames,vessels,wisps});
  }
  for(const x of [2.45,7.55]){cyl(scene,x,2.15,2.46,.36,.70,.35,iron,32);cyl(scene,x,2.67,2.46,.14,.14,.85,iron);cyl(scene,x,1.96,2.46,.72,.72,.06,brass,32);}
- const hemi=new T.HemisphereLight('#e3e9cf','#76634d',1.9);scene.add(hemi);const sun=new T.DirectionalLight('#ffdfb1',3.1);sun.position.set(-3,10,4);sun.target.position.set(5,0,6);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-9,right:9,top:9,bottom:-9,near:.5,far:35});sun.shadow.normalBias=.03;scene.add(sun,sun.target);
+ const hemi=new T.HemisphereLight('#e0e7da','#76634d',1.58);scene.add(hemi);const sun=new T.DirectionalLight('#ffdfb1',3.1);sun.position.set(-3,10,4);sun.target.position.set(5,0,6);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-9,right:9,top:9,bottom:-9,near:.5,far:35});sun.shadow.normalBias=.03;scene.add(sun,sun.target);
  // Gentle indirect warm bounce across the dining room, with no new visible lamp or halo.
  const diningFill=[.52,.74].map(z=>{const l=new T.PointLight('#ffe0ba',0,4.25,2);l.position.set(5,2.65,wz(z));l.castShadow=false;scene.add(l);return l;});
  const lanterns=[];for(const x of [2.2,7.8]){box(scene,x,2.25,1.59,.19,.34,.19,brass,.04);ball(scene,x,2.25,1.72,.11,.14,.11,flameMat);const l=new T.PointLight('#ffbf79',3,5,1.8);l.position.set(x,2.25,1.95);scene.add(l);lanterns.push(l);for(const k of [-1,1])box(scene,x+k*.15,2.25,1.76,.035,.36,.035,brass,.009);box(scene,x,2.44,1.72,.36,.065,.28,brass,.018);box(scene,x,2.06,1.72,.36,.065,.28,brass,.018);}
@@ -238,7 +262,7 @@ function createDiner(T){
   for(const list of pool.values())for(const a of list)a.used=false;
   const guestModes=new Set(),guestSpecies=new Set();let eatCount=0,reviewCount=0;
   for(const a of actors){const m=actor(a.kind,a.id,a.kind==='appraiser'?'appraiser':a.kind==='boarResident'?'boar':ldCrewSpecies(s,a.kind));m.used=true;m.root.visible=true;let direction=a.direction==='up'?'back':a.direction==='down'?'front':a.direction;if(!direction&&m.last){const dx=a.x-m.last.x,dz=a.y-m.last.y;if(Math.hypot(dx,dz)>.0004)direction=Math.abs(dx)>Math.abs(dz)?dx<0?'left':'right':dz<0?'back':'front';}if(a.seat&&a.order)direction=(a.order.seatId??0)===0?'right':'left';m.facing=direction||m.facing||'front';m.last={x:a.x,y:a.y};m.root.position.set(wx(a.x),a.seat?.37:0,wz(a.y));if(a.kind==='appraiser')element.dataset.nf11AppraiserPose=JSON.stringify({x:m.root.position.x,z:m.root.position.z,walk:!!a.walk,direction:a.direction,activity:a.activity,t});if(a.order&&a.order.status==='entering'&&t-(a.order.doorAt??t)<.55){const q=clamp((t-(a.order.doorAt??t))/.55,0,1);m.root.position.z+=(1-q)*1.1;}const action=dinerAction(a,layout,s.cb3Trial&&s.phase!=='service'?null:v);if(m.stool){m.stool.visible=action.mode==='cook'&&!a.walk;if(m.stool.visible)m.root.position.y+=.12;}if(m.dish)m.dish.visible=action.mode==='carry';if(m.rank){m.rank.visible=(a.level||1)>1;m.rank.children[1].visible=(a.level||1)>2;}if(a.plate&&m.dish)m.dish.userData.setDish(a.plateRecipeId);const life=m.update(t,{id:a.guestId||a.id,order:a.order,waiting:!!a.waiting,facing:m.facing,moving:!!a.walk,working:action.mode==='cook',carrying:action.mode==='carry',seated:!!a.seat,eating:a.order?.status==='eating',review:a.order?.status==='review'});if(a.order&&life){guestModes.add(life.mode);guestSpecies.add(a.kind);if(life.mode==='eat')eatCount++;if(life.mode==='review')reviewCount++;}if(action.mode==='cook'){const st=action.station,dx=wx(st.x-a.x),dz=wz(st.z-a.y);m.root.rotation.y=Math.atan2(dx,dz);}const target=action.mode==='cook'?new T.Vector3(wx(action.station.x),({WOK:.95,POT:1.17,GRILL:1.07,STEAM:1.19})[action.type]||.95,wz(action.station.z)+.15):null;m.serviceRig?.update(action,t,!!a.walk,m.dish,target,a.kind,a.level||1);}
-  for(const [i,l] of lanterns.entries())l.intensity=2.65+.22*Math.sin(t*4.7+i*1.9)+.13*Math.sin(t*9.3+i);updateWeather(s,t,v);camera.updateMatrixWorld(true);renderer.render(scene,camera);element.dataset.nf11DrawCalls=String(renderer.info.render.calls);element.dataset.nf11Triangles=String(renderer.info.render.triangles);
+  for(const [i,l] of lanterns.entries())l.intensity=(v?2.9:1.75)+.14*Math.sin(t*4.7+i*1.9)+.08*Math.sin(t*9.3+i);updateWeather(s,t,v);camera.updateMatrixWorld(true);renderer.render(scene,camera);element.dataset.nf11DrawCalls=String(renderer.info.render.calls);element.dataset.nf11Triangles=String(renderer.info.render.triangles);
   const c=canvas.getContext('2d');c.clearRect(0,0,w,h);
   if(!v){const section=parent.closest('.v016-scene');if(section){
    const anchors={stock:[.155,1.73/12,1.72],book:[.83,1.6/12,1.63],bento:[.245,.408,1.15],crew:[.755,.408,1.18],door:[.50,.93,.05]};

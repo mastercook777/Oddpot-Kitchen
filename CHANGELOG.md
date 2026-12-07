@@ -1,3 +1,6 @@
+# v0.16-CB3-ART10 · Cozy Interior Pass（候选）
+- 边境餐厅暖灰泥木梁、差异化布面和桌饰、非对称生活用品、柔和冷暖光照；不改业务、碰撞、存档与 Title。完整 L2 及真机观感待核。[规格](docs/ART10_COZY_INTERIOR_SPEC.md)。
+
 # ART08 · Environment Cohesion（候选）
 
 ## v0.16-CB3-ART09 · Title polish (candidate)

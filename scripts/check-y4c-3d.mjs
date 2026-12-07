@@ -296,6 +296,12 @@ await checkPortraitCapture(browser,url,out+'/portrait-capture',{local:true});
   assert.ok(occlusion.uncoveredTree[0]<15&&occlusion.uncoveredTree[1]>60,JSON.stringify(occlusion));
   const shell=await page.locator('canvas[data-nf11-shell-batches]').evaluate(c=>({batches:Number(c.dataset.nf11ShellBatches),instances:Number(c.dataset.nf11ShellInstances),drawCalls:Number(c.dataset.nf11DrawCalls),triangles:Number(c.dataset.nf11Triangles)}));
   assert.ok(shell.instances>=280&&shell.batches<=24&&shell.drawCalls>0&&shell.triangles>0,JSON.stringify(shell));
+  // ART10: deterministic table decor from actual renderer; keep all NF11 checks.
+  const styles=await page.locator('canvas[data-art10-table-styles]').evaluate(c=>JSON.parse(c.dataset.art10TableStyles));
+  assert.equal(styles.length,4);assert.equal(new Set(styles.map(x=>x.color)).size,4);
+  assert.ok(styles.every(x=>x.width>=.32&&x.width<=.45&&Math.abs(x.offset)<=.045&&Math.abs(x.angle)<=.05));
+  assert.ok(styles.some(x=>x.accent==='none')&&styles.some(x=>x.accent==='vase')&&styles.some(x=>x.accent==='bowl'));
+  await page.screenshot({path:out+'/art10-cozy-interior-390.png'});
   await page.screenshot({path:out+'/nf11-kitchen-home-390.png'});
   const fixture=newCB3Trial(15742);fixture.onboarding.enabled=false;fixture.phase='service';fixture.dining.tableCount=4;
   assert.ok(createService(fixture,{walkable:true}));fixture.service.ratingAttempt=false;fixture.service.secondStarStage=2;fixture.service.thirdStarJudgeIds=[];fixture.service.time=0;
