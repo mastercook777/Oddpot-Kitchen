@@ -1,0 +1,25 @@
+{
+  "id": "oddpot-title-cozy-v1",
+  "status": "staged",
+  "approval": "user approved 2026-12-07",
+  "integrated": false,
+  "published": false,
+  "path": "assets/brand/oddpot-title-cozy-v1.webp",
+  "gitBlob": "2d14966e326ca6e37b5e070193214d7e6b81251b",
+  "dimensions": [
+    1024,
+    768
+  ],
+  "bytes": 184270,
+  "sha256": "d6b059cbcf6c2e25d63faa93bdc3a2289f280e1383b999f2bf627e4923de6539",
+  "source": {
+    "driveId": "1kWIScTufBRjRceB9E0cDimswIkNeXvXI",
+    "dimensions": [
+      1448,
+      1086
+    ],
+    "bytes": 1861250,
+    "sha256": "03c744ef53395c8d625067fdeb2d590fba4f5aa3c14a5d8c32c37f5d91349c1f"
+  },
+  "runtimeDriveId": "1oXivrnPjcrHIJfC2GOzp42k_b99e9LqF"
+}
