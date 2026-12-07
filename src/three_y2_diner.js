@@ -141,7 +141,6 @@ function createDiner(T){
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;
  const scene=new T.Scene();scene.background=new T.Color('#343b36');
  const orthoCamera=new T.OrthographicCamera(-6,6,7,-7,.1,60);let camera=orthoCamera,perspectiveCamera=null;camera.position.set(5,23,25);camera.lookAt(5,0,8.7);
- const cameraLab=makeCameraLab();
  const rounded=roundedFactory(T),mat=(color,roughness=.85,metalness=0)=>new T.MeshStandardMaterial({color,roughness,metalness});
  const wood=mat('#986744',.78),top=mat('#d4aa75',.69),dark=mat('#624330',.88),mortar=mat('#79685b'),stone=mat('#aaa08b',.92),brass=mat('#d0a66b',.38,.46),iron=mat('#435951',.48,.38),cream=mat('#f1dfb8'),teal=mat('#47766a',.75),red=mat('#b55e4d'),green=mat('#728e57'),blue=mat('#628a9b'),violet=mat('#ad92c2');
  const sphere=new T.SphereGeometry(1,16,12),boxCache=new Map(),cylCache=new Map();
@@ -287,6 +286,7 @@ function createDiner(T){
  const tmp=new T.Vector3();let lastW=0,lastH=0,lastView=null;
  function project(x,z,y,w,h){tmp.set(wx(x),y,wz(z)).project(camera);return {x:(tmp.x+1)*w/2,y:(1-tmp.y)*h/2};}
  function label(c,p,txt,w,h,thought=false,palette=null){if(!txt)return;c.font='bold 11px system-ui';const width=Math.min(w-12,c.measureText(txt).width+12),x=clamp(p.x-width/2,6,w-width-6),y=clamp(p.y-16,5,h-23);c.save();c.fillStyle=palette?.fill||(thought?'#f2e5c9ee':'#2d3029e8');c.strokeStyle=palette?.stroke||'transparent';c.lineWidth=1;if(thought){const tx=clamp(p.x,x+6,x+width-6);c.beginPath();c.moveTo(tx-4,y+18);c.lineTo(tx+4,y+18);c.lineTo(tx,y+24);c.closePath();c.fill();if(palette)c.stroke();}c.beginPath();c.roundRect(x,y,width,19,5);c.fill();if(palette)c.stroke();c.fillStyle=palette?.ink||(thought?'#43372a':'#fff0ce');c.textAlign='center';c.textBaseline='middle';c.fillText(txt,x+width/2,y+9.5,width-8);c.restore();}
+ const cameraLab=makeCameraLab();
  return {element,draw(canvas,s,t,w,h,actors){
   const parent=canvas.parentElement;if(!parent)return;if(element.parentElement!==parent)parent.insertBefore(element,canvas);
   const dpr=Math.min(devicePixelRatio||1,1.5),rw=Math.round(w*dpr),rh=Math.round(h*dpr);
