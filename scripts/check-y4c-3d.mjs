@@ -950,7 +950,7 @@ for(const [width,height] of [[320,568],[375,667],[390,844]]){
   await trial.waitForFunction(()=>document.querySelector('.r42a-world>.game-toast')?.hidden===true,null,{timeout:15000});
   const afterExpiry=await trial.evaluate(()=>Object.fromEntries(['.stage','.r42a-world','.r4-prep-scene','.r42a-tray','.r42a-shelf','.r42a-actions'].map(s=>{const r=document.querySelector(s).getBoundingClientRect();return [s,[r.x,r.y,r.width,r.height]];})));
   for(const [selector,values] of Object.entries(entry.geometry))assert.ok(values.every((v,i)=>Math.abs(v-afterExpiry[selector][i])<=1),'prep notice expiry shifts '+selector+' '+JSON.stringify({before:values,after:afterExpiry[selector]}));
-  assert.match(await trial.locator('[data-nf-day1="research"]').innerText(),/库存/);const prep=trial.locator('.r4-prep-scene canvas[data-research-stage="prep"]');await prep.waitFor({state:'visible',timeout:20000});assert.equal(await prep.getAttribute('data-cookware'),'WOK');assert.equal(await prep.getAttribute('data-research-room'),'art17');
+  assert.match(await trial.locator('[data-nf-day1="research"]').innerText(),/库存/);const prep=trial.locator('.r4-prep-scene canvas[data-research-stage="prep"]');await prep.waitFor({state:'visible',timeout:20000});assert.equal(await prep.getAttribute('data-cookware'),'WOK');assert.equal(await prep.getAttribute('data-research-room'),'art17');assert.equal(await prep.getAttribute('data-research-window-framed'),'true');
   assert.match(await trial.locator('.r45-research-title').innerText(),/午后/);
   assert.equal(await trial.locator('[data-act="start-research"]').getAttribute('data-time-action'),'core');
   assert.equal(await trial.locator('[data-act="to-menu"]').getAttribute('data-time-action'),'navigate');
