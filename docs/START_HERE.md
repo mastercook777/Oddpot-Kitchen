@@ -1,5 +1,8 @@
 # Oddpot Kitchen · START_HERE
 2026-12-07。先读 [AGENTS](../AGENTS.md)（DEVOPS-03 分级流程），无需遍历历史。
+
+**正式美术基线（玩家确认 2026-12-07）：** [Art Bible v1.0](ODDPOT_3D_STYLE_STANDARD.md) · v0.16-CB3-ART09 Title；冻结非关键 Title 精修，后续按 Scene First 推广至其他模块。视觉方向确认不替代 L2 或真机性能证明。
+
 **最近已验证正式基线：** ART05 / 708d1af；main CI 47717267320、公网（含同 SHA Pages）47717267498 成功。
 **前一批次：** [NF07 · 连续成长回归](NF07_PROGRESSION_AUDIT_SPEC.md)，正式状态以 L2 完整证据为准。
 **前批次：** [NF09 · 食堂生机与经营真实性](NF09_LIVING_RESTAURANT_SPEC.md)，候选待 L2 证据；前批 [NF08](NF08_CREW_INTEGRATION_SPEC.md)。
