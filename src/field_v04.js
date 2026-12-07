@@ -371,6 +371,7 @@ export function stepActionField(s,axisX,axisY,dt){
  if(len>.08){const px={x:f.pos.x+dx*speed*dt,y:f.pos.y};if(!blocked(f,px))f.pos.x=px.x;const py={x:f.pos.x,y:f.pos.y+dy*speed*dt};if(!blocked(f,py))f.pos.y=py.y;f.x=f.pos.x;f.y=f.pos.y;}
  if(f.ecologyStats&&len>.08&&(f.pos.x!==beforeMove.x||f.pos.y!==beforeMove.y))f.ecologyStats.movingSeconds+=dt;
  const engaged=ecologyEngagedEnemies(f);
+ if(!f.art16LeaderSeen&&f.enemies.some(e=>e.art16Leader&&engaged.has(e.id))){f.art16LeaderSeen=true;pushMsg(f,'主厨：是领地头领！注意它的攻击预警。');}
  let event=null;
  for(const e of f.enemies){
   const aiDt=stepFieldHit(f,e,dt,blocked);
