@@ -41,7 +41,7 @@ const wx=dinerWorldX,wz=dinerWorldZ;
   return {view:'restaurant',half:Math.max(5.65/aspect,8.35),aspect,position:[5,23,25],target:[5,0,8.7]};
  }
 // ART11: opt-in, fixed heading, same real scene and interaction projection.
-export const Y2_CAMERA_LAB_REVISION='cb3-art11-camera';
+export const Y2_CAMERA_LAB_REVISION='cb3-art12-diner';
 export const Y2_CAMERA_PROFILES=Object.freeze({
  a:Object.freeze({label:'A · 55° 正交（原版）',pitch:54.7}),
  b:Object.freeze({label:'B · 50° 正交',pitch:50}),
