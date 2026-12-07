@@ -73,7 +73,7 @@ export function makeT1World(T){
   const q=.5+.22*Math.sin(x*.43+z*.37)+.16*Math.cos(z*.77-x*.32),fade=ease((d-8)/24);
   grassTint.set('#85aa58').lerp(grassLight,sat(q)).lerp(distanceTint,fade*.83);
   const meadow=sat(.5+.22*Math.sin(x*.37+z*.24)+.20*Math.cos(z*.51-x*.31));
-  grassTint.lerp(grassLight,meadow*(1-fade)*.22);
+  grassTint.lerp(grassLight,meadow*(1-fade)*.39);
   const wallDist=Math.hypot(Math.max(0,Math.abs(x)-2.65),Math.max(0,Math.abs(z+.5)-2.05));
   grassTint.lerp(contactTint,Math.exp(-wallDist*wallDist*2.8)*.27);
   // A continuous shaded woodland floor links mid and distant groves without painting a hard-edged slab.
@@ -365,7 +365,7 @@ export function makeT1World(T){
   g.computeVertexNormals();return g;
  }
  const cloudMat=material('#e9e4d6',{roughness:1,metalness:0,fog:true});
- const cloudSites=[[-4.1,23.4,3.75,1.95,.95,1.02],[3.65,24.5,3.05,2.10,1.02,1.10],[5.05,28.3,3.95,1.36,.73,.82]];
+ const cloudSites=[[-4.1,23.4,4.25,1.12,.72,.68],[3.65,24.5,3.85,1.18,.79,.72],[5.05,28.3,4.45,.75,.52,.50]];
  const clouds=cloudSites.map(([u,d,y,sx,sy,sz],i)=>{const [x,z]=landPoint(u,d),o=mesh(cloudGeometry(i+11),cloudMat,x,y,z);o.name='art05-volume-cloud-'+i;o.scale.set(sx,sy,sz);o.rotation.y=Math.atan2(-rz,rx);o.castShadow=false;o.receiveShadow=false;return o;});
  // Soft procedural texture works in real Three AND headless geometry tests.
  // Each billboard has its own lifetime opacity: no visible hard sphere bubbles.
@@ -429,7 +429,7 @@ export function makeT1World(T){
   }else if(mode==='title'){
    const cycle=time%18,walk=cycle<5||cycle>=9&&cycle<14,p=cycle<5?cycle/5:cycle<9?1:cycle<14?1-(cycle-9)/5:0;chef.root.visible=true;door.rotation.y=0;chef.root.position.set(-.65+2.25*p,.04,3.05);chef.update(time*.64,{moving:walk&&!reduced,facing:cycle<9?'right':'left',working:false,carrying:false});
   }else{chef.root.visible=false;door.rotation.y=0;chef.update(time,{moving:false,facing:'front',working:false,carrying:false});}
-  slime.position.set(2.9+Math.sin(time*.38)*.55,.03+Math.max(0,Math.sin(time*2.1))*.15,3.7+Math.cos(time*.38)*.38);slimeBody.scale.y=.30+Math.sin(time*3.1)*.045;
+  const slimePhase=time%12,slimeWalk=ease(slimePhase/4)*(1-ease((slimePhase-6)/4)),slimeX=1.35+.65*slimeWalk,slimeZ=4.35+.32*Math.sin(slimeWalk*Math.PI),slimeHop=reduced?0:Math.max(0,Math.sin(time*2.1))*.12;slime.position.set(slimeX,surfaceY(landAcross(slimeX,slimeZ),landDepth(slimeX,slimeZ))+.03+slimeHop,slimeZ);slimeBody.scale.y=.30+(reduced?0:Math.sin(time*3.1)*.035);
   mushroom.position.set(-2.8+Math.sin(time*.27)*.65,.03,3.6+Math.cos(time*.27)*.38);mushroom.rotation.z=Math.sin(time*2)*.09;
   waterTime.value=time;
   smoke.forEach((o,i)=>{const age=(time*.20+i*.103+(i%3)*.013)%1,drift=age*age*.90;
