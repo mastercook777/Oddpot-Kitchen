@@ -2023,7 +2023,7 @@ export function buyBagUpgrade(s){const price=bagUpgradePrice(s);if(s.phase!=='up
 // v0.3 walkable, deterministic field. Each node is claimed once, and nothing
 // reaches restaurant inventory until settleField() records the unique transaction.
 export function buildFieldMap(s,route,target){
- return expandFieldMap(generateBiomeMap(s,route,target),s.seed||20261009);
+ return expandFieldMap(generateBiomeMap(s,route,target),s.seed||20261009,!!s.cb3Trial&&s.activeWorld!=='cloud');
 }
 
 export function moveExplorer(s,dx,dy){
