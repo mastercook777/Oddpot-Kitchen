@@ -251,7 +251,7 @@ export function makeT1World(T){
  const groves=[];
  for(let cluster=0;cluster<3;cluster++){
   const g=group(0,0,0,forest);g.name='t22-distant-grove-'+cluster;groves.push(g);
-  const cu=[-5.0,-3.35,-1.55][cluster],cd=[17.6,19.25,21.0][cluster];
+  const cu=[-4.55,-3.10,-1.40][cluster],cd=[17.6,19.25,21.0][cluster];
   for(let i=0;i<12;i++){const row=Math.floor(i/4),col=i%4,u=cu+(col-1.5)*.55+Math.sin(i*4+cluster)*.28+(row%2)*.20,d=cd+row*.62+Math.cos(i*3+cluster)*.32,[x,z]=landPoint(u,d);const t=tree(x,z,1.03-cluster*.07+(i%3)*.10,cluster===2?(i%5===0?'upright':'pine'):(i%5===3?'pine':i%3===1?'upright':'spreading'),30+cluster*20+i,true);t.position.y=surfaceY(u,d)-.045;t.userData.ridgeLayer=0;g.add(t);}
  }
  // Transition trees connect the edge of the grove to the farther hillside.
