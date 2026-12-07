@@ -1,3 +1,6 @@
+# ART08 · Environment Cohesion（候选）
+- 相机侧草甸群落、地表植被一体化、连续远林遮蔽；保留 ART07 认可项。完整回归和实机观感待验收。[规格](docs/ART08_ENVIRONMENT_COHESION_SPEC.md)。
+
 # ART07 · Natural Light & Living World（候选）
 
 - 外景地表色层、折叶草簇、统一主光与天空深度、静态林地 AO、宽底史莱姆和已批准 Cozy V1 标题资源。L2 证据及真机体验待验证。[规格](docs/ART07_NATURAL_LIGHT_LIVING_WORLD_SPEC.md)。

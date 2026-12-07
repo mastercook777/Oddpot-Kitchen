@@ -54,3 +54,6 @@ ART01B 草地玩家验收成立。普通森林阔叶树、根林/庭园边界与
 
 ## ART07 候选
 [规格](ART07_NATURAL_LIGHT_LIVING_WORLD_SPEC.md)：外景地表群落、主光高度/方位、云遮挡、林地静态遮蔽、果冻史莱姆、Cozy V1 标题资源；不改业务、存档。正式 L2、同 SHA 公网及实机观感待验证。
+
+## ART08 候选
+[规格](ART08_ENVIRONMENT_COHESION_SPEC.md)：前景与远林集中精修；完整 L2、公网及实机验收待验证。
