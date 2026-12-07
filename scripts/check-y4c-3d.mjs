@@ -77,6 +77,9 @@ import {oddpotCelestialAt} from '../src/celestial_clock.js';
  world.update(0,1,false,{mode:'title',hour:20.5});assert.ok(world.sun.intensity<world.sky.intensity,'night stays distinct');
  assert.ok(world.pathMask(0,3)>.9&&world.pathMask(2,3)<.01,'continuous road center and clean verge');
  assert.ok(world.meadowPockets.children.length>=150&&world.meadowPockets.children.length<400,'bounded clustered foreground');
+ assert.ok(world.meadowPockets.children.length<=220,'ART09 reduces meadow detail budget');
+ assert.deepEqual(world.scene.getObjectByName('t21-foreground-detail').children,[world.meadowPockets],'one coherent meadow layer, no legacy scatter');
+ world.update(0,0,false,{mode:'title',hour:8.5});const phaseSun=world.sun.position.clone(),phaseOrb=world.sunOrb.position.clone();world.update(37,0,false,{mode:'title',hour:8.5});assert.ok(world.sun.position.equals(phaseSun)&&world.sunOrb.position.equals(phaseOrb),'title idle must not advance the game clock');
  for(const o of world.meadowPockets.children){assert.ok(world.pathMask(o.position.x,o.position.z)<=.12&&!o.castShadow);const y=world.surfaceY(world.landAcross(o.position.x,o.position.z),world.landDepth(o.position.x,o.position.z));assert.ok(o.position.y>=y&&o.position.y-y<.46);}
  for(const side of [-1,1])assert.ok(world.meadowPockets.children.filter(o=>world.landAcross(o.position.x,o.position.z)*side>2.8&&world.landDepth(o.position.x,o.position.z)<-5).length>=25,'visible camera-side meadow masses');
 
