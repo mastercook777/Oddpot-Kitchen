@@ -1,5 +1,5 @@
-# ART11 · Portrait Camera Lab（候选，ART10 核心不变）
-- URL `cameraLab=1` 开启正式同源餐厅内四组镜头即时对照；Yaw=0°，默认及局部近景、存档、规则、离线 2D 不变。独立 3D renderer 缓存版本 `cb3-art11-camera`。[规格](docs/ART11_CAMERA_LAB_SPEC.md)。L2、真机操作及最终选型待验收。
+# ART11 · Portrait Camera Lab（已上线，ART10 核心不变）
+- URL `cameraLab=1` 开启正式同源餐厅内四组镜头即时对照；Yaw=0°，默认及局部近景、存档、规则、离线 2D 不变。独立 3D renderer 缓存版本 `cb3-art11-camera`。[规格](docs/ART11_CAMERA_LAB_SPEC.md)。PR #291 / 8201f74；PR CI 47757588581、main CI 47759240953、Pages 47759239921、公网 47759240944 成功。玩家认可 D 的立体感和操作体验，外围空位交 [ART12 规划](docs/ART12_PERSPECTIVE_RESTAURANT_SPEC.md)，尚未设为默认。
 
 # v0.16-CB3-ART10 · Cozy Interior Pass（候选）
 - 边境餐厅暖灰泥木梁、差异化布面和桌饰、非对称生活用品、柔和冷暖光照；不改业务、碰撞、存档与 Title。完整 L2 及真机观感待核。[规格](docs/ART10_COZY_INTERIOR_SPEC.md)。
