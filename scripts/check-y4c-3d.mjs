@@ -317,16 +317,39 @@ for(const width of [320,390,430]){
   await page.route('https://cdn.jsdelivr.net/npm/three@0.170.0/build/**',async route=>{const name=new URL(route.request().url()).pathname.split('/').at(-1);if(!/^three[.a-z]+\\.js$/.test(name))return route.abort();await route.fulfill({status:200,contentType:'text/javascript',headers:{'access-control-allow-origin':'*'},body:await readFile('node_modules/three/build/'+name,'utf8')});});
   const home=newCB3Trial(15742);home.onboarding.enabled=false;home.phase='forecast';
   await page.addInitScript(s=>localStorage.setItem('oddpot-cb3-trial-v1',JSON.stringify(s)),home);
+  let baseline=null;
   for(const [id,suffix] of [['baseline','&cameraLab=d'],['default','']]){
    await page.goto(url+'?render=3d&cb3=1&title=skip'+suffix,{waitUntil:'domcontentloaded'});
    await page.waitForFunction(()=>document.querySelector('canvas[data-art11-camera="d"]')&&document.documentElement.dataset.oddpot3d==='active',null,{timeout:30000});
    const room=page.locator('canvas[data-art11-camera="d"]');
-   const result=await room.evaluate(c=>({projection:c.dataset.art11Projection,pitch:+c.dataset.art11Pitch,limiter:c.dataset.art12Framing,draws:+c.dataset.nf11DrawCalls,triangles:+c.dataset.nf11Triangles,rect:c.getBoundingClientRect().toJSON(),viewport:[innerWidth,innerHeight]}));
+   const result=await room.evaluate(c=>({projection:c.dataset.art11Projection,pitch:+c.dataset.art11Pitch,limiter:c.dataset.art12Framing,environment:c.dataset.art12Environment,meadow:+c.dataset.art12MeadowInstances,locked:c.dataset.art12LockedStorage,rugs:+c.dataset.art12RugCount,draws:+c.dataset.nf11DrawCalls,triangles:+c.dataset.nf11Triangles,rect:c.getBoundingClientRect().toJSON(),viewport:[innerWidth,innerHeight]}));
    assert.equal(result.projection,'perspective');assert.ok(Math.abs(result.pitch-50)<1e-6&&result.draws>0);
    assert.equal(await page.locator('[data-art11-camera-lab]').count(),id==='baseline'?1:0);
    assert.equal(Boolean(result.limiter),id==='default');
+   assert.equal(result.environment,id==='default'?'1':'0');
+   assert.equal(result.locked,id==='default'?'1':'0');assert.equal(result.rugs,id==='default'?2:0);
+   if(id==='baseline')baseline=result;
+   else{assert.ok(result.meadow>=70&&result.meadow<=150,JSON.stringify(result));assert.ok(result.draws<=baseline.draws+100&&result.triangles<=baseline.triangles+70000,JSON.stringify({baseline,result}));}
+   // Software WebGL is not device FPS. Report actual frame intervals for both scenes.
+   const frameMs=await page.evaluate(async()=>{const a=[];let last=await new Promise(requestAnimationFrame);for(let i=0;i<8;i++){const now=await new Promise(requestAnimationFrame);a.push(now-last);last=now;}return a.sort((x,y)=>x-y);});
+   result.frameMsMedian=frameMs[4];result.frameMsMax=frameMs.at(-1);
    await page.screenshot({path:out+'/art12-'+id+'-'+width+'.png'});console.log('ART12 WebGL',JSON.stringify({id,width,...result}));
   }
+ }finally{await page.close();}
+}
+// ART12-D: actual growth snapshots, with real table count and third-station state.
+for(const count of [3,4]){
+ const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true});
+ try{
+  await page.route('https://cdn.jsdelivr.net/npm/three@0.170.0/build/**',async route=>{const name=new URL(route.request().url()).pathname.split('/').at(-1);if(!/^three[.a-z]+\\.js$/.test(name))return route.abort();await route.fulfill({status:200,contentType:'text/javascript',headers:{'access-control-allow-origin':'*'},body:await readFile('node_modules/three/build/'+name,'utf8')});});
+  const home=newCB3Trial(15742);home.onboarding.enabled=false;home.phase='forecast';home.dining.tableCount=count;
+  if(count===4)Object.assign(home.kitchen,{thirdUnlocked:true,grillOwned:true,slots:[{type:'WOK',level:1},{type:'POT',level:1},{type:'GRILL',level:1}]});
+  await page.addInitScript(s=>localStorage.setItem('oddpot-cb3-trial-v1',JSON.stringify(s)),home);
+  await page.goto(url+'?render=3d&cb3=1&title=skip',{waitUntil:'domcontentloaded'});
+  await page.waitForFunction(count=>document.querySelector('canvas[data-art12-environment="1"]')?.dataset.tableCount===String(count)&&document.documentElement.dataset.oddpot3d==='active',count,{timeout:30000});
+  const result=await page.locator('canvas[data-art12-environment="1"]').evaluate(c=>({tables:+c.dataset.tableCount,rugs:+c.dataset.art12RugCount,locked:c.dataset.art12LockedStorage,projection:c.dataset.art11Projection}));
+  assert.equal(result.tables,count);assert.equal(result.rugs,2);assert.equal(result.locked,count===4?'0':'1');assert.equal(result.projection,'perspective');
+  await page.screenshot({path:out+'/art12-growth-'+count+'-390.png'});
  }finally{await page.close();}
 }
 // NF11: actual production WebGL room and the same renderer on continuous
