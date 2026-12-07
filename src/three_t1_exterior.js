@@ -520,7 +520,7 @@ export function makeT1World(T){
   moteMat.opacity=.16+(1-day)*.65;motes.forEach((o,i)=>{o.position.set(Math.sin(i*38.6+time*.19)*4.0,.6+(Math.sin(time*.7+i*1.9)+1)*.8,2.2+Math.cos(i*12.5+time*.22)*2.2);o.visible=!reduced;});
   // One orbit for every scene and time. Preserve the authored sky layer,
   // move the smaller discs above the landscape; light still uses the shared clock.
-  const right=new T.Vector3(1,0,0).applyQuaternion(camera.quaternion),up=new T.Vector3(0,1,0).applyQuaternion(camera.quaternion),back=new T.Vector3(0,0,-1).applyQuaternion(camera.quaternion),center=camera.position.clone().addScaledVector(back,85);
+  const right=new T.Vector3(1,0,0).applyQuaternion(camera.quaternion),up=new T.Vector3(0,1,0).applyQuaternion(camera.quaternion),back=new T.Vector3(0,0,-1).applyQuaternion(camera.quaternion),center=camera.position.clone().addScaledVector(back,110);
   const h=camera.top,w=camera.right;
   for(const [orb,body,size] of [[sunOrb,clock.sun,.105],[moonOrb,clock.moon,.098]]){
    orb.position.copy(center).addScaledVector(right,body.x*w).addScaledVector(up,h*body.y);
