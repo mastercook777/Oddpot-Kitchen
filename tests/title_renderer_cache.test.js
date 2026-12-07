@@ -34,7 +34,7 @@ test('cached legacy title module is rejected and fresh retry is enabled',async()
  assert.deepEqual(r.loaded,urls);assert.deepEqual(r.enabled,[revision]);assert.equal(r.build.rendererRevisions.title,revision);assert.equal(r.build.sceneErrors.title,undefined);assert.ok(r.label.endsWith('3D · '+revision.replace(/^cb3-/,'').toUpperCase()),'actual renderer label');
 });
 test('both stale title responses fail closed without enabling stale 3D',async()=>{
- const r=await run([undefined,'cb3-art06']);
+ const r=await run([undefined,'cb3-art06.1']);
  assert.deepEqual(r.loaded,urls);assert.deepEqual(r.enabled,[]);assert.equal(r.build.rendererRevisions.title,undefined);assert.match(r.build.sceneErrors.title,/外景资源版本不一致/);assert.equal(r.build.renderer,'2D · 3D恢复中');
 });
 test('fresh title renderer initializes without retry',async()=>{
