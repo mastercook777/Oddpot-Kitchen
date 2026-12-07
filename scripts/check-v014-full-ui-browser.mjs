@@ -331,6 +331,21 @@ try{
   }
  }
 
+ // ART14A: actual opening action, fallback renderer, uncropped moon before the fade.
+ {
+  const s=newCB3Trial(15742);s.onboarding.enabled=false;s.phase='prep';
+  const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,locale:'zh-CN',reducedMotion:'no-preference'});
+  try{
+   await page.addInitScript(v=>localStorage.setItem('oddpot-cb3-trial-v1',JSON.stringify(v)),s);
+   await page.goto(url+'?cb3=1',{waitUntil:'networkidle'});
+   await page.locator('[data-t1="continue"]').click();await page.locator('[data-t1="skip"]').click();await page.locator('.stage.prep').waitFor();
+   await page.locator('[data-act="open"]').click();await page.locator('.t1-screen[data-mode="dusk"]').waitFor();
+   await page.waitForFunction(()=>{const screen=document.querySelector('.t1-screen[data-mode="dusk"]'),moon=screen?.querySelector('.t23b-fallback-celestial[data-kind="moon"]'),sun=screen?.querySelector('.t23b-fallback-celestial[data-kind="sun"]'),curtain=document.querySelector('#oddpot-t2-curtain');return moon&&sun&&curtain&&Number(moon.style.opacity)>.95&&Number(sun.style.opacity)===0&&Number(curtain.style.opacity)<.1;},null,{timeout:5000});
+   const committed=await page.evaluate(()=>JSON.parse(localStorage.getItem('oddpot-cb3-trial-v1')));assert.equal(committed.phase,'service');assert.ok(committed.service);
+   await page.locator('.stage.service').waitFor({timeout:10000});
+  }finally{await page.close();}
+ }
+
  // T3b actual CB3 evening UI and committed report -> growth boundary, three widths.
  for(const [width,height] of [[320,568],[375,667],[390,844]]){
   const state=newCB3Trial(15742);state.onboarding.enabled=false;state.phase='service';assert.ok(createService(state,{walkable:true}));setServicePaused(state,false);
