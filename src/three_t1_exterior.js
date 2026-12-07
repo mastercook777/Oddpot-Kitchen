@@ -289,7 +289,7 @@ export function makeT1World(T){
   const o=mesh(i%3===0?shrubGeo:artRocks[i%3],i%3===0?farLeaf:screeMats[i%4],x,y+.06,z,canyon);o.scale.set(.27+random(i+350)*.23,.13+random(i+370)*.13,.24+random(i+390)*.17);o.rotation.y=i*2.399;o.castShadow=false;o.receiveShadow=false;o.name='art02a2-bank-pocket';
  }
  // Independent water profile. Three contiguous render zones share exact seam vertices: downstream/basin, fall, upstream.
- const waterVerts=[],waterIndices=[],waterColors=[],waterUV=[],waterSections=[],waterTint=new T.Color(),waterSteps=129;
+ const waterVerts=[],waterIndices=[],waterColors=[],waterUV=[],waterSections=[],waterTint=new T.Color(),waterSteps=193;
  for(let i=0;i<waterSteps;i++){const d=13.8+i*(16.6/(waterSteps-1)),center=valleyCenter(d),envelope=ease(i/12)*ease((waterSteps-1-i)/12),half=.012+riverHalf(d)*envelope;
   const level=riverLevel(d),y=level-(1-ease(i/12))*.30;
   waterSections.push({d,center,half,level,y});
