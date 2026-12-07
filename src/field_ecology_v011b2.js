@@ -83,7 +83,7 @@ export function moveEcologyEnemy(f,e,target,speed,dt,blocked){
 }
 export function ecologyChargeEnd(f,e,aim,blocked){
  const dx=aim.x-e.x,dy=aim.y-e.y,d=Math.hypot(dx,dy)||1;let end={x:e.x,y:e.y};
- for(let n=.06;n<=Math.min(1.8,d+.15);n+=.06){const p={x:e.x+dx/d*n,y:e.y+dy/d*n};if(blocked(f,p,.18))break;end=p;}
+ for(let n=.06;n<=Math.min(e.art16Leader?2.55:1.8,d+(e.art16Leader?.55:.15));n+=.06){const p={x:e.x+dx/d*n,y:e.y+dy/d*n};if(blocked(f,p,.18))break;end=p;}
  return end;
 }
 export function stepEcologyEnemy(f,e,dt,engaged,{blocked,hurt}){
@@ -112,8 +112,8 @@ export function stepEcologyEnemy(f,e,dt,engaged,{blocked,hurt}){
     // Three parallel crosswind ribbons occupy a lane. The warning commits to
     // an aim point, so stepping outside the band dodges the entire attack.
     for(const offset of [-.36,0,.36])f.projectiles.push({x:e.x-Math.sin(angle)*offset,y:e.y+Math.cos(angle)*offset,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,ownerX:e.x,ownerY:e.y,ownerId:e.id,life:2.3,source:'gust',windSheet:true,side:offset<0?-1:1});
-   }else f.projectiles.push({x:e.x,y:e.y,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,ownerX:e.x,ownerY:e.y,ownerId:e.id,life:3,source:spore?'spore':'pepper'});
-   e.cooldown=gust?3.3:spore?2.9:2.5;
+   }else for(const spread of e.art16Leader?[-.27,0,.27]:[0])f.projectiles.push({x:e.x,y:e.y,vx:Math.cos(angle+spread)*speed,vy:Math.sin(angle+spread)*speed,ownerX:e.x,ownerY:e.y,ownerId:e.id,life:3,source:spore?'spore':'pepper'});
+   e.cooldown=gust?3.3:e.art16Leader?3.2:spore?2.9:2.5;
   }else e.cooldown=.6;
   e.attackOrigin=null;e.ecologyAttack=null;return;
  }
@@ -133,13 +133,18 @@ export function stepEcologyEnemy(f,e,dt,engaged,{blocked,hurt}){
  const melee=meleeProfile(e.kind),trigger=e.kind==='boar'?2.15:melee?melee.trigger:3.2;
  if(ecologyDist(e,f.pos)>=trigger)return;
  e.aim={...f.pos};e.attackOrigin={x:e.x,y:e.y};
- e.warning=e.kind==='boar'?1:melee?melee.windup:e.kind==='gust_moth'?.95:e.kind==='sporeling'?.72:.55;e.windupTotal=e.warning;
+ e.warning=e.kind==='boar'?(e.art16Leader?1.15:1):melee?melee.windup:e.art16Leader?.95:e.kind==='gust_moth'?.95:e.kind==='sporeling'?.72:.55;e.windupTotal=e.warning;
  e.intentKind=melee?'melee':'ranged';
  if(e.kind==='boar')e.ecologyAttack={origin:{...e.attackOrigin},end:ecologyChargeEnd(f,e,e.aim,blocked)};
  if(e.kind==='gust_moth')e.ecologyAttack={kind:'wind_sheet',origin:{...e.attackOrigin},end:{...e.aim}};
+ if(e.art16Leader&&(e.kind==='sporeling'||e.kind==='pepper'))e.ecologyAttack={kind:'art16_fan',origin:{...e.attackOrigin},end:{...e.aim}};
 }
 export function drawEcologyWarning(c,e){
  if(e.hp<=0||!e.ecologyAttack)return;const a=e.ecologyAttack;
+ if(a.kind==='art16_fan'){
+  const angle=Math.atan2(a.end.y-a.origin.y,a.end.x-a.origin.x);c.save();c.lineCap='round';
+  for(const d of [-.27,0,.27]){c.beginPath();c.moveTo(a.origin.x,a.origin.y);c.lineTo(a.origin.x+Math.cos(angle+d)*3.2,a.origin.y+Math.sin(angle+d)*3.2);c.strokeStyle='#e6bbff55';c.lineWidth=.15;c.stroke();c.strokeStyle='#ffdfad';c.lineWidth=.045;c.stroke();}c.restore();return;
+ }
  if(a.kind==='wind_sheet'){
   const angle=Math.atan2(a.end.y-a.origin.y,a.end.x-a.origin.x),dx=Math.cos(angle)*3.4,dy=Math.sin(angle)*3.4,nx=-Math.sin(angle)*.58,ny=Math.cos(angle)*.58;
   c.save();c.beginPath();c.moveTo(a.origin.x+nx,a.origin.y+ny);c.lineTo(a.origin.x+dx+nx,a.origin.y+dy+ny);c.lineTo(a.origin.x+dx-nx,a.origin.y+dy-ny);c.lineTo(a.origin.x-nx,a.origin.y-ny);c.closePath();c.fillStyle='#b6e8f148';c.fill();c.strokeStyle='#e4f7ed';c.lineWidth=.055;c.setLineDash([.18,.12]);c.stroke();c.restore();return;
@@ -165,7 +170,7 @@ export function createArt16EcologyEnemies(f,seed){
   const p={x:x+.5,y:y+.5};
   if(ecologyDist(p,f.spawn)<3.4||ecologyDist(p,f.bossSpawn)<2.5)continue;
   if(nodes.some(n=>ecologyDist(n,p)<(n.key==='target'?(risk?2.2:3.9):n.type==='event'?2.4:1.45)))continue;
-  if(targetPath.some(q=>ecologyDist(q,p)<(risk?1.5:3.8)))continue;
+  if(targetPath.some(q=>ecologyDist(q,p)<(risk?1.5:4.4)))continue;
   if(!fieldTilePath(f,f.spawn,p,{avoidHazards:true}).length)continue;
   available.push(p);
  }
@@ -195,5 +200,6 @@ export function createArt16EcologyEnemies(f,seed){
    if(pair.length)add(pair[0],i+1);
   }
  }
+ if(risk&&wave>=2){const leader=enemies.find(e=>e.kind==='sporeling'||e.kind==='pepper'||e.kind==='boar');if(leader)leader.art16Leader=true;}
  return enemies;
 }
