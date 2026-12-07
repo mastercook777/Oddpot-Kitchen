@@ -1,6 +1,9 @@
 # Oddpot Kitchen · 当前开发路线
 2026-12-06；现行流程 [AGENTS](../AGENTS.md)，历史不作新授权。
 
+## ART11 · Portrait Camera Lab
+[规格](ART11_CAMERA_LAB_SPEC.md)：先验证竖屏正向镜头与实际摇杆操作，不旋转 Yaw；选定后再做空间与材质重构。未确定最终镜头，不开启新玩法。
+
 ## ART10 · Cozy Interior Pass
 [规格](ART10_COZY_INTERIOR_SPEC.md)：按用户反馈先去尺子感、复制感和硬边，保留既有布局/核心规则；候选待技术与玩家视觉验收，之后按实际反馈推进下一批次。
 
