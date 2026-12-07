@@ -897,7 +897,7 @@ for(const [width,height] of [[320,568],[375,667],[390,844]]){
   await trial.route('https://cdn.jsdelivr.net/npm/three@0.170.0/build/**',async route=>{const name=new URL(route.request().url()).pathname.split('/').at(-1);if(!/^three[.a-z]+\\.js$/.test(name))return route.abort();await route.fulfill({status:200,contentType:'text/javascript',headers:{'access-control-allow-origin':'*'},body:await readFile('node_modules/three/build/'+name,'utf8')});});
   await trial.addInitScript(()=>localStorage.setItem('oddpot-prototype-v04','legacy-sentinel'));
   await trial.goto(url+'?render=3d&cb3=1',{waitUntil:'domcontentloaded'});await trial.waitForFunction(()=>globalThis.__oddpotBuild?.boot==='ready',null,{timeout:22000});
-  await trial.locator('canvas[data-oddpot-title="3d"]').waitFor({state:'visible',timeout:25000});await trial.waitForFunction(()=>document.querySelector('canvas[data-oddpot-title="3d"]')?.dataset.t1Revision==='cb3-art09'&&globalThis.__oddpotBuild?.rendererRevisions?.title==='cb3-art09',null,{timeout:25000});assert.equal(await trial.evaluate(()=>localStorage.getItem('oddpot-cb3-trial-v1')),null);assert.ok(await trial.locator('[data-t1="continue"]').isDisabled());await assertCelestialPixels(trial,'sun',out+'/cb3-t23d-title.png');await trial.locator('[data-t1="new"]').click();await trial.locator('.t1-screen[data-mode="enter"]').waitFor();assert.ok(await trial.locator('canvas[data-oddpot-title="3d"]').count());await trial.locator('.stage.forecast').waitFor({timeout:20000});
+  await trial.locator('canvas[data-oddpot-title="3d"]').waitFor({state:'visible',timeout:25000});await trial.waitForFunction(()=>document.querySelector('canvas[data-oddpot-title="3d"]')?.dataset.t1Revision==='cb3-art09-art14b'&&globalThis.__oddpotBuild?.rendererRevisions?.title==='cb3-art09-art14b',null,{timeout:25000});assert.equal(await trial.evaluate(()=>localStorage.getItem('oddpot-cb3-trial-v1')),null);assert.ok(await trial.locator('[data-t1="continue"]').isDisabled());await assertCelestialPixels(trial,'sun',out+'/cb3-t23d-title.png');await trial.locator('[data-t1="new"]').click();await trial.locator('.t1-screen[data-mode="enter"]').waitFor();assert.ok(await trial.locator('canvas[data-oddpot-title="3d"]').count());await trial.locator('.stage.forecast').waitFor({timeout:20000});
   await trial.waitForFunction(()=>document.documentElement.dataset.oddpot3d==='active',null,{timeout:20000});
   const read=()=>trial.evaluate(()=>JSON.parse(localStorage.getItem('oddpot-cb3-trial-v1')));
 
@@ -905,11 +905,11 @@ for(const [width,height] of [[320,568],[375,667],[390,844]]){
   const nf03dFinish=async(id,count)=>{const lesson=trial.locator('[data-nf-story="'+id+'"]');await lesson.waitFor({timeout:20000});for(let i=0;i<count;i++){assert.equal(await lesson.getAttribute('data-nf-step'),String(i));await trial.locator('.nf-stage-dialogue[data-nf-revealed="1"]').waitFor();await trial.locator('.nf-passage').click();}await lesson.waitFor({state:'hidden'});};
   const fresh=await read();assert.ok(fresh.cb3Trial&&fresh.cbBuild.chapters.hearth.active);assert.equal(fresh.coins,120);assert.equal(fresh.cbExperiment,undefined);assert.equal(await trial.evaluate(()=>localStorage.getItem('oddpot-prototype-v04')),'legacy-sentinel');
   if(await trial.locator('[data-act="guide-skip"]').isVisible())await trial.locator('[data-act="guide-skip"]').click();
-  assert.match(await trial.locator('.r45-phase').innerText(),/07:12/);
+  assert.match(await trial.locator('.r45-phase').innerText(),/清晨/);
   assert.equal(await trial.locator('.dock [data-act="ui2-depart"]').getAttribute('data-time-action'),'navigate');
   const morning=await read();
   await trial.locator('[data-act="ui2-depart"]').click();await nf03dFinish('hearth.day1.departure',2);assert.equal(await trial.locator('[data-region="spring"]').count(),0);assert.equal(await trial.locator('[data-route]').count(),2);
-  assert.match(await trial.locator('.r45-phase').innerText(),/07:12/);
+  assert.match(await trial.locator('.r45-phase').innerText(),/清晨/);
   assert.ok(await trial.locator('[data-act="t3-depart"]').isDisabled());
   await trial.locator('[data-route]').first().click();
   assert.equal(await trial.locator('[data-route]').first().getAttribute('aria-pressed'),'true');

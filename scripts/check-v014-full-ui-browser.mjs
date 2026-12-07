@@ -292,7 +292,7 @@ try{
     await page.screenshot({path:output+'/cb3-t3a-'+phase+'-'+width+'.png'});
    }
    if(phase==='upgrade'){
-    assert.match(await hud.locator('.r45-phase small').innerText(),/02:00/);
+    assert.match(await hud.locator('.r45-phase small').innerText(),/深夜/);
     assert.ok(await hud.locator('.ui2-hud-chip').evaluateAll(es=>es.every(e=>getComputedStyle(e).backgroundColor==='rgba(0, 0, 0, 0)')));
     assert.equal(await page.locator('.t3b-growth-dock [data-act="next-day"]').getAttribute('data-time-action'),'advance');
     assert.ok(await page.locator('.t3b-growth-dock .t3-tool').evaluateAll(es=>es.every(e=>{const r=e.getBoundingClientRect();return r.width>=44&&r.height>=44&&r.left>=0&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1})));
@@ -376,16 +376,16 @@ try{
   report.on('pageerror',e=>errors.push(e.message));
   await report.addInitScript(v=>localStorage.setItem('oddpot-cb3-trial-v1',JSON.stringify(v)),state);
   await report.goto(url+'?cb3=1&title=skip',{waitUntil:'networkidle'});await report.waitForFunction(()=>globalThis.__oddpotBuild?.boot==='ready');
-  assert.match(await report.locator('.r45-phase small').textContent(),/02:00/);
+  assert.match(await report.locator('.r45-phase small').textContent(),/深夜/);
   assert.ok(await report.locator('.z2ed1-result-heading small').isVisible());
-  assert.match(await report.locator('.z2ed1-result-heading small').innerText(),/02:00/);
+  assert.match(await report.locator('.z2ed1-result-heading small').innerText(),/深夜/);
   assert.equal(await report.locator('[data-act="to-upgrade"]').getAttribute('data-time-action'),'navigate');
   assert.equal(await report.locator('[data-act="details"]').getAttribute('data-time-action'),'utility');
   assert.equal(await report.locator('.report-stats>div').count(),4);
   const saved=()=>report.evaluate(()=>JSON.parse(localStorage.getItem('oddpot-cb3-trial-v1'))),before=await saved();
   await report.screenshot({path:output+'/cb3-t3b-report-'+width+'.png'});
   await report.locator('[data-act="to-upgrade"]').click();assert.equal(await report.locator('.stage.upgrade').count(),1);
-  assert.match(await report.locator('.r45-phase small').innerText(),/02:00/);
+  assert.match(await report.locator('.r45-phase small').innerText(),/深夜/);
   const after=await saved();for(const k of ['day','cycle','coins','inventory','menu','ledger','report'])assert.deepEqual(after[k],before[k],'report to growth retains '+k);
   assert.equal(await report.locator('[data-act="next-day"]').getAttribute('data-time-action'),'advance');
   assert.deepEqual(errors,[]);await report.close();
@@ -411,7 +411,7 @@ try{
     await page.locator('[data-act="ui2-depart"]').click();assert.equal(await page.locator('.t1-screen').count(),0);await page.locator('[data-act="back-from-departure"]').click();assert.equal(await page.locator('.stage.forecast').count(),1);
    }const backHome=await saved();for(const k of ['step','day','cycle','coins','inventory','market','bento','menu','ledger','field','route'])assert.deepEqual(backHome[k],morning[k],'same morning retains '+k);
    await page.locator('[data-act="ui2-depart"]').click();
-   assert.match(await page.locator('.r45-phase').innerText(),/07:12/);assert.ok(await page.locator('[data-act="t3-depart"]').isDisabled());
+   assert.match(await page.locator('.r45-phase').innerText(),/清晨/);assert.ok(await page.locator('[data-act="t3-depart"]').isDisabled());
    await page.locator('[data-route]').first().click();assert.equal(await page.locator('[data-route]').first().getAttribute('aria-pressed'),'true');
    assert.equal(await page.locator('.t1-screen').count(),0);assert.equal((await saved()).field,morning.field);assert.ok(await page.locator('[data-act="t3-depart"]').isEnabled());assert.match(await page.locator('[data-act="t3-depart"]').evaluate(e=>getComputedStyle(e).backgroundImage),/rgb\(248, 230, 176\)/);
    await page.locator('[data-act="t3-depart"]').click();await page.locator('.t1-screen[data-mode="depart"]').waitFor();

@@ -13,7 +13,7 @@ body:has(.ui2-shell) #oddpot-build-label{left:50%;right:auto;transform:translate
 <script type="module">
 const build='v0.16-CB3-ART14B',requested3d=new URLSearchParams(location.search).get('render')==='3d';
 const bootScreen=document.getElementById('oddpot-boot'),status=document.getElementById('oddpot-boot-status'),label=document.getElementById('oddpot-build-label'),retry=document.getElementById('oddpot-boot-retry');
-const titleRevision='cb3-art09';
+const titleRevision='cb3-art09-art14b';
 if(new URLSearchParams(location.search).get('debug')==='1')label.dataset.debug='true';
 let rendererReady=false;const modulesReady=new Set();
 globalThis.__oddpotBuild={version:build,coreVersion:'0.15.0-alpha.11',requestedRenderer:requested3d?'3d':'2d',boot:'loading',sceneErrors:{},rendererRevisions:{}};
@@ -23,7 +23,7 @@ function refreshLabel(){
  const d=document.documentElement.dataset,titleCanvas=document.querySelector('canvas[data-oddpot-title="3d"]'),titleActive=titleCanvas?.dataset.t1Revision===titleRevision&&globalThis.__oddpotBuild.rendererRevisions.title===titleRevision,active=titleActive||!!document.querySelector('canvas[data-guest-count],canvas[data-oddpot-forest="3d"],canvas[data-oddpot-research="3d"],.z2c2-map[data-z2c3-active] canvas[data-oddpot-departure="landscape"]');
  const failed=[d.oddpot3d,d.oddpotForest3d,d.oddpotResearch3d,d.oddpotDeparture3d].includes('fallback')||Object.keys(globalThis.__oddpotBuild.sceneErrors).some(k=>k==='title'||k.startsWith('frame-'))||!!(titleCanvas&&!titleActive);
  const mode=!requested3d?'2D':active?'3D':failed?'2D · 3D恢复中':!rendererReady?'2D · 3D加载中':'2D · 3D预览待命';
- label.textContent=(globalThis.__oddpotAppVersion||build)+' · '+mode+(titleActive?' · ART09':'');globalThis.__oddpotBuild.renderer=mode;retry3d.hidden=!requested3d||active||(!failed&&!Object.keys(globalThis.__oddpotBuild.sceneErrors).length);
+ label.textContent=(globalThis.__oddpotAppVersion||build)+' · '+mode+(titleActive?' · '+titleRevision.replace(/^cb3-/,'').toUpperCase():'');globalThis.__oddpotBuild.renderer=mode;retry3d.hidden=!requested3d||active||(!failed&&!Object.keys(globalThis.__oddpotBuild.sceneErrors).length);
 }
 // Each optional renderer loads independently. A slow or failed import
 // never delays the core game or disables the other scenes.
