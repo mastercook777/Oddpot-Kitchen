@@ -142,7 +142,8 @@ export function drawFieldDeath(c,e){
 export function drawFieldActorIndicators(c,e,sc){
  if(e.hp<=0)return;
  c.save();c.translate(e.x,e.y);c.scale(1/sc,1/sc);
- const barW=e.isBoss?52:24,barY=e.isBoss?-54:-25;
+ const barW=e.isBoss?52:e.art16Leader?32:24,barY=e.isBoss?-54:-25;
+ if(e.art16Leader){const x=-barW/2-6,y=barY+2;c.beginPath();c.moveTo(x,y-4);c.lineTo(x+4,y);c.lineTo(x,y+4);c.lineTo(x-4,y);c.closePath();c.fillStyle='#f5cc71';c.fill();}
  c.beginPath();c.roundRect(-barW/2,barY,barW,4,2);c.fillStyle='#2f423bbb';c.fill();
  const width=(barW-2)*fieldFxClamp(e.hp/Math.max(1,e.maxHp));
  if(width>0){c.beginPath();c.roundRect(-barW/2+1,barY+1,width,2,Math.min(1,width/2));c.fillStyle='#e9cd91';c.fill();}
