@@ -321,12 +321,14 @@ export function makeT1World(T){
  // The road winds behind the right wing into the woods, not to a platform edge.
  // ART02B: the winding side road shares the terrain material and surface.
  for(let i=0;i<9;i++){const x=-4.5-i*.29,z=-1.2-i*.55;box(wood,x,.25,z,.11,.51,.11,mid);if(i<8)rod(wood,[x,.37,z],[x-.29,.37,z-.55],.042,mid);}
+ // Reserve two small walkable meadow glades before placing solid ground props.
+ const ecologyGlade=(x,z,r=.30)=>Math.abs(Math.abs(x)-2.05)<.52+r+.44&&z>4.15-r-.44&&z<6.02+r+.44;
  const solidGround=[];const fore=group(0,0,0);fore.name='t21-foreground-detail';
  // Camera-side low tufts and stones supply a real foreground, below the
  // menu. They use the terrain height, with no separately colored screen layer.
- for(let i=0;i<40;i++){const z=6.6+(i%8)*1.5,x=(i%2?-1:1)*(1.9+(i%7)*1.1)+Math.sin(i*8)*.4,y=surfaceY(landAcross(x,z),landDepth(x,z));if(pathMask(x,z)>.12||random(i+203)<.23)continue;const g=group(x,y,z,fore);for(let j=0;j<3;j++){const o=mesh(artGrassGeo,j%2?darkGrass:leaf2,(j-1)*.11,.11,0,g);o.scale.set(.09,.23+.02*(i%3),.10);o.rotation.y=i*2.399+j;o.rotation.z=(j-1)*.30;}if(i%5===0){solidGround.push([x+.19,z+.16,.16]);const o=mesh(artRocks[i%3],artStone,.19,.075,.16,g);o.scale.set(.15,.09,.12);o.rotation.y=i*.71;}g.traverse(o=>{if(o.isMesh)o.castShadow=false;});}
+ for(let i=0;i<40;i++){const z=6.6+(i%8)*1.5,x=(i%2?-1:1)*(1.9+(i%7)*1.1)+Math.sin(i*8)*.4,y=surfaceY(landAcross(x,z),landDepth(x,z));if(pathMask(x,z)>.12||random(i+203)<.23)continue;const g=group(x,y,z,fore);for(let j=0;j<3;j++){const o=mesh(artGrassGeo,j%2?darkGrass:leaf2,(j-1)*.11,.11,0,g);o.scale.set(.09,.23+.02*(i%3),.10);o.rotation.y=i*2.399+j;o.rotation.z=(j-1)*.30;}if(i%5===0&&!ecologyGlade(x+.19,z+.16,.16)){solidGround.push([x+.19,z+.16,.16]);const o=mesh(artRocks[i%3],artStone,.19,.075,.16,g);o.scale.set(.15,.09,.12);o.rotation.y=i*.71;}g.traverse(o=>{if(o.isMesh)o.castShadow=false;});}
 
- for(let i=0;i<24;i++){const z=3.7+(i%5)*.62,x=(i%2?-1:1)*(1.3+(i%6)*.59)+Math.sin(i*5)*.13;if(Math.abs(x)<1.1)continue;solidGround.push([x,z,.26]);const rock=mesh(artRocks[i%3],artStone,x,terrainHeight(x,z)+.058,z,fore);rock.scale.set(.13+(i%3)*.055,.07,.10);rock.rotation.y=i*.71;}
+ for(let i=0;i<24;i++){const z=3.7+(i%5)*.62,x=(i%2?-1:1)*(1.3+(i%6)*.59)+Math.sin(i*5)*.13;if(Math.abs(x)<1.1||ecologyGlade(x,z,.26))continue;solidGround.push([x,z,.26]);const rock=mesh(artRocks[i%3],artStone,x,terrainHeight(x,z)+.058,z,fore);rock.scale.set(.13+(i%3)*.055,.07,.10);rock.rotation.y=i*.71;}
  for(const [x,z] of [[-3.7,3.6],[3.25,4.5],[-2.65,5.2],[4.15,3.5]]){const g=group(x,.015,z,fore);for(let j=0;j<4;j++){const a=j*2.4,rx=Math.cos(a)*.17,rz=Math.sin(a)*.13;rod(moss,[rx,0,rz],[rx,.22+(j%2)*.08,rz],.012,g);ell(j%2?cream:violet,rx,.25+(j%2)*.08,rz,.065,.046,.063,g);}}
  // Low meadow colonies around path margins and tree lines; deterministic,
  // rooted on actual triangles and batched by shared geometry/material.
@@ -364,7 +366,7 @@ export function makeT1World(T){
  const patrolSafe=(x,z,r)=>!patrolRects.some(([a,b,c,d])=>Math.hypot(Math.max(a-x,0,x-b),Math.max(c-z,0,z-d))<r+.08)&&!patrolCircles.some(([a,b,k])=>Math.hypot(x-a,z-b)<r+k+.06);
  function patrolPlan(side,r){const candidates=[];for(let j=0;j<8;j++)for(let i=0;i<6;i++){const x=side*(1.58+i*.19),z=4.25+j*.25;if(patrolSafe(x,z,r))candidates.push([x,z]);}
   const segmentSafe=(a,b)=>Array.from({length:21},(_,i)=>i/20).every(t=>patrolSafe(a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,r));
-  const start=candidates[0];if(!start)throw new Error('ART06 no safe ecology site');const next=candidates.filter(p=>Math.hypot(p[0]-start[0],p[1]-start[1])>.55&&segmentSafe(start,p));const end=next.sort((a,b)=>Math.hypot(b[0]-start[0],b[1]-start[1])-Math.hypot(a[0]-start[0],a[1]-start[1]))[0]||start;return [start,end];}
+  const start=candidates[0];if(!start)throw new Error('ART06 no safe ecology site');let best=[start,start],span=0;for(const a of candidates)for(const b of candidates){const d=Math.hypot(b[0]-a[0],b[1]-a[1]);if(d>span&&segmentSafe(a,b)){best=[a,b];span=d;}}return best;}
  const slimeRoute=patrolPlan(1,.36),mushroomRoute=patrolPlan(-1,.32);
  const patrolAt=(route,t,offset=0)=>{const phase=(t+offset)%14,forward=phase<7,movePhase=forward?phase:phase-7,progress=ease((movePhase-1.3)/4.5),a=route[forward?0:1],b=route[forward?1:0];return {x:a[0]+(b[0]-a[0])*progress,z:a[1]+(b[1]-a[1])*progress,moving:movePhase>1.3&&movePhase<5.8,facing:Math.atan2(b[0]-a[0],b[1]-a[1])};};
  const slime=new T.Group();scene.add(slime);const slimeBody=ell(material('#83c7a2'),0,.27,0,.32,.31,.29,slime);for(const x of [-.10,.1])ell(wood,x,.33,.25,.035,.04,.025,slime);
