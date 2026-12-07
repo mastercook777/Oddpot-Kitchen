@@ -1,3 +1,4 @@
+import {oddpotRoomLight,oddpotLightFrame} from './celestial_clock.js?v=cb3-art14';
 import {makeArtGrass,makeArtRock,makeArtShrub} from './three_y5d_landscape.js?v=art02a2';
 import {makeLD02Weather} from './three_ld02_weather.js?v=cb3-ld02d';
 import {disposeSceneRenderer} from './ui_foundation_z2ed0.js?v=z2ed0';
@@ -427,7 +428,10 @@ function createDiner(T){
  for(const x of [2.45,7.55]){cyl(scene,x,2.15,2.46,.36,.70,.35,iron,32);cyl(scene,x,2.67,2.46,.14,.14,.85,iron);cyl(scene,x,1.96,2.46,.72,.72,.06,brass,32);}
  const hemi=new T.HemisphereLight('#e0e7da','#76634d',1.58);scene.add(hemi);const sun=new T.DirectionalLight('#ffdfb1',3.1);sun.position.set(-3,10,4);sun.target.position.set(5,0,6);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-9,right:9,top:9,bottom:-9,near:.5,far:35});sun.shadow.normalBias=.03;scene.add(sun,sun.target);
  // Gentle indirect warm bounce across the dining room, with no new visible lamp or halo.
- const diningFill=[.52,.74].map(z=>{const l=new T.PointLight('#ffe0ba',0,6.5,2);l.position.set(5,2.65,wz(z));l.castShadow=false;scene.add(l);return l;});
+ // ART14: reuse two architectural lights; no table-count dependency or extra shadow maps.
+ const diningFill=[.52,.74].map(z=>{const l=new T.PointLight('#ffe0ba',0,6.5,1.8);l.position.set(5,2.95,wz(z));l.castShadow=false;scene.add(l);return l;});
+ let art14Light=null;
+ const nightColors=Object.fromEntries(Object.entries({background:'#15252c',ground:'#b3c4da',emissive:'#33485e',grass:'#c0d0e0',shrub:'#819a96',rock:'#9ca8b6',hemi:'#b7cce9',groundColor:'#77818a',sun:'#a9c5ea',dusk:'#f3b77b'}).map(([k,v])=>[k,new T.Color(v)]));
  const lanterns=[];for(const x of [2.2,7.8]){box(scene,x,2.25,1.59,.19,.34,.19,brass,.04);ball(scene,x,2.25,1.72,.11,.14,.11,flameMat);const l=new T.PointLight('#ffbf79',3,5,1.8);l.position.set(x,2.25,1.95);scene.add(l);lanterns.push(l);for(const k of [-1,1])box(scene,x+k*.15,2.25,1.76,.035,.36,.035,brass,.009);box(scene,x,2.44,1.72,.36,.065,.28,brass,.018);box(scene,x,2.06,1.72,.36,.065,.28,brass,.018);}
  // Guest models are independent of staff and selected by the actual segment.
  // Real roles have different silhouettes, not simply a recolored chef.
@@ -467,22 +471,25 @@ function createDiner(T){
   // ART12-E: shared natural-light direction for exterior and interior; high daytime sun, lower evening key.
   const evening=s.phase==='service'||s.phase==='report'||s.phase==='upgrade';
   if(art12){
-    sun.position.set(evening?-5:1,evening?12:17,evening?10:9);sun.shadow.normalBias=.018;sun.shadow.bias=-.00025;sun.shadow.radius=4;hemi.groundColor.set(evening?'#46524d':'#81916a');
+    const target=oddpotRoomLight(s);
+    art14Light=oddpotLightFrame(art14Light,target,performance.now(),globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+    const {night,lamps}=art14Light,blend=(a,b,p=night)=>a+(b-a)*p;
+    sun.position.set(blend(1,-5),blend(17,12),blend(9,10));sun.shadow.normalBias=.018;sun.shadow.bias=-.00025;sun.shadow.radius=4;
     const weather=ldWeatherId(s),wet=weather==='rain',fog=weather==='mist';
-    scene.background.set(evening?'#15252c':'#343b36');
-    ground.material.color.set(evening?'#b3c4da':'#ffffff');
-    ground.material.emissive.set(evening?'#33485e':'#000000');ground.material.emissiveIntensity=evening?.32:0;
-    grassBatch.material.color.set(evening?'#c0d0e0':'#ffffff');
-    shrubBatch.material.color.set(evening?'#819a96':'#91a96c');
-    rockBatch.material.color.set(evening?'#9ca8b6':'#a39e87');
-    if(evening){
-     hemi.color.set('#b7cce9');hemi.intensity=wet?1.02:1.23;
-     hemi.groundColor.set('#77818a');
-     sun.color.set('#a9c5ea');sun.intensity=wet?.50:fog?.64:.85;
-     for(const l of lanterns)l.intensity=6.1;
-     for(const l of diningFill)l.intensity=4.1;
-     for(const item of tables){item.wick.visible=item.p.visible;item.candle.intensity=item.p.visible?.82:0;}
-    }
+    scene.background.set('#343b36').lerp(nightColors.background,night);
+    ground.material.color.set('#ffffff').lerp(nightColors.ground,night);
+    ground.material.emissive.set(nightColors.emissive);ground.material.emissiveIntensity=.32*night;
+    grassBatch.material.color.set('#ffffff').lerp(nightColors.grass,night);
+    shrubBatch.material.color.set('#91a96c').lerp(nightColors.shrub,night);
+    rockBatch.material.color.set('#a39e87').lerp(nightColors.rock,night);
+    hemi.color.lerp(nightColors.hemi,night);hemi.intensity=blend(hemi.intensity,wet?1.02:1.23);
+    hemi.groundColor.set('#81916a').lerp(nightColors.groundColor,night);
+    sun.color.lerp(nightColors.dusk,4*night*(1-night)*.48).lerp(nightColors.sun,night);
+    sun.intensity=blend(sun.intensity,wet?.50:fog?.64:.85);
+    for(const l of lanterns)l.intensity=blend(l.intensity,7.4,lamps);
+    for(const l of diningFill)l.intensity=6.8*lamps;
+    for(const item of tables){item.wick.visible=item.p.visible&&lamps>.3;item.candle.intensity=item.wick.visible?.82*lamps:0;}
+    element.dataset.art14Hour=String(target.hour);element.dataset.art14MainLamps=String(diningFill.length);element.dataset.art14LampStrength=lamps.toFixed(3);element.dataset.art14MainIntensity=diningFill[0].intensity.toFixed(3);
     fireflies.visible=evening&&!wet&&!fog&&frame.view==='restaurant';
     fireflyMat.uniforms.time.value=t;fireflyMat.uniforms.motion.value=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches?0:1;fireflyMat.uniforms.pixelRatio.value=dpr;
    }else{scene.background.set('#343b36');fireflies.visible=false;sun.position.set(-3,10,4);sun.shadow.normalBias=.03;sun.shadow.bias=0;sun.shadow.radius=1;hemi.groundColor.set('#76634d');}

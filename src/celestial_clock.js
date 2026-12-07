@@ -10,6 +10,30 @@ export function oddpotCelestialAt(hour){
  return {hour:h,sun,moon,day,evening};
 }
 // These are presentation times, not additional economic/gameplay ticks.
-export function oddpotPhaseHour(phase){
+export function oddpotPhaseHour(phase,state){
+ if(state?.cb3Trial){
+  if(phase==='research'||phase==='menu')return state.prepReachedDay===`${state.cycle}-${state.day}`?17:14;
+  if(phase==='prep')return 17;
+  if(phase==='service')return 18;
+ }
  return ({forecast:7.2,field:7.2,research:12,menu:12,prep:16.5,service:20.5,report:2,upgrade:2})[phase]??7.2;
+}
+
+// ART14: presentation only; lighting is independent of table count and economic ticks.
+export function oddpotRoomLight(state){
+ const hour=oddpotPhaseHour(state.phase,state);
+ const smooth=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
+ if(hour<6)return {hour,night:1,lamps:.82};
+ if(hour<=14)return {hour,night:0,lamps:0};
+ if(hour<=17){const p=smooth((hour-14)/3);return {hour,night:.48*p,lamps:.60*p};}
+ if(hour<18){const p=smooth(hour-17);return {hour,night:.48+.52*p,lamps:.60+.40*p};}
+ return {hour,night:1,lamps:1};
+}
+// Interpolate the visual profile, not a clock wrapping through midday after closing.
+export function oddpotLightFrame(previous,target,now,reduced=false){
+ const same=previous&&previous.target.hour===target.hour&&previous.target.night===target.night&&previous.target.lamps===target.lamps;
+ const sample=p=>{const x=Math.max(0,Math.min(1,(now-p.start)/1400)),k=x*x*(3-2*x);return {night:p.from.night+(p.target.night-p.from.night)*k,lamps:p.from.lamps+(p.target.lamps-p.from.lamps)*k};};
+ if(!previous||reduced)return {target,from:target,start:now,night:target.night,lamps:target.lamps};
+ const frame=same?previous:{target,from:sample(previous),start:now};
+ return {...frame,...sample(frame)};
 }

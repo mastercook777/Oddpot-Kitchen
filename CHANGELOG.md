@@ -1,3 +1,6 @@
+# v0.16-CB3-ART14 · Room lighting & daily clock（候选）
+- 固定双顶部灯暖光增强、17:00 备餐后合法返回研发时保持黄昏、18:00 营业及打烊降亮；保留原小屋转场与消费保护。[规格](docs/ART14_ROOM_CLOCK_SPEC.md)。完整 L2 与真机待核。
+
 # v0.16-CB3-ART13A · Viewport and night hotfix（候选）
 - D 镜头适度横向留白、近墙低植被/萤火虫、冷蓝室外与暖色室内亮度修复；新增投影范围断言。[规格](docs/ART13A_VIEWPORT_NIGHT_SPEC.md)。完整 L2 和真机观感待核。
 

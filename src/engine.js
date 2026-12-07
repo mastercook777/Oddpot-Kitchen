@@ -783,6 +783,7 @@ export function save(s,key=SAVE_KEY){try{localStorage.setItem(key,JSON.stringify
 export function load(key=SAVE_KEY){try{
 const s=JSON.parse(localStorage.getItem(key));
 if(s?.version!==4||!PHASES.includes(s.phase))return null;
+if(s.cb3Trial&&s.phase==='prep')s.prepReachedDay=kitchenDayKey(s);
 if(s.service){s.service.walkable??=false;if(s.service.walkable){s.service.hero??=newServiceHero();s.service.hero.dwell??=0;s.service.hero.dwellZone??=null;if(!['0.7.5','0.9.0'].includes(s.service.sceneVersion)){s.service.sceneVersion='0.9.0';s.service.hero.x=.5;s.service.hero.y=.365;s.service.hero.dwell=0;s.service.hero.dwellZone=null;s.service.clockAccumulator=0;}}s.service.paused ??= true;s.service.breakAt ??= 0;s.service.breakUsed ??= false;s.service.breakSeen ??= [];s.service.events ??= [];s.service.treatUsed ??= false;
  s.service.kitchenSnapshot ??= structuredClone(ensureKitchen(s).slots);
  s.service.stationStats ??= {WOK:{count:0,secondsSaved:0},POT:{count:0,secondsSaved:0}};
@@ -807,7 +808,7 @@ export function transact(s,id,type,items={},amount=0){if(!uniqueAdd(s.ledger,id,
 export function canUse(s,ids,forPremium=false){const held=forPremium?{}:premiumReserved(s);return Object.entries(countIds(ids)).every(([id,n])=>(s.inventory[id]||0)-(held[id]||0)>=n)}
 export function countIds(ids){const o={};for(const id of ids)o[id]=(o[id]||0)+1;return o}
 export function consume(s,ids,txn,forPremium=false){if(!canUse(s,ids,forPremium))return false;return transact(s,txn,'consume',Object.fromEntries(Object.entries(countIds(ids)).map(([id,n])=>[id,-n]))) }
-export function nextPhase(s,phase){s.phase=phase;s.step++;return s}
+export function nextPhase(s,phase){if(s.cb3Trial&&phase==='prep')s.prepReachedDay=kitchenDayKey(s);s.phase=phase;s.step++;return s}
 // Navigate within a work period, not across a gameplay boundary. Do not
 // advance the transaction sequence or clear any chosen/crafted resources.
 // Before the first real preparation transaction, changing the menu is reversible.
@@ -818,6 +819,7 @@ export function switchWorkstation(s,target){
  const morning=!s.field&&!s.cook&&((s.phase==='forecast'&&target==='field')||(s.phase==='field'&&target==='forecast'));
  const midday=!s.cook&&!s.researchReceipt&&((s.phase==='research'&&target==='menu')||(s.phase==='menu'&&target==='research'));
  if(!morning&&!midday&&!(target==='menu'&&nfCanReturnToMenu(s)))return false;
+ if(s.cb3Trial&&s.phase==='prep')s.prepReachedDay=kitchenDayKey(s);
  s.phase=target;return true;
 }
 
@@ -2013,7 +2015,7 @@ s.report={demandAudit,...(v.dailyRequest?{dailyRequest:ldRequestResult(v.dailyRe
    reputation:s.reputation,tables:v.tableCount,satisfaction:s.report.sat,marketing:v.marketing?.id||'none',payroll:finance.wage,cashDelta:s.report.finance.cashChange,...(Array.isArray(v.ldEventSchedule)?{ldEvents:clone(v.ldEventHistory||[])}:{})});
  const dispatched=advanceManagedFreightOnCloudClose(s);if(dispatched)s.report.managedFreight=dispatched;
  nextPhase(s,'report');return s.report}
-export function advanceDay(s){if(s.phase!=='upgrade')return false;const day=s.day;s.day=day===3?1:day+1;if(day===3)s.cycle++;s.phase='forecast';delete s.ldLifePending;ensureChapterProgress(s).requestDay=null;ensureSecondAppraisal(s).requestDay=null;ensureThirdAppraisal(s).requestDay=null;s.premiumMenu=null;const formal=formalCBChapter(s);if(formal){const deck=formalCBDeck(s,formal.deck);if(deck.valid)formal.crafts=compileCBDeck(deck.variants);}s.market=null;s.route=null;s.field=null;s.bento=null;s.cook=null;s.report=null;s.lastCook=null;s.researchReceipt=false;s.prep={};s.prepVariants={};s.prepCost=0;s.manualCost=0;s.service=null;s.step++;ensureManagement(s);return true}
+export function advanceDay(s){if(s.phase!=='upgrade')return false;const day=s.day;s.day=day===3?1:day+1;if(day===3)s.cycle++;s.phase='forecast';delete s.prepReachedDay;delete s.ldLifePending;ensureChapterProgress(s).requestDay=null;ensureSecondAppraisal(s).requestDay=null;ensureThirdAppraisal(s).requestDay=null;s.premiumMenu=null;const formal=formalCBChapter(s);if(formal){const deck=formalCBDeck(s,formal.deck);if(deck.valid)formal.crafts=compileCBDeck(deck.variants);}s.market=null;s.route=null;s.field=null;s.bento=null;s.cook=null;s.report=null;s.lastCook=null;s.researchReceipt=false;s.prep={};s.prepVariants={};s.prepCost=0;s.manualCost=0;s.service=null;s.step++;ensureManagement(s);return true}
 export function buyUpgrade(s){return buyKitchenUpgrade(s,0)}
 export function bagUpgradePrice(s){return !nfUpgradeUnlocked(s,'bag')||(s.bagSlots||8)>=12?null:(s.bagSlots||8)<=8?60:110}
 export function buyBagUpgrade(s){const price=bagUpgradePrice(s);if(s.phase!=='upgrade'||price===null||s.coins<price)return false;const next=Math.min(12,(s.bagSlots||8)+2);if(!transact(s,`bag-upgrade-${next}`,'upgrade',{},-price))return false;s.bagSlots=next;return true}
