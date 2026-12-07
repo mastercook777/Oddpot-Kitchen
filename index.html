@@ -28,7 +28,7 @@ function refreshLabel(){
 // Each optional renderer loads independently. A slow or failed import
 // never delays the core game or disables the other scenes.
 const rendererSpecs=[
- ['diner',()=>import('./src/three_y2_diner.js?v=cb3-art10'),()=>import('./src/three_y2_diner.js?v=cb3-art10-r1'),'enableY2'],
+ ['diner',()=>import('./src/three_y2_diner.js?v=cb3-art11-camera'),()=>import('./src/three_y2_diner.js?v=cb3-art11-camera-r1'),'enableY2'],
  ['forest',()=>import('./src/three_y3_forest.js?v=art02a2'),()=>import('./src/three_y3_forest.js?v=art02a2-r1'),'enableY3'],
  ['research',()=>import('./src/three_y4b_research.js?v=cb3-nf04a1'),()=>import('./src/three_y4b_research.js?v=cb3-nf04a1-r1'),'enableY4b'],
  ['departure',()=>import('./src/three_z2c3_departure.js?v=z2c12-ld04d-nf05b-art02a2'),()=>import('./src/three_z2c3_departure.js?v=z2c12-ld04d-nf05b-art02a2-r1'),'enableZ2c3']

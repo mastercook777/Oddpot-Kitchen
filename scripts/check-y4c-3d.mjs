@@ -192,7 +192,7 @@ import {oddpotCelestialAt} from '../src/celestial_clock.js';
  world.scene.traverse(o=>{if(o.isInstancedMesh)o.dispose();o.geometry?.dispose();if(o.material){for(const m of [].concat(o.material))m.dispose();}});
 }
 
-import {y2Layout,y2CameraFrame,y2ApplyCamera} from '../src/three_y2_diner.js';
+import {y2Layout,y2CameraFrame,y2ApplyCamera,y2CameraExperiment,Y2_CAMERA_PROFILES} from '../src/three_y2_diner.js';
 import {makeChefZ2c9} from '../src/three_z2c9_kett.js';
 import {makeChefZ2c9b} from '../src/three_z2c9b_kett.js';
 import {makeChefY2} from '../src/three_y2b_chef.js';
@@ -206,6 +206,31 @@ for(const [w,h] of [[320,210],[375,245],[390,260],[475,315],[320,320],[320,110]]
  y2ApplyCamera(camera,f);
  for(const t of layout.tables){const p=new T.Vector3(t.x*10,.8,t.z<=.428?t.z*12:.428*12+(t.z-.428)*16).project(camera);assert.ok(Math.abs(p.x)<1&&Math.abs(p.y)<1,JSON.stringify({w,h,count,p}));}
 }
+// ART11: real Three projections at portrait and short viewports.
+for(const [w,h] of [[320,500],[390,620],[430,710],[320,320],[475,315],[320,110]]){
+ const layout=y2Layout({phase:'forecast',dining:{tableCount:2},kitchen:{}});
+ for(const phase of ['scene-first','service']){
+  const base=y2CameraFrame(phase,w,h,layout);
+  assert.strictEqual(y2CameraExperiment(base,'a'),base);
+  assert.strictEqual(y2CameraExperiment(base,'invalid'),base);
+  for(const [id,p] of Object.entries(Y2_CAMERA_PROFILES)){
+   const frame=y2CameraExperiment(base,id),camera=p.fov?new T.PerspectiveCamera(22,frame.aspect,.1,200):new T.OrthographicCamera(-1,1,1,-1,.1,60);
+   y2ApplyCamera(camera,frame);
+   const pitch=Math.atan2(frame.position[1]-frame.target[1],frame.position[2]-frame.target[2])*180/Math.PI;
+   assert.ok(Math.abs(pitch-p.pitch)<.12,id+' pitch '+pitch);
+   const center=new T.Vector3(5,0,frame.target[2]).project(camera),left=new T.Vector3(4,0,frame.target[2]).project(camera),right=new T.Vector3(6,0,frame.target[2]).project(camera),up=new T.Vector3(5,0,frame.target[2]-1).project(camera),down=new T.Vector3(5,0,frame.target[2]+1).project(camera);
+   assert.ok(left.x<center.x&&center.x<right.x&&Math.abs(left.y-right.y)<1e-8,id+' aligned horizontal joystick');
+   assert.ok(up.y>center.y&&center.y>down.y&&Math.abs(up.x-down.x)<1e-8,id+' aligned vertical joystick');
+   for(const xx of [-.225,10.225])for(const [yy,zz] of [[-.36,1.0],[-.36,16.8],[0,16.8],[3.18,.98],[3.18,1.65]]){
+    const q=new T.Vector3(xx,yy,zz).project(camera);
+    assert.ok(Math.abs(q.x)<1&&Math.abs(q.y)<1&&Math.abs(q.z)<1,JSON.stringify({w,h,phase,id,q}));
+   }
+  }
+ }
+ const near=y2CameraFrame('prep',w,h,layout);
+ assert.strictEqual(y2CameraExperiment(near,'d'),near,'close-up unchanged');
+}
+console.log('ART11 actual Three camera profiles, framing and movement axes verified');
 const hero=makeChefZ2c9b(T,roundedFactory(T));let maxForkError=0,poseSamples=0;
 const featureNames=new Set();hero.root.traverse(o=>{if(o.name)featureNames.add(o.name)});for(const name of ['kett-hair-lock-0','kett-hair-lock-3','kett-cap-curl','kett-squared-face','kett-grin','kett-jacket','kett-scarf-tail','kett-apron-red-hem','kett-satchel','kett-eye-lid','kett-eye-white','kett-teeth-band'])assert.ok(featureNames.has(name),name);
 hero.root.updateMatrixWorld(true);const bounds=new T.Box3().setFromObject(hero.root);assert.ok(bounds.min.y>=-.08&&bounds.max.y<1.9,'hero vertical bounds '+bounds.min.y+' '+bounds.max.y);
@@ -277,7 +302,7 @@ await checkPortraitCapture(browser,url,out+'/portrait-capture',{local:true});
   await page.route('https://cdn.jsdelivr.net/npm/three@0.170.0/build/**',async route=>{const name=new URL(route.request().url()).pathname.split('/').at(-1);if(!/^three[.a-z]+\.js$/.test(name))return route.abort();await route.fulfill({status:200,contentType:'text/javascript',headers:{'access-control-allow-origin':'*'},body:await readFile('node_modules/three/build/'+name,'utf8')});});
   const home=newCB3Trial(15742);home.onboarding.enabled=false;home.phase='forecast';
   await page.addInitScript(s=>localStorage.setItem('oddpot-cb3-trial-v1',JSON.stringify(s)),home);
-  await page.goto(url+'?render=3d&cb3=1&title=skip',{waitUntil:'domcontentloaded'});
+  await page.goto(url+'?render=3d&cb3=1&title=skip&cameraLab=1',{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>document.querySelector('canvas[data-nf11-shell-batches]')&&document.documentElement.dataset.oddpot3d==='active',null,{timeout:30000});
   // Actual WebGL framebuffer test: clear hero, partially occluded hero, and clear scenery.
   const occlusion=await page.evaluate(async()=>{
@@ -303,6 +328,16 @@ await checkPortraitCapture(browser,url,out+'/portrait-capture',{local:true});
   assert.ok(styles.some(x=>x.accent==='none')&&styles.some(x=>x.accent==='vase')&&styles.some(x=>x.accent==='bowl'));
   await page.screenshot({path:out+'/art10-cozy-interior-390.png'});
   await page.screenshot({path:out+'/nf11-kitchen-home-390.png'});
+  const cameraSelect=page.locator('select[data-art11-camera-select]');
+  await cameraSelect.waitFor({state:'visible'});
+  for(const id of ['a','b','c','d','a']){
+   await cameraSelect.selectOption(id);
+   await page.waitForFunction(id=>document.querySelector('canvas[data-art11-camera]')?.dataset.art11Camera===id,id);
+   const diag=await page.locator('canvas[data-art11-camera]').evaluate(c=>({projection:c.dataset.art11Projection,pitch:Number(c.dataset.art11Pitch),yaw:c.dataset.art11Yaw,draws:Number(c.dataset.nf11DrawCalls)}));
+   assert.equal(diag.projection,id==='d'?'perspective':'orthographic');
+   assert.ok(Math.abs(diag.pitch-Y2_CAMERA_PROFILES[id].pitch)<.12&&diag.yaw==='0'&&diag.draws>0,JSON.stringify(diag));
+   await page.screenshot({path:out+'/art11-camera-'+id+'-390.png'});
+  }
   const fixture=newCB3Trial(15742);fixture.onboarding.enabled=false;fixture.phase='service';fixture.dining.tableCount=4;
   assert.ok(createService(fixture,{walkable:true}));fixture.service.ratingAttempt=false;fixture.service.secondStarStage=2;fixture.service.thirdStarJudgeIds=[];fixture.service.time=0;
   const frames=await page.evaluate(async s=>{
