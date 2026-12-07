@@ -22,5 +22,6 @@ export function createFieldEnemyModel(T,actors,e,{group,ball,cyl,box,branch},{ba
   else if(kind==='pepper'){ball(body,red,0,.35,0,.23,.35,.22);branch(body,[0,.61,0],[.11,.76,0],.05,.065,green);for(const k of [-1,1])ball(body,ink,k*.08,.42,.20,.036,.045,.02);}
   else {ball(body,cream,0,.23,0,.22,.24,.20);ball(body,kind==='sporeling'?purple:blue,0,.49,0,.36,.17,.31);for(const k of [-1,1])ball(body,ink,k*.075,.29,.19,.03,.035,.018);}
   for(const k of [-1,1])if(!['pepper','sporeling','boar'].includes(kind)&&!e.isBoss)for(let j=0;j<(kind==='boar'?2:1);j++)ball(body,bark,k*.14,.075,j*.26-.08,.07,.08,.10);
+  if(e.art16Leader){if(kind==='boar'){for(let j=0;j<3;j++)ball(body,gold,(j-1)*.13,.91,-.03+j*.08,.065,.045,.085);}else if(kind==='pepper'){for(const k of [-1,1])branch(body,[0,.63,0],[k*.18,.77,.02],.02,.065,gold);}else{for(let j=0;j<5;j++){const a=j*Math.PI*2/5;ball(body,gold,Math.cos(a)*.24,.62,Math.sin(a)*.21,.06,.025,.055);}}}
   p.userData.body=body;p.userData.limbs=limbs;p.userData.wings=wings;p.userData.skull=skull;const own=new Map();body.traverse(o=>{if(o.isMesh&&o.material?.emissive){if(!own.has(o.material))own.set(o.material,o.material.clone());o.material=own.get(o.material);}});p.userData.flashMats=[...own.values()];return p;
  }
