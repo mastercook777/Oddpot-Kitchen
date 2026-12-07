@@ -52,8 +52,8 @@ export function makeT1World(T){
   const far=ease((d-24)/8)*(1-ease((d-55)/16))*(2.35*Math.exp(-Math.pow((u+10+.09*d)/6.4,2))+2.65*Math.exp(-Math.pow((u-9.5)/7,2))+.82*Math.exp(-Math.pow((u+1.5)/7.8,2)))*(.91+.09*Math.cos(d*.18+u*.30));
   const land=base+hills+west+east+far+canyonSlope(u,d),a=Math.abs(u-valleyCenter(d)),half=riverHalf(d),level=riverLevel(d);
   const bed=level-.39-.16*Math.exp(-Math.pow((d-19.5)/1.15,2))+.10*ease(a/(half+.20));
-  const bank=level-.20+(.58+.22*Math.sin(d*.47+u*.5))*ease((a-half-.15)/.95);
-  const channel=bed+(bank-bed)*ease((a-half-.11)/.47);
+  const bank=level+.12+(.48+.16*Math.sin(d*.47+u*.5))*ease((a-half)/.95);
+  const channel=bed+(bank-bed)*ease((a-half+.04)/.38);
   const carve=canyonEnvelope(d)*(1-ease((a-half-.33)/1.52));
   return land+(channel-land)*carve;};
  const terrainGrade=(u,d)=>{const step=.28,[ax,az]=landPoint(u-step,d),[bx,bz]=landPoint(u+step,d),[cx,cz]=landPoint(u,d-step),[dx,dz]=landPoint(u,d+step);return Math.hypot(terrainHeight(bx,bz)-terrainHeight(ax,az),terrainHeight(dx,dz)-terrainHeight(cx,cz))/(2*step);};
@@ -290,11 +290,20 @@ export function makeT1World(T){
  }
  // Independent water profile. Three contiguous render zones share exact seam vertices: downstream/basin, fall, upstream.
  const waterVerts=[],waterIndices=[],waterColors=[],waterUV=[],waterSections=[],waterTint=new T.Color(),waterSteps=193;
- for(let i=0;i<waterSteps;i++){const d=13.8+i*(16.6/(waterSteps-1)),center=valleyCenter(d),envelope=ease(i/12)*ease((waterSteps-1-i)/12),half=.012+riverHalf(d)*envelope;
-  const level=riverLevel(d),y=level-(1-ease(i/12))*.30;
-  waterSections.push({d,center,half,level,y});
+ // Find each wet-bank intersection on the exact rendered terrain triangles.
+ // A tiny buried overlap closes seams without placing a ribbon above dry ground.
+ function bankEdge(center,d,y,side){
+  const target=y+.018;if(surfaceY(center,d)>=target)return .012;
+  let lo=0,hi=.04;while(hi<3&&surfaceY(center+side*hi,d)<target){lo=hi;hi+=.04;}
+  if(hi>=3)throw new Error('ART06 open watershed bank at '+d);
+  for(let k=0;k<8;k++){const m=(lo+hi)/2;if(surfaceY(center+side*m,d)<target)lo=m;else hi=m;}
+  return hi;
+ }
+ for(let i=0;i<waterSteps;i++){const d=13.8+i*(16.6/(waterSteps-1)),center=valleyCenter(d);
+  const level=riverLevel(d),y=level-(1-ease(i/12))*.30,left=bankEdge(center,d,y,-1),right=bankEdge(center,d,y,1),half=(left+right)/2;
+  waterSections.push({d,center,half,left,right,level,y});
   const rapid=ease((riverLevel(d+.18)-riverLevel(d-.18)-.025)/.10),basin=Math.exp(-Math.pow((d-19.5)/.55,2));
-  for(const side of [-1,0,1]){const u=center+side*half,[x,z]=landPoint(u,d);waterVerts.push(x,y,z);waterTint.set(side===0?'#348d9b':'#82c5bc').lerp(new T.Color('#c5e9df'),Math.max(rapid*.70,basin*.24));waterColors.push(waterTint.r,waterTint.g,waterTint.b);waterUV.push((side+1)*.5,d);}
+  for(const side of [-1,0,1]){const u=center+(side<0?-left:side>0?right:0),[x,z]=landPoint(u,d);waterVerts.push(x,y,z);waterTint.set(side===0?'#348d9b':'#82c5bc').lerp(new T.Color('#c5e9df'),Math.max(rapid*.70,basin*.24));waterColors.push(waterTint.r,waterTint.g,waterTint.b);waterUV.push((side+1)*.5,d);}
   if(i<waterSteps-1)for(let j=0;j<2;j++){const a=i*3+j;waterIndices.push(a,a+1,a+3,a+1,a+4,a+3);}}
  const waterGeo=new T.BufferGeometry();waterGeo.setAttribute('position',new T.Float32BufferAttribute(waterVerts,3));waterGeo.setAttribute('color',new T.Float32BufferAttribute(waterColors,3));waterGeo.setAttribute('uv',new T.Float32BufferAttribute(waterUV,2));waterGeo.setIndex(waterIndices);waterGeo.computeVertexNormals();
  // Partition the contiguous surface by hydraulic reach; the fall is a steep, lit world-space mesh band, not a texture pretending to be a drop.
@@ -310,14 +319,14 @@ export function makeT1World(T){
   float strands=smoothstep(0.18,0.78,sin(x*36.0+sin(v*0.43)*0.85));
   float edge=smoothstep(0.80,0.99,abs(x*2.0-1.0))*0.33;
   float fallStreak=smoothstep(0.30,0.79,sin(x*53.0+sin(d*4.0+t*1.4)*1.6));
-  float ring=smoothstep(0.55,0.94,sin(29.0*length(vec2((x-.5)*1.4,d-20.05))+t*5.4));
+  float ring=smoothstep(0.55,0.94,sin(29.0*length(vec2((x-.5)*1.4,d-20.05))-t*5.4));
   float foam=clamp(ripples*.15*strands*(1.0-rapid)+rapid*(0.28+0.50*fallStreak)+foot*(0.24+0.36*ring)+edge*(0.35+0.65*ripples),0.0,0.92);
   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.81,0.96,0.93),foam);`);};
  const fallMat=waterMat.clone();fallMat.roughness=.52;fallMat.onBeforeCompile=waterMat.onBeforeCompile;
  const pool=mesh(waterGeo,[waterMat,fallMat],0,0,0,canyon);pool.name='art06-watershed-stream';pool.castShadow=false;pool.receiveShadow=false;
  // Three steam vents beside the thermal water, above the bank instead of
  // a screen-space haze. Reuse the chimney's soft texture below.
- const ventOrigins=[19.82,20.03,24.9].map((d,i)=>{const u=valleyCenter(d)+(i%2?-.48:.48),[x,z]=landPoint(u,d);return new T.Vector3(x,surfaceY(u,d)+.04,z);});
+ const ventOrigins=[19.82,20.03,24.9].map((d,i)=>{const c=valleyCenter(d),side=i%2?-1:1,u=c+side*(bankEdge(c,d,riverLevel(d),side)+.06),[x,z]=landPoint(u,d);return new T.Vector3(x,surfaceY(u,d)+.04,z);});
 
  // The road winds behind the right wing into the woods, not to a platform edge.
  // ART02B: the winding side road shares the terrain material and surface.
