@@ -2,7 +2,7 @@ import {oddpotRoomLight} from './celestial_clock.js?v=cb3-art14b';
 import {automaticGrillState} from './grill_cooking_v014b.js?v=cb2r1c';
 import {createRecovery,sharedThree,visibleHost} from './three_y6a_recovery.js?v=y6a';
 // Y4b read-only research presentation. All adjudication remains in the engine.
-import {makeKitchenArt} from './cb2_kitchen_art.js?v=cb2r2b';
+import {makeKitchenArt} from './cb2_kitchen_art.js?v=cb3-art17';
 import {roundedFactory} from './three_y1_models.js?v=y1';
 const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
 const durations={flip:1.15,toss:.88,gentle:1.35,reduce:1.55,seal:.65,vent:.9,turn:.65,brush:.85,smoke:1.6};
@@ -93,7 +93,7 @@ export function receiptFrame(result){
  if(!result?.events)return null;
  return {plated:platedDishPlan(result),type:result.vessel||'WOK',success:!!result.sellable,discovery:!!(result.sellable&&result.firstDiscovery),items:result.events.map((e,i)=>({id:e.id,x:Math.cos(i*2.4)*.52,z:Math.sin(i*2.4)*.44,y:0,rot:0,tone:result.doneness?.find(d=>d.id===e.id)?.label==='焦糊'?'bad':result.doneness?.find(d=>d.id===e.id)?.label==='熟透'?'good':'warming'}))};
 }
-let instance=null,entered=false,lastAt=-Infinity,lastCook=null,lastHost=null,workbenchMotion=null,instanceEnhanced=false;const recovery=createRecovery();
+let instance=null,entered=false,lastAt=-Infinity,lastCook=null,lastHost=null,workbenchMotion=null,instanceEnhanced=false,instanceRoom=false;const recovery=createRecovery();
 function state(v){document.documentElement.dataset.oddpotResearch3d=v;}
 function release(){lastCook=null;lastHost=null;lastAt=-Infinity;workbenchMotion=null;if(instance){const old=instance;instance=null;old.dispose();}}
 function leave(){if(!entered&&!instance)return;entered=false;release();recovery.reset();state('idle');}
@@ -106,13 +106,13 @@ export function enableY4b(){
   const preparing=!cook&&!result&&!!prep,host=live?app.querySelector(cook.mode==='v014c-grill'?'.v014c-hearth':'.v063-live-pan'):result?app.querySelector('.v063-receipt-head>span'):preparing?app.querySelector('.r4-prep-scene'):null;
   if(!host){leave();return;}entered=true;if(!visibleHost(host)||!recovery.canTry())return;
   const lib=sharedThree.value;if(!lib){sharedThree.tryLoad();state(sharedThree.exhausted?'fallback':'loading');return;}
-  const identity=cook||result||'prep',changed=lastCook!==identity||lastHost!==host;const enhanced=preparing||!!(cook?.cbTiming&&(s.cbExperiment&&app.id==='lab'||s.cbBuild?.status==='active'&&s.cbBuild.chapters?.[s.activeWorld==='cloud'?'cloud':'hearth']?.active));if(!changed&&now-lastAt<(enhanced?16:33))return;if(lastCook!==identity)workbenchMotion=null;lastAt=now;lastCook=identity;lastHost=host;
+  const room=!!(s.cb3Trial&&app.id==='app');const identity=cook||result||'prep',changed=lastCook!==identity||lastHost!==host;const enhanced=preparing||room&&!!result||!!(cook?.cbTiming&&(s.cbExperiment&&app.id==='lab'||s.cbBuild?.status==='active'&&s.cbBuild.chapters?.[s.activeWorld==='cloud'?'cloud':'hearth']?.active));if(!changed&&now-lastAt<(enhanced?16:33))return;if(lastCook!==identity)workbenchMotion=null;lastAt=now;lastCook=identity;lastHost=host;
   const frame=live?researchFrame(cook,preview):preparing?preparationFrame(prep):null,receipt=result?receiptFrame(result):null;if(!frame&&!receipt)return;
   if(enhanced&&frame&&!preparing){workbenchMotion=advanceWorkbenchPresentation(workbenchMotion,frame,now);frame.items=workbenchMotion.items.map(v=>{const h=preview?.items?.find(i=>i.id===v.id);return {...v,frontProgress:h?.frontProgress,backProgress:h?.backProgress};});frame.workbench={z:workbenchMotion.z,lift:workbenchMotion.lift,clock:workbenchMotion.clock,firstAge:workbenchMotion.clock-Math.min(workbenchMotion.clock,...Object.values(workbenchMotion.tracks).map(v=>v.born??workbenchMotion.clock))};}
-  try{if(instance&&(live||preparing)&&instanceEnhanced!==enhanced){const old=instance;instance=null;old.dispose();}if(!instance){instance=makeWorkbench(lib,enhanced);instanceEnhanced=enhanced;}instance.draw(host,frame,receipt,s.lastCook,now,s.cb3Trial?oddpotRoomLight(s):null);recovery.success();state('active');}catch(e){fail(e);}
+  try{if(instance&&(instanceRoom!==room||(live||preparing)&&instanceEnhanced!==enhanced)){const old=instance;instance=null;old.dispose();}if(!instance){instance=makeWorkbench(lib,enhanced,room);instanceEnhanced=enhanced;instanceRoom=room;}instance.draw(host,frame,receipt,s.lastCook,now,s.cb3Trial?oddpotRoomLight(s):null);recovery.success();state('active');}catch(e){fail(e);}
  }};
 }
-function makeWorkbench(T,enhanced=false){
+function makeWorkbench(T,enhanced=false,room=false){
  const renderer=new T.WebGLRenderer({antialias:true,alpha:false,powerPreference:'low-power'}),canvas=renderer.domElement;
  renderer.setPixelRatio(Math.min(globalThis.devicePixelRatio||1,1.15));renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
  Object.assign(canvas.style,{position:'absolute',inset:'0',width:'100%',height:'100%',pointerEvents:'none',zIndex:'9'});canvas.setAttribute('aria-hidden','true');canvas.dataset.oddpotResearch='3d';
@@ -189,7 +189,7 @@ function makeWorkbench(T,enhanced=false){
  const bubbles=Array.from({length:10},()=>ball(cook,gloss,0,0,0,.05,.035,.05));
  const glaze=Array.from({length:8},()=>ball(cook,gloss,0,0,0,.04,.025,.04));
  const colors={beef:'#a94738',chicken:'#e4b284',chili:'#c44730',garlic:'#f0dcb4',mushroom:'#9a7ba9',cabbage:'#86ae5c',onion:'#ddad77',potato:'#bd945d',mushroom_heart:'#b68bdc',ember_pepper:'#e96e37',tide_sour_pulp:'#a681b7',starlit_nectar:'#e8bf62',cloud_rice:'#f4e8c7',sky_moss:'#79b9a0',storm_egg:'#d4ddeb',sour_bell:'#99b55e',gale_core:'#91c4d6'};
- const art=enhanced?makeKitchenArt(T,{work,range,cook,mat,group,box,cyl,lathe,ring,mesh,geos,mats}):null;
+ const art=enhanced?makeKitchenArt(T,{work,range,cook,mat,group,box,cyl,lathe,ring,mesh,geos,mats,room}):null;
  const foodPool=new Map();
  function food(id){if(foodPool.has(id))return foodPool.get(id);const root=group(foodRoot),base=mat(colors[id]||'#d8af75'),raw=new T.Color(colors[id]||'#d8af75');
   if(id==='beef'){box(root,base,0,.09,0,.42,.18,.29);box(root,cream,0,.155,.10,.38,.045,.075);}
@@ -207,7 +207,8 @@ function makeWorkbench(T,enhanced=false){
  return {draw(next,f,r,receiptKey,now,lighting=null){
   const changed=host!==next;attach(next,!!r);if(!changed&&now-lastAt<30&&!f?.workbench)return;if(!changed&&r&&lastReceipt===receiptKey&&now-revealAt>1400&&lastAt-revealAt>1300&&next.clientWidth===lastW&&next.clientHeight===lastH)return;lastAt=now;
   const w=next.clientWidth,h=next.clientHeight;if(w<5||h<5)return;if(w!==lastW||h!==lastH){renderer.setSize(w,h,false);lastW=w;lastH=h;}
-  const aspect=w/h,half=Math.max(r?.plated?1.30:r?.98:f?.preparing?2.65:f?.workbench?2.25:2.0,(r?.plated?1.60:r?1.68:f?.preparing?3.45:3.05)/aspect);camera.left=-half*aspect;camera.right=half*aspect;camera.top=half;camera.bottom=-half;camera.lookAt(0,r?.32:f?.preparing?.65:f?.workbench?1.18:.62,0);camera.updateProjectionMatrix();
+  if(room){if(r)camera.position.set(3.1,5.6,6.4);else if(f?.preparing)camera.position.set(2.25,4.7,8.6);else camera.position.set(2.25,6.7,6.5);}
+  const aspect=w/h,half=Math.max(r?.plated?1.30:r?.98:f?.preparing?(room?3.0:2.65):f?.workbench?2.25:2.0,(r?.plated?1.60:r?1.68:f?.preparing?(room?3.65:3.45):3.05)/aspect);camera.left=-half*aspect;camera.right=half*aspect;camera.top=half;camera.bottom=-half;camera.lookAt(0,r?.32:f?.preparing?(room?1.05:.65):f?.workbench?1.18:.62,0);camera.updateProjectionMatrix();
   const dusk=lighting?.lamps||0;
   hemi.color.set('#f4e8cd').lerp(new T.Color('#ffe1b7'),dusk);hemi.intensity=2.2-.30*dusk;
   sun.color.set('#ffe1ae').lerp(new T.Color('#ffc78a'),dusk);sun.intensity=3-.9*dusk;
@@ -238,6 +239,6 @@ function makeWorkbench(T,enhanced=false){
    o.root.position.set(f?.type==='GRILL'?v.x:r?.type==='GRILL'?(i-((r.items.length-1)/2))*.62:v.x,(f?.type==='GRILL'&&f.workbench?-(v.id==='beef'?.09:v.id==='chicken'?.12:v.id.includes('mushroom')?.16:v.id==='onion'?.13:.105)+v.y:height+v.y),f?.type==='GRILL'||r?.type==='GRILL'?0:v.z);
    if(f?.preparing)o.root.position.set(v.x,.21,0);o.root.rotation.set(v.rot||0,0,0);o.base.color.copy(o.raw).lerp(v.tone==='bad'?burn:warm,v.tone==='bad'?.86:v.tone==='good'?.26:v.tone==='warning'?.53:f?.workbench?clamp((v.progress||0)/100)*.24:0);o.base.roughness=f?.workbench?(v.tone==='bad'?.94:f.type==='GRILL'&&(f.action==='brush'||v.brushed)?.22:f.type==='WOK'?.34:f.type==='POT'||f.type==='STEAM'?.42:.64):.83;
    for(let face=0;face<2;face++){const show=!!(!f?.preparing&&f?.workbench&&f.type==='GRILL'&&['beef','chicken'].includes(v.id));o.faces[face].visible=show;if(show){const heat=clamp((face===0?v.backProgress||0:v.frontProgress||0)/100);o.faceMats[face].color.copy(o.raw).lerp(v.tone==='bad'?burn:warm,v.tone==='bad'?.85:heat*.7);}}}
-  renderer.render(scene,camera);if(r?.plated){canvas.dataset.platedType=r.plated.type;canvas.dataset.platedPieces=String(r.plated.parts.length);canvas.dataset.platedLiquid=String(serving.POT.visible&&brothSurface.visible);canvas.dataset.platedRarity=String(r.plated.rarity);canvas.dataset.platedRecipe=receiptKey.cbCandidate.recipeId;}else{delete canvas.dataset.platedType;delete canvas.dataset.platedPieces;delete canvas.dataset.platedLiquid;delete canvas.dataset.platedRarity;delete canvas.dataset.platedRecipe;}canvas.dataset.workbench=art?'cb2-r2b':'legacy';canvas.dataset.cookware=f?.type||r?.type||'';canvas.dataset.researchStage=f?.preparing?'prep':r?'receipt':'live';if(r)host.style.color='transparent';else for(const child of host.children)if(child!==canvas&&child!==hint&&child.dataset.y4bHidden!=='1'){child.dataset.y4bOldVisibility=child.style.visibility;child.dataset.y4bHidden='1';child.style.visibility='hidden';}host.dataset.y4bActive='1';
+  renderer.render(scene,camera);if(r?.plated){canvas.dataset.platedType=r.plated.type;canvas.dataset.platedPieces=String(r.plated.parts.length);canvas.dataset.platedLiquid=String(serving.POT.visible&&brothSurface.visible);canvas.dataset.platedRarity=String(r.plated.rarity);canvas.dataset.platedRecipe=receiptKey.cbCandidate.recipeId;}else{delete canvas.dataset.platedType;delete canvas.dataset.platedPieces;delete canvas.dataset.platedLiquid;delete canvas.dataset.platedRarity;delete canvas.dataset.platedRecipe;}if(room&&art){canvas.dataset.researchRoom='art17';if(f?.preparing){const points=[[-2.73,1.41,-2.45],[-2.73,2.79,-2.45],[-1.57,1.41,-2.45],[-1.57,2.79,-2.45],[-.62,.31,1.86],[.62,.31,1.86]].map(v=>new T.Vector3(...v).project(camera));canvas.dataset.researchWindowFramed=String(points.every(p=>Math.abs(p.x)<.98&&Math.abs(p.y)<.98));}else delete canvas.dataset.researchWindowFramed;}else{delete canvas.dataset.researchRoom;delete canvas.dataset.researchWindowFramed;}canvas.dataset.workbench=art?'cb2-r2b':'legacy';canvas.dataset.cookware=f?.type||r?.type||'';canvas.dataset.researchStage=f?.preparing?'prep':r?'receipt':'live';if(r)host.style.color='transparent';else for(const child of host.children)if(child!==canvas&&child!==hint&&child.dataset.y4bHidden!=='1'){child.dataset.y4bOldVisibility=child.style.visibility;child.dataset.y4bHidden='1';child.style.visibility='hidden';}host.dataset.y4bActive='1';
  },dispose(){disposed=true;detach();for(const g of geos)g.dispose();for(const m of mats)m.dispose();renderer.dispose();renderer.forceContextLoss();}};
 }
