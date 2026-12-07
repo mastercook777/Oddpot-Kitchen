@@ -53,8 +53,8 @@ export function makeT1World(T){
   const land=base+hills+west+east+far+canyonSlope(u,d),a=Math.abs(u-valleyCenter(d)),half=riverHalf(d),level=riverLevel(d);
   const fallCut=.36*Math.exp(-Math.pow((d-20.45)/.85,2));
   const bed=level-.37-fallCut+.10*ease(a/(half+.20));
-  const bank=level-.20+(.58+.22*Math.sin(d*.47+u*.5))*ease((a-half-.15)/.95);
-  const channel=bed+(bank-bed)*ease((a-half-.11)/.47);
+  const bank=level+.12+(.48+.16*Math.sin(d*.47+u*.5))*ease((a-half)/.95);
+  const channel=bed+(bank-bed)*ease((a-half+.04)/.38);
   const carve=canyonEnvelope(d)*(1-ease((a-half-.33)/1.52));
   return land+(channel-land)*carve;};
  const terrainGrade=(u,d)=>{const step=.28,[ax,az]=landPoint(u-step,d),[bx,bz]=landPoint(u+step,d),[cx,cz]=landPoint(u,d-step),[dx,dz]=landPoint(u,d+step);return Math.hypot(terrainHeight(bx,bz)-terrainHeight(ax,az),terrainHeight(dx,dz)-terrainHeight(cx,cz))/(2*step);};
@@ -291,12 +291,20 @@ export function makeT1World(T){
   const o=mesh(i%3===0?shrubGeo:artRocks[i%3],i%3===0?farLeaf:screeMats[i%4],x,y+.06,z,canyon);o.scale.set(.27+random(i+350)*.23,.13+random(i+370)*.13,.24+random(i+390)*.17);o.rotation.y=i*2.399;o.castShadow=false;o.receiveShadow=false;o.name='art02a2-bank-pocket';
  }
  // Independent water profile: pools, two cascades and narrow buried ends.
- const waterVerts=[],waterIndices=[],fallIndices=[],waterColors=[],waterUV=[],waterSections=[],waterTint=new T.Color(),waterSteps=97;
- for(let i=0;i<waterSteps;i++){const d=13.8+i*(16.6/(waterSteps-1)),center=valleyCenter(d),envelope=ease(i/12)*ease((waterSteps-1-i)/12),half=.012+riverHalf(d)*envelope;
-  const level=riverLevel(d),y=level-(1-ease(i/12))*.30;
-  waterSections.push({d,center,half,level,y});
+ const waterVerts=[],waterIndices=[],fallIndices=[],waterColors=[],waterUV=[],waterSections=[],waterTint=new T.Color(),waterSteps=193;
+ // ART06.1: close every wet edge against the actual triangular terrain, not an assumed channel width.
+ function bankEdge(center,d,y,side){
+  const target=y+.018;if(surfaceY(center,d)>=target)return .012;
+  let lo=0,hi=.04;while(hi<3&&surfaceY(center+side*hi,d)<target){lo=hi;hi+=.04;}
+  if(hi>=3)throw new Error('ART06 open watershed bank at '+d);
+  for(let k=0;k<8;k++){const m=(lo+hi)/2;if(surfaceY(center+side*m,d)<target)lo=m;else hi=m;}
+  return hi;
+ }
+ for(let i=0;i<waterSteps;i++){const d=13.8+i*(16.6/(waterSteps-1)),center=valleyCenter(d);
+  const level=riverLevel(d),y=level-(1-ease(i/12))*.30,left=bankEdge(center,d,y,-1),right=bankEdge(center,d,y,1),half=(left+right)/2;
+  waterSections.push({d,center,half,left,right,level,y});
   const rapid=ease((riverLevel(d+.18)-riverLevel(d-.18)-.025)/.10);
-  for(const side of [-1,0,1]){const u=center+side*half,[x,z]=landPoint(u,d);waterVerts.push(x,y,z);waterTint.set(side===0?'#348d9b':'#82c5bc').lerp(new T.Color('#c5e9df'),rapid*.52);waterColors.push(waterTint.r,waterTint.g,waterTint.b);waterUV.push((side+1)*.5,d);}
+  for(const side of [-1,0,1]){const u=center+(side<0?-left:side>0?right:0),[x,z]=landPoint(u,d);waterVerts.push(x,y,z);waterTint.set(side===0?'#348d9b':'#82c5bc').lerp(new T.Color('#c5e9df'),rapid*.52);waterColors.push(waterTint.r,waterTint.g,waterTint.b);waterUV.push((side+1)*.5,d);}
   if(i<waterSteps-1)for(let j=0;j<2;j++){const a=i*3+j,midD=d+8.3/(waterSteps-1);(midD>=fallStart&&midD<=fallEnd?fallIndices:waterIndices).push(a,a+1,a+3,a+1,a+4,a+3);}}
  const waterGeo=new T.BufferGeometry();waterGeo.setAttribute('position',new T.Float32BufferAttribute(waterVerts,3));waterGeo.setAttribute('color',new T.Float32BufferAttribute(waterColors,3));waterGeo.setAttribute('uv',new T.Float32BufferAttribute(waterUV,2));waterGeo.setIndex(waterIndices);waterGeo.computeVertexNormals();
  const waterTime={value:0},waterMat=material('#ffffff',{roughness:.36,metalness:.02,side:T.DoubleSide,vertexColors:true});
@@ -316,7 +324,7 @@ export function makeT1World(T){
  const splashGeo=new T.RingGeometry(.40,.49,24);splashGeo.rotateX(-Math.PI/2);const splashRings=[];for(let i=0;i<3;i++){const d=19.97-i*.14,[x,z]=landPoint(valleyCenter(d),d),m=new T.MeshBasicMaterial({color:'#d6f3e9',transparent:true,opacity:.3,depthWrite:false,side:T.DoubleSide}),o=mesh(splashGeo,m,x,riverLevel(d)+.018,z,canyon);o.name='art06-plunge-ripple';o.castShadow=false;o.receiveShadow=false;splashRings.push(o);}
  // Three steam vents beside the thermal water, above the bank instead of
  // a screen-space haze. Reuse the chimney's soft texture below.
- const ventOrigins=[19.75,20.0,24.9].map((d,i)=>{const u=valleyCenter(d)+(i%2?-.48:.48),[x,z]=landPoint(u,d);return new T.Vector3(x,surfaceY(u,d)+.04,z);});
+ const ventOrigins=[19.75,20.0,24.9].map((d,i)=>{const c=valleyCenter(d),side=i%2?-1:1,u=c+side*(bankEdge(c,d,riverLevel(d),side)+.06),[x,z]=landPoint(u,d);return new T.Vector3(x,surfaceY(u,d)+.04,z);});
 
  // The road winds behind the right wing into the woods, not to a platform edge.
  // ART02B: the winding side road shares the terrain material and surface.
@@ -512,7 +520,7 @@ export function makeT1World(T){
  }
  return {scene,camera,update,resize,weatherFx,door,chef,departureMates,sun,sunOrb,moonOrb,crown,chimney,smoke,smokeOrigin,trees,roofPlanes,ridgeLayers,groves,forest,canyon,canyonWalls,pool,waterfall,splashRings,slime,mushroom,slimeRoute,mushroomRoute,patrolSafe,patrolAt,fallStart,fallEnd,waterSections,waterTime,riverLevel,riverHalf,terrainGrade,clouds,rockDetails,canyonSteam,ventOrigins,surfaceY,canopyGeo,farCanopyGeo,ground,terrainHeight,ridgeHeight,landDepth,landAcross,pathMask,meadowPockets,understory,sky,compactStatic};
 }
-export const T1_RENDERER_REVISION='cb3-art06';
+export const T1_RENDERER_REVISION='cb3-art06.1';
 export function enableT1(){
  let state=null,pending=false;const recovery=createRecovery();
  function leave(){if(!state)return;const {renderer,world,host}=state;state=null;const gs=new Set(),ms=new Set();world.scene.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.geometry)gs.add(o.geometry);for(const m of [].concat(o.material||[]))ms.add(m)});gs.forEach(g=>g.dispose());const textures=new Set();ms.forEach(m=>{if(m.map)textures.add(m.map);m.dispose();});textures.forEach(t=>t.dispose());renderer.dispose();renderer.forceContextLoss();renderer.domElement.remove();host.dataset.t1Renderer='2d';host.style.background='';}
