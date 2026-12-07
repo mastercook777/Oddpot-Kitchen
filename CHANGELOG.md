@@ -1,3 +1,7 @@
+# ART07 · Natural Light & Living World（候选）
+
+- 外景地表色层、折叶草簇、统一主光与天空深度、静态林地 AO、宽底史莱姆和已批准 Cozy V1 标题资源。L2 证据及真机体验待验证。[规格](docs/ART07_NATURAL_LIGHT_LIVING_WORLD_SPEC.md)。
+
 # ART06.1 · Shore Contact（候选）
 - 基于已合并 ART06 / d923f7f：水面边缘求实际三角地形交点，细化落差截面，水雾移至河岸；保留 ART06 的独立瀑布面、涟漪、云及生态巡游。入口与 renderer revision 同步，不改应用版本/离线 2D 内容；新增实际岸线与截面间隙断言。正式以 CI 与同 SHA 公网证据为准。
 

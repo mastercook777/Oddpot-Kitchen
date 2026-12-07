@@ -77,6 +77,9 @@ export function makeT1World(T){
   const meadow=sat(.5+.22*Math.sin(x*.37+z*.24)+.20*Math.cos(z*.51-x*.31));
   const meadowPatch=sat(.50+.27*Math.sin(x*.73+z*.49)+.18*Math.cos(z*.86-x*.58));
   grassTint.lerp(grassLight,meadow*(1-fade)*.28).lerp(darkGrass.color,meadowPatch*meadowPatch*(1-fade)*.13);
+  const nearDetail=(1-fade)*ease((z+1)/3),patchA=sat(.5+.34*Math.sin(x*1.31+Math.sin(z*.69)*1.7)+.26*Math.cos(z*1.18-x*.48)),patchB=sat(.5+.24*Math.sin(x*3.4+z*1.6)+.22*Math.cos(z*2.7-x*1.9));
+  grassTint.lerp(contactTint,nearDetail*patchA*patchA*.20).lerp(grassLight,nearDetail*patchB*.12);
+  const verge=pathMask(x,z);grassTint.lerp(soilTint,nearDetail*4*verge*(1-verge)*(.06+.08*patchB));
   const wallDist=Math.hypot(Math.max(0,Math.abs(x)-2.65),Math.max(0,Math.abs(z+.5)-2.05));
   grassTint.lerp(contactTint,Math.exp(-wallDist*wallDist*2.8)*.27);
   // A continuous shaded woodland floor links mid and distant groves without painting a hard-edged slab.
@@ -259,6 +262,13 @@ export function makeT1World(T){
  // A bounded understory in the existing forest footprint; all objects share meshes.
  const understory=group(0,0,0,distant);understory.name='art03-forest-understory';
  const forestSites=[...groves.flatMap(g=>g.children),...mid.children.filter(o=>o.userData.lod===1)].map(o=>({x:o.position.x,y:o.position.z}));
+ // Static ambient occlusion baked directly into the shared terrain vertex colors.
+ const forestOccluders=[...groves.flatMap(g=>g.children),...mid.children.filter(o=>o.userData.lod===1)].map(o=>({x:o.position.x,z:o.position.z,r:o.userData.authoredHeight*.55+.22}));
+ const forestAO=terrainGeo.attributes.color,forestShade=new Float32Array(gp.count);
+ for(let i=0;i<gp.count;i++){const x=gp.getX(i),z=gp.getZ(i),d=landDepth(x,z);if(d<10||d>29)continue;
+  let shade=0;for(const site of forestOccluders){const q=((x-site.x)**2+(z-site.z)**2)/(site.r*site.r);if(q<5)shade=Math.max(shade,Math.exp(-q)*.30);}
+  shade*=1-pathMask(x,z);forestShade[i]=shade;forestAO.setXYZ(i,forestAO.getX(i)*(1-shade),forestAO.getY(i)*(1-shade*.87),forestAO.getZ(i)*(1-shade*.70));
+ }forestAO.needsUpdate=true;
  const pockets=vegetationPocketPlan(forestSites,3617,(x,z)=>{const d=landDepth(x,z),u=landAcross(x,z);return d>11&&d<27&&u<1.05&&pathMask(x,z)<.12&&Math.abs(u-valleyCenter(d))>riverHalf(d)+1.15&&terrainGrade(u,d)<.58;}).slice(0,54);
  for(const [i,p] of pockets.entries()){
   const y=surfaceY(landAcross(p.x,p.y),landDepth(p.x,p.y)),o=mesh(shrubGeo,midLeaf,p.x,y+.09,p.y,understory);
@@ -342,14 +352,14 @@ export function makeT1World(T){
  // rooted on actual triangles and batched by shared geometry/material.
  const meadowPockets=group(0,0,0,fore);meadowPockets.name='art02b-meadow-pockets';
  const meadowMats=[material('#699549',{side:T.DoubleSide}),material('#8eaf58',{side:T.DoubleSide}),material('#4e783e',{side:T.DoubleSide})];
- const meadowCenters=[[-2.4,3.3],[-3.7,4.7],[2.0,3.8],[3.6,5.6],[-2.4,7.0],[2.6,8.0],[-5.6,1.2],[5.5,-.8],[-5.4,-3.4],[4.0,-5.5],[-6.0,6.7],[6.2,8.0],[-1.6,8.8],[3.8,10.2]];
+ const meadowCenters=[[-2.4,3.3],[-3.7,4.7],[2.0,3.8],[3.6,5.6],[-2.4,7.0],[2.6,8.0],[-5.6,1.2],[5.5,-.8],[-5.4,-3.4],[4.0,-5.5],[-6.0,6.7],[6.2,8.0],[-2.6,8.8],[3.8,10.2]];
  for(let i=0;i<meadowCenters.length;i++){
   const [cx,cz]=meadowCenters[i];
   for(let j=0;j<10;j++){
    const n=500+i*23+j,a=random(n)*Math.PI*2,r=.16+Math.sqrt(random(n+81))*.74,x=cx+Math.cos(a)*r,z=cz+Math.sin(a)*r;
    if(pathMask(x,z)>.12||Math.abs(x)<2.85&&z<2.6&&z>-3.4)continue;
    const y=surfaceY(landAcross(x,z),landDepth(x,z)),o=mesh(artGrassGeo,meadowMats[j%3],x,y+.065,z,meadowPockets);
-   const height=.14+.13*random(n+97);o.scale.set(.085+random(n+41)*.09,height,.085);o.rotation.y=a;o.castShadow=false;
+   const height=.14+.20*random(n+97);o.scale.set(.095+random(n+41)*.11,height,.10);o.rotation.y=a;o.rotation.z=Math.sin(a)*.22;o.castShadow=false;
    if(j===2&&i%2===0){const flower=ell(i%4===0?cream:violet,x,y+.18,z,.057,.027,.057,meadowPockets);flower.castShadow=false;}
   }
  }
@@ -377,7 +387,12 @@ export function makeT1World(T){
   const start=candidates[0];if(!start)throw new Error('ART06 no safe ecology site');let best=[start,start],span=0;for(const a of candidates)for(const b of candidates){const d=Math.hypot(b[0]-a[0],b[1]-a[1]);if(d>span&&segmentSafe(a,b)){best=[a,b];span=d;}}return best;}
  const slimeRoute=patrolPlan(1,.36),mushroomRoute=patrolPlan(-1,.32);
  const patrolAt=(route,t,offset=0)=>{const phase=(t+offset)%14,forward=phase<7,movePhase=forward?phase:phase-7,progress=ease((movePhase-1.3)/4.5),a=route[forward?0:1],b=route[forward?1:0];return {x:a[0]+(b[0]-a[0])*progress,z:a[1]+(b[1]-a[1])*progress,moving:movePhase>1.3&&movePhase<5.8,facing:Math.atan2(b[0]-a[0],b[1]-a[1])};};
- const slime=new T.Group();scene.add(slime);const slimeBody=ell(material('#83c7a2'),0,.27,0,.32,.31,.29,slime);for(const x of [-.10,.1])ell(wood,x,.33,.25,.035,.04,.025,slime);
+ const slime=new T.Group();scene.add(slime);slime.name='art07-slime';
+ const slimeRig=group(0,0,0,slime),slimeProfile=[[0,0],[.23,0],[.30,.025],[.315,.07],[.31,.13],[.285,.23],[.235,.33],[.17,.41],[.09,.465],[0,.49]].map(([r,y])=>new T.Vector2(r,y));
+ const slimeGeo=new T.LatheGeometry(slimeProfile,32);slimeGeo.computeVertexNormals();
+ const slimeBody=mesh(slimeGeo,material('#83c7a2',{roughness:.31,metalness:0}),0,0,0,slimeRig);slimeBody.name='art07-jelly-body';
+ const slimeEyes=[-.097,.097].map(x=>ell(wood,x,.235,.265,.032,.042,.022,slimeRig));
+ const smile=ell(wood,0,.176,.292,.026,.012,.008,slimeRig);smile.name='art07-slime-smile';
  const mushroom=new T.Group();scene.add(mushroom);ell(plaster,0,.19,0,.12,.23,.12,mushroom);ell(material('#b96c51'),0,.40,0,.27,.15,.26,mushroom);for(const x of [-.10,.10])ell(plaster,x,.51,.04,.055,.035,.06,mushroom);
  // One continuous sculpted cloud mesh, not a billboard or separate balls.
  function cloudGeometry(seed){
@@ -390,7 +405,7 @@ export function makeT1World(T){
   g.computeVertexNormals();return g;
  }
  const cloudMat=material('#e9e4d6',{roughness:1,metalness:0,fog:true});
- const cloudSites=[[-4.25,22.0,4.5,1.08,.67,.70],[3.75,26.0,4.25,1.15,.73,.72],[5.1,31.5,5.0,.75,.48,.50]];
+ const cloudSites=[[-1.50,22.0,4.5,1.08,.67,.70],[4.35,26.0,4.25,1.15,.73,.72],[6.0,31.5,5.0,.75,.48,.50]];
  const clouds=cloudSites.map(([u,d,y,sx,sy,sz],i)=>{const [x,z]=landPoint(u,d),o=mesh(cloudGeometry(i+11),cloudMat,x,y,z);o.name='art05-volume-cloud-'+i;o.scale.set(sx,sy,sz);o.rotation.y=Math.atan2(-rz,rx);o.castShadow=false;o.receiveShadow=false;return o;});
  // Soft procedural texture works in real Three AND headless geometry tests.
  // Each billboard has its own lifetime opacity: no visible hard sphere bubbles.
@@ -420,7 +435,7 @@ export function makeT1World(T){
   const tex=new T.DataTexture(data,n,n,T.RGBAFormat);tex.colorSpace=T.SRGBColorSpace;tex.needsUpdate=true;tex.minFilter=T.LinearFilter;tex.magFilter=T.LinearFilter;return tex;
  }
  const skyDiscGeo=new T.PlaneGeometry(2,2);
- const skyDisc=(lunar)=>{const o=mesh(skyDiscGeo,new T.MeshBasicMaterial({map:celestialTexture(lunar),transparent:true,alphaTest:.005,depthTest:false,depthWrite:false,fog:false,toneMapped:false}),0,0,0);o.name=lunar?'t2-lunar-disc':'t2-solar-disc';o.castShadow=false;o.receiveShadow=false;o.renderOrder=10;return o;};
+ const skyDisc=(lunar)=>{const o=mesh(skyDiscGeo,new T.MeshBasicMaterial({map:celestialTexture(lunar),transparent:true,alphaTest:.005,depthTest:true,depthWrite:false,fog:false,toneMapped:false}),0,0,0);o.name=lunar?'t2-lunar-disc':'t2-solar-disc';o.castShadow=false;o.receiveShadow=false;o.renderOrder=10;return o;};
  const sunOrb=skyDisc(false),moonOrb=skyDisc(true);
  const weatherFx=makeLD02Weather(T,scene);
  const bgDay=new T.Color('#a3d5e5'),bgDusk=new T.Color('#d8a583'),bgNight=new T.Color('#283a59'),bg=new T.Color();
@@ -455,7 +470,10 @@ export function makeT1World(T){
    const cycle=time%18,walk=cycle<5||cycle>=9&&cycle<14,p=cycle<5?cycle/5:cycle<9?1:cycle<14?1-(cycle-9)/5:0;chef.root.visible=true;door.rotation.y=0;chef.root.position.set(-.65+2.25*p,.04,3.05);chef.update(time*.64,{moving:walk&&!reduced,facing:cycle<9?'right':'left',working:false,carrying:false});
   }else{chef.root.visible=false;door.rotation.y=0;chef.update(time,{moving:false,facing:'front',working:false,carrying:false});}
   const sp=patrolAt(slimeRoute,time),mp=patrolAt(mushroomRoute,time,4),hop=sp.moving?Math.max(0,Math.sin(time*5.4))*.13:0;
-  slime.position.set(sp.x,surfaceY(landAcross(sp.x,sp.z),landDepth(sp.x,sp.z))+.035+hop,sp.z);slime.rotation.y=sp.facing;slimeBody.scale.set(.32-hop*.16,.31+hop*.24,.29-hop*.12);
+  slime.position.set(sp.x,surfaceY(landAcross(sp.x,sp.z),landDepth(sp.x,sp.z))+.005+hop,sp.z);slime.rotation.y=sp.facing;
+  const stretch=hop/.13,compression=sp.moving?(1-stretch)*.06:.025*Math.sin(time*2.1);
+  slimeRig.scale.set(1-.10*stretch+compression,1+.22*stretch-compression,1-.10*stretch+compression);
+  const blink=(time+1.3)%5.2;for(const eye of slimeEyes)eye.scale.y=.042*(reduced||blink>.14?1:.18+.82*Math.abs(blink-.07)/.07);
   mushroom.position.set(mp.x,surfaceY(landAcross(mp.x,mp.z),landDepth(mp.x,mp.z))+.035+(mp.moving?Math.max(0,Math.sin(time*4.2))*.055:0),mp.z);mushroom.rotation.y=mp.facing;mushroom.rotation.z=mp.moving?Math.sin(time*4.2)*.055:0;
   splashRings.forEach((o,i)=>{const age=(time*.48+i/3)%1;o.scale.setScalar(.34+age*.72);o.material.opacity=.36*(1-age)*(.65+.35*(1-night));});
   waterTime.value=time;
@@ -470,7 +488,12 @@ export function makeT1World(T){
 
   sign.rotation.z=Math.sin(time*.95)*.035;flags.forEach((g,i)=>{g.rotation.x=Math.sin(time*2.4+i*.73)*.26;g.rotation.z=Math.sin(time*1.7+i)*.09;});flora.forEach((g,i)=>{g.rotation.z=Math.sin(time*1.35+i*.8)*.12;});
   const clock=oddpotCelestialAt(hour),{day,evening}=clock,alt=clock.sun.altitude;
-  sun.position.set(clock.sun.x/.84*12,Math.max(.9,alt*12),5);sun.intensity=day*(2.45+Math.max(0,alt)*.6);moonlight.position.set(clock.moon.x/.84*12,Math.max(.9,clock.moon.altitude*12),-2);sun.color.copy(colorA.set('#fff0d5').lerp(colorB.set('#ffb16a'),evening));
+  // Shared celestial azimuth in the actual camera basis; an art-directed elevation
+  // shortens daylight shadows without changing the 24h presentation clock.
+  const lightElevation=(8+65*Math.pow(Math.max(0,alt),.70))*Math.PI/180,azimuth=clock.sun.x/.84;
+  const horizontal=new T.Vector3(rx*azimuth-rz*.68,0,rz*azimuth+rx*.68).normalize();
+  sun.position.copy(horizontal.multiplyScalar(20*Math.cos(lightElevation)));sun.position.y=20*Math.sin(lightElevation);
+  sun.intensity=day*(2.45+Math.max(0,alt)*.6);moonlight.position.set(rx*clock.moon.x*10-rz*3,Math.max(.9,clock.moon.altitude*12),rz*clock.moon.x*10+rx*3);sun.color.copy(colorA.set('#fff0d5').lerp(colorB.set('#ffb16a'),evening));
   sky.color.copy(colorA.set('#9bb6f2').lerp(colorB.set('#dbe9f4'),day));sky.intensity=.55+day*.66;sky.groundColor.set('#829568');moonlight.intensity=(1-day)*.64;glass.emissiveIntensity=.08+(1-day)*1.8;warm.intensity=(1-day)*(3.7+Math.sin(time*3.6)*.18);
   moteMat.opacity=.16+(1-day)*.65;motes.forEach((o,i)=>{o.position.set(Math.sin(i*38.6+time*.19)*4.0,.6+(Math.sin(time*.7+i*1.9)+1)*.8,2.2+Math.cos(i*12.5+time*.22)*2.2);o.visible=!reduced;});
   // One orbit for every scene and time. Preserve the authored sky layer,
@@ -482,7 +505,7 @@ export function makeT1World(T){
    orb.quaternion.copy(camera.quaternion);orb.scale.setScalar(w*size);orb.material.opacity=body.opacity;orb.visible=body.opacity>0;
   }
   const weatherId=presentation.weatherId,weatherStrength=presentation.weatherStrength??1,wet=weatherId==='rain',fog=weatherId==='mist';
-   clouds.forEach((c,i)=>{const [u,d,y]=cloudSites[i],[x,z]=landPoint(u+Math.sin(time*(.034-i*.007)+i*1.6)*(.42-i*.08),d+Math.sin(time*.018+i)*.08);c.position.set(x,y+.035*Math.sin(time*.05+i),z);});
+   clouds.forEach((c,i)=>{const [u,d,y]=cloudSites[i],[x,z]=landPoint(u+Math.sin(time*(.065-i*.009)+i*.25)*(2.65-i*.55),d+Math.sin(time*.018+i)*.08);c.position.set(x,y+.035*Math.sin(time*.05+i),z);});
    cloudMat.color.copy(colorA.set('#71839d').lerp(colorB.set('#e9e4d6'),day)).lerp(new T.Color('#9aaab3'),(wet?.42:fog?.20:0)*weatherStrength);cloudMat.emissive.set('#62768f');cloudMat.emissiveIntensity=.16*(1-day);
   weatherFx.update(weatherId,time,wet?{x:-13,z:-13,w:26,d:24,height:6.8}:{x:-8,z:-5,w:16,d:15},{reduced,ground:(x,z)=>surfaceY(landAcross(x,z),landDepth(x,z)),allowed:(x,z)=>Math.abs(x)>3.8||z>2.8||z<-2.9,strength:weatherStrength,maxDrops:360});
   if(wet||fog){const k=weatherStrength;sun.intensity*=1-(wet?.60:.48)*k;sky.intensity*=1-.18*k;sunOrb.material.opacity*=1-(wet?.72:.48)*k;moonOrb.material.opacity*=1-(wet?.45:.28)*k;}
@@ -518,9 +541,9 @@ export function makeT1World(T){
   }
   return {before,after};
  }
- return {scene,camera,update,resize,weatherFx,door,chef,departureMates,sun,sunOrb,moonOrb,crown,chimney,smoke,smokeOrigin,trees,roofPlanes,ridgeLayers,groves,forest,canyon,canyonWalls,pool,waterfall,splashRings,slime,mushroom,slimeRoute,mushroomRoute,patrolSafe,patrolAt,fallStart,fallEnd,waterSections,waterTime,riverLevel,riverHalf,terrainGrade,clouds,rockDetails,canyonSteam,ventOrigins,surfaceY,canopyGeo,farCanopyGeo,ground,terrainHeight,ridgeHeight,landDepth,landAcross,pathMask,meadowPockets,understory,sky,compactStatic};
+ return {scene,camera,update,resize,weatherFx,door,chef,departureMates,sun,sunOrb,moonOrb,crown,chimney,smoke,smokeOrigin,trees,roofPlanes,ridgeLayers,groves,forest,canyon,canyonWalls,pool,waterfall,splashRings,slime,mushroom,slimeRoute,mushroomRoute,patrolSafe,patrolAt,fallStart,fallEnd,waterSections,waterTime,riverLevel,riverHalf,terrainGrade,clouds,rockDetails,canyonSteam,ventOrigins,surfaceY,canopyGeo,farCanopyGeo,ground,terrainHeight,ridgeHeight,landDepth,landAcross,pathMask,meadowPockets,understory,forestOccluders,forestShade,slimeRig,slimeBody,sky,compactStatic};
 }
-export const T1_RENDERER_REVISION='cb3-art06.1';
+export const T1_RENDERER_REVISION='cb3-art07';
 export function enableT1(){
  let state=null,pending=false;const recovery=createRecovery();
  function leave(){if(!state)return;const {renderer,world,host}=state;state=null;const gs=new Set(),ms=new Set();world.scene.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.geometry)gs.add(o.geometry);for(const m of [].concat(o.material||[]))ms.add(m)});gs.forEach(g=>g.dispose());const textures=new Set();ms.forEach(m=>{if(m.map)textures.add(m.map);m.dispose();});textures.forEach(t=>t.dispose());renderer.dispose();renderer.forceContextLoss();renderer.domElement.remove();host.dataset.t1Renderer='2d';host.style.background='';}
