@@ -70,6 +70,10 @@ export function makeT1World(T){
   const side=ease((z+9.6)/1.1)*(1-ease((z-5.4)/.6))*(1-ease((Math.abs(x-sidePath(z))-(.42+edge))/.32));
   return Math.max(front,side);
  };
+ // ART08: authored camera-space meadow masses, shared by ground pigment and props.
+ const meadowSites=[[-4.1,-5.3,1.18,.85],[-3.1,-7.6,1.24,.91],[-4.4,-10.4,1.38,1.12],[-3.6,-12.8,1.18,.86],[3.7,-4.6,1.08,.82],[3.8,-7.5,1.42,.93],[4.1,-10.3,1.25,1.0],[3.6,-13.1,1.18,.88],[-1.7,-8.8,.72,.66],[1.6,-10.7,.80,.69],[-3.6,2.0,.86,.76],[3.8,1.0,.94,.72]];
+ const meadowMass=(u,d)=>{let q=0;for(const [cu,cd,ru,rd] of meadowSites){const a=(u-cu)/ru,b=(d-cd)/rd,e=a*a+b*b,edge=.15*Math.sin(u*3.7+d*1.9)+.10*Math.cos(d*3.2-u*2.1);q=Math.max(q,1-ease((e-.32+edge)/1.45));}return q;};
+ const mossTint=new T.Color('#648747'),warmGrass=new T.Color('#b2bf76'),dryGrass=new T.Color('#bfae75');
  const grid=v=>v*(.46+.54*(v/80)**2);
  for(let i=0;i<gp.count;i++){const u=grid(gp.getX(i)),d=grid(-gp.getZ(i)),[x,z]=landPoint(u,d);gp.setXYZ(i,x,terrainHeight(x,z),z);// UVs remain unused by the untextured terrain.
   const q=.5+.22*Math.sin(x*.43+z*.37)+.16*Math.cos(z*.77-x*.32),fade=ease((d-8)/24);
@@ -78,8 +82,10 @@ export function makeT1World(T){
   const meadowPatch=sat(.50+.27*Math.sin(x*.73+z*.49)+.18*Math.cos(z*.86-x*.58));
   grassTint.lerp(grassLight,meadow*(1-fade)*.28).lerp(darkGrass.color,meadowPatch*meadowPatch*(1-fade)*.13);
   const nearDetail=(1-fade)*ease((z+1)/3),patchA=sat(.5+.34*Math.sin(x*1.31+Math.sin(z*.69)*1.7)+.26*Math.cos(z*1.18-x*.48)),patchB=sat(.5+.24*Math.sin(x*3.4+z*1.6)+.22*Math.cos(z*2.7-x*1.9));
-  grassTint.lerp(contactTint,nearDetail*patchA*patchA*.20).lerp(grassLight,nearDetail*patchB*.12);
-  const verge=pathMask(x,z);grassTint.lerp(soilTint,nearDetail*4*verge*(1-verge)*(.06+.08*patchB));
+  const authored=meadowMass(u,d),clear=1-pathMask(x,z),front=ease((-d-1)/4)*(1-ease((-d-16)/5));
+  grassTint.lerp(contactTint,nearDetail*patchA*patchA*.31).lerp(warmGrass,nearDetail*patchB*.20);
+  grassTint.lerp(mossTint,authored*clear*.72).lerp(dryGrass,front*clear*(1-authored)*patchA*.23);
+  const verge=pathMask(x,z);grassTint.lerp(soilTint,nearDetail*4*verge*(1-verge)*(.20+.16*patchB));
   const wallDist=Math.hypot(Math.max(0,Math.abs(x)-2.65),Math.max(0,Math.abs(z+.5)-2.05));
   grassTint.lerp(contactTint,Math.exp(-wallDist*wallDist*2.8)*.27);
   // A continuous shaded woodland floor links mid and distant groves without painting a hard-edged slab.
@@ -227,7 +233,7 @@ export function makeT1World(T){
     rod(branchPalette[(seed+j)%3],[a,h*.39,0],[rx,h*(.61+.035*(j%3)),rz],h*.025,root);
    }
    const leaf=mesh(lod===2?farCanopyGeo:canopyGeo,crownPalettes[lod][seed%4],a,h*.19,0,crown);
-   const mass=lod===2?1.32:lod===1?1.17:1;leaf.scale.set(h*.34*wide*mass,h*(kind==='spreading'?.32:.39)*mass,h*.34*mass);if(lod)leaf.position.y-=h*.08;
+   const mass=lod===2?1.46:lod===1?1.28:1;leaf.scale.set(h*.34*wide*mass,h*(kind==='spreading'?.32:.39)*mass,h*.34*mass);if(lod)leaf.position.y-=h*.08;
    leaf.rotation.y=seed*2.399;leaf.name='art02-leaf-crown';
   }
   if(far)root.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false;}});
@@ -255,24 +261,28 @@ export function makeT1World(T){
  for(let cluster=0;cluster<3;cluster++){
   const g=group(0,0,0,forest);g.name='t22-distant-grove-'+cluster;groves.push(g);
   const cu=[-4.55,-3.10,-1.40][cluster],cd=[17.6,19.25,21.0][cluster];
-  for(let i=0;i<12;i++){const row=Math.floor(i/4),col=i%4,u=cu+(col-1.5)*.55+Math.sin(i*4+cluster)*.28+(row%2)*.20,d=cd+row*.62+Math.cos(i*3+cluster)*.32,[x,z]=landPoint(u,d);const t=tree(x,z,1.03-cluster*.07+(i%3)*.10,cluster===2?(i%5===0?'upright':'pine'):(i%5===3?'pine':i%3===1?'upright':'spreading'),30+cluster*20+i,true);t.position.y=surfaceY(u,d)-.045;t.userData.ridgeLayer=0;g.add(t);}
+  for(let i=0;i<12;i++){const row=Math.floor(i/4),col=i%4,u=cu+(col-1.5)*.55+Math.sin(i*4+cluster)*.28+(row%2)*.20,d=cd+row*.62+Math.cos(i*3+cluster)*.32,[x,z]=landPoint(u,d);const t=tree(x,z,.87-cluster*.055+(i%4)*.105+.045*Math.sin(i*2.7+cluster),cluster===2?(i%5===0?'upright':'pine'):(i%5===3?'pine':i%3===1?'upright':'spreading'),30+cluster*20+i,true);t.position.y=surfaceY(u,d)-.045;t.userData.ridgeLayer=0;g.add(t);}
  }
  // Transition trees connect the edge of the grove to the farther hillside.
- for(let i=0;i<10;i++){const row=Math.floor(i/5),j=i%5,[x,z]=landPoint(-5.7+j*.66+Math.sin(i*2.4)*.22+row*.26,12.9+j*.38+row*1.04+Math.cos(i*2.1)*.25);const t=tree(x,z,1.38+(i%3)*.13,i===4||i===8?'pine':'spreading',91+i,true);t.position.y=surfaceY(landAcross(x,z),landDepth(x,z))-.045;mid.add(t);}
+ for(let i=0;i<10;i++){const row=Math.floor(i/5),j=i%5,[x,z]=landPoint(-5.7+j*.66+Math.sin(i*2.4)*.22+row*.26,12.9+j*.38+row*1.04+Math.cos(i*2.1)*.25);const t=tree(x,z,1.33+(i%4)*.14,i===4||i===8?'pine':'spreading',91+i,true);t.position.y=surfaceY(landAcross(x,z),landDepth(x,z))-.045;mid.add(t);}
  // A bounded understory in the existing forest footprint; all objects share meshes.
  const understory=group(0,0,0,distant);understory.name='art03-forest-understory';
  const forestSites=[...groves.flatMap(g=>g.children),...mid.children.filter(o=>o.userData.lod===1)].map(o=>({x:o.position.x,y:o.position.z}));
  // Static ambient occlusion baked directly into the shared terrain vertex colors.
- const forestOccluders=[...groves.flatMap(g=>g.children),...mid.children.filter(o=>o.userData.lod===1)].map(o=>({x:o.position.x,z:o.position.z,r:o.userData.authoredHeight*.55+.22}));
+ const forestOccluders=[...groves.flatMap(g=>g.children),...mid.children.filter(o=>o.userData.lod===1)].map(o=>({x:o.position.x,z:o.position.z,r:o.userData.authoredHeight*.76+.30}));
  const forestAO=terrainGeo.attributes.color,forestShade=new Float32Array(gp.count);
  for(let i=0;i<gp.count;i++){const x=gp.getX(i),z=gp.getZ(i),d=landDepth(x,z);if(d<10||d>29)continue;
-  let shade=0;for(const site of forestOccluders){const q=((x-site.x)**2+(z-site.z)**2)/(site.r*site.r);if(q<5)shade=Math.max(shade,Math.exp(-q)*.30);}
-  shade*=1-pathMask(x,z);forestShade[i]=shade;forestAO.setXYZ(i,forestAO.getX(i)*(1-shade),forestAO.getY(i)*(1-shade*.87),forestAO.getZ(i)*(1-shade*.70));
+  // Neighboring crowns form a continuous woodland floor instead of max-only dots.
+  const u=landAcross(x,z);let cover=0,contact=0;
+  for(const site of forestOccluders){const q=((x-site.x)**2+(z-site.z)**2)/(site.r*site.r);if(q<5){cover+=Math.exp(-q*.72);contact=Math.max(contact,Math.exp(-q*2.4));}}
+  const riverClear=ease((Math.abs(u-valleyCenter(d))-riverHalf(d)-.35)/.75);
+  const shade=Math.min(.68,(1-Math.exp(-cover*.68))*.58+contact*.12)*(1-pathMask(x,z))*riverClear*(1-ease((d-22)/8)*.22);
+  forestShade[i]=shade;forestAO.setXYZ(i,forestAO.getX(i)*(1-shade),forestAO.getY(i)*(1-shade*.91),forestAO.getZ(i)*(1-shade*.77));
  }forestAO.needsUpdate=true;
  const pockets=vegetationPocketPlan(forestSites,3617,(x,z)=>{const d=landDepth(x,z),u=landAcross(x,z);return d>11&&d<27&&u<1.05&&pathMask(x,z)<.12&&Math.abs(u-valleyCenter(d))>riverHalf(d)+1.15&&terrainGrade(u,d)<.58;}).slice(0,54);
  for(const [i,p] of pockets.entries()){
   const y=surfaceY(landAcross(p.x,p.y),landDepth(p.x,p.y)),o=mesh(shrubGeo,midLeaf,p.x,y+.09,p.y,understory);
-  o.scale.set(p.size*1.35,p.size*.8,p.size*1.15);o.rotation.y=p.rot;o.castShadow=false;o.receiveShadow=false;
+  o.scale.set(p.size*1.65,p.size*.96,p.size*1.42);o.rotation.y=p.rot;o.castShadow=false;o.receiveShadow=false;
   for(let j=0;j<2;j++){const x=p.x+(j?-.18:.20),z=p.y+.12,yy=surfaceY(landAcross(x,z),landDepth(x,z)),g=mesh(artGrassGeo,darkGrass,x,yy+.07,z,understory);g.scale.set(.10,.17,.10);g.rotation.y=p.rot+j;g.castShadow=false;g.receiveShadow=false;}
  }
  const canyon=group(0,0,0,distant);canyon.name='t23-thermal-canyon';
@@ -351,16 +361,24 @@ export function makeT1World(T){
  // Low meadow colonies around path margins and tree lines; deterministic,
  // rooted on actual triangles and batched by shared geometry/material.
  const meadowPockets=group(0,0,0,fore);meadowPockets.name='art02b-meadow-pockets';
- const meadowMats=[material('#699549',{side:T.DoubleSide}),material('#8eaf58',{side:T.DoubleSide}),material('#4e783e',{side:T.DoubleSide})];
- const meadowCenters=[[-2.4,3.3],[-3.7,4.7],[2.0,3.8],[3.6,5.6],[-2.4,7.0],[2.6,8.0],[-5.6,1.2],[5.5,-.8],[-5.4,-3.4],[4.0,-5.5],[-6.0,6.7],[6.2,8.0],[-2.6,8.8],[3.8,10.2]];
- for(let i=0;i<meadowCenters.length;i++){
-  const [cx,cz]=meadowCenters[i];
-  for(let j=0;j<10;j++){
-   const n=500+i*23+j,a=random(n)*Math.PI*2,r=.16+Math.sqrt(random(n+81))*.74,x=cx+Math.cos(a)*r,z=cz+Math.sin(a)*r;
-   if(pathMask(x,z)>.12||Math.abs(x)<2.85&&z<2.6&&z>-3.4)continue;
-   const y=surfaceY(landAcross(x,z),landDepth(x,z)),o=mesh(artGrassGeo,meadowMats[j%3],x,y+.065,z,meadowPockets);
-   const height=.14+.20*random(n+97);o.scale.set(.095+random(n+41)*.11,height,.10);o.rotation.y=a;o.rotation.z=Math.sin(a)*.22;o.castShadow=false;
-   if(j===2&&i%2===0){const flower=ell(i%4===0?cream:violet,x,y+.18,z,.057,.027,.057,meadowPockets);flower.castShadow=false;}
+ const meadowMats=[material('#739b49',{side:T.DoubleSide}),material('#a4b961',{side:T.DoubleSide}),material('#52763d',{side:T.DoubleSide}),material('#839e58',{side:T.DoubleSide})];
+ const meadowShrubMat=material('#91a96c',{vertexColors:true,side:T.DoubleSide,roughness:.95});
+ const meadowFlowerMats=[cream,violet,material('#e8c26c')];
+ const meadowAllowed=(x,z,r=.10)=>pathMask(x,z)<=.12&&!(Math.abs(x)<3.05&&z<2.9&&z>-3.6)&&!ecologyGlade(x,z,r);
+ for(const [i,[cu,cd,ru,rd]] of meadowSites.entries()){
+  for(let j=0;j<21;j++){
+   const n=800+i*97+j,a=random(n)*Math.PI*2,r=.12+Math.sqrt(random(n+41))*.86;
+   const [x,z]=landPoint(cu+Math.cos(a)*r*ru,cd+Math.sin(a)*r*rd);
+   if(!meadowAllowed(x,z))continue;
+   const y=surfaceY(landAcross(x,z),landDepth(x,z)),height=.24+.31*random(n+97),width=.16+.15*random(n+61);
+   const o=mesh(artGrassGeo,meadowMats[(i+j)%4],x,y+height*.47,z,meadowPockets);
+   o.scale.set(width,height,.23);o.rotation.y=a;o.rotation.z=Math.sin(a)*.15;o.castShadow=false;
+   if(j%7===2){const flowerHeight=.18+height*.42,stem=mesh(artGrassGeo,meadowMats[2],x,y+flowerHeight*.48,z,meadowPockets);stem.scale.set(.06,flowerHeight,.08);stem.rotation.y=a;stem.castShadow=false;
+    const flower=ell(meadowFlowerMats[i%3],x,y+flowerHeight,z,.074,.045,.074,meadowPockets);flower.castShadow=false;}
+  }
+  if(Math.abs(cu)>3.2&&cd< -4){for(let j=0;j<3;j++){const a=i*2.4+j*2.1,[x,z]=landPoint(cu+Math.cos(a)*ru*.38,cd+Math.sin(a)*rd*.42);if(!meadowAllowed(x,z,.25))continue;
+   const y=surfaceY(landAcross(x,z),landDepth(x,z)),o=mesh(j===2?artRocks[i%3]:shrubGeo,j===2?artStone:meadowShrubMat,x,y+.11,z,meadowPockets);
+   o.scale.set(j===2?.34:.46,j===2?.18:.30,j===2?.24:.39);o.rotation.y=a;o.castShadow=false;}
   }
  }
  // Grounded window box, herbs and hanging pepper strings add miniature craft.
@@ -543,7 +561,7 @@ export function makeT1World(T){
  }
  return {scene,camera,update,resize,weatherFx,door,chef,departureMates,sun,sunOrb,moonOrb,crown,chimney,smoke,smokeOrigin,trees,roofPlanes,ridgeLayers,groves,forest,canyon,canyonWalls,pool,waterfall,splashRings,slime,mushroom,slimeRoute,mushroomRoute,patrolSafe,patrolAt,fallStart,fallEnd,waterSections,waterTime,riverLevel,riverHalf,terrainGrade,clouds,rockDetails,canyonSteam,ventOrigins,surfaceY,canopyGeo,farCanopyGeo,ground,terrainHeight,ridgeHeight,landDepth,landAcross,pathMask,meadowPockets,understory,forestOccluders,forestShade,slimeRig,slimeBody,sky,compactStatic};
 }
-export const T1_RENDERER_REVISION='cb3-art07';
+export const T1_RENDERER_REVISION='cb3-art08';
 export function enableT1(){
  let state=null,pending=false;const recovery=createRecovery();
  function leave(){if(!state)return;const {renderer,world,host}=state;state=null;const gs=new Set(),ms=new Set();world.scene.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.geometry)gs.add(o.geometry);for(const m of [].concat(o.material||[]))ms.add(m)});gs.forEach(g=>g.dispose());const textures=new Set();ms.forEach(m=>{if(m.map)textures.add(m.map);m.dispose();});textures.forEach(t=>t.dispose());renderer.dispose();renderer.forceContextLoss();renderer.domElement.remove();host.dataset.t1Renderer='2d';host.style.background='';}
