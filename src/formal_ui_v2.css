@@ -941,3 +941,7 @@ html[data-oddpot-dev="1"] body:has(.ui2-shell) #oddpot-build-label{left:auto;rig
 /* NF09: clamp shell to actual visible viewport without changing the accepted room projection or dock geometry. */
 html,body,#app{height:min(100dvh,var(--nf09-view-height,100dvh));max-height:min(100dvh,var(--nf09-view-height,100dvh))}
 #app .game-shell.ui2-shell{height:min(100dvh,var(--nf09-view-height,100dvh))!important;max-height:min(100dvh,var(--nf09-view-height,100dvh))!important}
+
+/* ART09: restrained title-only material and controls */
+.t1-screen[data-mode="title"] .t1-menu button[data-t1="continue"],.t1-screen[data-mode="title"] .t1-menu button[data-t1="new"]{border-radius:12px;box-shadow:0 2px 0 #372d20, inset 0 1px 0 #fff2cf55;text-shadow:0 1px 1px #271b1938;letter-spacing:.035em}
+.t1-screen[data-mode="title"] .t1-menu button[data-t1="settings"]{background:#38513d;color:#f7dfaf;border:2px solid #c2a16a;box-shadow:0 2px 0 #293d31,inset 0 1px 0 #fff2cf40;text-shadow:none}

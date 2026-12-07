@@ -1,4 +1,7 @@
 # ART08 · Environment Cohesion（候选）
+
+## v0.16-CB3-ART09 · Title polish (candidate)
+- Remove duplicate foreground scatter, soften and group low vegetation, retain paths and patrol clearings; deepen woodland grounding, refine cloud drift and chef idle, title controls. Game phase clock unchanged. Release and device acceptance pending.
 - 相机侧草甸群落、地表植被一体化、连续远林遮蔽；保留 ART07 认可项。完整回归和实机观感待验收。[规格](docs/ART08_ENVIRONMENT_COHESION_SPEC.md)。
 
 # ART07 · Natural Light & Living World（候选）

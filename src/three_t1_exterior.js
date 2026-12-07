@@ -66,12 +66,12 @@ export function makeT1World(T){
  const sidePath=z=>4.35+Math.sin((5.2-z)/.92*.34)*.7+(5.2-z)/.92*.12;
  const pathMask=(x,z)=>{
   const edge=.12*Math.sin(x*2.1+z*1.8)+.06*Math.cos(z*3.1-x*1.3);
-  const front=ease((z-1.1)/.4)*(1-ease((z-13)/2))*(1-ease((Math.abs(x-frontPath(z))-(.62+Math.max(0,z-4)*.035+edge))/.30));
+  const front=ease((z-1.1)/.4)*(1-ease((z-17)/3))*(1-ease((Math.abs(x-frontPath(z))-(.77+Math.max(0,z-4)*.045+edge))/.43));
   const side=ease((z+9.6)/1.1)*(1-ease((z-5.4)/.6))*(1-ease((Math.abs(x-sidePath(z))-(.42+edge))/.32));
   return Math.max(front,side);
  };
  // ART08: authored camera-space meadow masses, shared by ground pigment and props.
- const meadowSites=[[-4.1,-5.3,1.18,.85],[-3.1,-7.6,1.24,.91],[-4.4,-10.4,1.38,1.12],[-3.6,-12.8,1.18,.86],[3.7,-4.6,1.08,.82],[3.8,-7.5,1.42,.93],[4.1,-10.3,1.25,1.0],[3.6,-13.1,1.18,.88],[-1.7,-8.8,.72,.66],[1.6,-10.7,.80,.69],[-3.6,2.0,.86,.76],[3.8,1.0,.94,.72]];
+ const meadowSites=[[-4.1,-5.3,1.18,.85],[-3.1,-7.6,1.24,.91],[-4.4,-10.4,1.38,1.12],[-3.6,-12.8,1.18,.86],[3.7,-4.6,1.08,.82],[3.8,-7.5,1.42,.93],[4.1,-10.3,1.25,1.0],[3.6,-13.1,1.18,.88],[-2.6,-9.0,.91,.65],[2.65,-10.9,.95,.68],[-3.6,2.0,.86,.76],[3.8,1.0,.94,.72]];
  const meadowMass=(u,d)=>{let q=0;for(const [cu,cd,ru,rd] of meadowSites){const a=(u-cu)/ru,b=(d-cd)/rd,e=a*a+b*b,edge=.15*Math.sin(u*3.7+d*1.9)+.10*Math.cos(d*3.2-u*2.1);q=Math.max(q,1-ease((e-.32+edge)/1.45));}return q;};
  const mossTint=new T.Color('#648747'),warmGrass=new T.Color('#b2bf76'),dryGrass=new T.Color('#bfae75');
  const grid=v=>v*(.46+.54*(v/80)**2);
@@ -83,8 +83,8 @@ export function makeT1World(T){
   grassTint.lerp(grassLight,meadow*(1-fade)*.28).lerp(darkGrass.color,meadowPatch*meadowPatch*(1-fade)*.13);
   const nearDetail=(1-fade)*ease((z+1)/3),patchA=sat(.5+.34*Math.sin(x*1.31+Math.sin(z*.69)*1.7)+.26*Math.cos(z*1.18-x*.48)),patchB=sat(.5+.24*Math.sin(x*3.4+z*1.6)+.22*Math.cos(z*2.7-x*1.9));
   const authored=meadowMass(u,d),clear=1-pathMask(x,z),front=ease((-d-1)/4)*(1-ease((-d-16)/5));
-  grassTint.lerp(contactTint,nearDetail*patchA*patchA*.31).lerp(warmGrass,nearDetail*patchB*.20);
-  grassTint.lerp(mossTint,authored*clear*.72).lerp(dryGrass,front*clear*(1-authored)*patchA*.23);
+  grassTint.lerp(contactTint,nearDetail*patchA*patchA*.20).lerp(warmGrass,nearDetail*patchB*.10);
+  grassTint.lerp(mossTint,authored*clear*.60).lerp(dryGrass,front*clear*(1-authored)*patchA*.23);
   const verge=pathMask(x,z);grassTint.lerp(soilTint,nearDetail*4*verge*(1-verge)*(.20+.16*patchB));
   const wallDist=Math.hypot(Math.max(0,Math.abs(x)-2.65),Math.max(0,Math.abs(z+.5)-2.05));
   grassTint.lerp(contactTint,Math.exp(-wallDist*wallDist*2.8)*.27);
@@ -248,7 +248,7 @@ export function makeT1World(T){
  for(const x of [-2.9,2.9]){box(wood,x,.31,1.2,.57,.62,.55);box(roofDark,x,.61,1.2,.61,.08,.59);}
  const flags=[];for(let i=0;i<6;i++){const x=.5+i*.47,z=2.88,y=2.15-Math.sin(i*Math.PI/5)*.30;const flag=group(x,y,z);flag.name='t2-pennant-'+i;const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute([-.15,0,0,.15,0,0,0,-.32,0],3));g.computeVertexNormals();mesh(g,material(i%2?'#be794a':'#e0c080',{side:T.DoubleSide}),0,0,0,flag);flags.push(flag);}
  rod(wood,[.35,2.24,2.88],[2.94,2.24,2.88],.022);rod(wood,[2.94,0,2.88],[2.94,2.27,2.88],.065);
- const flora=[];for(let i=0;i<38;i++){const x=Math.sin(i*31.37)*4.9,z=2+Math.cos(i*12.79)*3.7;if(Math.abs(x)<1.05||Math.abs(x)<2.4&&z<2.6)continue;const g=group(x,.02,z);for(let k=0;k<3;k++){const o=ell(k%2?leaf:leaf2,(k-1)*.10,.13,0,.038,.16,.047,g);o.rotation.z=(k-1)*.44;}if(i%3===0){rod(moss,[0,.06,0],[0,.33,0],.018,g);ell(i%2?cream:red,0,.34,0,.084,.052,.084,g);}flora.push(g);}
+ const flora=[]; // ART09: no independent random foreground scatter
  // Landscape silhouette and winding distant trail, layered rather than empty backdrop.
  const landscape=group(0,0,0);landscape.name='t21-layered-landscape';
  const mid=group(0,0,0,landscape);mid.name='t21-midground';
@@ -273,10 +273,10 @@ export function makeT1World(T){
  const forestAO=terrainGeo.attributes.color,forestShade=new Float32Array(gp.count);
  for(let i=0;i<gp.count;i++){const x=gp.getX(i),z=gp.getZ(i),d=landDepth(x,z);if(d<10||d>29)continue;
   // Neighboring crowns form a continuous woodland floor instead of max-only dots.
-  const u=landAcross(x,z);let cover=0,contact=0;
-  for(const site of forestOccluders){const q=((x-site.x)**2+(z-site.z)**2)/(site.r*site.r);if(q<5){cover+=Math.exp(-q*.72);contact=Math.max(contact,Math.exp(-q*2.4));}}
+  const u=landAcross(x,z);let cover=0,contact=0,projected=0;
+  for(const site of forestOccluders){const q=((x-site.x)**2+(z-site.z)**2)/(site.r*site.r);if(q<5){cover+=Math.exp(-q*.72);contact=Math.max(contact,Math.exp(-q*2.4));}const dx=x-site.x-rx*site.r*.40,dz=z-site.z-rz*site.r*.40;projected+=Math.exp(-(dx*dx+dz*dz)/(site.r*site.r*.86));}
   const riverClear=ease((Math.abs(u-valleyCenter(d))-riverHalf(d)-.35)/.75);
-  const shade=Math.min(.68,(1-Math.exp(-cover*.68))*.58+contact*.12)*(1-pathMask(x,z))*riverClear*(1-ease((d-22)/8)*.22);
+  const shade=Math.min(.68,(1-Math.exp(-cover*.68))*.58+contact*.12+(1-Math.exp(-projected*.35))*.09)*(1-pathMask(x,z))*riverClear*(1-ease((d-22)/8)*.22);
   forestShade[i]=shade;forestAO.setXYZ(i,forestAO.getX(i)*(1-shade),forestAO.getY(i)*(1-shade*.91),forestAO.getZ(i)*(1-shade*.77));
  }forestAO.needsUpdate=true;
  const pockets=vegetationPocketPlan(forestSites,3617,(x,z)=>{const d=landDepth(x,z),u=landAcross(x,z);return d>11&&d<27&&u<1.05&&pathMask(x,z)<.12&&Math.abs(u-valleyCenter(d))>riverHalf(d)+1.15&&terrainGrade(u,d)<.58;}).slice(0,54);
@@ -354,10 +354,7 @@ export function makeT1World(T){
  const solidGround=[];const fore=group(0,0,0);fore.name='t21-foreground-detail';
  // Camera-side low tufts and stones supply a real foreground, below the
  // menu. They use the terrain height, with no separately colored screen layer.
- for(let i=0;i<40;i++){const z=6.6+(i%8)*1.5,x=(i%2?-1:1)*(1.9+(i%7)*1.1)+Math.sin(i*8)*.4,y=surfaceY(landAcross(x,z),landDepth(x,z));if(pathMask(x,z)>.12||random(i+203)<.23)continue;const g=group(x,y,z,fore);for(let j=0;j<3;j++){const o=mesh(artGrassGeo,j%2?darkGrass:leaf2,(j-1)*.11,.11,0,g);o.scale.set(.09,.23+.02*(i%3),.10);o.rotation.y=i*2.399+j;o.rotation.z=(j-1)*.30;}if(i%5===0&&!ecologyGlade(x+.19,z+.16,.16)){solidGround.push([x+.19,z+.16,.16]);const o=mesh(artRocks[i%3],artStone,.19,.075,.16,g);o.scale.set(.15,.09,.12);o.rotation.y=i*.71;}g.traverse(o=>{if(o.isMesh)o.castShadow=false;});}
-
- for(let i=0;i<24;i++){const z=3.7+(i%5)*.62,x=(i%2?-1:1)*(1.3+(i%6)*.59)+Math.sin(i*5)*.13;if(Math.abs(x)<1.1||ecologyGlade(x,z,.26))continue;solidGround.push([x,z,.26]);const rock=mesh(artRocks[i%3],artStone,x,terrainHeight(x,z)+.058,z,fore);rock.scale.set(.13+(i%3)*.055,.07,.10);rock.rotation.y=i*.71;}
- for(const [x,z] of [[-3.7,3.6],[3.25,4.5],[-2.65,5.2],[4.15,3.5]]){const g=group(x,.015,z,fore);for(let j=0;j<4;j++){const a=j*2.4,rx=Math.cos(a)*.17,rz=Math.sin(a)*.13;rod(moss,[rx,0,rz],[rx,.22+(j%2)*.08,rz],.012,g);ell(j%2?cream:violet,rx,.25+(j%2)*.08,rz,.065,.046,.063,g);}}
+ // ART09: single authored meadow layer replaces three overlapping scatter passes.
  // Low meadow colonies around path margins and tree lines; deterministic,
  // rooted on actual triangles and batched by shared geometry/material.
  const meadowPockets=group(0,0,0,fore);meadowPockets.name='art02b-meadow-pockets';
@@ -366,19 +363,19 @@ export function makeT1World(T){
  const meadowFlowerMats=[cream,violet,material('#e8c26c')];
  const meadowAllowed=(x,z,r=.10)=>pathMask(x,z)<=.12&&!(Math.abs(x)<3.05&&z<2.9&&z>-3.6)&&!ecologyGlade(x,z,r);
  for(const [i,[cu,cd,ru,rd]] of meadowSites.entries()){
-  for(let j=0;j<21;j++){
+  for(let j=0;j<16;j++){
    const n=800+i*97+j,a=random(n)*Math.PI*2,r=.12+Math.sqrt(random(n+41))*.86;
    const [x,z]=landPoint(cu+Math.cos(a)*r*ru,cd+Math.sin(a)*r*rd);
    if(!meadowAllowed(x,z))continue;
-   const y=surfaceY(landAcross(x,z),landDepth(x,z)),height=.24+.31*random(n+97),width=.16+.15*random(n+61);
+   const y=surfaceY(landAcross(x,z),landDepth(x,z)),height=.12+.16*random(n+97),width=.23+.18*random(n+61);
    const o=mesh(artGrassGeo,meadowMats[(i+j)%4],x,y+height*.47,z,meadowPockets);
-   o.scale.set(width,height,.23);o.rotation.y=a;o.rotation.z=Math.sin(a)*.15;o.castShadow=false;
-   if(j%7===2){const flowerHeight=.18+height*.42,stem=mesh(artGrassGeo,meadowMats[2],x,y+flowerHeight*.48,z,meadowPockets);stem.scale.set(.06,flowerHeight,.08);stem.rotation.y=a;stem.castShadow=false;
+   o.scale.set(width,height,.31);o.rotation.y=a;o.rotation.z=Math.sin(a)*.15;o.castShadow=false;
+   if(j===3&&i%2===0){const flowerHeight=.18+height*.42,stem=mesh(artGrassGeo,meadowMats[2],x,y+flowerHeight*.48,z,meadowPockets);stem.scale.set(.06,flowerHeight,.08);stem.rotation.y=a;stem.castShadow=false;
     const flower=ell(meadowFlowerMats[i%3],x,y+flowerHeight,z,.074,.045,.074,meadowPockets);flower.castShadow=false;}
   }
-  if(Math.abs(cu)>3.2&&cd< -4){for(let j=0;j<3;j++){const a=i*2.4+j*2.1,[x,z]=landPoint(cu+Math.cos(a)*ru*.38,cd+Math.sin(a)*rd*.42);if(!meadowAllowed(x,z,.25))continue;
-   const y=surfaceY(landAcross(x,z),landDepth(x,z)),o=mesh(j===2?artRocks[i%3]:shrubGeo,j===2?artStone:meadowShrubMat,x,y+.11,z,meadowPockets);
-   o.scale.set(j===2?.34:.46,j===2?.18:.30,j===2?.24:.39);o.rotation.y=a;o.castShadow=false;}
+  if(Math.abs(cu)>3.2&&cd< -4){for(let j=0;j<2;j++){const a=i*2.4+j*2.1,[x,z]=landPoint(cu+Math.cos(a)*ru*.38,cd+Math.sin(a)*rd*.42);if(!meadowAllowed(x,z,.25))continue;
+   const y=surfaceY(landAcross(x,z),landDepth(x,z)),o=mesh(j===1&&i%2===0?artRocks[i%3]:shrubGeo,j===1&&i%2===0?artStone:meadowShrubMat,x,y+.11,z,meadowPockets);
+   o.scale.set(.38,.16,.34);o.rotation.y=a;o.castShadow=false;solidGround.push([x,z,.30]);}
   }
  }
  // Grounded window box, herbs and hanging pepper strings add miniature craft.
@@ -423,7 +420,7 @@ export function makeT1World(T){
   g.computeVertexNormals();return g;
  }
  const cloudMat=material('#e9e4d6',{roughness:1,metalness:0,fog:true});
- const cloudSites=[[-1.50,22.0,4.5,1.08,.67,.70],[4.35,26.0,4.25,1.15,.73,.72],[6.0,31.5,5.0,.75,.48,.50]];
+ const cloudSites=[[.15,22.0,4.5,1.08,.67,.70],[4.35,26.0,4.25,1.15,.73,.72],[6.0,31.5,5.0,.75,.48,.50]];
  const clouds=cloudSites.map(([u,d,y,sx,sy,sz],i)=>{const [x,z]=landPoint(u,d),o=mesh(cloudGeometry(i+11),cloudMat,x,y,z);o.name='art05-volume-cloud-'+i;o.scale.set(sx,sy,sz);o.rotation.y=Math.atan2(-rz,rx);o.castShadow=false;o.receiveShadow=false;return o;});
  // Soft procedural texture works in real Three AND headless geometry tests.
  // Each billboard has its own lifetime opacity: no visible hard sphere bubbles.
@@ -435,7 +432,7 @@ export function makeT1World(T){
  const canyonSteam=[];for(let i=0;i<12;i++){const m=new T.SpriteMaterial({map:steamTexture,color:'#e6e7d1',transparent:true,opacity:0,depthWrite:false,fog:true});const o=new T.Sprite(m);o.name='t23c-thermal-steam-'+i;o.renderOrder=3;scene.add(o);canyonSteam.push(o);}
 
  const sky=new T.HemisphereLight('#e1ecf3','#56663e',1.0),sun=new T.DirectionalLight('#ffe2b2',3.1);
- sun.name='t2-moving-sun';sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-9,right:9,top:9,bottom:-9,near:.5,far:45});sun.shadow.bias=-.00025;sun.shadow.normalBias=.018;sun.shadow.radius=3;
+ sun.name='t2-moving-sun';sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-9,right:9,top:9,bottom:-9,near:.5,far:45});sun.shadow.bias=-.00025;sun.shadow.normalBias=.018;sun.shadow.radius=4;
  scene.add(sky,sun,sun.target);sun.target.position.set(0,0,0);
  const warm=new T.PointLight('#ffb458',0,5,1.7);warm.position.set(0,1.8,2.6);scene.add(warm);
  const moonlight=new T.DirectionalLight('#a9c6ff',.25);moonlight.position.set(6,8,-2);scene.add(moonlight);
@@ -485,7 +482,7 @@ export function makeT1World(T){
      const front=actor.root.worldToLocal(r.grips[0].getWorldPosition(new T.Vector3())),rear=actor.root.worldToLocal(r.grips[1].getWorldPosition(new T.Vector3()));fork.position.copy(rear);fork.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),front.clone().sub(rear).normalize());}
    }
   }else if(mode==='title'){
-   const cycle=time%18,walk=cycle<5||cycle>=9&&cycle<14,p=cycle<5?cycle/5:cycle<9?1:cycle<14?1-(cycle-9)/5:0;chef.root.visible=true;door.rotation.y=0;chef.root.position.set(-.65+2.25*p,.04,3.05);chef.update(time*.64,{moving:walk&&!reduced,facing:cycle<9?'right':'left',working:false,carrying:false});
+   const cycle=time%24,walk=cycle<5||cycle>=13&&cycle<18,p=cycle<5?cycle/5:cycle<13?1:cycle<18?1-(cycle-13)/5:0;chef.root.visible=true;door.rotation.y=0;const x=-.65+2.25*p,z=3.05;chef.root.position.set(x,surfaceY(landAcross(x,z),landDepth(x,z))+.035,z);chef.update(time*.64,{moving:walk&&!reduced,facing:reduced?'front':cycle<5?'right':cycle<9?'back':cycle<13?'front':cycle<18?'left':'front',working:!reduced&&cycle>=5&&cycle<9,carrying:false});
   }else{chef.root.visible=false;door.rotation.y=0;chef.update(time,{moving:false,facing:'front',working:false,carrying:false});}
   const sp=patrolAt(slimeRoute,time),mp=patrolAt(mushroomRoute,time,4),hop=sp.moving?Math.max(0,Math.sin(time*5.4))*.13:0;
   slime.position.set(sp.x,surfaceY(landAcross(sp.x,sp.z),landDepth(sp.x,sp.z))+.005+hop,sp.z);slime.rotation.y=sp.facing;
@@ -502,18 +499,18 @@ export function makeT1World(T){
   });
   canyonSteam.forEach((o,i)=>{const origin=ventOrigins[Math.floor(i/4)],age=(time*.23+(i%4)*.25+Math.floor(i/4)*.17)%1,size=.16+age*.55;
    o.position.set(origin.x+age*age*.24+Math.sin(age*5+i)*age*.06,origin.y+age*1.12,origin.z+age*.10);o.scale.set(size*(.85+age*.18),size*1.20,1);o.material.rotation=Math.sin(i*.9+time*.13)*.35;o.material.opacity=.33*smooth(age/.14)*(1-smooth((age-.42)/.58))*(1-night*.35);});
-  trees.forEach(({crown,kind,seed})=>{{crown.rotation.z=Math.sin(time*.85+seed*.73)*.018;crown.rotation.x=Math.sin(time*.72+seed)*.012;}});
+  trees.forEach(({crown,kind,seed})=>{{crown.rotation.z=Math.sin(time*(.58+(seed%4)*.09)+seed*.73)*.022;crown.rotation.x=Math.sin(time*(.49+(seed%3)*.11)+seed)*.014;}});
 
   sign.rotation.z=Math.sin(time*.95)*.035;flags.forEach((g,i)=>{g.rotation.x=Math.sin(time*2.4+i*.73)*.26;g.rotation.z=Math.sin(time*1.7+i)*.09;});flora.forEach((g,i)=>{g.rotation.z=Math.sin(time*1.35+i*.8)*.12;});
   const clock=oddpotCelestialAt(hour),{day,evening}=clock,alt=clock.sun.altitude;
   // Shared celestial azimuth in the actual camera basis; an art-directed elevation
   // shortens daylight shadows without changing the 24h presentation clock.
-  const lightElevation=(8+65*Math.pow(Math.max(0,alt),.70))*Math.PI/180,azimuth=clock.sun.x/.84;
+  const lightElevation=(12+65*Math.pow(Math.max(0,alt),.60))*Math.PI/180,azimuth=clock.sun.x/.84;
   const horizontal=new T.Vector3(rx*azimuth-rz*.68,0,rz*azimuth+rx*.68).normalize();
   sun.position.copy(horizontal.multiplyScalar(20*Math.cos(lightElevation)));sun.position.y=20*Math.sin(lightElevation);
   sun.intensity=day*(2.45+Math.max(0,alt)*.6);moonlight.position.set(rx*clock.moon.x*10-rz*3,Math.max(.9,clock.moon.altitude*12),rz*clock.moon.x*10+rx*3);sun.color.copy(colorA.set('#fff0d5').lerp(colorB.set('#ffb16a'),evening));
   sky.color.copy(colorA.set('#9bb6f2').lerp(colorB.set('#dbe9f4'),day));sky.intensity=.55+day*.66;sky.groundColor.set('#829568');moonlight.intensity=(1-day)*.64;glass.emissiveIntensity=.08+(1-day)*1.8;warm.intensity=(1-day)*(3.7+Math.sin(time*3.6)*.18);
-  moteMat.opacity=.16+(1-day)*.65;motes.forEach((o,i)=>{o.position.set(Math.sin(i*38.6+time*.19)*4.0,.6+(Math.sin(time*.7+i*1.9)+1)*.8,2.2+Math.cos(i*12.5+time*.22)*2.2);o.visible=!reduced;});
+  moteMat.opacity=.08+(1-day)*.55;motes.forEach((o,i)=>{o.position.set(Math.sin(i*38.6+time*.19)*4.0,.6+(Math.sin(time*.7+i*1.9)+1)*.8,2.2+Math.cos(i*12.5+time*.22)*2.2);o.visible=!reduced&&i<10;});
   // One orbit for every scene and time. Preserve the authored sky layer,
   // move the smaller discs above the landscape; light still uses the shared clock.
   const right=new T.Vector3(1,0,0).applyQuaternion(camera.quaternion),up=new T.Vector3(0,1,0).applyQuaternion(camera.quaternion),back=new T.Vector3(0,0,-1).applyQuaternion(camera.quaternion),center=camera.position.clone().addScaledVector(back,85);
@@ -523,7 +520,7 @@ export function makeT1World(T){
    orb.quaternion.copy(camera.quaternion);orb.scale.setScalar(w*size);orb.material.opacity=body.opacity;orb.visible=body.opacity>0;
   }
   const weatherId=presentation.weatherId,weatherStrength=presentation.weatherStrength??1,wet=weatherId==='rain',fog=weatherId==='mist';
-   clouds.forEach((c,i)=>{const [u,d,y]=cloudSites[i],[x,z]=landPoint(u+Math.sin(time*(.065-i*.009)+i*.25)*(2.65-i*.55),d+Math.sin(time*.018+i)*.08);c.position.set(x,y+.035*Math.sin(time*.05+i),z);});
+   clouds.forEach((c,i)=>{const [u,d,y]=cloudSites[i],[x,z]=landPoint(u+Math.sin(time*(.065-i*.009)+i*.25)*(1.55-i*.25),d+Math.sin(time*.018+i)*.08);c.position.set(x,y+.035*Math.sin(time*.05+i),z);});
    cloudMat.color.copy(colorA.set('#71839d').lerp(colorB.set('#e9e4d6'),day)).lerp(new T.Color('#9aaab3'),(wet?.42:fog?.20:0)*weatherStrength);cloudMat.emissive.set('#62768f');cloudMat.emissiveIntensity=.16*(1-day);
   weatherFx.update(weatherId,time,wet?{x:-13,z:-13,w:26,d:24,height:6.8}:{x:-8,z:-5,w:16,d:15},{reduced,ground:(x,z)=>surfaceY(landAcross(x,z),landDepth(x,z)),allowed:(x,z)=>Math.abs(x)>3.8||z>2.8||z<-2.9,strength:weatherStrength,maxDrops:360});
   if(wet||fog){const k=weatherStrength;sun.intensity*=1-(wet?.60:.48)*k;sky.intensity*=1-.18*k;sunOrb.material.opacity*=1-(wet?.72:.48)*k;moonOrb.material.opacity*=1-(wet?.45:.28)*k;}
@@ -561,7 +558,7 @@ export function makeT1World(T){
  }
  return {scene,camera,update,resize,weatherFx,door,chef,departureMates,sun,sunOrb,moonOrb,crown,chimney,smoke,smokeOrigin,trees,roofPlanes,ridgeLayers,groves,forest,canyon,canyonWalls,pool,waterfall,splashRings,slime,mushroom,slimeRoute,mushroomRoute,patrolSafe,patrolAt,fallStart,fallEnd,waterSections,waterTime,riverLevel,riverHalf,terrainGrade,clouds,rockDetails,canyonSteam,ventOrigins,surfaceY,canopyGeo,farCanopyGeo,ground,terrainHeight,ridgeHeight,landDepth,landAcross,pathMask,meadowPockets,understory,forestOccluders,forestShade,slimeRig,slimeBody,sky,compactStatic};
 }
-export const T1_RENDERER_REVISION='cb3-art08';
+export const T1_RENDERER_REVISION='cb3-art09';
 export function enableT1(){
  let state=null,pending=false;const recovery=createRecovery();
  function leave(){if(!state)return;const {renderer,world,host}=state;state=null;const gs=new Set(),ms=new Set();world.scene.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.geometry)gs.add(o.geometry);for(const m of [].concat(o.material||[]))ms.add(m)});gs.forEach(g=>g.dispose());const textures=new Set();ms.forEach(m=>{if(m.map)textures.add(m.map);m.dispose();});textures.forEach(t=>t.dispose());renderer.dispose();renderer.forceContextLoss();renderer.domElement.remove();host.dataset.t1Renderer='2d';host.style.background='';}
