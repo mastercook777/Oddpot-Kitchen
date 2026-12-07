@@ -442,7 +442,7 @@ for(const count of [3,4]){
   const room=page.locator('canvas[data-art13-night="1"]');
   await page.waitForFunction(()=>{const c=document.querySelector('canvas[data-art13-night="1"]');return Number(c?.dataset.art13aVisibleGrass)>=12&&Number(c?.dataset.art13aVisibleFireflies)>=6;},null,{timeout:15000});
   await page.waitForFunction(()=>Number(document.querySelector('canvas[data-art13-night="1"]')?.dataset.art14MainIntensity)>=17.5,null,{timeout:15000});
-  assert.equal(await room.getAttribute('data-art14-main-lamps'),'2');assert.equal(await room.getAttribute('data-art14-hour'),'18');const lamps=(await room.getAttribute('data-art14a-lamp-positions')).split(';').map(x=>x.split(',').map(Number));assert.equal(lamps.length,2);assert.ok(lamps[0][0]<4&&lamps[1][0]>6&&lamps.every(p=>p[1]===2.65),'fixed, distinct overhead light pools');
+  assert.equal(await room.getAttribute('data-art14-main-lamps'),'2');assert.equal(await room.getAttribute('data-art14-hour'),'19');const lamps=(await room.getAttribute('data-art14a-lamp-positions')).split(';').map(x=>x.split(',').map(Number));assert.equal(lamps.length,2);assert.ok(lamps[0][0]<4&&lamps[1][0]>6&&lamps.every(p=>p[1]===2.65),'fixed, distinct overhead light pools');
   console.log('ART13A real canvas projection',await room.evaluate(c=>({grass:c.dataset.art13aVisibleGrass,fireflies:c.dataset.art13aVisibleFireflies,width:c.clientWidth,height:c.clientHeight})));
   await page.screenshot({path:out+'/art13a-clear-night-service-390.png'});assert.deepEqual(errors,[]);
  }finally{await page.close();}
@@ -951,11 +951,11 @@ for(const [width,height] of [[320,568],[375,667],[390,844]]){
   const afterExpiry=await trial.evaluate(()=>Object.fromEntries(['.stage','.r42a-world','.r4-prep-scene','.r42a-tray','.r42a-shelf','.r42a-actions'].map(s=>{const r=document.querySelector(s).getBoundingClientRect();return [s,[r.x,r.y,r.width,r.height]];})));
   for(const [selector,values] of Object.entries(entry.geometry))assert.ok(values.every((v,i)=>Math.abs(v-afterExpiry[selector][i])<=1),'prep notice expiry shifts '+selector+' '+JSON.stringify({before:values,after:afterExpiry[selector]}));
   assert.match(await trial.locator('[data-nf-day1="research"]').innerText(),/库存/);const prep=trial.locator('.r4-prep-scene canvas[data-research-stage="prep"]');await prep.waitFor({state:'visible',timeout:20000});assert.equal(await prep.getAttribute('data-cookware'),'WOK');
-  assert.match(await trial.locator('.r45-research-title').innerText(),/14:00/);
+  assert.match(await trial.locator('.r45-research-title').innerText(),/午后/);
   assert.equal(await trial.locator('[data-act="start-research"]').getAttribute('data-time-action'),'core');
   assert.equal(await trial.locator('[data-act="to-menu"]').getAttribute('data-time-action'),'navigate');
   const noon=await read();await trial.locator('[data-act="to-menu"]').click();await nf03dFinish('hearth.day1.menu',2);
-  assert.match(await trial.locator('.r45-phase').innerText(),/14:00/);
+  assert.match(await trial.locator('.r45-phase').innerText(),/午后/);
   assert.equal(await trial.locator('[data-act="to-prep"]').getAttribute('data-time-action'),'advance');
   await trial.locator('[data-act="back-to-research"]').click();
   assert.deepEqual(await read(),{...noon,nfStory:{...noon.nfStory,completed:[...noon.nfStory.completed,'hearth.day1.menu']}});await trial.waitForSelector('.r4-prep-scene canvas[data-research-stage="prep"]',{timeout:20000});

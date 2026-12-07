@@ -283,7 +283,7 @@ try{
    const g=await hud.evaluate(e=>{const r=x=>x.getBoundingClientRect();return {chips:[...e.querySelectorAll('.ui2-hud-chip')].map(x=>({left:r(x).left,right:r(x).right,top:r(x).top,bottom:r(x).bottom})),gear:{left:r(e.querySelector('.hud-gear')).left,right:r(e.querySelector('.hud-gear')).right,height:r(e.querySelector('.hud-gear')).height},title:e.querySelector('.r45-phase b').textContent}});
    assert.equal(g.title,({forecast:'开店前',menu:'今晚菜单',prep:'开店准备',upgrade:'扩建食堂'})[phase]);assert.equal(g.chips.length,3);assert.ok(g.chips.every((x,i)=>x.left>=0&&x.right<=width&&(i===0||x.left>=g.chips[i-1].right-1)&&Math.abs(x.top-g.chips[0].top)<2));assert.ok(g.gear.left>=g.chips[2].right-1&&g.gear.right<=width&&g.gear.height>=44);
    if(phase!=='upgrade'){
-    assert.match(await hud.locator('.r45-phase small').innerText(),phase==='forecast'?/07:12/:phase==='menu'?/14:00/:/17:00/);
+    assert.match(await hud.locator('.r45-phase small').innerText(),phase==='forecast'?/清晨/:phase==='menu'?/午后/:/黄昏/);
     const look=await page.locator('.dock .t3a-prop').evaluateAll(es=>es.map(b=>{const r=b.getBoundingClientRect(),c=getComputedStyle(b),icon=b.querySelector('svg');return {kind:b.dataset.timeAction,act:b.dataset.act,left:r.left,right:r.right,bottom:r.bottom,w:r.width,h:r.height,bg:c.backgroundImage,fill:c.backgroundColor,shadow:c.boxShadow,icon:!!icon}}));
     const primary=page.locator('.dock [data-cta-priority="primary"]');assert.equal(await primary.count(),1);assert.equal(await primary.getAttribute('data-act'),({forecast:'ui2-depart',menu:'to-prep',prep:'open'})[phase]);assert.match(await primary.evaluate(e=>getComputedStyle(e).backgroundImage),/rgb\(248, 230, 176\)/);assert.equal(look.length,5);assert.ok(look.every(r=>r.left>=0&&r.right<=width+1&&r.bottom<=height+1&&r.w>=44&&r.h>=44&&r.icon));
     assert.ok(look.filter(r=>r.kind==='utility').every(r=>r.fill==='rgba(0, 0, 0, 0)'&&r.bg==='none'&&r.shadow==='none'),'loose prop icons '+JSON.stringify(look));
@@ -343,6 +343,8 @@ try{
    await page.waitForFunction(()=>{const screen=document.querySelector('.t1-screen[data-mode="dusk"]'),moon=screen?.querySelector('.t23b-fallback-celestial[data-kind="moon"]'),sun=screen?.querySelector('.t23b-fallback-celestial[data-kind="sun"]'),curtain=document.querySelector('#oddpot-t2-curtain');return moon&&sun&&curtain&&Number(moon.style.opacity)>.95&&Number(sun.style.opacity)===0&&Number(curtain.style.opacity)<.1;},null,{timeout:5000});
    const committed=await page.evaluate(()=>JSON.parse(localStorage.getItem('oddpot-cb3-trial-v1')));assert.equal(committed.phase,'service');assert.ok(committed.service);
    await page.locator('.stage.service').waitFor({timeout:10000});
+   await page.reload({waitUntil:'networkidle'});await page.locator('.t1-screen[data-mode="title"]').waitFor();
+   await page.waitForFunction(()=>{const s=document.querySelector('.t1-screen'),moon=s?.querySelector('.t23b-fallback-celestial[data-kind="moon"]'),sun=s?.querySelector('.t23b-fallback-celestial[data-kind="sun"]');return moon&&sun&&Number(moon.style.opacity)>.95&&Number(sun.style.opacity)===0;},null,{timeout:5000});
   }finally{await page.close();}
  }
 

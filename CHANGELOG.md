@@ -1,4 +1,7 @@
 # v0.16-CB3-ART14A · Dusk, overhead lighting & CTA（候选）
+
+## v0.16-CB3-ART14B · 世界时钟校准（候选）
+- 统一开业演出、存档 Title、室内灯光；内部 19:00 入夜，真实营业进度推导夜间时间。玩家端仅展示阶段词；不改经济或存档格式。待 L2。
 - 开业演出恢复月升与夜景停留，固定双灯形成左右暖光区，统一阶段主 CTA 金色、次 CTA 深绿；经营时钟与存档不变。[规格](docs/ART14A_DUSK_LIGHT_CTA_SPEC.md)。完整 L2 与真机待核。
 
 # v0.16-CB3-ART14 · Room lighting & daily clock（候选）
