@@ -240,6 +240,8 @@ export function drawField(canvas,s,clock){const size=setCanvas(canvas);if(!size|
  const shakeY=(shake?Math.cos(f.elapsed*117)*2.4*shake:0)+Math.cos(f.elapsed*103)*.8*jolt;
  const y3=globalThis.__oddpotY3Renderer;
  const three=!!y3?.draw(canvas,s,clock,w,h,camera,shakeX,shakeY);
+ const project=(x,y)=>three&&y3.projectGround?y3.projectGround(x,y):{x,y};
+ const anchored=item=>{const p=project(item.x,item.y);return p.x===item.x&&p.y===item.y?item:{...item,...p};};
  if(!three){c.fillStyle=isHybridMeadow(f)?'#75896f':isHerbPixelSlice(f)?'#485e4c':springs?'#9c674c':'#305a40';c.fillRect(0,0,w,h);}
  c.save();c.translate(left+shakeX,top+shakeY);c.scale(sc,sc);
  const herbPixelArt=isHerbPixelSlice(f),herbHybridArt=isHybridMeadow(f),fieldHybridArt=isHybridFieldArt(f),fieldSpriteArt=herbPixelArt||fieldHybridArt,smoothFx=!['pixel','legacy'].includes(f.artPreviewMode);
@@ -252,8 +254,8 @@ export function drawField(canvas,s,clock){const size=setCanvas(canvas);if(!size|
  // This faint route follows the REAL passable cells; artwork never fakes a blocked path.
  const goal=f.nodes.find(n=>n.key==='target'&&!n.claimed);
  if(goal&&!fieldSpriteArt){const trail=fieldTilePath(f,f.spawn||f.pos,goal,{avoidHazards:true});
-  if(trail.length>1){c.save();c.beginPath();c.moveTo(trail[0].x,trail[0].y);
-   for(const pt of trail.slice(1))c.lineTo(pt.x,pt.y);
+  if(trail.length>1){c.save();c.beginPath();const start=project(trail[0].x,trail[0].y);c.moveTo(start.x,start.y);
+   for(const pt of trail.slice(1)){const p=project(pt.x,pt.y);c.lineTo(p.x,p.y);}
    c.strokeStyle='#f2e6b082';c.lineWidth=.11;c.setLineDash([.12,.23]);c.stroke();c.restore();}}
 
  if(!three&&f.hazards?.length)for(const hz of f.hazards){
@@ -320,7 +322,7 @@ export function drawField(canvas,s,clock){const size=setCanvas(canvas);if(!size|
  drawBossZones(c,f);}
  for(const e of f.enemies||[]){
   if(e.hp<=0&&!(e.deathFx>0))continue;
-  if(three){drawFieldActorIndicators(c,e,sc);continue;}
+  if(three){drawFieldActorIndicators(c,anchored(e),sc);continue;}
   const pose=fieldHitPose(e),actor=e.hitResponse?{...e,hurtFx:0}:e;
   c.save();c.translate(e.x+pose.x/sc,e.y+pose.y/sc);c.scale(pose.sx,pose.sy);c.translate(-e.x,-e.y);
   if(e.hitResponse&&e.hitResponse.ttl/e.hitResponse.total>.68)c.filter='brightness(1.7)';
@@ -351,10 +353,10 @@ export function drawField(canvas,s,clock){const size=setCanvas(canvas);if(!size|
  if(!smoothFx&&f.skillFx>0&&!f.skillOrigin?.duration&&!['GRILL','STEAM'].includes(f.weapon?.type)){c.save();c.strokeStyle=`rgba(255,231,151,${Math.min(.95,f.skillFx*2.4)})`;c.lineWidth=.12;c.beginPath();c.arc(f.pos.x,f.pos.y,(.42-f.skillFx)*3+.35,0,Math.PI*2);c.stroke();c.restore();}
  for(const e of f.enemies||[]){if(e.hurtFx>0&&e.hp>0&&!e.hitResponse){c.save();c.translate(e.x,e.y);c.scale(1/sc,1/sc);if(smoothFx)drawFieldImpact(c,0,-5,e.hurtFx/.36,8);else pixelImpact(c,0,-5,8);c.restore()}}
  }
- for(const fx of f.popFx||[]){if(smoothFx&&fx.text==='💥'){if(!three)drawFieldBurst(c,fx);continue;}if(!three&&smoothFx&&String(fx.text).startsWith('+'))drawFieldCollection(c,fx);c.save();c.translate(fx.x,fx.y-(.76-fx.ttl)*.5);c.scale(1/sc,1/sc);text(c,fx.text,0,-17,fx.color||'#fff1b1',12);c.restore()}
+ for(const fx of f.popFx||[]){if(smoothFx&&fx.text==='💥'){if(!three)drawFieldBurst(c,fx);continue;}if(!three&&smoothFx&&String(fx.text).startsWith('+'))drawFieldCollection(c,fx);c.save();const anchor=project(fx.x,fx.y);c.translate(anchor.x,anchor.y-(.76-fx.ttl)*.5);c.scale(1/sc,1/sc);text(c,fx.text,0,-17,fx.color||'#fff1b1',12);c.restore()}
  if(!three&&['raccoon','boar'].includes(f.companion?.id)){const p=f.companion,boar=p.id==='boar',pose=boar?nfBoarThrustPose(p.swing?.time??null):null,gait=boar?nfBoarGait(p):null;c.save();c.translate(p.x,p.y);c.scale(1/sc,1/sc);pixelActor(c,p.id,0,0,1.38,{face:p.facing?.x<0?-1:1,walk:p.moving?(boar?gait.phase/13:clock):0,attack:!!p.swing});if(boar||p.swing){const angle=Math.atan2(p.facing?.y||0,p.facing?.x||1)+(boar?0:p.swing.time<.22?-1.1:Math.min(1.1,(p.swing.time-.22)*8));c.rotate(angle);if(boar)c.translate(-5+pose.extension*10,-3);c.strokeStyle='#6c4930';c.lineWidth=3;c.beginPath();c.moveTo(boar?-10:5,0);c.lineTo(boar?24:17,0);c.stroke();c.fillStyle='#737d74';if(boar){c.fillRect(23,-4,11,2);c.fillRect(23,2,11,2);c.fillRect(23,-4,2,8);}else{c.beginPath();c.ellipse(21,0,7,5,0,0,Math.PI*2);c.fill();}if(boar)c.translate(5-pose.extension*10,3);c.rotate(-angle);}text(c,boar?'小炭':'阿火',0,-24,'#ffe8ae',10);c.restore();}
- if(f.nfRescue){const p=f.nfRescue;c.save();c.translate(p.x,p.y);c.scale(1/sc,1/sc);if(!three)pixelActor(c,'boar',0,0,1.38,{face:p.facing?.x<0?-1:1,walk:p.moving?clock:0});text(c,p.status==='trapped'?'！救命！':p.status==='waiting'?'！小炭':'小炭',0,three?-43:-25,'#ffe8ae',10);c.restore();}
- c.save();c.translate(f.pos.x,f.pos.y);c.scale(1/sc,1/sc);
+ if(f.nfRescue){const p=f.nfRescue,anchor=project(p.x,p.y);c.save();c.translate(anchor.x,anchor.y);c.scale(1/sc,1/sc);if(!three)pixelActor(c,'boar',0,0,1.38,{face:p.facing?.x<0?-1:1,walk:p.moving?clock:0});text(c,p.status==='trapped'?'！救命！':p.status==='waiting'?'！小炭':'小炭',0,three?-43:-25,'#ffe8ae',10);c.restore();}
+ const heroAnchor=project(f.pos.x,f.pos.y);c.save();c.translate(heroAnchor.x,heroAnchor.y);c.scale(1/sc,1/sc);
  const attackPose=fieldAttackPose(f);c.translate(attackPose.x,attackPose.y);
  if(!three){
  const chefFace=(f.facing?.x||0)<-.15?-1:1;
@@ -387,8 +389,8 @@ export function drawField(canvas,s,clock){const size=setCanvas(canvas);if(!size|
  if(!three&&fieldSpriteArt)for(const [i,o] of f.obstacles.entries()){
   if(o.y+.5>f.pos.y){if(herbHybridArt){if(!f.artPreviewMode)a20HerbObstacle(c,o,i);else drawHybridMeadowObstacle(c,o,i);}else if(fieldHybridArt)drawHybridFieldObstacle(c,o,f.biome.style,i);else drawHerbPixelObstacle(c,o,i);}
  }
- if(smoothFx)for(const n of f.nodes)drawFieldNodeMarkers(c,n,clock,sc);
- if(f.harvestNode){const n=f.nodes.find(n=>n.key===f.harvestNode);if(n){capsule(c,n.x-.40,n.y-.49,.8,.10,'#304d39');capsule(c,n.x-.40,n.y-.49,.8*(f.harvestProgress/.82),.10,'#f3dd7e')}}
+ if(smoothFx)for(const n of f.nodes)drawFieldNodeMarkers(c,anchored(n),clock,sc);
+ if(f.harvestNode){const n=f.nodes.find(n=>n.key===f.harvestNode);if(n){const a=project(n.x,n.y);capsule(c,a.x-.40,a.y-.49,.8,.10,'#304d39');capsule(c,a.x-.40,a.y-.49,.8*(f.harvestProgress/.82),.10,'#f3dd7e')}}
  c.restore();
  if(!three)drawLDWeather(c,w,h,ldWeatherId(s),clock,false,globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches||false,{scale:sc,x:left+shakeX,y:top+shakeY,bounds:{x:0,z:0,w:f.worldW||9,d:f.worldH||11}});
  // Real HP loss briefly lights the screen edges without adding UI controls.

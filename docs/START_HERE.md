@@ -1,15 +1,18 @@
 # Oddpot Kitchen · START_HERE
-2026-12-07。先读 [AGENTS](../AGENTS.md)（DEVOPS-03 分级流程），无需遍历历史。
+2026-12-07。
+
+**当前 ART15 候选：** [探索镜头对照](ART15_FIELD_CAMERA_LAB_SPEC.md)，默认 A 不变，CB3 3D URL `fieldCameraLab=b/c` 实验；待完整 L2 和玩家试玩。
+先读 [AGENTS](../AGENTS.md)（DEVOPS-03 分级流程），无需遍历历史。
 
 **正式美术基线（玩家确认 2026-12-07）：** [Art Bible v1.0](ODDPOT_3D_STYLE_STANDARD.md) · v0.16-CB3-ART09 Title；冻结非关键 Title 精修，后续按 Scene First 推广至其他模块。视觉方向确认不替代 L2 或真机性能证明。
 
-**最近已验证正式基线：** ART11 镜头实验 / 8201f74（游戏核心 ART10）；main CI 47759240953、公网 47759240944、同 SHA Pages 47759239921 成功。
+**最近已验证正式基线：** ART14B / e9fb435；main CI 47835597808、公网 47835597825、同 SHA Pages 47835597213 成功。玩家已认可。
 **前一批次：** [NF07 · 连续成长回归](NF07_PROGRESSION_AUDIT_SPEC.md)，正式状态以 L2 完整证据为准。
 **前批次：** [NF09 · 食堂生机与经营真实性](NF09_LIVING_RESTAURANT_SPEC.md)，候选待 L2 证据；前批 [NF08](NF08_CREW_INTEGRATION_SPEC.md)。
 **此前批次：** [NF13 · 经营毕业回归与立绘按需预热](NF13_GRADUATION_PORTRAIT_SPEC.md)，候选待 L2；[NF12 会宴备战](NF12_APPRAISAL_READINESS_SPEC.md) 已合入 main，1B 遗迹独立专项后置。
 **当前开发批次：** [ART14B · 世界时钟校准](ART14B_WORLD_CLOCK_SPEC.md)，内部 19:00 开业，营业存档随模拟进度推进，HUD 使用自然阶段词；候选待 L2。上一批 [ART14A](ART14A_DUSK_LIGHT_CTA_SPEC.md)。
 **上一批次：** [ART13A · 可视范围与夜间修复](ART13A_VIEWPORT_NIGHT_SPEC.md)，原 D 角度不变，适度留白、近墙植被、冷蓝环境与明亮暖光、可视萤火虫断言。候选待 L2。上一批： [ART13 · 夜间餐馆精修](ART13_NIGHT_DINER_SPEC.md)，按玩家反馈修复厨位边缘穿模、桌布、真窗、侧墙、自然装饰与夜间氛围。保留 ART12 的 D 镜头及核心玩法；候选待完整 L2，视觉与真机另验。
-试玩：[正式 CB3](https://mastercook777.github.io/Oddpot-Kitchen/?render=3d&cb3=1&build=cb3-art14b) / [旧入口](https://mastercook777.github.io/Oddpot-Kitchen/?render=3d)，不清旧存档。
+试玩：[正式 CB3](https://mastercook777.github.io/Oddpot-Kitchen/?render=3d&cb3=1&build=cb3-art15) / [旧入口](https://mastercook777.github.io/Oddpot-Kitchen/?render=3d)，不清旧存档。
 按需：[当前实现](PROJECT_STATE.md) · [开发路线](ROADMAP.md) · [叙事 Bible](NARRATIVE_BIBLE.md) · [3D 标准](ODDPOT_3D_STYLE_STANDARD.md) · [规格模板](FEATURE_SPEC_TEMPLATE.md) · [发布历史](../CHANGELOG.md) · [旧主文档完整快照](archive/README.md)。产品事实以实际 main 和代码为准，历史规格按相关模块读取。
 
 - ART01-A 森林美术切片：[规格](ART01A_PROCEDURAL_FOREST_SPEC.md)。本轮只做程序化森林；候选专项已通过，正式状态以 L2 公网证据为准；视觉与真机待试玩。后续优先美术验证，不进入 Chapter 1B。
