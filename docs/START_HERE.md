@@ -3,11 +3,11 @@
 
 **正式美术基线（玩家确认 2026-12-07）：** [Art Bible v1.0](ODDPOT_3D_STYLE_STANDARD.md) · v0.16-CB3-ART09 Title；冻结非关键 Title 精修，后续按 Scene First 推广至其他模块。视觉方向确认不替代 L2 或真机性能证明。
 
-**最近已验证正式基线：** ART05 / 708d1af；main CI 47717267320、公网（含同 SHA Pages）47717267498 成功。
+**最近已验证正式基线：** ART11 镜头实验 / 8201f74（游戏核心 ART10）；main CI 47759240953、公网 47759240944、同 SHA Pages 47759239921 成功。
 **前一批次：** [NF07 · 连续成长回归](NF07_PROGRESSION_AUDIT_SPEC.md)，正式状态以 L2 完整证据为准。
 **前批次：** [NF09 · 食堂生机与经营真实性](NF09_LIVING_RESTAURANT_SPEC.md)，候选待 L2 证据；前批 [NF08](NF08_CREW_INTEGRATION_SPEC.md)。
 **此前批次：** [NF13 · 经营毕业回归与立绘按需预热](NF13_GRADUATION_PORTRAIT_SPEC.md)，候选待 L2；[NF12 会宴备战](NF12_APPRAISAL_READINESS_SPEC.md) 已合入 main，1B 遗迹独立专项后置。
-**当前批次：** [ART11 · 竖屏镜头实验](ART11_CAMERA_LAB_SPEC.md)，ART10 室内基线不变；四组正向镜头可即时切换，待 L2 与玩家实机选择。实验入口：[Camera Lab](https://mastercook777.github.io/Oddpot-Kitchen/?render=3d&cb3=1&build=cb3-art10&cameraLab=1)。ART09 Title 美术方向冻结。
+**下一开发批次：** [ART12 · 餐厅空间重构](ART12_PERSPECTIVE_RESTAURANT_SPEC.md)，设计方向已确认，待实现。玩家认可 ART11 D（50° / FOV22° / yaw0°）的立体感与操作体验，下一步定版 D、适配竖屏构图、补齐外围环境与室内空间；本次文档不修改代码。现有 [ART11 镜头实验](ART11_CAMERA_LAB_SPEC.md) 已正式上线，实验入口：[Camera Lab D](https://mastercook777.github.io/Oddpot-Kitchen/?render=3d&cb3=1&build=cb3-art10&cameraLab=d)。ART09 Title 美术方向冻结。
 试玩：[正式 CB3](https://mastercook777.github.io/Oddpot-Kitchen/?render=3d&cb3=1&build=cb3-art10) / [旧入口](https://mastercook777.github.io/Oddpot-Kitchen/?render=3d)，不清旧存档。
 按需：[当前实现](PROJECT_STATE.md) · [开发路线](ROADMAP.md) · [叙事 Bible](NARRATIVE_BIBLE.md) · [3D 标准](ODDPOT_3D_STYLE_STANDARD.md) · [规格模板](FEATURE_SPEC_TEMPLATE.md) · [发布历史](../CHANGELOG.md) · [旧主文档完整快照](archive/README.md)。产品事实以实际 main 和代码为准，历史规格按相关模块读取。
 
