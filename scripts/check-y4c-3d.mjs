@@ -87,7 +87,7 @@ import {oddpotCelestialAt} from '../src/celestial_clock.js';
  const hs=xs=>xs.map(o=>o.userData.authoredHeight);assert.ok(Math.max(...hs(farTrees))<Math.min(...hs(middleTrees))&&Math.max(...hs(middleTrees))<Math.min(...hs(world.trees.map(t=>t.root))),'strict near/mid/far scale gradient');
  for(const [trees,geometry,lod] of [[middleTrees,world.canopyGeo,1],[farTrees,world.farCanopyGeo,2]])for(const tree of trees){let count=0,pines=0;tree.traverse(o=>{if(o.geometry===geometry)count++;if(o.isMesh&&o.name==='art02a1-needle-crown'&&o.material.vertexColors)pines++;});assert.equal(tree.userData.lod,lod);if(tree.userData.kind==='pine')assert.equal(pines,1);else assert.equal(count,1,'same folded crown construction at each LOD '+tree.name);}
  const pos2=o=>new T.Box3().setFromObject(o).getCenter(new T.Vector3()).project(world.camera);assert.ok(pos2(world.canyonWalls[0]).x<pos2(world.canyonWalls[1]).x);
- assert.ok(world.sunOrb.material.map.image.data[3]===0&&world.moonOrb.material.map.image.data[3]===0);assert.ok(world.sunOrb.material.depthTest===false&&world.sunOrb.material.transparent&&!world.sunOrb.material.depthWrite&&world.sunOrb.renderOrder>0);assert.ok(world.sunOrb.material.map.image.data[(64*128+64)*4+3]===255);
+ assert.ok(world.sunOrb.material.map.image.data[3]===0&&world.moonOrb.material.map.image.data[3]===0);assert.ok(world.sunOrb.material.depthTest===true&&world.sunOrb.material.transparent&&!world.sunOrb.material.depthWrite&&world.sunOrb.renderOrder>0);assert.ok(world.sunOrb.material.map.image.data[(64*128+64)*4+3]===255);
  world.update(2,0,false,{mode:'depart',hour:8.5,progress:.35});assert.ok(world.chef.root.visible&&world.door.rotation.y>.5&&world.chef.root.position.z>1.0);const leaveZ=world.chef.root.position.z;world.update(3,0,false,{mode:'depart',hour:8.5,progress:.88});assert.ok(world.chef.root.position.z>leaveZ+3&&world.door.rotation.y===0);
  world.update(4,0,false,{mode:'noon',hour:12,progress:.12,returning:true});const returnZ=world.chef.root.position.z;world.update(5,0,false,{mode:'noon',hour:12,progress:.64,returning:true});assert.ok(world.chef.root.position.z<returnZ&&world.door.rotation.y>.5);world.update(6,0,false,{mode:'noon',hour:12,progress:.97,returning:true});assert.ok(!world.chef.root.visible&&world.chef.root.position.z<1&&world.door.rotation.y===0);
  for(const mode of ['dusk','dawn','noon']){world.update(7,0,false,{mode,hour:7.2,progress:.5,returning:false});assert.ok(!world.chef.root.visible&&world.door.rotation.y===0);}
@@ -172,6 +172,23 @@ import {oddpotCelestialAt} from '../src/celestial_clock.js';
 
   }
  }
+ // ART06.2: visual sun direction follows screen azimuth, shadows stay bounded,
+ // distant woodland gets one feathered ground-conforming proxy, not 46 casters.
+ world.resize(390,844);
+ const shadow=world.forestShadows,sp=shadow.geometry.attributes.position,sc=shadow.geometry.attributes.color;
+ assert.equal(world.shadowTrees.length,46);assert.equal(sp.count,46*25);assert.equal(sc.itemSize,4);assert.ok(!shadow.castShadow&&!shadow.receiveShadow&&!shadow.material.depthWrite&&shadow.material.transparent);
+ for(const hour of [7.2,8.5,12,16.5]){
+  world.update(0,0,false,{mode:'title',hour});world.scene.updateMatrixWorld(true);
+  const right=new T.Vector3(1,0,0).applyQuaternion(world.camera.quaternion),l=world.sun.position,expected=oddpotCelestialAt(hour).sun;
+  assert.ok(Math.hypot(l.x,l.z)/l.y<1.49,'bounded daylight shadow ratio');
+  if(Math.abs(expected.x)>.01)assert.equal(Math.sign(l.dot(right)),Math.sign(expected.x),'light matches visible sky side');
+  const t=world.shadowTrees[0],dx=sp.getX(0)-t.position.x,dz=sp.getZ(0)-t.position.z;assert.ok(dx*l.x+dz*l.z<0,'forest proxy extends away from key light');
+  for(let i=0;i<sp.count;i++)assert.ok(Math.abs(sp.getY(i)-world.surfaceY(world.landAcross(sp.getX(i),sp.getZ(i)),world.landDepth(sp.getX(i),sp.getZ(i)))-.035)<.002,'proxy follows terrain');
+  const solar=world.sunOrb.position.clone().project(world.camera);
+  for(const cloud of world.clouds){const p=cloud.position.clone().project(world.camera);assert.ok(p.z<solar.z,'cloud is in front of solar disc in depth buffer');}
+ }
+ assert.equal(sc.getW(24),0,'feathered edge');
+ world.update(0,1,false,{mode:'title',hour:20.5});assert.ok(shadow.material.opacity<.3,'night contact shadows remain subtle');
  // The actual renderer follows both complete arcs through the 24h wrap.
  world.resize(390,844);
  for(let i=0;i<=96;i++){const hour=i/4,c=oddpotCelestialAt(hour);world.update(0,1-c.day,false,{mode:'dawn',hour,progress:.5});world.scene.updateMatrixWorld(true);for(const [kind,orb] of [['sun',world.sunOrb],['moon',world.moonOrb]]){const expected=c[kind],p=orb.position.clone().project(world.camera);assert.ok(Math.abs(p.x-expected.x)<1e-9&&Math.abs(p.y-expected.y)<1e-9&&Math.abs(orb.material.opacity-expected.opacity)<1e-9);assert.equal(orb.visible,expected.opacity>0);}}
@@ -764,7 +781,7 @@ for(const [width,height] of [[320,568],[375,667],[390,844]]){
   await trial.route('https://cdn.jsdelivr.net/npm/three@0.170.0/build/**',async route=>{const name=new URL(route.request().url()).pathname.split('/').at(-1);if(!/^three[.a-z]+\\.js$/.test(name))return route.abort();await route.fulfill({status:200,contentType:'text/javascript',headers:{'access-control-allow-origin':'*'},body:await readFile('node_modules/three/build/'+name,'utf8')});});
   await trial.addInitScript(()=>localStorage.setItem('oddpot-prototype-v04','legacy-sentinel'));
   await trial.goto(url+'?render=3d&cb3=1',{waitUntil:'domcontentloaded'});await trial.waitForFunction(()=>globalThis.__oddpotBuild?.boot==='ready',null,{timeout:22000});
-  await trial.locator('canvas[data-oddpot-title="3d"]').waitFor({state:'visible',timeout:25000});await trial.waitForFunction(()=>document.querySelector('canvas[data-oddpot-title="3d"]')?.dataset.t1Revision==='cb3-art06.1'&&globalThis.__oddpotBuild?.rendererRevisions?.title==='cb3-art06.1',null,{timeout:25000});assert.equal(await trial.evaluate(()=>localStorage.getItem('oddpot-cb3-trial-v1')),null);assert.ok(await trial.locator('[data-t1="continue"]').isDisabled());await assertCelestialPixels(trial,'sun',out+'/cb3-t23d-title.png');await trial.locator('[data-t1="new"]').click();await trial.locator('.t1-screen[data-mode="enter"]').waitFor();assert.ok(await trial.locator('canvas[data-oddpot-title="3d"]').count());await trial.locator('.stage.forecast').waitFor({timeout:20000});
+  await trial.locator('canvas[data-oddpot-title="3d"]').waitFor({state:'visible',timeout:25000});await trial.waitForFunction(()=>document.querySelector('canvas[data-oddpot-title="3d"]')?.dataset.t1Revision==='cb3-art06.2'&&globalThis.__oddpotBuild?.rendererRevisions?.title==='cb3-art06.2',null,{timeout:25000});assert.equal(await trial.evaluate(()=>localStorage.getItem('oddpot-cb3-trial-v1')),null);assert.ok(await trial.locator('[data-t1="continue"]').isDisabled());await assertCelestialPixels(trial,'sun',out+'/cb3-t23d-title.png');await trial.locator('[data-t1="new"]').click();await trial.locator('.t1-screen[data-mode="enter"]').waitFor();assert.ok(await trial.locator('canvas[data-oddpot-title="3d"]').count());await trial.locator('.stage.forecast').waitFor({timeout:20000});
   await trial.waitForFunction(()=>document.documentElement.dataset.oddpot3d==='active',null,{timeout:20000});
   const read=()=>trial.evaluate(()=>JSON.parse(localStorage.getItem('oddpot-cb3-trial-v1')));
 
