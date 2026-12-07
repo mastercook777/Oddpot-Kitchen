@@ -21,6 +21,7 @@ export function fieldTelegraphs3D(f){
     else if(b.kind==='charge')lane(b.origin,b.end,1.2,q,c,'bossCharge');
     else if(b.kind==='fan'||b.kind==='ring'){const spread=b.kind==='ring'?Array.from({length:7},(_,i)=>(i+1)*Math.PI/4):e.kind==='boss_spore'?[-.55,0,.55]:[-.27,0,.27];for(const d of spread)lane(polar(b.origin,.38,t+d),polar(b.origin,1.5,t+d),.09,q,c,'aim');}
    }else if(e.ecologyAttack?.end&&e.kind==='boar')lane(e.ecologyAttack.origin,e.ecologyAttack.end,.96,q,'#ff9c64','charge');
+   else if(e.ecologyAttack?.kind==='art16_fan'){for(const d of [-.27,0,.27])lane(origin,polar(origin,3.2,a+d),.12,q,'#e6b9ff','aim');}
    else if(p)sector(e,p.reach,a,p.arcDeg*Math.PI/360,q,'#ff7953');
    else if(valid(origin)&&valid(aim))lane(origin,polar(origin,Math.min(3.2,Math.hypot(aim.x-origin.x,aim.y-origin.y)),a),.085,q,e.kind==='sporeling'?'#e0b2ff':'#ffb46a','aim');
   }
