@@ -41,7 +41,7 @@ const wx=dinerWorldX,wz=dinerWorldZ;
   return {view:'restaurant',half:Math.max(5.65/aspect,8.35),aspect,position:[5,23,25],target:[5,0,8.7]};
  }
 // ART11: opt-in, fixed heading, same real scene and interaction projection.
-export const Y2_CAMERA_LAB_REVISION='cb3-art12-diner';
+export const Y2_CAMERA_LAB_REVISION='cb3-art13-diner';
 export const Y2_CAMERA_PROFILES=Object.freeze({
  a:Object.freeze({label:'A · 55° 正交（原版）',pitch:54.7}),
  b:Object.freeze({label:'B · 50° 正交',pitch:50}),
@@ -179,11 +179,11 @@ function createDiner(T){
  function ball(p,x,y,z,a,b,c,m){const o=mesh(p,sphere,m,x,y,z);o.scale.set(a,b,c);return o;}
  // ART10: hand-authored variation is stable by furniture identity, never by frame.
  const fabric=[mat('#9d5548'),mat('#63806b'),mat('#b78c54'),mat('#72868f')],plaster=mat('#e1cfab',.96),linen=mat('#e7d7b5',.98),terracotta=mat('#ad6747',.91);
- const tableStyles=[{color:0,width:.39,offset:-.035,angle:-.035,accent:'vase'},{color:1,width:.45,offset:.035,angle:.024,accent:'bowl'},{color:2,width:.32,offset:-.045,angle:.045,accent:'none'},{color:3,width:.42,offset:.018,angle:-.028,accent:'vase'}];
+ const tableStyles=[{color:0,width:.39,offset:0,angle:0,accent:'vase'},{color:1,width:.45,offset:.035,angle:.024,accent:'bowl'},{color:2,width:.32,offset:-.045,angle:.045,accent:'none'},{color:3,width:.42,offset:.018,angle:-.028,accent:'vase'}];
  // A continuous cloth follows the tabletop and droops over the far edge. No gameplay footprint.
  function runner(p,style){
   const pos=[],uv=[],idx=[],rows=[[.53,.852], [.22,.854],[-.10,.853],[-.40,.854],[-.55,.846],[-.577,.80],[-.589,.725]];
-  for(let j=0;j<rows.length;j++){const [z,y]=rows[j];for(let k=0;k<=4;k++){const u=k/4,x=(u-.5)*style.width+style.offset+.012*Math.sin(j*.95+k*1.2),wave=.004*Math.sin(k*2+j*.8)+(j>4?.009*Math.sin(k*2):0);pos.push(x,y+wave,z);uv.push(u,j/(rows.length-1));if(j&&k){const a=j*5+k;idx.push(a-6,a-1,a,a-6,a,a-5);}}}
+  for(let j=0;j<rows.length;j++){const [z,y]=rows[j];for(let k=0;k<=4;k++){const u=k/4,x=(u-.5)*style.width+style.offset+(style.color===0?.003:.012)*Math.sin(j*.95+k*1.2),wave=.004*Math.sin(k*2+j*.8)+(j>4?.009*Math.sin(k*2):0);pos.push(x,y+wave,z);uv.push(u,j/(rows.length-1));if(j&&k){const a=j*5+k;idx.push(a-6,a-1,a,a-6,a,a-5);}}}
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();
   const m=fabric[style.color].clone();m.side=T.DoubleSide;const o=mesh(p,g,m,0,0,0);o.name='art10-cloth';o.rotation.y=style.angle;o.castShadow=false;return o;
  }
@@ -199,7 +199,14 @@ function createDiner(T){
  const tiles=['#8d9381','#a3a38d','#959780'].map(c=>mat(c,.92));
  for(let j=0;j<23;j++)for(let i=0;i<7;i++){const a=Math.max(0,i*1.6-(j%2)*.8),b=Math.min(10,i*1.6-(j%2)*.8+1.6);if(b>a+.025)staticBox((a+b)/2,.02,1.35+j*.58,b-a-.018,.035,.56,woods[((i*13+j*7+i*j*3+j*j)%11)%4]);}
  for(let j=0;j<5;j++)for(let i=0;i<14;i++)staticBox(i*.714+.357,.05,1.6+j*.66,.69,.04,.64,tiles[(i+j*2)%3]);
- box(scene,5,1.52,1.20,10.35,3.04,.35,mortar);
+ // ART13: both wall skins have an actual opening behind the window frame.
+ function windowWall(parent,z,depth,width,height,material){
+  const half=.92,low=.94,high=2.57,side=(width-2*half)/2;
+  for(const sign of [-1,1])box(parent,5+sign*(half+side/2),height/2,z,side,height,depth,material);
+  box(parent,5,low/2,z,2*half,low,depth,material);
+  box(parent,5,(high+height)/2,z,2*half,height-high,depth,material);
+ }
+ windowWall(scene,1.20,.35,10.35,3.04,mortar);
  const wallStones=['#b1a58f','#a59b87','#bcb099'].map(c=>mat(c,.93));
  for(let j=0;j<7;j++)for(let i=0;i<15;i++){let x=i*.67+.33;if(x<4.12||x>5.9||j<2||j>5)staticBox(x,j*.43+.21,1.40,.64,.40,.14,wallStones[(i*2+j)%3]);}
  const shellMatrix=new T.Matrix4();
@@ -207,13 +214,14 @@ function createDiner(T){
  element.dataset.nf11ShellBatches=String(staticBatches.size);element.dataset.nf11ShellInstances=String([...staticBatches.values()].reduce((n,b)=>n+b.points.length,0));
  for(const x of [0,10]){box(scene,x,1.52,1.4,.25,3.04,.45,dark,.03);box(scene,x,.19,7.95,.28,.38,13.1,stone,.04);}
  box(scene,5,3.05,1.30,10.45,.22,.44,wood,.04);
- box(scene,5,1.78,1.48,1.78,1.48,.10,mat('#8ab7b5'));for(const x of [4.09,5,5.91])box(scene,x,1.78,1.56,.11,1.60,.14,dark,.02);for(const y of [1.0,1.78,2.56])box(scene,5,y,1.56,1.9,.13,.17,dark,.025);box(scene,5,.92,1.62,2,.12,.42,top,.03);
+ // Open casement, no opaque decorative pane.
+ for(const x of [4.09,5,5.91])box(scene,x,1.78,1.56,.11,1.60,.14,dark,.02);for(const y of [1.0,1.78,2.56])box(scene,5,y,1.56,1.9,.13,.17,dark,.025);box(scene,5,.92,1.62,2,.12,.42,top,.03);
  for(const x of [3.4,6.6]){box(scene,x,1.53,1.48,.15,2.95,.28,wood,.03);}
  // Cream plaster over the upper masonry: retain the existing batched structure and low stone skirt.
  for(const [x,w] of [[2.08,4.16],[7.96,4.08]])box(scene,x,2.13,1.51,w,1.78,.13,plaster,.04);
  box(scene,5,2.79,1.51,1.82,.43,.13,plaster,.025);
  for(const x of [.22,3.40,6.60,9.78]){box(scene,x,2.12,1.64,.16,1.80,.13,dark,.045);box(scene,x,1.24,1.57,.22,.14,.19,wood,.028);}
- box(scene,5,1.24,1.58,9.8,.12,.14,wood,.03);
+ for(const x of [2.08,7.92])box(scene,x,1.24,1.58,4.02,.12,.14,wood,.03);
  // One asymmetrical hanging cloth by the pantry, not mirrored on the other side.
  const towel=group(scene,2.91,1.77,1.76);box(towel,0,.17,0,.31,.045,.06,wood,.015);
  const towelGeo=new T.PlaneGeometry(.27,.46,5,5),tv=towelGeo.attributes.position;
@@ -231,7 +239,18 @@ function createDiner(T){
  const porch=group(scene);const porchZ=wz(1.055);box(porch,5,-.18,porchZ,10.45,.35,3.2,stone,.06);for(let j=0;j<4;j++)for(let i=0;i<10;i++)box(porch,i+0.5,.025,porchZ-1.2+j*.76,.96,.05,.72,(i+j)%2?stone:mortar,.015);for(const x of [0.35,9.65]){box(porch,x,.65,wz(.985),.22,1.30,.24,wood,.025);box(porch,x,1.35,wz(.985),.37,.12,.37,brass,.025);ball(porch,x,1.48,wz(.985),.14,.17,.14,cream);}
  for(const x of [1.8,8.2]){box(porch,x,.35,porchZ+1.0,2.65,.17,.40,wood,.03);for(const dx of [-.95,.95])box(porch,x+dx,.16,porchZ+1.0,.14,.32,.22,dark,.02);}
  box(porch,5,.075,wz(.975),2.1,.11,.50,top,.03);
- for(const x of [.85,9.15]){cyl(scene,x,.26,wz(.885),.22,.16,.48,wood);for(let i=0;i<5;i++)ball(scene,x+Math.cos(i*2.4)*.15,.62+Math.sin(i)*.07,wz(.885)+Math.sin(i*2.4)*.12,.15,.25,.13,green);}
+ // Shared folded leaves and terracotta planters outside the navigation margin.
+ const leafGeo=makeArtGrass(T),leafMats=['#547749','#78974e','#a1b56a'].map(c=>new T.MeshStandardMaterial({color:c,side:T.DoubleSide,roughness:.94}));
+ for(const x of [.34,9.66]){
+  const z=wz(.885);cyl(scene,x,.16,z,.22,.16,.32,terracotta,16);cyl(scene,x,.32,z,.235,.235,.055,terracotta,16);cyl(scene,x,.349,z,.20,.20,.016,dark,16);
+  for(let i=0;i<8;i++){const a=i*2.399,h=.29+.18*(.5+.5*Math.sin(i*1.7)),o=mesh(scene,leafGeo,leafMats[i%3],x+.055*Math.cos(a),.35+h/2,z+.055*Math.sin(a));o.rotation.set(.24,a,-.22);o.scale.set(.20,h,.34);o.castShadow=false;}
+ }
+ const utility=group(scene,9.60,0,1.79);
+ box(utility,0,.16,0,.46,.30,.33,wood,.025);box(utility,0,.32,0,.49,.07,.36,top,.02);
+ for(const x of [-.17,.17])box(utility,x,.17,.18,.065,.29,.035,dark,.01);
+ const broom=group(scene,.42,.07,1.79);broom.rotation.z=-.12;
+ cyl(broom,0,.57,0,.028,.028,1.06,wood,10);box(broom,0,.12,0,.22,.21,.11,mat('#b7985a'),.015);box(broom,0,.20,0,.23,.035,.12,dark,.008);
+ for(let i=0;i<4;i++)box(broom,-.08+i*.052,.105,.061,.012,.15,.012,top);
  // ART12-B: a continuous, non-walkable meadow underneath the actual foundation.
  // Only authored pockets near the building; reuse Title's folded leaves and stones.
  const art12Exterior=group(scene);art12Exterior.name='art12-exterior';art12Exterior.visible=false;
@@ -256,12 +275,14 @@ function createDiner(T){
  const footing=mat('#817a64',.99),edgeStone=mat('#a49b83',.96),tileRed=mat('#a85d41',.92);
  box(art12Exterior,5,-.40,porchZ,10.48,.10,3.21,footing,.025).castShadow=false;
  for(const [z,y,w,d] of [[16.87,-.255,2.64,.56],[17.21,-.355,2.98,.64]])box(art12Exterior,5,y,z,w,.18,d,edgeStone,.035).castShadow=false;
- box(art12Exterior,5,1.47,.91,10.44,2.94,.37,plaster,.03);
+ windowWall(art12Exterior,.91,.37,10.44,2.94,plaster);
  box(art12Exterior,5,3.10,.82,10.60,.18,.77,tileRed,.035);
  box(art12Exterior,5,2.99,.72,10.64,.16,.14,dark,.02);
  for(const x of [-.22,10.22]){
   box(art12Exterior,x,-.16,7.92,.35,.52,13.76,footing,.03).castShadow=false;
-  for(const z of [1.72,6.1,12.8])box(art12Exterior,x,.12,z,.38,.64,.40,edgeStone,.03).castShadow=false;
+  box(art12Exterior,x,.19,7.92,.30,.48,13.12,edgeStone,.025).castShadow=false;
+   box(art12Exterior,x,.46,7.92,.36,.10,13.20,wood,.02).castShadow=false;
+   for(const z of [1.72,6.1,12.8])box(art12Exterior,x,.25,z,.38,.78,.40,edgeStone,.03).castShadow=false;
  }
  // Three instanced mesh groups. No extra lights, dynamic shadows or collision geometry.
  const dummy=new T.Object3D();
@@ -274,14 +295,20 @@ function createDiner(T){
  for(let i=0;i<pockets.length;i++){const [cx,cz,rx,rz]=pockets[i];for(let j=0;j<13;j++){
    const a=i*2.37+j*2.399,r=.18+.75*Math.sqrt((j+.5)/13),x=cx+Math.cos(a)*rx*r,z=cz+Math.sin(a)*rz*r;
    if((x>-.54&&x<10.54&&z>.48&&z<16.78)||pathMask(x,z)>.12)continue;
-   const h=.19+.12*(.5+.5*Math.sin(j*2.1+i));blades.push([x,z,exteriorGround+h*.5,.13,h,.13,a,bladePalette[(i+j)%4]]);
+   const h=.25+.22*(.5+.5*Math.sin(j*2.1+i));blades.push([x,z,exteriorGround+h*.5,.22,h,.30,a,bladePalette[(i+j)%4]]);
   }
   if(i%2===0)shrubs.push([cx,cz,exteriorGround+.09,.72,.55,.67,i*2.4]);
   else rocks.push([cx,cz,exteriorGround+.065,.34,.16,.25,i*2.4]);
  }
- plantBatch('art12-meadow-grass',makeArtGrass(T),new T.MeshStandardMaterial({color:'#ffffff',side:T.DoubleSide,roughness:1}),blades);
- plantBatch('art12-meadow-shrubs',makeArtShrub(T,1),new T.MeshStandardMaterial({color:'#91a96c',vertexColors:true,side:T.DoubleSide,roughness:.95}),shrubs);
- plantBatch('art12-meadow-rocks',makeArtRock(T,1),new T.MeshStandardMaterial({color:'#a39e87',vertexColors:true,roughness:.96}),rocks);
+ const grassBatch=plantBatch('art12-meadow-grass',makeArtGrass(T),new T.MeshStandardMaterial({color:'#ffffff',side:T.DoubleSide,roughness:1}),blades);
+ const shrubBatch=plantBatch('art12-meadow-shrubs',makeArtShrub(T,1),new T.MeshStandardMaterial({color:'#91a96c',vertexColors:true,side:T.DoubleSide,roughness:.95}),shrubs);
+ const rockBatch=plantBatch('art12-meadow-rocks',makeArtRock(T,1),new T.MeshStandardMaterial({color:'#a39e87',vertexColors:true,roughness:.96}),rocks);
+ // ART13: exterior fireflies, a single draw with no extra light or shadow.
+ const fireflyPositions=[];
+ for(let i=0;i<16;i++){const [x,z]=pockets[i%pockets.length];fireflyPositions.push(x+.35*Math.cos(i*2.4),exteriorGround+.43+.20*Math.sin(i*1.7),z+.36*Math.sin(i*2.4));}
+ const fireflyGeo=new T.BufferGeometry();fireflyGeo.setAttribute('position',new T.Float32BufferAttribute(fireflyPositions,3));
+ const fireflyMat=new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{time:{value:0},motion:{value:1},pixelRatio:{value:1}},vertexShader:'uniform float time;uniform float motion;uniform float pixelRatio;varying float glow;void main(){float seed=position.x*1.7+position.z*.9;vec3 p=position+motion*vec3(.17*sin(time*.65+seed),.11*sin(time*.9+seed),.15*cos(time*.53+seed));glow=.35+.65*(.5+.5*sin(time*.85*motion+seed));gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.0);gl_PointSize=5.0*pixelRatio;}',fragmentShader:'varying float glow;void main(){float r=length(gl_PointCoord-.5)*2.0;float a=pow(max(0.0,1.0-r),2.0)*glow;gl_FragColor=vec4(.90,1.0,.49,a);}',blending:T.AdditiveBlending});
+ const fireflies=new T.Points(fireflyGeo,fireflyMat);fireflies.name='art13-fireflies';fireflies.visible=false;art12Exterior.add(fireflies);
  // ART12-C: tie existing kitchen props together at the wall and below foot level.
  const art12Kitchen=group(scene);art12Kitchen.name='art12-kitchen-structure';art12Kitchen.visible=false;
  for(const x of [2.45,7.55]){
@@ -424,7 +451,25 @@ function createDiner(T){
   for(const [i,l] of lanterns.entries())l.intensity=(v?2.9:1.75)+.14*Math.sin(t*4.7+i*1.9)+.08*Math.sin(t*9.3+i);updateWeather(s,t,v);
   // ART12-E: shared natural-light direction for exterior and interior; high daytime sun, lower evening key.
   const evening=s.phase==='service'||s.phase==='report'||s.phase==='upgrade';
-  if(art12){sun.position.set(evening?-5:1,evening?10:17,evening?10:9);sun.shadow.normalBias=.018;sun.shadow.bias=-.00025;sun.shadow.radius=4;hemi.groundColor.set('#81916a');}else{sun.position.set(-3,10,4);sun.shadow.normalBias=.03;sun.shadow.bias=0;sun.shadow.radius=1;hemi.groundColor.set('#76634d');}
+  if(art12){
+    sun.position.set(evening?-5:1,evening?12:17,evening?10:9);sun.shadow.normalBias=.018;sun.shadow.bias=-.00025;sun.shadow.radius=4;hemi.groundColor.set(evening?'#46524d':'#81916a');
+    const weather=ldWeatherId(s),wet=weather==='rain',fog=weather==='mist';
+    scene.background.set(evening?'#15252c':'#343b36');
+    ground.material.color.set(evening?'#43566b':'#ffffff');
+    grassBatch.material.color.set(evening?'#627d8d':'#ffffff');
+    shrubBatch.material.color.set(evening?'#556b76':'#91a96c');
+    rockBatch.material.color.set(evening?'#64747d':'#a39e87');
+    if(evening){
+     hemi.color.set('#9bb4d4');hemi.intensity=wet?.65:.79;
+     sun.color.set('#a9c5ea');sun.intensity=wet?.42:fog?.50:.66;
+     for(const l of lanterns)l.intensity=5.2;
+     for(const l of diningFill)l.intensity=1.45;
+     for(const item of tables){item.wick.visible=item.p.visible;item.candle.intensity=item.p.visible?.82:0;}
+    }
+    fireflies.visible=evening&&!wet&&!fog;
+    fireflyMat.uniforms.time.value=t;fireflyMat.uniforms.motion.value=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches?0:1;fireflyMat.uniforms.pixelRatio.value=renderer.getPixelRatio();
+   }else{scene.background.set('#343b36');fireflies.visible=false;sun.position.set(-3,10,4);sun.shadow.normalBias=.03;sun.shadow.bias=0;sun.shadow.radius=1;hemi.groundColor.set('#76634d');}
+   element.dataset.art13Night=art12&&evening?'1':'0';element.dataset.art13Fireflies=fireflies.visible?'16':'0';
   element.dataset.art12LockedStorage=art12&&stoves[2].reserve.visible?'1':'0';element.dataset.art12RugCount=art12?String(tables.filter(q=>q.rug.visible).length):'0';
   camera.updateMatrixWorld(true);renderer.render(scene,camera);element.dataset.nf11DrawCalls=String(renderer.info.render.calls);element.dataset.nf11Triangles=String(renderer.info.render.triangles);
   const c=canvas.getContext('2d');c.clearRect(0,0,w,h);
