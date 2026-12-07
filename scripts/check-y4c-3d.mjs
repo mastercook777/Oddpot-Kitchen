@@ -383,6 +383,7 @@ for(const count of [3,4]){
   // ART10: deterministic table decor from actual renderer; keep all NF11 checks.
   const styles=await page.locator('canvas[data-art10-table-styles]').evaluate(c=>JSON.parse(c.dataset.art10TableStyles));
   assert.equal(styles.length,4);assert.equal(new Set(styles.map(x=>x.color)).size,4);
+   assert.equal(styles[0].angle,0);assert.equal(styles[0].offset,0);
   assert.ok(styles.every(x=>x.width>=.32&&x.width<=.45&&Math.abs(x.offset)<=.045&&Math.abs(x.angle)<=.05));
   assert.ok(styles.some(x=>x.accent==='none')&&styles.some(x=>x.accent==='vase')&&styles.some(x=>x.accent==='bowl'));
   await page.screenshot({path:out+'/art10-cozy-interior-390.png'});
@@ -423,6 +424,20 @@ for(const count of [3,4]){
   await assertCelestialPixels(nightPage,'moon',out+'/cb3-t23d-night-title.png');
  }finally{await nightPage.close();}
 }
+// ART13: actual production service renderer, clear night and one exterior particle batch.
+{
+ const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true});
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ try{
+  await page.route('https://cdn.jsdelivr.net/npm/three@0.170.0/build/**',async route=>{const name=new URL(route.request().url()).pathname.split('/').at(-1);if(!/^three[.a-z]+\.js$/.test(name))return route.abort();await route.fulfill({status:200,contentType:'text/javascript',headers:{'access-control-allow-origin':'*'},body:await readFile('node_modules/three/build/'+name,'utf8')});});
+  const fixture=newCB3Trial(15742);fixture.onboarding.enabled=false;fixture.phase='service';
+  assert.ok(createService(fixture,{walkable:true}));fixture.service.weatherId='clear';fixture.ldWeatherView='clear';
+  await page.addInitScript(s=>localStorage.setItem('oddpot-cb3-trial-v1',JSON.stringify(s)),fixture);
+  await page.goto(url+'?render=3d&cb3=1&title=skip',{waitUntil:'domcontentloaded'});
+  await page.waitForFunction(()=>document.querySelector('canvas[data-art13-night="1"][data-art13-fireflies="16"]')&&document.documentElement.dataset.oddpot3d==='active',null,{timeout:30000});
+  await page.screenshot({path:out+'/art13-clear-night-service-390.png'});assert.deepEqual(errors,[]);
+ }finally{await page.close();}
+}
 // LD02C actual rainy night: light only the existing four tabletops.
 {
  const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true});const errors=[];page.on('pageerror',e=>errors.push(e.message));
@@ -433,7 +448,8 @@ for(const count of [3,4]){
   await page.locator('[data-t1="continue"]').click();
   await page.waitForFunction(()=>[...document.querySelectorAll('canvas[data-ld-night-fill]')].some(c=>c.dataset.ldWeather==='rain'&&c.dataset.ldNightFill==='4'),null,{timeout:30000});
   await page.waitForFunction(()=>[...document.querySelectorAll('canvas[data-ld-splash-count]')].some(c=>Number(c.dataset.ldSplashCount)>0),null,{timeout:10000});
-  await page.screenshot({path:out+'/ld02d-rain-night-splashes.png'});assert.deepEqual(errors,[]);console.log('LD02C real rainy night: four subtle tabletop light sources enabled');
+  assert.equal(await page.locator('canvas[data-ld-night-fill]').getAttribute('data-art13-night'),'1');assert.equal(await page.locator('canvas[data-ld-night-fill]').getAttribute('data-art13-fireflies'),'0');
+   await page.screenshot({path:out+'/ld02d-rain-night-splashes.png'});assert.deepEqual(errors,[]);console.log('LD02C real rainy night: four subtle tabletop light sources enabled');
  }finally{await page.close();}
 }
 // LD01A2 isolated save: do not reuse the night title's persistent init script.

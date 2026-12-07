@@ -65,8 +65,15 @@ export function dinerBlocked(x,y,s=null){
  // Solid counters have a central pass-through opening. The chef can get
  // from kitchen to dining without walking through stove fronts.
  if(y>g.geometry.counterTop&&y<g.geometry.counterBottom&&(x<g.geometry.counterGapLeft||x>g.geometry.counterGapRight))return true;
- if(close075({x,y},g.stoveLeft,g.geometry.stoveHalfX,g.geometry.stoveHalfY)||close075({x,y},g.stoveRight,g.geometry.stoveHalfX,g.geometry.stoveHalfY))return true;
- if(close075({x,y},g.reservedStove,.071,.047))return true;
+ // CB3 solid rectangular range with body clearance; working y=.325 stays reachable.
+ if(ldDinerEnabled(s)){
+  for(const p of [g.stoveLeft,g.stoveRight,g.reservedStove])
+   if(Math.abs(x-p.x)<.105&&Math.abs(y-p.y)<.065)return true;
+  if(y>.370&&y<.446&&(x<.432||x>.568))return true;
+ }else{
+  if(close075({x,y},g.stoveLeft,g.geometry.stoveHalfX,g.geometry.stoveHalfY)||close075({x,y},g.stoveRight,g.geometry.stoveHalfX,g.geometry.stoveHalfY))return true;
+  if(close075({x,y},g.reservedStove,.071,.047))return true;
+ }
  for(const p of g.tables)if(Math.abs(x-p.x)<g.geometry.tableHalfX&&Math.abs(y-p.y)<g.geometry.tableHalfY)return true;
  return false;
 }
@@ -79,6 +86,16 @@ export function dinerWalk(hero,dx,dy,dt,s=null){
  dx/=Math.max(1,length);dy/=Math.max(1,length);
  // Equivalent on-screen speed in either direction on 9:16 viewports.
  // The hero is never enlarged to improve legibility.
+ // Recover saves stopped inside a newly padded edge on the next movement.
+ if(ldDinerEnabled(s)&&dinerBlocked(hero.x,hero.y,s)){
+  const candidates=[];
+  for(let i=1;i<=9;i++)for(const [sx,sy] of [[1,0],[-1,0],[0,1],[0,-1]]){
+   const x=hero.x+sx*i*.008,y=hero.y+sy*i*.006;
+   if(!dinerBlocked(x,y,s))candidates.push({x,y,cost:Math.hypot((x-hero.x)*10,(y-hero.y)*12)});
+  }
+  candidates.sort((a,b)=>a.cost-b.cost);
+  if(candidates.length){hero.x=candidates[0].x;hero.y=candidates[0].y;}
+ }
  const oldX=hero.x,oldY=hero.y;
  const nx=clamp075(hero.x+dx*.40*dt,g.margin.left,g.margin.right);
  const ny=clamp075(hero.y+dy*.30*dt,g.margin.top,g.margin.bottom);

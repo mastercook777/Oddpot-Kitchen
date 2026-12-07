@@ -1,3 +1,6 @@
+# v0.16-CB3-ART13 · Night diner polish（候选）
+- 厨位边缘矩形碰撞与操作点、红桌布、真实窗洞与低侧墙、草簇及生活小物、夜间冷暖分区及轻量萤火虫。[规格](docs/ART13_NIGHT_DINER_SPEC.md)。待完整 L2 与真机观感验收。
+
 # v0.16-CB3-ART12 · Perspective Restaurant（候选）
 - 默认 CB3 完整餐厅固定 D；真实玩法包络、连续外部 meadow/建筑接地、厨房结构及锁定储物、桌位成长和自然光整合。保留 ART11 显式实验、旧入口、2D/离线、Title 和全部经营规则。完整门禁、公网、手机验收待核。[规格](docs/ART12_PERSPECTIVE_RESTAURANT_SPEC.md)。
 
