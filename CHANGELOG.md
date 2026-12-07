@@ -1,3 +1,6 @@
+# v0.16-CB3-ART16 · Field ecology（候选）
+- ART16：正式 CB3 默认 C；新生成首章地图 14×19、可达随机采集点、独立怪物领地、可选守卫/支路奇遇，危险后段头领扇形弹或长冲锋；地表自然色层、短影与随镜头阴影覆盖。旧档当前段、旧入口及经济结算兼容。候选待 L2 与真机。 [规格](docs/ART16_FIELD_ECOLOGY_SPEC.md)。
+
 # v0.16-CB3-ART14A · Dusk, overhead lighting & CTA（候选）
 
 ## v0.16-CB3-ART14B · 世界时钟校准（候选）

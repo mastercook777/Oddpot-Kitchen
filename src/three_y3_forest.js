@@ -1,7 +1,7 @@
 import {makeLD02Weather} from './three_ld02_weather.js?v=cb3-ld02d';
-import {createFieldEnemyModel} from './three_y3_enemy_models.js?v=z2c4';
+import {createFieldEnemyModel} from './three_y3_enemy_models.js?v=art16';
 import {createRecovery,sharedThree,visibleHost} from './three_y6a_recovery.js?v=y6a';
-import {makeLandscapeY5d,landscapeSeed,makeOrganicCanopy,makeArtRock,makeArtShrub,makeNeedleCanopy,vegetationKind} from './three_y5d_landscape.js?v=art02a2';
+import {makeLandscapeY5d,landscapeSeed,makeOrganicCanopy,makeArtRock,makeArtShrub,makeNeedleCanopy,vegetationKind} from './three_y5d_landscape.js?v=art16';
 // Y3a: read-only 3D forest. No physics, inventory or combat simulation.
 import {roundedFactory} from './three_y1_models.js?v=y1';
 import {makeLivingCrew} from './three_ld01_crew.js?v=nf04d2';
@@ -9,9 +9,9 @@ import {makeChefY2} from './three_y2b_chef.js?v=z2c12-nf04d4';
 import {makeBladeTrail} from './three_y3d_trail.js?v=y5c3';
 import {createWeaponRig} from './three_y3b_weapon_pose.js?v=z2c4-nf04d4';
 import {skillMotion,applyArm} from './three_y3d_pose.js?v=y5c3';
-import {nfBoarThrustPose,nfBoarGait} from './field_v04.js?v=nf04b-nf04d1';
+import {nfBoarThrustPose,nfBoarGait} from './field_v04.js?v=art16';
 import {enemyHitVisual,pickupVisual} from './three_y3b_feedback.js';
-import {makeFieldFx3D,makeTelegraphLayer} from './three_y3c_fx.js?v=y5c3';
+import {makeFieldFx3D,makeTelegraphLayer} from './three_y3c_fx.js?v=art16';
 import {fieldTilePath,hazardPhase} from './field_rules_v011a.js';
 const ANGLE=Math.PI*55/180, SINE=Math.sin(ANGLE), COS=Math.cos(ANGLE);
 export const FOREST_ZONES=Object.freeze({herb_path:'meadow',glow_mushroom:'glow',old_tree_edge:'roots',forest_garden:'garden',forest_secret:'glow',spore_gate:'roots',spore_roots:'roots'});
@@ -25,7 +25,7 @@ export function y3Eligible(s){const f=s?.field;return s?.phase==='field'&&!!f?.a
 export function y3Ground(x,y){return {x,z:y/SINE};}
 export function y3CameraFrame(camera,w,h,sx=0,sy=0){const k=camera.scale;return {x:(w/2-camera.offsetX-sx)/k,y:(h/2-camera.offsetY-sy)/k,halfW:w/k/2,halfH:h/k/2};}
 export const Y3_CAMERA_PROFILES=Object.freeze({a:Object.freeze({pitch:55,fov:0}),b:Object.freeze({pitch:50,fov:0}),c:Object.freeze({pitch:50,fov:22})});
-export function y3CameraProfile(search='',cb3=false){const p=new URLSearchParams(search);const id=p.get('fieldCameraLab');return cb3&&p.get('cb3')==='1'&&(id==='b'||id==='c')?id:'a';}
+export function y3CameraProfile(search='',cb3=false){const p=new URLSearchParams(search),id=p.get('fieldCameraLab');if(!cb3||p.get('cb3')!=='1')return 'a';return id===null?'c':['a','b','c'].includes(id)?id:'a';}
 export function y3CameraPose(v,id='a'){
  const p=Y3_CAMERA_PROFILES[id]||Y3_CAMERA_PROFILES.a,rad=p.pitch*Math.PI/180,si=Math.sin(rad),co=Math.cos(rad),aspect=v.halfW/v.halfH;
  const center=y3Ground(v.x,v.y),half=v.halfH*si/SINE;
@@ -192,6 +192,7 @@ function createForest(T){
   const rw=Math.max(1,Math.round(w*Math.min(devicePixelRatio||1,1.35))),rh=Math.max(1,Math.round(h*Math.min(devicePixelRatio||1,1.35)));if(rw!==lastW||rh!==lastH){renderer.setSize(rw,rh,false);lastW=rw;lastH=rh;}
   const key=[f.worldW,f.worldH,f.biome?.zoneId,f.biome?.encounterSeed,f.segmentIndex,(f.obstacles||[]).map(o=>o.x+','+o.y).join(';')].join('|');if(key!==mapKey)rebuild(f,key);
   const v=y3CameraFrame(cam,w,h,sx,sy),pose=y3CameraPose(v,id),center=pose.center;projectionFrame=v;profileId=pose.id;camera=pose.fov?perspective:ortho;
+  if(f.biome?.generation==='art16'){sun.target.position.set(center.x,0,center.z);sun.position.set(center.x-5,15,center.z-4);}else{sun.target.position.set(6,0,10);sun.position.set(-4,13,3);}
   if(pose.fov){camera.fov=pose.fov;camera.aspect=pose.aspect;}else{camera.left=-pose.halfW;camera.right=pose.halfW;camera.top=pose.halfH;camera.bottom=-pose.halfH;}
   camera.position.set(...pose.position);camera.lookAt(center.x,0,center.z);camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
   element.dataset.fieldCameraProfile=pose.id;element.dataset.fieldCameraProjection=pose.fov?'perspective':'orthographic';element.dataset.fieldCameraPitch=String(pose.pitch);

@@ -8,7 +8,8 @@ const worldTileY=y=>Math.max(1,Math.min(14,Math.round(y*1.42+.15)));
 const worldTilePoint=p=>({x:worldTileX(p.x),y:worldTileY(p.y)});
 const worldSpawnPos=p=>({x:Math.min(11.4,worldTileX(Math.floor(p.x))+.5),y:Math.min(15.4,worldTileY(Math.floor(p.y))+.5)});
 
-export function expandFieldMap(source,seed=0){
+export function expandFieldMap(source,seed=0,art16=false){
+ if(art16&&source&&source.worldVersion!=='0.11-B1'&&source.worldW===9&&source.worldH===11&&source.region!=='cloud')return art16ExpandFieldMap(source,seed);
  if(!source||source.worldVersion==='0.11-B1'||source.worldW!==9||source.worldH!==11)return source;
  const map={...source,worldVersion:'0.11-B1',worldW:12,worldH:16,
   nodes:source.nodes.map(n=>({...n,...worldTilePoint(n)})),
@@ -97,4 +98,64 @@ export function fieldEnemySpawnCandidates(f,seed,count=4){
   if(found)chosen.push(found);
  }
  return chosen;
+}
+
+
+// ART16: procedural placement in the actual larger tile space, not a scaled
+// copy of the old collection clusters. The marker is stored in the biome;
+// already-running expeditions keep their original geometry.
+const art16Hash=n=>{let h=n>>>0;h=Math.imul(h^(h>>>16),0x21f0aaad);h=Math.imul(h^(h>>>15),0x735a2d97);return (h^(h>>>15))>>>0;};
+const art16TileDist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+export function art16ExpandFieldMap(source,seed=0){
+ const w=14,h=19,entropy=art16Hash((seed||0)^source.biome.encounterSeed),layout=entropy%4;
+ const tile=p=>({x:Math.max(1,Math.min(w-2,Math.round(p.x*1.5+.25))),y:Math.max(1,Math.min(h-2,Math.round(p.y*1.65+.25)))});
+ const center=p=>{const q=tile({x:Math.floor(p.x),y:Math.floor(p.y)});return {x:q.x+.5,y:q.y+.5};};
+ const map={...source,worldVersion:'0.11-B1',worldW:w,worldH:h,
+  nodes:[],obstacles:source.obstacles.map(tile),hazards:source.hazards.map(tile),spawn:center(source.spawn),bossSpawn:center(source.bossSpawn),
+  biome:{...source.biome,layoutVariant:layout,expanded:true,generation:'art16'}};
+ map.x=Math.floor(map.spawn.x);map.y=Math.floor(map.spawn.y);
+ const occupied=new Set([...map.obstacles,...map.hazards,map.spawn,map.bossSpawn].map(p=>worldKey(Math.floor(p.x),Math.floor(p.y))));
+ const sites=[];
+ for(let y=1;y<h-2;y++)for(let x=1;x<w-1;x++){
+  const p={x,y},c={x:x+.5,y:y+.5};
+  if(occupied.has(worldKey(x,y))||art16TileDist(c,map.spawn)<3.2||art16TileDist(c,map.bossSpawn)<2.4)continue;
+  const steps=fieldTilePath(map,map.spawn,c,{avoidHazards:true}).length-1;
+  if(steps<0)continue;
+  sites.push({...p,steps,noise:art16Hash(entropy+x*37819+y*91771)/4294967296});
+ }
+ // Target is reachable within a short walk; later pockets spread across
+ // the map, with seeded preferences rather than always using the far corners.
+ const ordered=source.nodes.slice().sort((a,b)=>Number(b.key==='target')-Number(a.key==='target'));
+ for(const [i,node] of ordered.entries()){
+  const isTarget=node.key==='target';
+  const choices=sites.filter(p=>!occupied.has(worldKey(p.x,p.y))&&map.nodes.every(q=>art16TileDist(p,q)>=2.6)&&(!isTarget||(p.steps>=4&&p.steps<=10)));
+  const score=p=>isTarget?p.noise:(Math.min(6,Math.min(...map.nodes.map(q=>art16TileDist(p,q))))*.24+p.noise*1.3);
+  choices.sort((a,b)=>score(b)-score(a));
+  const p=choices[0];
+  if(!p)return expandFieldMap(source,seed,false);
+  map.nodes.push({...node,x:p.x,y:p.y});occupied.add(worldKey(p.x,p.y));
+ }
+ const candidates=[];
+ for(let y=2;y<h-2;y++)for(let x=1;x<w-1;x++){
+  const c={x:x+.5,y:y+.5};
+  if(occupied.has(worldKey(x,y))||art16TileDist(c,map.spawn)<2.5||art16TileDist(c,map.bossSpawn)<2.3)continue;
+  if(map.nodes.some(n=>art16TileDist(n,{x,y})<1.4))continue;
+  const pattern=layout===0?(x<=4||x>=10):layout===1?(y%6<=2):layout===2?(x<=4&&y<11||x>=8&&y>7):(Math.abs(x-(w/2+Math.sin(y*.5)*2.8))<2.4);
+  if(pattern)candidates.push({x,y,score:art16Hash(entropy+x*33113+y*19391+17)});
+ }
+ candidates.sort((a,b)=>a.score-b.score);
+ const checkpoints=[...map.nodes.map(n=>({x:n.x+.5,y:n.y+.5})),map.bossSpawn],target=map.nodes.find(n=>n.key==='target');
+ let added=0;
+ for(const p of candidates){
+  if(added>=9+layout)break;
+  if(map.obstacles.some(o=>art16TileDist(o,p)<1.05))continue;
+  const trial={...map,obstacles:[...map.obstacles,{x:p.x,y:p.y}]};
+  if(checkpoints.some(c=>!fieldTilePath(trial,map.spawn,c,{avoidHazards:true}).length))continue;
+  if(target&&fieldTilePath(trial,map.spawn,{x:target.x+.5,y:target.y+.5},{avoidHazards:true}).length>12)continue;
+  map.obstacles=trial.obstacles;added++;
+ }
+ // Visual ground cover follows coherent patches rather than a uniform spray.
+ const phase=entropy/4294967296*Math.PI*2;
+ map.scenery=buildFieldScenery(map,entropy).filter(p=>Math.sin(p.x*.83+p.y*.46+phase)+.65*Math.cos(p.y*.77-p.x*.32-phase)>-.38);
+ return map;
 }

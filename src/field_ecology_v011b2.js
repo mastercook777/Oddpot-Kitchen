@@ -2,7 +2,7 @@ import {getFieldBiome} from './field_biomes_v081.js';
 // B2 applies only to newly spawned expanded segments. Existing enemies keep
 // their saved controller. All movement uses the real obstacle grid.
 import {fieldTilePath} from './field_rules_v011a.js';
-import {fieldEnemySpawnCandidates} from './field_world_v011b1.js';
+import {fieldEnemySpawnCandidates} from './field_world_v011b1.js?v=art16';
 import {meleeProfile,meleeAttackWouldHit} from './field_combat_feedback_v084.js?v=0.8.4';
 export const ECOLOGY_ENCOUNTERS={
  meadow:{base:2,mix:['chicken','boar']},glow:{base:3,mix:['chicken','sporeling']},
@@ -30,6 +30,7 @@ export function ecologyHasSight(f,a,b,padding=0){
  return true;
 }
 export function createEcologyEnemies(f,seed){
+ if(f.biome?.generation==='art16')return createArt16EcologyEnemies(f,seed);
  const config=ECOLOGY_ENCOUNTERS[f.biome?.style]||ECOLOGY_ENCOUNTERS.meadow,wave=f.segmentIndex||1,risk=/risk/.test(f.route);
  const count=Math.min(risk?7:4,config.base+(risk?2:0)+(risk&&wave>1?1:!risk&&wave===3?1:0)+(ecologyHash(seed)>>>12)%2);
  const candidates=fieldEnemySpawnCandidates(f,seed,count+10),nodes=f.nodes.filter(n=>n.type==='event'||n.key==='target').map(n=>({x:n.x+.5,y:n.y+.5}));
@@ -82,7 +83,7 @@ export function moveEcologyEnemy(f,e,target,speed,dt,blocked){
 }
 export function ecologyChargeEnd(f,e,aim,blocked){
  const dx=aim.x-e.x,dy=aim.y-e.y,d=Math.hypot(dx,dy)||1;let end={x:e.x,y:e.y};
- for(let n=.06;n<=Math.min(1.8,d+.15);n+=.06){const p={x:e.x+dx/d*n,y:e.y+dy/d*n};if(blocked(f,p,.18))break;end=p;}
+ for(let n=.06;n<=Math.min(e.art16Leader?2.55:1.8,d+(e.art16Leader?.55:.15));n+=.06){const p={x:e.x+dx/d*n,y:e.y+dy/d*n};if(blocked(f,p,.18))break;end=p;}
  return end;
 }
 export function stepEcologyEnemy(f,e,dt,engaged,{blocked,hurt}){
@@ -111,8 +112,8 @@ export function stepEcologyEnemy(f,e,dt,engaged,{blocked,hurt}){
     // Three parallel crosswind ribbons occupy a lane. The warning commits to
     // an aim point, so stepping outside the band dodges the entire attack.
     for(const offset of [-.36,0,.36])f.projectiles.push({x:e.x-Math.sin(angle)*offset,y:e.y+Math.cos(angle)*offset,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,ownerX:e.x,ownerY:e.y,ownerId:e.id,life:2.3,source:'gust',windSheet:true,side:offset<0?-1:1});
-   }else f.projectiles.push({x:e.x,y:e.y,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,ownerX:e.x,ownerY:e.y,ownerId:e.id,life:3,source:spore?'spore':'pepper'});
-   e.cooldown=gust?3.3:spore?2.9:2.5;
+   }else for(const spread of e.art16Leader?[-.27,0,.27]:[0])f.projectiles.push({x:e.x,y:e.y,vx:Math.cos(angle+spread)*speed,vy:Math.sin(angle+spread)*speed,ownerX:e.x,ownerY:e.y,ownerId:e.id,life:3,source:spore?'spore':'pepper'});
+   e.cooldown=gust?3.3:e.art16Leader?3.2:spore?2.9:2.5;
   }else e.cooldown=.6;
   e.attackOrigin=null;e.ecologyAttack=null;return;
  }
@@ -132,13 +133,18 @@ export function stepEcologyEnemy(f,e,dt,engaged,{blocked,hurt}){
  const melee=meleeProfile(e.kind),trigger=e.kind==='boar'?2.15:melee?melee.trigger:3.2;
  if(ecologyDist(e,f.pos)>=trigger)return;
  e.aim={...f.pos};e.attackOrigin={x:e.x,y:e.y};
- e.warning=e.kind==='boar'?1:melee?melee.windup:e.kind==='gust_moth'?.95:e.kind==='sporeling'?.72:.55;e.windupTotal=e.warning;
+ e.warning=e.kind==='boar'?(e.art16Leader?1.15:1):melee?melee.windup:e.art16Leader?.95:e.kind==='gust_moth'?.95:e.kind==='sporeling'?.72:.55;e.windupTotal=e.warning;
  e.intentKind=melee?'melee':'ranged';
  if(e.kind==='boar')e.ecologyAttack={origin:{...e.attackOrigin},end:ecologyChargeEnd(f,e,e.aim,blocked)};
  if(e.kind==='gust_moth')e.ecologyAttack={kind:'wind_sheet',origin:{...e.attackOrigin},end:{...e.aim}};
+ if(e.art16Leader&&(e.kind==='sporeling'||e.kind==='pepper'))e.ecologyAttack={kind:'art16_fan',origin:{...e.attackOrigin},end:{...e.aim}};
 }
 export function drawEcologyWarning(c,e){
  if(e.hp<=0||!e.ecologyAttack)return;const a=e.ecologyAttack;
+ if(a.kind==='art16_fan'){
+  const angle=Math.atan2(a.end.y-a.origin.y,a.end.x-a.origin.x);c.save();c.lineCap='round';
+  for(const d of [-.27,0,.27]){c.beginPath();c.moveTo(a.origin.x,a.origin.y);c.lineTo(a.origin.x+Math.cos(angle+d)*3.2,a.origin.y+Math.sin(angle+d)*3.2);c.strokeStyle='#e6bbff55';c.lineWidth=.15;c.stroke();c.strokeStyle='#ffdfad';c.lineWidth=.045;c.stroke();}c.restore();return;
+ }
  if(a.kind==='wind_sheet'){
   const angle=Math.atan2(a.end.y-a.origin.y,a.end.x-a.origin.x),dx=Math.cos(angle)*3.4,dy=Math.sin(angle)*3.4,nx=-Math.sin(angle)*.58,ny=Math.cos(angle)*.58;
   c.save();c.beginPath();c.moveTo(a.origin.x+nx,a.origin.y+ny);c.lineTo(a.origin.x+dx+nx,a.origin.y+dy+ny);c.lineTo(a.origin.x+dx-nx,a.origin.y+dy-ny);c.lineTo(a.origin.x-nx,a.origin.y-ny);c.closePath();c.fillStyle='#b6e8f148';c.fill();c.strokeStyle='#e4f7ed';c.lineWidth=.055;c.setLineDash([.18,.12]);c.stroke();c.restore();return;
@@ -146,4 +152,54 @@ export function drawEcologyWarning(c,e){
  c.save();c.lineCap='round';c.beginPath();c.moveTo(a.origin.x,a.origin.y);c.lineTo(a.end.x,a.end.y);
  c.strokeStyle='#dc98732e';c.lineWidth=.96;c.stroke();c.strokeStyle='#efcf9b';c.lineWidth=.055;c.stroke();
  c.beginPath();c.arc(a.end.x,a.end.y,.48,0,Math.PI*2);c.lineWidth=.04;c.stroke();c.restore();
+}
+
+
+// ART16: spaced territories, occasional pairs with separate patrol homes,
+// and at most one deliberate guard group near an optional combat deposit.
+// No new HP/damage or drop multipliers.
+export function createArt16EcologyEnemies(f,seed){
+ const config=ECOLOGY_ENCOUNTERS[f.biome?.style]||ECOLOGY_ENCOUNTERS.meadow,wave=f.segmentIndex||1,risk=/risk/.test(f.route);
+ const mix=[...new Set([...config.mix,...(f.biome?.enemyMix||[])])];
+ const count=Math.min(risk?7:4,config.base+(risk?2:0)+(risk&&wave>1?1:!risk&&wave===3?1:0)+(ecologyHash(seed)>>>12)%2);
+ const target=f.nodes.find(n=>n.key==='target'),targetPath=target?fieldTilePath(f,f.spawn,{x:target.x+.5,y:target.y+.5},{avoidHazards:true}):[];
+ const nodes=f.nodes.map(n=>({...n,x:n.x+.5,y:n.y+.5}));
+ const guard=nodes.find(n=>n.type==='danger'||n.type==='combat');
+ const available=[];
+ for(let y=1;y<f.worldH-1;y++)for(let x=1;x<f.worldW-1;x++){
+  const p={x:x+.5,y:y+.5};
+  if(ecologyDist(p,f.spawn)<3.4||ecologyDist(p,f.bossSpawn)<2.5)continue;
+  if(nodes.some(n=>ecologyDist(n,p)<(n.key==='target'?(risk?2.2:3.9):n.type==='event'?2.4:1.45)))continue;
+  if(targetPath.some(q=>ecologyDist(q,p)<(risk?1.5:4.4)))continue;
+  if(!fieldTilePath(f,f.spawn,p,{avoidHazards:true}).length)continue;
+  available.push(p);
+ }
+ const enemies=[],anchors=[];
+ const jitter=(p,i)=>ecologyHash(seed+Math.floor(p.x)*37819+Math.floor(p.y)*7919+i*104729)/4294967296;
+ const offset=(ecologyHash(seed+71)>>>8)%mix.length;
+ for(let group=0;enemies.length<count;group++){
+  const i=enemies.length,guarding=!!guard&&risk&&group===0;
+  const candidates=available.filter(p=>enemies.every(e=>ecologyDist(p,e)>=1.7));
+  const distant=candidates.filter(p=>anchors.every(q=>ecologyDist(q,p)>=4.2));
+  const guardSites=distant.filter(p=>guarding&&ecologyDist(p,guard)<=2.8);
+  const sites=guardSites.length?guardSites:distant.length?distant:candidates;
+  if(!sites.length)break;
+  const score=p=>jitter(p,group)+(anchors.length?Math.min(7,Math.min(...anchors.map(q=>ecologyDist(p,q))))*.13:0)+(guarding&&guardSites.length?(2.8-ecologyDist(p,guard))*.4:0);
+  sites.sort((a,b)=>score(b)-score(a));
+  const anchor=sites[0];anchors.push(anchor);
+  const add=(p,index)=>{
+   const kind=mix[(offset+index)%mix.length],hp=kind==='boar'?4:['chicken','steam_crab'].includes(kind)?3:2;
+   enemies.push({id:kind+'-'+index+'-'+wave,kind,x:p.x,y:p.y,hp,maxHp:hp,brainVersion:'0.11-B2',groupId:group,home:{...p},phase:index,
+    patrolSide:ecologyHash(seed+index*97)%4,cooldown:1.5+(ecologyHash(seed+index*719)%10)*.12});
+  };
+  add(anchor,i);
+  const paired=risk&&(guarding||ecologyHash(seed+group*513)%3!==0)||!risk&&group===0&&count>=3&&ecologyHash(seed+31)%2===0;
+  if(paired&&enemies.length<count){
+   const pair=available.filter(p=>ecologyDist(p,anchor)>=1.7&&ecologyDist(p,anchor)<=2.8&&enemies.every(e=>ecologyDist(e,p)>=1.7)&&anchors.slice(0,-1).every(q=>ecologyDist(q,p)>=3.3)&&(!guardSites.length||ecologyDist(p,guard)<=3));
+   pair.sort((a,b)=>jitter(b,i+1)-jitter(a,i+1));
+   if(pair.length)add(pair[0],i+1);
+  }
+ }
+ if(risk&&wave>=2){const leader=enemies.find(e=>e.kind==='sporeling'||e.kind==='pepper'||e.kind==='boar');if(leader)leader.art16Leader=true;}
+ return enemies;
 }

@@ -15,9 +15,10 @@ export function makeSpecialEncounterPlan(s,route){
  const encounters=[],segment=2+encounterHash(seed+5)%2,key=`${s.cycle}-${s.day}-${region}`;
  if(npc){const kind=encounterHash(seed+17)%100<(risk?70:30)?'merchant':'traveler';
   encounters.push({eventId:`special-${key}`,segment,kind,region,offer:specialEncounterOffer(kind,region)});}
- if(encounterHash(seed+91)%100<25){
-  const stage=npc?1:2+encounterHash(seed+117)%2;
-  encounters.push({eventId:`ecology-${key}`,segment:stage,kind:'ecology',region,offer:specialEncounterOffer('ecology',region)});
+ const art16=!!s.cb3Trial&&!String(route).startsWith('cloud');
+ if(art16||encounterHash(seed+91)%100<25){
+  const stage=npc?1:art16?1+encounterHash(seed+117)%3:2+encounterHash(seed+117)%2;
+  encounters.push({eventId:`ecology-${key}`,segment:stage,kind:'ecology',region,offer:specialEncounterOffer('ecology',region),...(art16?{art16Discovery:true}:{})});
  }
  return {version:'0.11-C',region,npcScheduled:npc,encounters};
 }
