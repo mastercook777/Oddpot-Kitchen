@@ -17,8 +17,9 @@ export function landscapeSample(f,style,x,y,route=[],seed=landscapeSeed(f)){
  const ridge=.6+.4*Math.sin(x*.72+y*.31+phase),isRock=['spring','steam','ember','oasis'].includes(style);
  // The mesh is continuous at the border. Raised far/side slopes, low near edge.
  const height=d===0?0:(smooth(0,2.6,Math.max(dx,back))*(.45+ridge*(isRock?1.0:.70))*(front>0?.25:1)-smooth(0,2.8,front)*.34);
- const broad=clamp(.50+.24*Math.sin(x*.66+y*.35+phase)+.17*Math.cos(y*.9-x*.43-phase)+.07*Math.sin(x*3.7+y*2.1));
- const grain=clamp(.50+.24*Math.sin(x*9.1+y*7.3+phase)+.18*Math.cos(x*5.8-y*11.9));
+ const art16=f.biome?.generation==='art16';
+ const broad=art16?clamp(.50+.28*Math.sin(x*.43+y*.30+phase)+.17*Math.cos(y*.56-x*.33-phase)+.04*Math.sin(x*2.1+y*1.4)):clamp(.50+.24*Math.sin(x*.66+y*.35+phase)+.17*Math.cos(y*.9-x*.43-phase)+.07*Math.sin(x*3.7+y*2.1));
+ const grain=art16?clamp(.50+.11*Math.sin(x*9.1+y*7.3+phase)+.08*Math.cos(x*5.8-y*11.9)):clamp(.50+.24*Math.sin(x*9.1+y*7.3+phase)+.18*Math.cos(x*5.8-y*11.9));
  const seam=isRock?Math.pow(Math.abs(Math.sin(y*2.9+x*.59+Math.sin(x*.9+phase)*1.2)),14):Math.pow(Math.abs(Math.sin(x*.8+y*.62+phase)),12);
  const edge=.43+.075*Math.sin(x*3.4+y*2.2+phase);
  const path=d===0?1-smooth(edge-.10,edge+.18,pathDistance(x,y,route)):0;
