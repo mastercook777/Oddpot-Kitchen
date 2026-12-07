@@ -307,8 +307,8 @@ function createDiner(T){
   o.instanceMatrix.needsUpdate=true;if(o.instanceColor)o.instanceColor.needsUpdate=true;o.computeBoundingSphere();o.castShadow=false;o.receiveShadow=false;art12Exterior.add(o);return o;
  }
  const blades=[],shrubs=[],rocks=[],bladePalette=['#739b49','#a4b961','#52763d','#839e58'];
- for(let i=0;i<pockets.length;i++){const [cx,cz,rx,rz]=pockets[i];for(let j=0;j<13;j++){
-   const a=i*2.37+j*2.399,r=.18+.75*Math.sqrt((j+.5)/13),x=cx+Math.cos(a)*rx*r,z=cz+Math.sin(a)*rz*r;
+ for(let i=0;i<pockets.length;i++){const [cx,cz,rx,rz]=pockets[i],density=i<ART13A_NEAR_POCKETS.length?12:6;for(let j=0;j<density;j++){
+   const a=i*2.37+j*2.399,r=.18+.75*Math.sqrt((j+.5)/density),x=cx+Math.cos(a)*rx*r,z=cz+Math.sin(a)*rz*r;
    if((x>-.58&&x<10.58&&z>.48&&z<16.78)||pathMask(x,z)>.12)continue;
    const h=.25+.22*(.5+.5*Math.sin(j*2.1+i));blades.push([x,z,exteriorGround+h*.5,.22,h,.30,a,bladePalette[(i+j)%4]]);
   }
