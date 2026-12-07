@@ -1,8 +1,11 @@
 # Oddpot Kitchen · 当前开发路线
-2026-12-06；现行流程 [AGENTS](../AGENTS.md)，历史不作新授权。
+2026-12-07；现行流程 [AGENTS](../AGENTS.md)，历史不作新授权。
 
-## ART11 · Portrait Camera Lab
-[规格](ART11_CAMERA_LAB_SPEC.md)：先验证竖屏正向镜头与实际摇杆操作，不旋转 Yaw；选定后再做空间与材质重构。未确定最终镜头，不开启新玩法。
+## ART12 · Perspective Restaurant（下一开发批次，待实现）
+[正式规格](ART12_PERSPECTIVE_RESTAURANT_SPEC.md)：定版 D，依次 A 相机/竖屏构图 → B 外部环境/建筑外壳 → C 厨房 → D 用餐区/成长 → E 光影整合。A/B 优先；同一批次 L1，完整可玩闭环 L2。保留固定操作轴、业务、存档、Title 及旧入口；不扩玩法。后续 ART13 角色/生机、ART14 探索镜头验证、ART15 研发去菜单化、ART16 全局 UI/资产统一仅为路线建议，按玩家反馈另行授权。
+
+## ART11 · Portrait Camera Lab（已上线，方向验收）
+[规格](ART11_CAMERA_LAB_SPEC.md)：PR #291 / 8201f74，完整 L2 通过。玩家确认 D 立体感明显，操作影响不大；外围空位问题交 ART12。当前普通入口仍是旧镜头，D 仅 opt-in。
 
 ## ART10 · Cozy Interior Pass
 [规格](ART10_COZY_INTERIOR_SPEC.md)：按用户反馈先去尺子感、复制感和硬边，保留既有布局/核心规则；候选待技术与玩家视觉验收，之后按实际反馈推进下一批次。
