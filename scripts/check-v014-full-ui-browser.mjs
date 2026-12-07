@@ -336,7 +336,7 @@ try{
   const s=newCB3Trial(15742);s.onboarding.enabled=false;s.phase='prep';
   const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,locale:'zh-CN',reducedMotion:'no-preference'});
   try{
-   await page.addInitScript(v=>localStorage.setItem('oddpot-cb3-trial-v1',JSON.stringify(v)),s);
+   await page.addInitScript(v=>{if(!localStorage.getItem('oddpot-cb3-trial-v1'))localStorage.setItem('oddpot-cb3-trial-v1',JSON.stringify(v));},s);
    await page.goto(url+'?cb3=1',{waitUntil:'networkidle'});
    await page.locator('[data-t1="continue"]').click();await page.locator('[data-t1="skip"]').click();await page.locator('.stage.prep').waitFor();
    await page.locator('[data-act="open"]').click();await page.locator('.t1-screen[data-mode="dusk"]').waitFor();
@@ -344,6 +344,7 @@ try{
    const committed=await page.evaluate(()=>JSON.parse(localStorage.getItem('oddpot-cb3-trial-v1')));assert.equal(committed.phase,'service');assert.ok(committed.service);
    await page.locator('.stage.service').waitFor({timeout:10000});
    await page.reload({waitUntil:'networkidle'});await page.locator('.t1-screen[data-mode="title"]').waitFor();
+   const restored=await page.evaluate(()=>JSON.parse(localStorage.getItem('oddpot-cb3-trial-v1')));assert.equal(restored.phase,'service');assert.ok(restored.service);
    await page.waitForFunction(()=>{const s=document.querySelector('.t1-screen'),moon=s?.querySelector('.t23b-fallback-celestial[data-kind="moon"]'),sun=s?.querySelector('.t23b-fallback-celestial[data-kind="sun"]');return moon&&sun&&Number(moon.style.opacity)>.95&&Number(sun.style.opacity)===0;},null,{timeout:5000});
   }finally{await page.close();}
  }
