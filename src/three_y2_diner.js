@@ -68,6 +68,33 @@ export function y2CameraExperiment(frame,id){
  }
  return {...frame,position:[x,y+distance*si,z+distance*co],cameraProfile:id,projection:profile.fov?'perspective':'orthographic',fov:profile.fov||null};
 }
+// ART12: stable full-room framing, only the actual play envelope is mandatory.
+export function y2Art12Envelope(layout){
+ const g=layout.floor,points=[];
+ const add=(x,z,y)=>points.push([wx(x),y,wz(z)]);
+ for(const x of [g.margin.left,g.margin.right])for(const z of [g.margin.top,g.margin.bottom])for(const y of [0,1.82])add(x,z,y);
+ for(const p of layout.tables)for(const x of [p.x-.155,p.x+.155])for(const z of [p.z-.065,p.z+.065])for(const y of [0,2.02])add(x,z,y);
+ for(const p of layout.stoves)for(const x of [p.x-.085,p.x+.085])for(const y of [0,2.03])add(x,p.z,y);
+ for(const x of [.12,.88])for(const z of [1.015,1.08])for(const y of [0,1.92])add(x,z,y);
+ for(const x of [.30,.50,.70])for(const y of [0,1.36])add(x,1.02,y);
+ // Rear beam is structural; porch sides and exterior landscape may bleed.
+ points.push([0,3.18,1.30],[10,3.18,1.30]);
+ return points;
+}
+export function y2Art12Camera(frame,layout){
+ if(frame.view!=='restaurant')return frame;
+ const p=50*Math.PI/180,si=Math.sin(p),co=Math.cos(p),tangent=Math.tan(22*Math.PI/360);
+ const target=[5,0,8.35], [x,y,z]=target;
+ let distance=frame.half*.94/tangent,limiter='base';
+ for(const [xx,yy,zz] of y2Art12Envelope(layout)){
+  const dy=yy-y,dz=zz-z,depth=dy*si+dz*co,vertical=dy*co-dz*si;
+  const horizontalFit=depth+Math.abs(xx-x)/(tangent*frame.aspect*.92);
+  const verticalFit=depth+Math.abs(vertical)/(tangent*.90);
+  if(horizontalFit>distance){distance=horizontalFit;limiter='horizontal';}
+  if(verticalFit>distance){distance=verticalFit;limiter='vertical';}
+ }
+ return {...frame,target,position:[x,y+distance*si,z+distance*co],cameraProfile:'d',projection:'perspective',fov:22,art12Limiter:limiter};
+}
 function makeCameraLab(){
  if(!labEnabled)return null;
  const panel=document.createElement('div');
@@ -290,9 +317,9 @@ function createDiner(T){
  return {element,draw(canvas,s,t,w,h,actors){
   const parent=canvas.parentElement;if(!parent)return;if(element.parentElement!==parent)parent.insertBefore(element,canvas);
   const dpr=Math.min(devicePixelRatio||1,1.5),rw=Math.round(w*dpr),rh=Math.round(h*dpr);
-  const layout=y2Layout(s),sceneFirst=s.cb3Trial&&s.z2ed1FullRoom&&['forecast','menu','prep'].includes(s.phase),baseFrame=y2CameraFrame(sceneFirst?'scene-first':s.z2ed1FullRoom?'forecast':s.phase,w,h,layout,s.growthCameraZ2d2),frame=labEnabled?y2CameraExperiment(baseFrame,labChoice):baseFrame,viewKey=frame.view+':'+frame.target.join(',')+':'+(s.phase==='upgrade'?layout.tables.length:0)+':'+(frame.cameraProfile||'a');
+  const layout=y2Layout(s),sceneFirst=s.cb3Trial&&s.z2ed1FullRoom&&['forecast','menu','prep'].includes(s.phase),baseFrame=y2CameraFrame(sceneFirst?'scene-first':s.z2ed1FullRoom?'forecast':s.phase,w,h,layout,s.growthCameraZ2d2),frame=labEnabled?y2CameraExperiment(baseFrame,labChoice):s.cb3Trial?y2Art12Camera(baseFrame,layout):baseFrame,viewKey=frame.view+':'+frame.target.join(',')+':'+(s.phase==='upgrade'?layout.tables.length:0)+':'+(frame.cameraProfile||'a');
   if(rw!==lastW||rh!==lastH||viewKey!==lastView){renderer.setSize(rw,rh,false);camera=frame.projection==='perspective'?(perspectiveCamera??=new T.PerspectiveCamera(22,frame.aspect,.1,200)):orthoCamera;y2ApplyCamera(camera,frame);lastW=rw;lastH=rh;lastView=viewKey;cameraLab?.update(frame);}
-  element.dataset.art11Camera=frame.cameraProfile||'a';element.dataset.art11Projection=camera.isPerspectiveCamera?'perspective':'orthographic';element.dataset.art11Pitch=String(Math.atan2(frame.position[1]-frame.target[1],frame.position[2]-frame.target[2])*180/Math.PI);element.dataset.art11Yaw='0';
+  element.dataset.art11Camera=frame.cameraProfile||'a';element.dataset.art11Projection=camera.isPerspectiveCamera?'perspective':'orthographic';element.dataset.art11Pitch=String(Math.atan2(frame.position[1]-frame.target[1],frame.position[2]-frame.target[2])*180/Math.PI);element.dataset.art11Yaw='0';element.dataset.art12Framing=frame.art12Limiter||'';
   const mailTarget=parent.closest('.stage')?.querySelector('[data-act="ld-mailbox"]'),mailUnread=mailTarget?.dataset.ldMailUnread==='1';
   mailbox.visible=!!mailTarget&&s.phase==='forecast';mailHalo.visible=mailbox.visible&&!mailUnread;mailHaloMat.opacity=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches?.72:.62+.12*Math.sin(t*2.2);element.dataset.ldMailbox=mailbox.visible?'1':'0';element.dataset.ldMailboxUnread=mailbox.visible&&mailUnread?'1':'0';element.dataset.ldMailboxHalo=mailHalo.visible?'1':'0';
   const noticeTarget=parent.closest('.stage')?.querySelector('.ld-noticeboard-object'),noticeEvent=noticeTarget?.dataset.ldNoticeEvent==='1',noticeUnread=noticeTarget?.dataset.ldNoticeUnread==='1';
