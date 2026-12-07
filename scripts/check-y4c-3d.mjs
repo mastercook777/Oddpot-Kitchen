@@ -441,8 +441,8 @@ for(const count of [3,4]){
   await page.waitForFunction(()=>document.querySelector('canvas[data-art13-night="1"][data-art13-fireflies="16"]')&&document.documentElement.dataset.oddpot3d==='active',null,{timeout:30000});
   const room=page.locator('canvas[data-art13-night="1"]');
   await page.waitForFunction(()=>{const c=document.querySelector('canvas[data-art13-night="1"]');return Number(c?.dataset.art13aVisibleGrass)>=12&&Number(c?.dataset.art13aVisibleFireflies)>=6;},null,{timeout:15000});
-  await page.waitForFunction(()=>Number(document.querySelector('canvas[data-art13-night="1"]')?.dataset.art14MainIntensity)>=6.5,null,{timeout:15000});
-  assert.equal(await room.getAttribute('data-art14-main-lamps'),'2');assert.equal(await room.getAttribute('data-art14-hour'),'18');
+  await page.waitForFunction(()=>Number(document.querySelector('canvas[data-art13-night="1"]')?.dataset.art14MainIntensity)>=17.5,null,{timeout:15000});
+  assert.equal(await room.getAttribute('data-art14-main-lamps'),'2');assert.equal(await room.getAttribute('data-art14-hour'),'18');const lamps=(await room.getAttribute('data-art14a-lamp-positions')).split(';').map(x=>x.split(',').map(Number));assert.equal(lamps.length,2);assert.ok(lamps[0][0]<4&&lamps[1][0]>6&&lamps.every(p=>p[1]===2.65),'fixed, distinct overhead light pools');
   console.log('ART13A real canvas projection',await room.evaluate(c=>({grass:c.dataset.art13aVisibleGrass,fireflies:c.dataset.art13aVisibleFireflies,width:c.clientWidth,height:c.clientHeight})));
   await page.screenshot({path:out+'/art13a-clear-night-service-390.png'});assert.deepEqual(errors,[]);
  }finally{await page.close();}

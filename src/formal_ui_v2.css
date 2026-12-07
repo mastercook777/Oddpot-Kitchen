@@ -945,3 +945,25 @@ html,body,#app{height:min(100dvh,var(--nf09-view-height,100dvh));max-height:min(
 /* ART09: restrained title-only material and controls */
 .t1-screen[data-mode="title"] .t1-menu button[data-t1="continue"],.t1-screen[data-mode="title"] .t1-menu button[data-t1="new"]{border-radius:12px;box-shadow:0 2px 0 #372d20, inset 0 1px 0 #fff2cf55;text-shadow:0 1px 1px #271b1938;letter-spacing:.035em}
 .t1-screen[data-mode="title"] .t1-menu button[data-t1="settings"]{background:#38513d;color:#f7dfaf;border:2px solid #c2a16a;box-shadow:0 2px 0 #293d31,inset 0 1px 0 #fff2cf40;text-shadow:none}
+
+/* ART14A: CTA visual priority is independent of time-action semantics. */
+#app .ui2-shell:is(.t3-temporal,.t3b-hearthcraft) .t3a-prop:is(.t3-navigate,.t3-core):not(.t3-primary){
+ background:linear-gradient(155deg,#536d51,#354c3b 60%,#293e32);border:1px solid #b7a477;color:#f6e8c4;
+ box-shadow:inset 0 1px 0 #e4dbaf55,inset 0 -2px 0 #26382b,0 3px 0 #243229;
+}
+#app .ui2-shell:is(.t3-temporal,.t3b-hearthcraft) .t3a-prop.t3-primary{
+ background:linear-gradient(155deg,#f8e6b0 0%,#e5bb76 34%,#c08b45 100%);border:2px solid #f2d9a0;border-radius:7px;
+ color:#4b321e;text-shadow:0 1px #fff0bd80;box-shadow:inset 0 0 0 2px #a16d3a70,inset 0 2px 0 #fff2c0,0 4px 0 #73502f,0 5px 3px #211d1777;
+ font-size:clamp(11px,3.4vw,14px);font-weight:850;letter-spacing:.05px;
+}
+#app .ui2-shell:is(.t3-temporal,.t3b-hearthcraft) .t3a-prop.t3-primary:before{content:"";position:absolute;inset:3px;border:1px solid #f5dba64d;border-radius:4px;pointer-events:none;z-index:-1}
+#app .ui2-shell:is(.t3-temporal,.t3b-hearthcraft) .t3a-prop.t3-primary small{font-size:10px;font-weight:500;line-height:1.15;margin-top:3px;color:inherit;opacity:.86}
+#app .ui2-shell:is(.t3-temporal,.t3b-hearthcraft) .t3a-prop:is(.t3-primary,.t3-navigate,.t3-core):active:not(:disabled){transform:translateY(2px);filter:brightness(1.08);box-shadow:none}
+#app .ui2-shell:is(.t3-temporal,.t3b-hearthcraft) .t3a-prop:is(.t3-primary,.t3-navigate,.t3-core):disabled{opacity:.52;filter:saturate(.25);box-shadow:none}
+/* A restrained star field behind both the transparent 3D canvas and the SVG landscape. */
+#app .t1-world:before{content:"";position:absolute;inset:0;pointer-events:none;opacity:var(--art14a-stars,0);background:
+ radial-gradient(circle at 9% 10%,#fff4d8 0 1px,transparent 1.7px),radial-gradient(circle at 23% 17%,#d8e5ff 0 .7px,transparent 1.5px),
+ radial-gradient(circle at 38% 6%,#fff5d7 0 .8px,transparent 1.5px),radial-gradient(circle at 54% 14%,#d5e1ff 0 1px,transparent 1.8px),
+ radial-gradient(circle at 71% 8%,#fff4d8 0 .8px,transparent 1.5px),radial-gradient(circle at 87% 17%,#e0e8ff 0 1px,transparent 1.8px),
+ radial-gradient(circle at 94% 5%,#d6e1ff 0 .7px,transparent 1.5px),radial-gradient(circle at 14% 28%,#e8ecff 0 .8px,transparent 1.5px),
+ radial-gradient(circle at 81% 26%,#fff5d8 0 .8px,transparent 1.5px),radial-gradient(circle at 47% 22%,#e0e8ff 0 .7px,transparent 1.5px)}

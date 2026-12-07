@@ -1,3 +1,6 @@
+# v0.16-CB3-ART14A · Dusk, overhead lighting & CTA（候选）
+- 开业演出恢复月升与夜景停留，固定双灯形成左右暖光区，统一阶段主 CTA 金色、次 CTA 深绿；经营时钟与存档不变。[规格](docs/ART14A_DUSK_LIGHT_CTA_SPEC.md)。完整 L2 与真机待核。
+
 # v0.16-CB3-ART14 · Room lighting & daily clock（候选）
 - 固定双顶部灯暖光增强、17:00 备餐后合法返回研发时保持黄昏、18:00 营业及打烊降亮；保留原小屋转场与消费保护。[规格](docs/ART14_ROOM_CLOCK_SPEC.md)。完整 L2 与真机待核。
 
