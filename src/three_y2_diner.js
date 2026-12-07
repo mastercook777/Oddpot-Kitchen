@@ -39,10 +39,53 @@ const wx=dinerWorldX,wz=dinerWorldZ;
   }
   return {view:'restaurant',half:Math.max(5.65/aspect,8.35),aspect,position:[5,23,25],target:[5,0,8.7]};
  }
+// ART11: opt-in, fixed heading, same real scene and interaction projection.
+export const Y2_CAMERA_LAB_REVISION='cb3-art11-camera';
+export const Y2_CAMERA_PROFILES=Object.freeze({
+ a:Object.freeze({label:'A · 55° 正交（原版）',pitch:54.7}),
+ b:Object.freeze({label:'B · 50° 正交',pitch:50}),
+ c:Object.freeze({label:'C · 45° 正交',pitch:45}),
+ d:Object.freeze({label:'D · 50° 弱透视',pitch:50,fov:22})
+});
+const labParam=new URLSearchParams(globalThis.location?.search||'').get('cameraLab');
+const validProfile=id=>Object.prototype.hasOwnProperty.call(Y2_CAMERA_PROFILES,id);
+const labEnabled=labParam==='1'||validProfile(labParam);
+let labChoice=validProfile(labParam)?labParam:'a';
+export function y2CameraExperiment(frame,id){
+ if(frame.view!=='restaurant'||!validProfile(id)||id==='a')return frame;
+ const profile=Y2_CAMERA_PROFILES[id],p=profile.pitch*Math.PI/180,si=Math.sin(p),co=Math.cos(p);
+ const [x,y,z]=frame.target;
+ let distance=Math.hypot(frame.position[1]-y,frame.position[2]-z);
+ if(profile.fov){
+  const tangent=Math.tan(profile.fov*Math.PI/360);
+  distance=frame.half/tangent;
+  // Fit the actual outer shell: floor/porch corners and the rear roof beam.
+  // Margin is in normalized device coordinates, not a change to world size.
+  for(const xx of [-.225,10.225])for(const [yy,zz] of [[-.36,1.0],[-.36,16.8],[0,16.8],[3.18,.98],[3.18,1.65]]){
+   const dy=yy-y,dz=zz-z,depth=dy*si+dz*co,vertical=dy*co-dz*si;
+   distance=Math.max(distance,depth+Math.abs(xx-x)/(tangent*frame.aspect*.97),depth+Math.abs(vertical)/(tangent*.97));
+  }
+ }
+ return {...frame,position:[x,y+distance*si,z+distance*co],cameraProfile:id,projection:profile.fov?'perspective':'orthographic',fov:profile.fov||null};
+}
+function makeCameraLab(){
+ if(!labEnabled)return null;
+ const panel=document.createElement('div');
+ Object.assign(panel.style,{position:'fixed',top:'calc(env(safe-area-inset-top, 0px) + 4px)',left:'50%',transform:'translateX(-50%)',zIndex:'120',background:'#26382fee',padding:'3px 5px',border:'1px solid #c6ad77',borderRadius:'7px',font:'11px system-ui',color:'#fff0d0',display:'flex',alignItems:'center',gap:'5px',whiteSpace:'nowrap'});
+ panel.dataset.art11CameraLab='1';
+ const title=document.createElement('span');title.textContent='ART11 镜头';
+ const select=document.createElement('select');select.setAttribute('aria-label','ART11 餐厅镜头对照');select.dataset.art11CameraSelect='1';
+ Object.assign(select.style,{font:'13px system-ui',color:'#fff0d0',background:'#293d33',border:'1px solid #c6ad77',borderRadius:'4px',minHeight:'32px',maxWidth:'180px'});
+ for(const [id,p] of Object.entries(Y2_CAMERA_PROFILES)){const o=document.createElement('option');o.value=id;o.textContent=p.label;select.append(o);}
+ select.value=labChoice;select.addEventListener('change',()=>{if(validProfile(select.value))labChoice=select.value;});
+ panel.append(title,select);document.body.append(panel);
+ return {panel,select,update(frame){panel.style.display=frame.view==='restaurant'?'flex':'none';select.value=labChoice;},dispose(){panel.remove();}};
+}
  export function y2ApplyCamera(camera,frame){
   camera.position.set(...frame.position);camera.lookAt(...frame.target);
-  camera.left=-frame.half*frame.aspect;camera.right=frame.half*frame.aspect;
-  camera.top=frame.half;camera.bottom=-frame.half;camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
+  if(camera.isPerspectiveCamera){camera.fov=frame.fov;camera.aspect=frame.aspect;}
+  else{camera.left=-frame.half*frame.aspect;camera.right=frame.half*frame.aspect;camera.top=frame.half;camera.bottom=-frame.half;}
+  camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
  }
 
 export function dinerVisibleActors(s,t,actors){const v=s.service;if(!v)return actors;const queued=dinerQueueGuests(s,v.time),outside=queued.slice(0,10).map((o,i)=>({id:o.id,kind:o.segment,x:.18+(i%5)*.16,y:1.015+Math.floor(i/5)*.065,order:o,waiting:true,walk:false}));return [...actors,...outside];}
@@ -97,7 +140,8 @@ function createDiner(T){
  let disposed=false;element.setAttribute('aria-hidden','true');element.addEventListener('webglcontextlost',e=>{e.preventDefault();if(!disposed)fail(new Error('WebGL context lost'));});
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;
  const scene=new T.Scene();scene.background=new T.Color('#343b36');
- const camera=new T.OrthographicCamera(-6,6,7,-7,.1,60);camera.position.set(5,23,25);camera.lookAt(5,0,8.7);
+ const orthoCamera=new T.OrthographicCamera(-6,6,7,-7,.1,60);let camera=orthoCamera,perspectiveCamera=null;camera.position.set(5,23,25);camera.lookAt(5,0,8.7);
+ const cameraLab=makeCameraLab();
  const rounded=roundedFactory(T),mat=(color,roughness=.85,metalness=0)=>new T.MeshStandardMaterial({color,roughness,metalness});
  const wood=mat('#986744',.78),top=mat('#d4aa75',.69),dark=mat('#624330',.88),mortar=mat('#79685b'),stone=mat('#aaa08b',.92),brass=mat('#d0a66b',.38,.46),iron=mat('#435951',.48,.38),cream=mat('#f1dfb8'),teal=mat('#47766a',.75),red=mat('#b55e4d'),green=mat('#728e57'),blue=mat('#628a9b'),violet=mat('#ad92c2');
  const sphere=new T.SphereGeometry(1,16,12),boxCache=new Map(),cylCache=new Map();
@@ -246,8 +290,9 @@ function createDiner(T){
  return {element,draw(canvas,s,t,w,h,actors){
   const parent=canvas.parentElement;if(!parent)return;if(element.parentElement!==parent)parent.insertBefore(element,canvas);
   const dpr=Math.min(devicePixelRatio||1,1.5),rw=Math.round(w*dpr),rh=Math.round(h*dpr);
-  const layout=y2Layout(s),sceneFirst=s.cb3Trial&&s.z2ed1FullRoom&&['forecast','menu','prep'].includes(s.phase),frame=y2CameraFrame(sceneFirst?'scene-first':s.z2ed1FullRoom?'forecast':s.phase,w,h,layout,s.growthCameraZ2d2),viewKey=frame.view+':'+frame.target.join(',')+':'+(s.phase==='upgrade'?layout.tables.length:0);
-  if(rw!==lastW||rh!==lastH||viewKey!==lastView){renderer.setSize(rw,rh,false);y2ApplyCamera(camera,frame);lastW=rw;lastH=rh;lastView=viewKey;}
+  const layout=y2Layout(s),sceneFirst=s.cb3Trial&&s.z2ed1FullRoom&&['forecast','menu','prep'].includes(s.phase),baseFrame=y2CameraFrame(sceneFirst?'scene-first':s.z2ed1FullRoom?'forecast':s.phase,w,h,layout,s.growthCameraZ2d2),frame=labEnabled?y2CameraExperiment(baseFrame,labChoice):baseFrame,viewKey=frame.view+':'+frame.target.join(',')+':'+(s.phase==='upgrade'?layout.tables.length:0)+':'+(frame.cameraProfile||'a');
+  if(rw!==lastW||rh!==lastH||viewKey!==lastView){renderer.setSize(rw,rh,false);camera=frame.projection==='perspective'?(perspectiveCamera??=new T.PerspectiveCamera(22,frame.aspect,.1,200)):orthoCamera;y2ApplyCamera(camera,frame);lastW=rw;lastH=rh;lastView=viewKey;cameraLab?.update(frame);}
+  element.dataset.art11Camera=frame.cameraProfile||'a';element.dataset.art11Projection=camera.isPerspectiveCamera?'perspective':'orthographic';element.dataset.art11Pitch=String(Math.atan2(frame.position[1]-frame.target[1],frame.position[2]-frame.target[2])*180/Math.PI);element.dataset.art11Yaw='0';
   const mailTarget=parent.closest('.stage')?.querySelector('[data-act="ld-mailbox"]'),mailUnread=mailTarget?.dataset.ldMailUnread==='1';
   mailbox.visible=!!mailTarget&&s.phase==='forecast';mailHalo.visible=mailbox.visible&&!mailUnread;mailHaloMat.opacity=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches?.72:.62+.12*Math.sin(t*2.2);element.dataset.ldMailbox=mailbox.visible?'1':'0';element.dataset.ldMailboxUnread=mailbox.visible&&mailUnread?'1':'0';element.dataset.ldMailboxHalo=mailHalo.visible?'1':'0';
   const noticeTarget=parent.closest('.stage')?.querySelector('.ld-noticeboard-object'),noticeEvent=noticeTarget?.dataset.ldNoticeEvent==='1',noticeUnread=noticeTarget?.dataset.ldNoticeUnread==='1';
@@ -284,5 +329,5 @@ function createDiner(T){
   element.dataset.statusMarks=String(statusMarks);element.dataset.worldTextLabels=String(worldTextLabels);element.dataset.speechCount=String(dialogue.length);element.dataset.speechArea=String(dialogue.reduce((n,p)=>n+p.width*p.height,0)/(w*h));element.dataset.speechText=dialogue.map(p=>p.lines.join('')).join('|');element.dataset.ux='z2a3';
   element.dataset.nfVisitActor=actors.find(a=>a.guestId&&!a.order)?.guestId||'';element.dataset.ldActivities=actors.filter(a=>a.activity).map(a=>a.kind+':'+a.activity).join(',');element.dataset.ldHomePositions=JSON.stringify(actors.filter(a=>a.activity).map(a=>[a.kind,a.x,a.y,!!a.walk]));element.dataset.ldCrew=actors.map(a=>ldCrewSpecies(s,a.kind)).filter(Boolean).join(',');const waiting=dinerQueueGuests(s,v?.time||0).length;element.dataset.lifeVersion='y6';element.dataset.guestModes=[...guestModes].join(',');element.dataset.guestSpecies=[...guestSpecies].join(',');element.dataset.eatingCount=String(eatCount);element.dataset.reviewCount=String(reviewCount);element.dataset.mealCount=String(mealCount);element.dataset.foodPieces=String(foodPieces);element.dataset.mealKinds=[...mealKinds].join(',');element.dataset.guestCount=String(actors.filter(a=>a.order&&!a.waiting).length);element.dataset.visibleGuestCount=String(actors.filter(a=>{if(!a.order||a.waiting)return false;const m=byId.get(a.id);if(!m?.root.visible)return false;const pt=tmp.set(m.root.position.x,m.root.position.y+.65,m.root.position.z).project(camera);return Math.abs(pt.x)<1&&Math.abs(pt.y)<1&&Math.abs(pt.z)<1;}).length);element.dataset.queueCount=String(waiting);element.dataset.tableCount=String(layout.tables.length);element.dataset.phase=s.phase;element.dataset.orderCount=String(v?.orders?.length||0);element.dataset.serviceTime=String(v?.time||0);element.dataset.guide=guide?.mode||'';element.dataset.guideTable=String(guide?.table??'');if(v&&Number(element.dataset.guestCount)>0&&Number(element.dataset.visibleGuestCount)===0){console.warn('Y4d guest projection',JSON.stringify(actors.filter(a=>a.order).map(a=>({id:a.id,x:a.x,y:a.y,status:a.order.status,waiting:a.waiting}))));throw Error('All live guests outside projection; fallback to original diner');}
   document.documentElement.dataset.oddpot3d='active';
- },dispose(){disposed=true;element.remove();scene.traverse(o=>{if(o.isInstancedMesh)o.dispose();});const errors=disposeSceneRenderer(scene,renderer);if(errors.length)console.warn('Oddpot diner resource release',errors);}};
+ },dispose(){disposed=true;cameraLab?.dispose();element.remove();scene.traverse(o=>{if(o.isInstancedMesh)o.dispose();});const errors=disposeSceneRenderer(scene,renderer);if(errors.length)console.warn('Oddpot diner resource release',errors);}};
 }
