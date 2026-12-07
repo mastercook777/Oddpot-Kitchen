@@ -114,6 +114,23 @@ import {oddpotCelestialAt} from '../src/celestial_clock.js';
  assert.equal(world.pool.geometry.groups.reduce((n,g)=>n+g.count,0),world.pool.geometry.index.count);
  assert.ok(world.riverLevel(world.fallLip)-world.riverLevel(world.fallFoot)>.85,'authored vertical drop');
  assert.ok(world.riverHalf(19.45)>world.riverHalf(20.65)*1.65,'widened plunge basin');
+ // Sample the actual rendered water edge vertices against the triangulated terrain.
+ let closedSections=0;
+ for(let i=0;i<sections.length;i++){
+  const sec=sections[i],centerGround=world.surfaceY(sec.center,sec.d);
+  if(sec.y-centerGround<=.04)continue;
+  assert.ok(sec.left>0&&sec.right>0);
+  for(const [side,index] of [[-1,i*3],[1,i*3+2]]){
+   const u=world.landAcross(wp.getX(index),wp.getZ(index)),d=world.landDepth(wp.getX(index),wp.getZ(index));
+   const gap=world.surfaceY(u,d)-wp.getY(index);
+   assert.ok(gap>=.012&&gap<.03,'water shoreline joins sampled bank '+i+'/'+side+' gap '+gap);
+   if(i%12===0){landRay.set(new T.Vector3(wp.getX(index),12,wp.getZ(index)),new T.Vector3(0,-1,0));const hit=landRay.intersectObject(world.ground,false)[0];assert.ok(hit&&Math.abs(hit.point.y-wp.getY(index))<.045,'actual rendered shore contact');}
+  }
+  closedSections++;
+ }
+ assert.ok(closedSections>=55,'visible water has attached banks');
+ const basinSection=sections.reduce((a,b)=>Math.abs(a.d-19.45)<Math.abs(b.d-19.45)?a:b),fallSection=sections.reduce((a,b)=>Math.abs(a.d-20.65)<Math.abs(b.d-20.65)?a:b);
+ assert.ok(basinSection.half>fallSection.half*1.5,'actual wet basin wider than fall neck');
  for(const route of world.creatureRoutes){
   assert.ok(route.points.length>=4);
   for(let j=0;j<route.points.length;j++)assert.ok(world.creatureClear(route.points[j],route.points[(j+1)%route.points.length],route.radius),'continuous radius clearance');
