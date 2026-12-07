@@ -1,3 +1,6 @@
+# v0.16-CB3-ART12 · Perspective Restaurant（候选）
+- 默认 CB3 完整餐厅固定 D；真实玩法包络、连续外部 meadow/建筑接地、厨房结构及锁定储物、桌位成长和自然光整合。保留 ART11 显式实验、旧入口、2D/离线、Title 和全部经营规则。完整门禁、公网、手机验收待核。[规格](docs/ART12_PERSPECTIVE_RESTAURANT_SPEC.md)。
+
 # ART11 · Portrait Camera Lab（已上线，ART10 核心不变）
 - URL `cameraLab=1` 开启正式同源餐厅内四组镜头即时对照；Yaw=0°，默认及局部近景、存档、规则、离线 2D 不变。独立 3D renderer 缓存版本 `cb3-art11-camera`。[规格](docs/ART11_CAMERA_LAB_SPEC.md)。PR #291 / 8201f74；PR CI 47757588581、main CI 47759240953、Pages 47759239921、公网 47759240944 成功。玩家认可 D 的立体感和操作体验，外围空位交 [ART12 规划](docs/ART12_PERSPECTIVE_RESTAURANT_SPEC.md)，尚未设为默认。
 

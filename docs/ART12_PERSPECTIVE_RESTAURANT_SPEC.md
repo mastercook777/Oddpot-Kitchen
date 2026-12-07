@@ -1,7 +1,7 @@
 # ART12 · Perspective Restaurant / 餐厅空间重构
 
-- 状态：设计方向已确认；待实现。2026-12-07。本次提交仅为 L0 文档，不修改运行时或发布游戏版本。
-- 目标版本：v0.16-CB3-ART12（规划名，非已发布版本）。
+- 状态：A–E 候选实装，待完整技术与公网验收。2026-12-07。
+- 目标版本：v0.16-CB3-ART12（发布候选，待 L2 证据）。
 - 代码基线：main `8201f74bedccf64db75df2254a719bd982c3cac0` / PR #291；当前游戏核心 ART10，ART11 镜头实验 renderer `cb3-art11-camera`。依据 [ART11](ART11_CAMERA_LAB_SPEC.md) 与 [Art Bible v1.0](ODDPOT_3D_STYLE_STANDARD.md)。
 - 玩家反馈：D 方案相较其他方案差异最明显，厨房有立体感，操作手感影响不大；实机截图显示餐厅顶部、侧边及外围有较明显深色空区，初期两桌的用餐区仍偏空。D 已获方向认可，不代表 ART12 构图或性能已验收。
 
@@ -93,3 +93,10 @@
 | 2026-12-07 | ART12 先写规格入仓，尚未开始运行时代码 | 本次 L0 范围 |
 
 ART11 发布证据：PR [#291](https://github.com/mastercook777/Oddpot-Kitchen/pull/291)，main `8201f74bedccf64db75df2254a719bd982c3cac0`，[main CI 47759240953](https://github.com/mastercook777/Oddpot-Kitchen/actions/runs/47759240953)、[公网 47759240944](https://github.com/mastercook777/Oddpot-Kitchen/actions/runs/47759240944) 成功，Pages 47759239921 对应同 SHA。此证据只针对 ART11；ART12 实装偏差、测试、性能、发布与玩家验收在开发后追加。
+
+
+## 8. ART12 候选落地记录（2026-12-07）
+- A：默认 CB3 完整餐厅 D；正式取景包络由 canonical floor、桌位、厨位、门廊排队与头标计算，实验 D 保留 ART11 整壳取景；旧入口与管理近景不改。目标中心 z=8.35；初值 0.94×原正交半幅 / tan(11°)，按 .92/.90 NDC 安全包络扩大，不强制 5–8% 推近。候选 A head `ff1d2bd`，原始 ART11 D 截图 artifact 16034061796 已人工查看：顶部、门廊外有大片灰空区；A 候选专项 47775694768 的规则与构建步骤成功，浏览器证据尚未核验。B–E 在独立 A 检查点仍运行时提交，同一 dev 分支，无单独发布。
+- B–E：共享 Title 的折叶草、灌木、岩石几何，连续顶点色地表、弯曲土路、接地阶梯、墙根/切面；植被三组静态实例，无新灯和玩法碰撞。已有双烟道连接墙体；锁定中厨位改为有实体锁的储物面，开放仍用真实厨具。两桌各自平面织物分区，新增桌沿用真实 alcove。白昼高主光、晚间较低暖光、沿用原天气状态和同一 shadow map。实验与旧入口不启用新视觉组。
+- 版本：v0.16-CB3-ART12，独立 renderer 缓存 cb3-art12-diner；app/index/离线构建脚本/standalone 同步，历史 ART10 URL 自动转当前 build。未改引擎、存档字段、碰撞、Title 资源、规则或 CI 配置。离线包仅同步版本字符串和历史 URL 兼容表，待实际生成一致性门禁。
+- 验证新增：实际 Three 2/3/4 桌六视口关键对象投影；真实 WebGL 三宽同 seed ART11 D/ART12 对照、环境/锁定/桌位、draw calls/triangles 与 RAF 帧间隔；390 宽 3/4 桌成长截图。保留旧断言。软件 WebGL 结果不等于手机 FPS。真机主观验收、完整 L2、同 SHA 公网和最终性能均未宣称完成。

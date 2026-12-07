@@ -7,8 +7,8 @@
 **前一批次：** [NF07 · 连续成长回归](NF07_PROGRESSION_AUDIT_SPEC.md)，正式状态以 L2 完整证据为准。
 **前批次：** [NF09 · 食堂生机与经营真实性](NF09_LIVING_RESTAURANT_SPEC.md)，候选待 L2 证据；前批 [NF08](NF08_CREW_INTEGRATION_SPEC.md)。
 **此前批次：** [NF13 · 经营毕业回归与立绘按需预热](NF13_GRADUATION_PORTRAIT_SPEC.md)，候选待 L2；[NF12 会宴备战](NF12_APPRAISAL_READINESS_SPEC.md) 已合入 main，1B 遗迹独立专项后置。
-**下一开发批次：** [ART12 · 餐厅空间重构](ART12_PERSPECTIVE_RESTAURANT_SPEC.md)，设计方向已确认，待实现。玩家认可 ART11 D（50° / FOV22° / yaw0°）的立体感与操作体验，下一步定版 D、适配竖屏构图、补齐外围环境与室内空间；本次文档不修改代码。现有 [ART11 镜头实验](ART11_CAMERA_LAB_SPEC.md) 已正式上线，实验入口：[Camera Lab D](https://mastercook777.github.io/Oddpot-Kitchen/?render=3d&cb3=1&build=cb3-art10&cameraLab=d)。ART09 Title 美术方向冻结。
-试玩：[正式 CB3](https://mastercook777.github.io/Oddpot-Kitchen/?render=3d&cb3=1&build=cb3-art10) / [旧入口](https://mastercook777.github.io/Oddpot-Kitchen/?render=3d)，不清旧存档。
+**当前开发批次：** [ART12 · 餐厅空间重构](ART12_PERSPECTIVE_RESTAURANT_SPEC.md)，A–E 候选已实现，完整 L2 待核。玩家认可 ART11 D（50° / FOV22° / yaw0°）的立体感与操作体验，候选定版 D、适配竖屏构图、补齐外围环境与室内空间；技术与玩家验收分开。现有 [ART11 镜头实验](ART11_CAMERA_LAB_SPEC.md) 已正式上线，实验入口：[Camera Lab D](https://mastercook777.github.io/Oddpot-Kitchen/?render=3d&cb3=1&build=cb3-art12&cameraLab=d)。ART09 Title 美术方向冻结。
+试玩：[正式 CB3](https://mastercook777.github.io/Oddpot-Kitchen/?render=3d&cb3=1&build=cb3-art12) / [旧入口](https://mastercook777.github.io/Oddpot-Kitchen/?render=3d)，不清旧存档。
 按需：[当前实现](PROJECT_STATE.md) · [开发路线](ROADMAP.md) · [叙事 Bible](NARRATIVE_BIBLE.md) · [3D 标准](ODDPOT_3D_STYLE_STANDARD.md) · [规格模板](FEATURE_SPEC_TEMPLATE.md) · [发布历史](../CHANGELOG.md) · [旧主文档完整快照](archive/README.md)。产品事实以实际 main 和代码为准，历史规格按相关模块读取。
 
 - ART01-A 森林美术切片：[规格](ART01A_PROCEDURAL_FOREST_SPEC.md)。本轮只做程序化森林；候选专项已通过，正式状态以 L2 公网证据为准；视觉与真机待试玩。后续优先美术验证，不进入 Chapter 1B。
