@@ -9,7 +9,7 @@ const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
 export const RESEARCH_CAMERA_MS=650;
 export function researchCameraFrame(stage,aspect,workbench=true,plated=false){
  const prep=stage==='prep',receipt=stage==='receipt';
- const half=Math.max(receipt?(plated?1.30:.98):prep?3.0:workbench?2.25:2.0,(receipt?(plated?1.60:1.68):prep?3.65:3.05)/Math.max(.01,aspect));
+ const half=Math.max(receipt?(plated?1.30:.98):prep?3.0:workbench?2.45:2.0,(receipt?(plated?1.60:1.68):prep?3.65:3.05)/Math.max(.01,aspect));
  return {stage,pose:receipt?[3.1,5.6,6.4,.32,half]:prep?[2.25,4.7,8.6,1.05,half]:[2.25,6.7,6.5,workbench?1.18:.62,half]};
 }
 export function advanceResearchCamera(previous,target,now,reduced=false){
@@ -306,9 +306,12 @@ function makeWorkbench(T,enhanced=false,room=false){
      const local=o.root.parent.worldToLocal(source),destination=o.root.position;
      o.root.position.set(...trayTransferPose([local.x,local.y,local.z],[destination.x,destination.y,destination.z],flight.progress));}
    }
+   const trayBounds=[[-1.175,.20,-.35],[1.175,.20,-.35],[-1.175,.20,.35],[1.175,.20,.35],...pending.map(v=>[v.x,.50,0])];
+   camera.updateMatrixWorld();
+   canvas.dataset.researchTrayFramed=String(trayBounds.every(v=>{const p=prepTray.localToWorld(new T.Vector3(...v)).project(camera);return Math.abs(p.x)<.98&&Math.abs(p.y)<.98;}));
    canvas.dataset.researchTray=JSON.stringify(pending.map(v=>v.id));
    canvas.dataset.researchTrayFlights=JSON.stringify(trayContinuity.flights.map(v=>v.id));
-  }else{trayContinuity=null;delete canvas.dataset.researchTray;delete canvas.dataset.researchTrayFlights;}
+  }else{trayContinuity=null;delete canvas.dataset.researchTray;delete canvas.dataset.researchTrayFlights;delete canvas.dataset.researchTrayFramed;}
   renderer.render(scene,camera);if(r?.plated){canvas.dataset.platedType=r.plated.type;canvas.dataset.platedPieces=String(r.plated.parts.length);canvas.dataset.platedLiquid=String(serving.POT.visible&&brothSurface.visible);canvas.dataset.platedRarity=String(r.plated.rarity);canvas.dataset.platedRecipe=receiptKey.cbCandidate.recipeId;}else{delete canvas.dataset.platedType;delete canvas.dataset.platedPieces;delete canvas.dataset.platedLiquid;delete canvas.dataset.platedRarity;delete canvas.dataset.platedRecipe;}if(room&&art){canvas.dataset.researchRoom='art17';canvas.dataset.researchFlow='art17c';if(f?.preparing){const points=[[-2.73,1.41,-2.45],[-2.73,2.79,-2.45],[-1.57,1.41,-2.45],[-1.57,2.79,-2.45],[-.62,.31,1.86],[.62,.31,1.86]].map(v=>new T.Vector3(...v).project(camera));canvas.dataset.researchWindowFramed=String(points.every(p=>Math.abs(p.x)<.98&&Math.abs(p.y)<.98));}else delete canvas.dataset.researchWindowFramed;}else{delete canvas.dataset.researchRoom;delete canvas.dataset.researchFlow;delete canvas.dataset.researchWindowFramed;}canvas.dataset.workbench=art?'cb2-r2b':'legacy';canvas.dataset.cookware=f?.type||r?.type||'';canvas.dataset.researchStage=f?.preparing?'prep':r?'receipt':'live';if(r)host.style.color='transparent';else for(const child of host.children)if(child!==canvas&&child!==hint&&child.dataset.y4bHidden!=='1'){child.dataset.y4bOldVisibility=child.style.visibility;child.dataset.y4bHidden='1';child.style.visibility='hidden';}host.dataset.y4bActive='1';
  },dispose(){disposed=true;detach();for(const g of geos)g.dispose();for(const m of mats)m.dispose();renderer.dispose();renderer.forceContextLoss();}};
 }
