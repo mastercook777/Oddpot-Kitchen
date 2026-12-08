@@ -4,6 +4,26 @@ import {ING as ART20_ING} from '../src/data.js';
 import {checkPortraitCapture} from './check-portrait-capture.mjs';
 import {assertCelestialPixels} from './check-celestial-pixels.mjs';
 import {chromium} from 'playwright';import assert from 'node:assert/strict';import {spawn} from 'node:child_process';import {mkdir,readFile,writeFile} from 'node:fs/promises';import {stageCB3Migration,activateCB3,newCB3Trial,newGame,createService,setServicePaused,tick,beginLiveResearch,dropLiveIngredient,enterField,buildFieldMap,resumeBreak,closeService,advanceDay,serviceDayPlan,currentServiceEvent,chooseServiceEvent,ldLifeOffer,prepareLDLife,ldRestaurantGrowth,SERVICE_EVENT_POOL} from '../src/engine.js';import {startActionField} from '../src/field_v04.js';
+import * as T from 'three';
+function assertART20Range(contact){assert.ok(contact);assert.ok(Math.abs(contact.baseBottom-.04)<.001);assert.equal(Object.keys(contact.contacts).length,4);for(const [id,part] of Object.entries(contact.contacts)){assert.ok(Math.abs(part.bottom-contact.top)<.001,id+' range contact');assert.ok(Math.abs(part.top-part.vessel)<.001,id+' vessel contact');}}
+import {makeLDGrowthDisplay} from '../src/three_y2_diner.js';
+import {makeLD02Weather} from '../src/three_ld02_weather.js';
+import {ldFxRain,ldFxRipple,ldFxSplash} from '../src/restaurant_scene_v075.js';
+import {makeT1World} from '../src/three_t1_exterior.js';
+import {oddpotCelestialAt} from '../src/celestial_clock.js';
+import {y2Layout,y2CameraFrame,y2ApplyCamera,y2CameraExperiment,Y2_CAMERA_PROFILES,y2Art12Camera,y2Art12Envelope,ART13A_NEAR_POCKETS,art13aFireflyPositions} from '../src/three_y2_diner.js';
+import {makeChefZ2c9} from '../src/three_z2c9_kett.js';
+import {makeChefZ2c9b} from '../src/three_z2c9b_kett.js';
+import {makeChefY2} from '../src/three_y2b_chef.js';
+import {roundedFactory} from '../src/three_y1_models.js';
+import {createWeaponRig} from '../src/three_y3b_weapon_pose.js';
+import {LD_BODY,makeLivingCrew} from '../src/three_ld01_crew.js';
+import {createServiceRig as ldServiceRig} from '../src/three_y4a_service.js';
+import {selectWebglGroup,includesWebglGroup} from './webgl-groups.mjs';
+const selectedWebglGroup=selectWebglGroup(process.argv.slice(2));
+const runWebgl=group=>includesWebglGroup(selectedWebglGroup,group);
+console.log('WebGL coverage selection: '+selectedWebglGroup);
+if (runWebgl('geometry')) { // webgl:geometry:start
 // Exercise the production clock expression with low-frame-rate timestamps.
 {
  const source=await readFile(new URL('../src/app.js',import.meta.url),'utf8');
@@ -14,26 +34,19 @@ import {chromium} from 'playwright';import assert from 'node:assert/strict';impo
  let total=0,last=0;for(const now of [400,1000,1800,2800]){total+=elapsed(now,last);last=now;}assert.equal(total,2800);
 }
 // Actual Three.js transforms, all eight equipment/level pairs on the new hero.
-import * as T from 'three';
 {
  assert.deepEqual([...ART20_INGREDIENT_IDS].sort(),Object.keys(ART20_ING).sort());
  for(const id of ART20_INGREDIENT_IDS){const art=makeIngredientArt(T,id),bounds=new T.Box3().setFromObject(art.root),size=bounds.getSize(new T.Vector3());assert.ok(size.x>.05&&size.y>.05&&size.z>.05&&size.x<.8&&size.y<.6&&size.z<.8,'ART20 real ingredient geometry '+id+' '+size.toArray());let meshes=0;art.root.traverse(m=>{if(m.isMesh){meshes++;assert.ok(m.geometry.attributes.position.count>0);}});assert.ok(meshes>=2,id);for(const m of art.materials)m.dispose();for(const g of art.geometries)g.dispose();}
  console.log('ART20 real Three.js geometry covers all registered ingredients');
 }
-function assertART20Range(contact){assert.ok(contact);assert.ok(Math.abs(contact.baseBottom-.04)<.001);assert.equal(Object.keys(contact.contacts).length,4);for(const [id,part] of Object.entries(contact.contacts)){assert.ok(Math.abs(part.bottom-contact.top)<.001,id+' range contact');assert.ok(Math.abs(part.top-part.vessel)<.001,id+' vessel contact');}}
-import {makeLDGrowthDisplay} from '../src/three_y2_diner.js';
 {
  const s=newCB3Trial(42),g=makeLDGrowthDisplay(T);assert.deepEqual(g.update(s),[]);assert.ok(Object.values(g.parts).every(p=>!p.visible));
  s.chapterProgress.stars=2;s.bossCleared={spore_king:true};s.guestRelationships.mushroom_ami={wishStage:2};s.history=Array.from({length:5},()=>({served:6}));const ids=g.update(s);assert.deepEqual(ids,['star1','star2','spore_king','mushroom_ami','flowers','lantern']);assert.ok(g.parts.shelf.visible);assert.equal(g.parts.star3.visible,false);for(const id of ids){const p=g.parts[id];let meshes=0;p.traverse(o=>{if(o.isMesh){meshes++;assert.ok(o.geometry.attributes.position.count>0);}});assert.ok(meshes>0);assert.ok(p.visible);}
  console.log('LD04BC actual Three.js earned growth meshes and visibility');
 }
-import {makeLD02Weather} from '../src/three_ld02_weather.js';
-import {ldFxRain,ldFxRipple,ldFxSplash} from '../src/restaurant_scene_v075.js';
 {
  const scene=new T.Scene(),fx=makeLD02Weather(T,scene),bounds={x:0,z:0,w:12,d:18};fx.update('rain',5,bounds);assert.ok(fx.splashes.visible&&fx.splashes.count>50,'actual splash mesh has visible geometry');const m=new T.Matrix4(),p=new T.Vector3(),q=new T.Quaternion(),scale=new T.Vector3();fx.splashes.getMatrixAt(0,m);m.decompose(p,q,scale);assert.ok(p.y>.025&&scale.y>.01,'upward droplet is above ground and not zero-size');const geo=fx.lines.geometry;let count=0,rings=0;for(let i=0;i<280;i++){const r=ldFxRain(i,5,bounds);if(r.falling)count+=2;if(ldFxRipple(r,i)){rings++;count+=20;}for(let j=0;j<3;j++)if(ldFxSplash(r,i,j))count+=2;}assert.ok(rings>30);assert.equal(geo.drawRange.count,count,'actual open splash and miniature ring geometry');assert.ok(count<=geo.attributes.position.count,'bounded line buffer');fx.update('clear',5,bounds);assert.equal(fx.splashes.count,0);assert.equal(fx.splashes.visible,false);fx.update('rain',5,bounds,{reduced:true});assert.equal(fx.splashes.count,0);console.log('LD02D real Three.js splash and miniature ripple geometry');
 }
-import {makeT1World} from '../src/three_t1_exterior.js';
-import {oddpotCelestialAt} from '../src/celestial_clock.js';
 {
  const world=makeT1World(T);world.resize(390,844);world.update(0,0,false,{mode:'title',hour:8.5,progress:0});
  assert.ok(world.scene.getObjectByName('t2-cauldron-crown'));assert.ok(world.scene.getObjectByName('t2-oddpot-hanging-sign'));assert.ok(world.sun.castShadow);assert.equal(world.door.rotation.y,0);
@@ -201,12 +214,6 @@ import {oddpotCelestialAt} from '../src/celestial_clock.js';
  world.scene.traverse(o=>{if(o.isInstancedMesh)o.dispose();o.geometry?.dispose();if(o.material){for(const m of [].concat(o.material))m.dispose();}});
 }
 
-import {y2Layout,y2CameraFrame,y2ApplyCamera,y2CameraExperiment,Y2_CAMERA_PROFILES,y2Art12Camera,y2Art12Envelope,ART13A_NEAR_POCKETS,art13aFireflyPositions} from '../src/three_y2_diner.js';
-import {makeChefZ2c9} from '../src/three_z2c9_kett.js';
-import {makeChefZ2c9b} from '../src/three_z2c9b_kett.js';
-import {makeChefY2} from '../src/three_y2b_chef.js';
-import {roundedFactory} from '../src/three_y1_models.js';
-import {createWeaponRig} from '../src/three_y3b_weapon_pose.js';
 // Actual Three projection: shared management view; table close-up keeps the same scale.
 for(const [w,h] of [[320,210],[375,245],[390,260],[475,315],[320,320],[320,110]])for(const count of [2,3,4]){
  const layout=y2Layout({phase:'upgrade',dining:{tableCount:count},kitchen:{thirdUnlocked:count===4}}),prep=y2CameraFrame('prep',w,h,layout),f=y2CameraFrame('upgrade',w,h,layout,'tables'),camera=new T.OrthographicCamera(-1,1,1,-1,.1,60);
@@ -291,8 +298,6 @@ for(const type of ['WOK','POT','GRILL','STEAM'])for(const level of [1,2])for(let
 console.log('Z2c12 original chef rig samples',liveSamples);
 
 // LD01A2: exercise production animal geometry and variable limb-length IK with real Three.
-import {LD_BODY,makeLivingCrew} from '../src/three_ld01_crew.js';
-import {createServiceRig as ldServiceRig} from '../src/three_y4a_service.js';
 {
  const rounded=roundedFactory(T);
  for(const [id,profile] of Object.entries(LD_BODY)){
@@ -318,12 +323,19 @@ import {createServiceRig as ldServiceRig} from '../src/three_y4a_service.js';
  console.log('LD01A2 all nine actual Three rigs and thirteen motion modes verified');
 }
 
-const url='http://127.0.0.1:5189/',out='docs/screenshots/y4c-3d';await mkdir(out,{recursive:true});
-const server=spawn(process.execPath,['node_modules/vite/bin/vite.js','--host','127.0.0.1','--port','5189','--strictPort'],{stdio:'ignore'});const wait=ms=>new Promise(r=>setTimeout(r,ms));let browser;
+} // webgl:geometry:end
+if (selectedWebglGroup !== 'geometry') {
+const port=Number(process.env.ODDPOT_WEBGL_PORT||5189);assert.ok(Number.isInteger(port)&&port>1024&&port<65536,'valid isolated test port');const url='http://127.0.0.1:'+port+'/',out='docs/screenshots/y4c-3d';await mkdir(out,{recursive:true});
+const server=spawn(process.execPath,['node_modules/vite/bin/vite.js','--host','127.0.0.1','--port',String(port),'--strictPort'],{stdio:'ignore'});const wait=ms=>new Promise(r=>setTimeout(r,ms));let browser;
 try{for(let i=0;i<60;i++){try{if((await fetch(url)).ok)break;}catch{}await wait(250);}
 browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH||'/usr/bin/google-chrome',args:['--no-sandbox','--disable-dev-shm-usage','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+if (runWebgl('cooking')) { // webgl:ingredient-icons:start
  await renderArt20Icons(browser,url,'candidate-evidence/art20-icons',{emit:process.env.GITHUB_REF_NAME?.startsWith('checkpoint/3d/art20')});
+} // webgl:ingredient-icons:end
+if (runWebgl('title')) { // webgl:portrait-capture:start
 await checkPortraitCapture(browser,url,out+'/portrait-capture',{local:true});
+} // webgl:portrait-capture:end
+if (runWebgl('diner')) { // webgl:room-growth-appraisal:start
 // Same fixture, actual WebGL, lab D vs regular CB3 entry.
 for(const width of [320,390,430]){
  const page=await browser.newPage({viewport:{width,height:width===390?844:Math.round(width*1.95)},deviceScaleFactor:1,isMobile:true,hasTouch:true});
@@ -427,7 +439,9 @@ for(const count of [3,4]){
   console.log('NF11 WebGL shell batching and appraiser frame samples',JSON.stringify({shell,frames}));
  }finally{await page.close();}
 }
+} // webgl:room-growth-appraisal:end
 
+if (runWebgl('title')) { // webgl:night-title:start
 // Actual 3D night title through production entry and a real engine fixture.
 {
  const nightPage=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true});
@@ -438,6 +452,8 @@ for(const count of [3,4]){
   await assertCelestialPixels(nightPage,'moon',out+'/cb3-t23d-night-title.png');
  }finally{await nightPage.close();}
 }
+} // webgl:night-title:end
+if (runWebgl('diner')) { // webgl:night-weather:start
 // ART13: actual production service renderer, clear night and one exterior particle batch.
 {
  const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true});
@@ -471,6 +487,8 @@ for(const count of [3,4]){
    await page.screenshot({path:out+'/ld02d-rain-night-splashes.png'});assert.deepEqual(errors,[]);console.log('LD02C real rainy night: four subtle tabletop light sources enabled');
  }finally{await page.close();}
 }
+} // webgl:night-weather:end
+if (runWebgl('boot')) { // webgl:fallback:start
 // ART21: WebGL genuinely unavailable, not a slow network.
 {
  const p=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true});
@@ -496,6 +514,8 @@ for(const count of [3,4]){
   await p.screenshot({path:out+'/art21-unrecoverable-webgl-title.png'});
  }finally{await p.close();}
 }
+} // webgl:fallback:end
+if (runWebgl('boot')) { // webgl:delayed-start-retry-weather-entry:start
 // LD01A2 isolated save: do not reuse the night title's persistent init script.
 {
  const crewPage=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true});const crewErrors=[];
@@ -571,6 +591,8 @@ for(const count of [3,4]){
   assert.deepEqual(crewErrors,[]);
  }catch(e){console.log('LD01A2 fixture diagnostics',await crewPage.locator('canvas').evaluateAll(cs=>cs.map(c=>({...c.dataset}))),await crewPage.locator('main').innerText().catch(()=>''),crewErrors);throw e;}finally{await crewPage.close();}
 }
+} // webgl:delayed-start-retry-weather-entry:end
+if (runWebgl('diner')) { // webgl:daily-mailbox:start
 // LD03B: actual engine-generated previous day, then real browser panels and persisted report.
 {
  const s=newCB3Trial(15741);s.onboarding.enabled=false;s.dining.tableCount=4;for(const k of Object.keys(s.inventory))s.inventory[k]=100;
@@ -607,6 +629,8 @@ for(const count of [3,4]){
  }
  console.log('LD04D actual two-day mailbox, menu/prep summaries, and gift visible at 320/375/390');
 }
+} // webgl:daily-mailbox:end
+if (runWebgl('field')) { // webgl:departure-weather:start
 // LD04D: actual weather geometry on the real departure renderer, no fourth row,
  // three real equipment targets including GRILL on mobile short and tall screens.
 {
@@ -674,6 +698,8 @@ for(const count of [3,4]){
  }
  console.log('LD04D actual departure weather clear/rain/mist/breeze and short-screen GRILL targets');
 }
+} // webgl:departure-weather:end
+if (runWebgl('diner')) { // webgl:noticeboard-events-developer:start
 // LD04G real porch props and shared full-room rectangle.
 {
  for(const [width,height] of [[320,568],[375,667],[390,844]]){
@@ -814,6 +840,8 @@ for(const count of [3,4]){
  }finally{await page.close();}
  console.log('DEVTOOLS01 console, direct NF, reload, real reward, fresh replay, day/star/weather and exact isolated saves');
 }
+} // webgl:noticeboard-events-developer:end
+if (runWebgl('field')) { // webgl:companion-thrust:start
 // NF04D1 actual long-fork renderer: both hands on the forward shaft through the hit pose.
 {
  const s=newCB3Trial(17);s.onboarding.enabled=false;s.phase='field';s.nfStory={version:1,completed:['hearth.day1.opening'],boarJoined:true};s.kitchen.grillOwned=true;
@@ -827,6 +855,8 @@ for(const count of [3,4]){
  }finally{await page.close();}
  console.log('NF04D1 real boar two-hand forward thrust and attached shaft');
 }
+} // webgl:companion-thrust:end
+if (runWebgl('title')) { // webgl:icon-hero-ateliers:start
 // Actual authored path parsing and canvas color coverage, independent of game save.
 const atelier=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:2,isMobile:true,hasTouch:true});const artErrors=[];atelier.on('pageerror',e=>artErrors.push(e.message));await atelier.goto(url+'icon-atelier.html');await atelier.waitForFunction(()=>document.documentElement.dataset.artReady==='hearthcraft');
 assert.equal(await atelier.locator('.sample').count(),31);assert.equal(await atelier.locator('svg[data-icon-art="hearthcraft"]').count(),93);
@@ -840,6 +870,7 @@ for(const [model,label] of [[0,'Z2c5'],[1,'Z2c6'],[2,'Z2c7'],[3,'Z2c9'],[4,'Z2c9
 for(const angle of [0,90,180,45]){await heroPage.locator('[data-angle="'+angle+'"]').click();await heroPage.waitForFunction(a=>document.querySelector('#status')?.textContent.endsWith(a+'°'),angle);}
 await heroPage.locator('#idle').click();await heroPage.waitForFunction(()=>document.querySelector('#status')?.textContent.includes('Idle'));await heroPage.locator('#idle').click();
 assert.deepEqual(heroErrors,[]);await heroPage.close();
+} // webgl:icon-hero-ateliers:end
 async function checkR43aCard(page){
  const q=await page.evaluate(()=>{const hero=document.querySelector('.r43-hero'),modal=hero.closest('.cb3-result-modal'),stage=modal.closest('.stage'),art=hero.querySelector('canvas'),ribbon=hero.querySelector('.cb3-card-ribbon'),cost=hero.querySelector('.cb3-cost'),button=modal.querySelector('[data-act="cb3-collect"]'),r=e=>{const a=e.getBoundingClientRect();return {x:a.x,y:a.y,w:a.width,h:a.height,bottom:a.bottom,right:a.right}},cs=e=>getComputedStyle(e);return {modal:r(modal),stage:r(stage),art:r(art),button:r(button),cardBorder:cs(hero).borderTopColor,ribbonBorder:cs(ribbon).borderTopColor,ribbonColor:cs(ribbon).color,cardBackground:cs(hero).backgroundImage,modalRadius:parseFloat(cs(modal).borderTopLeftRadius),cost:cost.textContent,costCount:hero.querySelectorAll('[aria-label^="Cost "]').length,rarity:art.dataset.platedRarity,buttonHit:button.contains(document.elementFromPoint(r(button).x+r(button).w/2,r(button).y+r(button).h/2))};});
  const colors=['','rgb(166, 166, 166)','rgb(103, 169, 103)','rgb(85, 154, 221)','rgb(172, 131, 219)','rgb(225, 164, 74)'];
@@ -865,12 +896,14 @@ async function checkThumb(page,world,pad){
  }finally{await client.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await client.detach();}
  await page.waitForFunction(p=>!document.querySelector(p)?.classList.contains('active'),pad,{timeout:4000});
 }
+if (['all','diner','cooking','journey','field','recovery'].includes(selectedWebglGroup)) {
 for(const [width,height] of [[320,568],[375,667],[390,844]]){
  let page;const errors=[];
  async function load(s,gate=null){if(page)await page.close();page=await browser.newPage({viewport:{width,height},deviceScaleFactor:2,isMobile:true,hasTouch:true});page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='warning'||m.type()==='error')console.log('browser',m.text());if(/Shader Error|VALIDATE_STATUS|GL_INVALID_OPERATION.*program/i.test(m.text()))errors.push(m.text());});
  await page.route('https://cdn.jsdelivr.net/npm/three@0.170.0/build/**',async route=>{const name=new URL(route.request().url()).pathname.split('/').at(-1);if(!/^three[.a-z]+\.js$/.test(name))return route.abort();await route.fulfill({status:200,contentType:'text/javascript',headers:{'access-control-allow-origin':'*'},body:await readFile('node_modules/three/build/'+name,'utf8')});});
  if(gate)await page.route(/\/src\/three_y2_diner\.js\?v=cb3-art21-diner(?:&.*)?$/,async route=>{await gate;await route.continue();});
  await page.addInitScript(s=>localStorage.setItem('oddpot-prototype-v04',JSON.stringify(s)),s);await page.goto(url+'?render=3d',{waitUntil:'domcontentloaded'});}
+if (runWebgl('diner')) { // webgl:legacy-service-growth-report:start
  // Growth preview must render actual geometry and update after a real purchase.
  const growth=newGame(15742);growth.onboarding.enabled=false;growth.phase='upgrade';growth.day=3;growth.reputation=2;growth.coins=500;
  await load(growth);const growth3d=page.locator('.ui2-room-host canvas[data-phase="upgrade"]');
@@ -928,6 +961,8 @@ for(const [width,height] of [[320,568],[375,667],[390,844]]){
  const reportCanvas=page.locator('.ui2-room-host canvas[data-view="restaurant"]'),reportBox=await reportCanvas.boundingBox(),ledgerBox=await page.locator('.z2d2-report-layout .z2c10-ledger').boundingBox();
  assert.ok(reportBox.height>=100&&ledgerBox.y>=reportBox.y&&ledgerBox.y+ledgerBox.height<=reportBox.y+reportBox.height+1);assert.equal(await reportCanvas.getAttribute('data-order-count'),'0');assert.equal(await reportCanvas.getAttribute('data-guest-count'),'0');
  await page.screenshot({path:out+'/z2d2-report-'+width+'.png'});
+} // webgl:legacy-service-growth-report:end
+if (runWebgl('cooking')) { // webgl:legacy-research-workbench:start
  const c=newGame(15742);c.onboarding.enabled=false;c.phase='research';assert.ok(beginLiveResearch(c,['mushroom','garlic'],'WOK'));assert.ok(dropLiveIngredient(c,'mushroom'));await load(c);await page.waitForFunction(()=>document.documentElement.dataset.oddpotResearch3d==='active',null,{timeout:20000});assert.ok(await page.locator('canvas[data-oddpot-research="3d"]').count());assert.ok(await page.locator('[data-live-drop="garlic"]').isEnabled());await page.locator('[data-live-drop="garlic"]').click();await page.waitForFunction(()=>document.querySelector('[data-live-drop="garlic"]')?.disabled);await page.screenshot({path:out+'/research-'+width+'.png'});
 
 
@@ -952,8 +987,10 @@ for(const [width,height] of [[320,568],[375,667],[390,844]]){
   await page.locator('[data-act="to-menu"]').click();await page.locator('.ui2-room-dock [data-act="ui2-menu"]').click();assert.match(await page.locator('.sheet .menu-title').innerText(),/Cost/);
   await page.screenshot({path:out+'/formal-cb3-deck-'+v+'-'+width+'.png'});
  }
+} // webgl:legacy-research-workbench:end
 
 
+if (runWebgl('journey')) { // webgl:formal-first-day-cookware-and-camera:start
  // New actual entry: no injected gameplay fixture, same formal game and independent storage.
  if(width===375){
   // Avoid running a second, unrelated live software-WebGL scene concurrently.
@@ -1158,7 +1195,9 @@ for(const [width,height] of [[320,568],[375,667],[390,844]]){
  }
 
  }
+} // webgl:formal-first-day-cookware-and-camera:end
 
+if (runWebgl('field')) { // webgl:legacy-departure-biomes-skills:start
  const expedition=newGame(15742);expedition.onboarding.enabled=false;expedition.phase='field';expedition.kitchen.mastery={...expedition.kitchen.mastery,POT:2};await load(expedition);
  await page.waitForFunction(()=>document.documentElement.dataset.oddpotDeparture3d==='active',null,{timeout:20000});
  const landArt=page.locator('canvas[data-oddpot-departure="landscape"]'),toolArt=page.locator('canvas[data-oddpot-departure="equipment"]');
@@ -1199,6 +1238,8 @@ for(const [width,height] of [[320,568],[375,667],[390,844]]){
   await page.screenshot({path:out+'/skill-'+type+'-'+width+'.png'});
   if(type==='GRILL'){q.attackCd=0;await load(f);await page.waitForFunction(()=>{const c=document.querySelector('canvas[data-oddpot-forest="3d"]');return c?.dataset.forkAxial==='1'&&['thrust','extension'].includes(c.dataset.forkPhase)&&c.dataset.fluidKinds.includes('thrust');},null,{timeout:10000,polling:'raf'});assert.ok(Number(await page.locator('canvas[data-oddpot-forest="3d"]').getAttribute('data-fork-grip-error'))<.0001);const axis=(await page.locator('canvas[data-oddpot-forest="3d"]').getAttribute('data-fork-axis')).split(',').map(Number);assert.ok(Math.abs(axis[1])<.001,'real shaft horizontal at extension');await page.screenshot({path:out+'/fork-thrust-'+width+'.png'});}
  }
+} // webgl:legacy-departure-biomes-skills:end
+if (runWebgl('recovery')) { // webgl:delayed-renderer-and-scene-transition:start
  if(width===375){
   const home=newGame(15742);home.onboarding.enabled=false;home.phase='forecast';let release;const gate=new Promise(r=>release=r);
   await load(home,gate);
@@ -1215,6 +1256,9 @@ for(const [width,height] of [[320,568],[375,667],[390,844]]){
   await page.waitForFunction(()=>document.documentElement.dataset.oddpotResearch3d==='active',null,{timeout:20000});
   assert.equal(await page.evaluate(()=>window.__y6aTransitionToken),'one-document');assert.equal(await page.locator('canvas[data-guest-count]').count(),0);await page.screenshot({path:out+'/y6a-home-to-research.png'});
  }
- assert.deepEqual(errors,[]);await page.close();
+} // webgl:delayed-renderer-and-scene-transition:end
+ assert.deepEqual(errors,[]);if(page)await page.close();
+}
 }
 }finally{await browser?.close();server.kill();}
+}

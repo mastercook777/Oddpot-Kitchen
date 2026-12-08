@@ -9,7 +9,7 @@ permissions:
   contents: read
   actions: read
 concurrency:
-  group: release-ci-${{ github.event.pull_request.number || github.ref }}
+  group: release-ci-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: true
 jobs:
   scope:
@@ -18,6 +18,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       mode: ${{ steps.classify.outputs.mode }}
+      shadow_hash: ${{ steps.shadow.outputs.hash }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -25,6 +26,12 @@ jobs:
           persist-credentials: false
       - id: classify
         run: node scripts/devops-change-scope.mjs
+      - id: shadow
+        run: node scripts/devops-risk-shadow.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: risk-shadow-evidence
+          path: ci-evidence/
   documents:
     name: Document checks
     needs: scope
@@ -264,6 +271,86 @@ jobs:
             chrome: true
             fonts: false
             three: true
+          - name: webgl-shadow-geometry
+            commands: |
+              node scripts/check-y4c-3d.mjs --group geometry
+            artifact: oddpot-webgl-shadow-geometry
+            paths: |
+              docs/screenshots/y4c-3d/
+              candidate-evidence/art20-icons/
+            chrome: true
+            fonts: false
+            three: true
+          - name: webgl-shadow-boot
+            commands: |
+              node scripts/check-y4c-3d.mjs --group boot
+            artifact: oddpot-webgl-shadow-boot
+            paths: |
+              docs/screenshots/y4c-3d/
+              candidate-evidence/art20-icons/
+            chrome: true
+            fonts: false
+            three: true
+          - name: webgl-shadow-title
+            commands: |
+              node scripts/check-y4c-3d.mjs --group title
+            artifact: oddpot-webgl-shadow-title
+            paths: |
+              docs/screenshots/y4c-3d/
+              candidate-evidence/art20-icons/
+            chrome: true
+            fonts: false
+            three: true
+          - name: webgl-shadow-diner
+            commands: |
+              node scripts/check-y4c-3d.mjs --group diner
+            artifact: oddpot-webgl-shadow-diner
+            paths: |
+              docs/screenshots/y4c-3d/
+              candidate-evidence/art20-icons/
+            chrome: true
+            fonts: false
+            three: true
+          - name: webgl-shadow-cooking
+            commands: |
+              node scripts/check-y4c-3d.mjs --group cooking
+            artifact: oddpot-webgl-shadow-cooking
+            paths: |
+              docs/screenshots/y4c-3d/
+              candidate-evidence/art20-icons/
+            chrome: true
+            fonts: false
+            three: true
+          - name: webgl-shadow-field
+            commands: |
+              node scripts/check-y4c-3d.mjs --group field
+            artifact: oddpot-webgl-shadow-field
+            paths: |
+              docs/screenshots/y4c-3d/
+              candidate-evidence/art20-icons/
+            chrome: true
+            fonts: false
+            three: true
+          - name: webgl-shadow-recovery
+            commands: |
+              node scripts/check-y4c-3d.mjs --group recovery
+            artifact: oddpot-webgl-shadow-recovery
+            paths: |
+              docs/screenshots/y4c-3d/
+              candidate-evidence/art20-icons/
+            chrome: true
+            fonts: false
+            three: true
+          - name: webgl-shadow-journey
+            commands: |
+              node scripts/check-y4c-3d.mjs --group journey
+            artifact: oddpot-webgl-shadow-journey
+            paths: |
+              docs/screenshots/y4c-3d/
+              candidate-evidence/art20-icons/
+            chrome: true
+            fonts: false
+            three: true
     steps:
       - uses: actions/checkout@v4
         with:
@@ -319,6 +406,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           CHANGE_MODE: ${{ needs.scope.outputs.mode }}
+          RISK_SHADOW_HASH: ${{ needs.scope.outputs.shadow_hash }}
           SCOPE_RESULT: ${{ needs.scope.result }}
           DOCS_RESULT: ${{ needs.documents.result }}
           CORE_RESULT: ${{ needs.core.result }}
