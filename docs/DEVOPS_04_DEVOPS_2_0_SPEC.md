@@ -93,3 +93,6 @@ Baseline original WebGL source blob `ca115d48c81b217466a71bb8fc330a4e344fcdc1` (
 | journey | formal-first-day-cookware-and-camera 957–1160 |
 
 Validation pending: Node syntax/fixture tests, full old aggregate + all eight actual-browser shards on identical PR tree, actual durations, screenshot review and main/public. No risk-tier fast path enabled; no PR/main reuse. Local git clone blocked by DNS; remote GitHub CI required. No claim of latency improvement before comparison.
+
+### B1 — Conservative risk classification in shadow only (candidate)
+Separate rule file and actual Git tree evidence; initial allowlist admits only existing ART21 inline CSS hex-paint substitutions (all other markup/scripts byte-identical) and existing named title-palette declarations (only quoted hex colours). Everything else remains full, including layout/geometry changes, shared/mixed modules, test/CI/classifier edits and assets. Shadow recommendation is never used to skip tests. Gate independently recomputes the exact plan hash and rejects a mismatch; scope job records evidence and summary. Main CI concurrency is now keyed by commit, PR CI by number, so unrelated main pushes do not cancel each other. Tests use actual temporary Git repos and explicit negative cases. No tier is enabled until browser and safety evidence are verified.

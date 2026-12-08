@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "visual": {
+    "path": "index.html",
+    "selectors": [
+      ".art21-boot-stage",
+      "#art21-keyart",
+      ".art21-boot-stage:after",
+      "#art21-boot-logo",
+      ".art21-boot-info",
+      "#app .t1-screen[data-art21-fallback]",
+      "#app .t1-screen[data-art21-fallback]:before",
+      "#app .t1-screen[data-art21-fallback]:after"
+    ],
+    "jobs": [
+      "Core build and rules",
+      "webgl-shadow-boot",
+      "webgl-shadow-title"
+    ]
+  },
+  "module": {
+    "path": "src/three_t1_exterior.js",
+    "prefixes": [
+      " const grass=material(",
+      " const gp=terrainGeo.attributes.position,",
+      " const mossTint=new T.Color(",
+      " const nearLeaf=material(",
+      " const artStone=material(",
+      " const cloudMat=material(",
+      " const sky=new T.HemisphereLight(",
+      " const bgDay=new T.Color("
+    ],
+    "jobs": [
+      "Core build and rules",
+      "webgl-shadow-geometry",
+      "webgl-shadow-boot",
+      "webgl-shadow-title",
+      "webgl-shadow-diner",
+      "webgl-shadow-journey",
+      "webgl-shadow-recovery"
+    ]
+  }
+}
