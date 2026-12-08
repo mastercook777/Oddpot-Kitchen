@@ -54,7 +54,7 @@ async function boot(){
  try{
   if(requested3d)start3D();
   status.textContent='正在初始化游戏与读取存档…';
-  await withTimeout(import('./src/app.js?v=0.15.0-alpha.11-v016-cb3-art18'),20000);
+  await withTimeout(import('./src/app.js?v=0.15.0-alpha.11-v016-cb3-art18-cta1'),20000);
   if(globalThis.__oddpotAppVersion!==build)throw new Error('游戏资源版本不一致，请重新加载');
   if(!document.getElementById('app').childElementCount)throw new Error('游戏界面未初始化');
   globalThis.__oddpotBuild.boot='ready';
