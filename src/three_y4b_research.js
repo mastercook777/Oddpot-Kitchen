@@ -11,7 +11,7 @@ export const RESEARCH_CAMERA_MS=650;
 export function researchCameraFrame(stage,aspect,workbench=true,plated=false){
  const prep=stage==='prep',receipt=stage==='receipt';
  const half=Math.max(receipt?(plated?1.30:.98):prep?2.65:workbench?1.95:2.0,(receipt?(plated?1.60:1.68):prep?2.84:2.03)/Math.max(.01,aspect));
- return {stage,pose:receipt?[3.1,5.6,6.4,.32,half]:prep?[.55,5.4,8.6,1.27,half]:[.65,10,5.5,workbench?-.10:.62,half]};
+ return {stage,pose:receipt?[3.1,5.6,6.4,.32,half]:prep?[0,5.4,Math.hypot(.55,8.6),1.27,half]:[0,10,Math.hypot(.65,5.5),workbench?-.10:.62,half]};
 }
 export function advanceResearchCamera(previous,target,now,reduced=false){
  const direct=()=>({stage:target.stage,pose:[...target.pose],from:[...target.pose],start:now,progress:1});
@@ -382,6 +382,8 @@ function makeWorkbench(T,enhanced=false,room=false){
    }
    const trayBounds=[[-1.175,.20,-.35],[1.175,.20,-.35],[-1.175,.20,.35],[1.175,.20,.35],...pending.map(v=>[v.x,.50,0])];
    camera.updateMatrixWorld();
+   const a=range.localToWorld(new T.Vector3(-1.84,.55,1.415)),b=range.localToWorld(new T.Vector3(1.84,.55,1.415)),axis=b.clone().sub(a).normalize(),workAxis=work.localToWorld(new T.Vector3(1,0,0)).sub(work.localToWorld(new T.Vector3())).normalize();
+   const ap=a.project(camera),bp=b.project(camera);canvas.dataset.art20RangeAxisError=String(axis.distanceTo(workAxis));canvas.dataset.art20RangeScreenSlope=String(Math.abs(ap.y-bp.y)/Math.max(.001,Math.abs(ap.x-bp.x)));
    canvas.dataset.researchTrayFramed=String(trayBounds.every(v=>{const p=prepTray.localToWorld(new T.Vector3(...v)).project(camera);return Math.abs(p.x)<.98&&Math.abs(p.y)<.98;}));
    canvas.dataset.researchTray=JSON.stringify(pending.map(v=>v.id));
    canvas.dataset.researchTrayFlights=JSON.stringify(trayContinuity.flights.map(v=>v.id));
