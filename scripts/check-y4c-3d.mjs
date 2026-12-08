@@ -983,6 +983,7 @@ for(const [width,height] of [[320,568],[375,667],[390,844]]){
   const art17bLivePose=JSON.parse(await art.getAttribute('data-research-camera-pose'));assert.ok(art17bLivePose[1]>art17bPrepPose[1]&&art17bLivePose[2]<art17bPrepPose[2]);
   await trial.screenshot({path:out+'/art17b-live-camera-'+width+'.png'});
   assert.deepEqual(JSON.parse(await art.getAttribute('data-research-tray')),['chicken','chili']);
+  assert.equal(await art.getAttribute('data-research-tray-framed'),'true','live camera must contain the physical tray');
   await trial.locator('[data-live-drop="chicken"]').click();
   await trial.waitForFunction(()=>document.querySelector('canvas[data-research-stage="live"]')?.dataset.researchTray==='["chili"]',null,{timeout:10000});
   await trial.locator('[data-live-drop="chili"]').click();
