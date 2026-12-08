@@ -89,36 +89,60 @@ export function nfPortraitAsset(kind,speaker,actorId){
  const p=Object.hasOwn(NF02B_IDENTITIES,kind)?NF02B_IDENTITIES[kind]:null;
  return p&&(actorId?actorId===p[1]:speaker===p[0])?p[1]:null;
 }
-export function nfPortraitMarkup(kind,speaker,actorId){
+export function nfPortraitMarkup(kind,speaker,actorId,managed=false){
  let art='';if(kind==='appraiser'&&speaker==='评鉴师')art=nfAppraiserBust();else if(kind==='chef')art=nfKettBust();else if(kind==='family')art=nfMushroomBust();else if(kind==='regular')art=nfSlimeBust();else if(kind==='adventurer')art=nfAnimalBust('dwarf',false);else if(kind==='mushroom')art=nfMushroomBust(true);else if(Object.hasOwn(NF_BUST_PALETTES,kind))art=nfAnimalBust(kind);else return '';
  const fallback='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 220" data-nf-portrait="'+kind+'" aria-hidden="true" focusable="false">'+art+'</svg>';
  const asset=nfPortraitAsset(kind,speaker,actorId);if(!asset)return fallback;
+ if(managed)return '<span data-nf-managed="'+asset+'" data-nf-kind="'+kind+'" class="nf-raster-fallback">'+fallback+'</span>';
  return '<img data-nf-portrait="'+kind+'" data-nf-asset="'+asset+'" src="'+NF02B_URLS[asset]+'" alt="" width="768" height="1024" decoding="async" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span class="nf-raster-fallback" hidden>'+fallback+'</span>';
 }
 
-// NF13: a bounded, serial, best-effort warm cache for the next actual dialogue.
-// A browser may evict decoded pixels; the visible img remains authoritative.
-const NF13_WARM_LIMIT=4;
-const nf13WarmCache=new Map();
-let nf13WarmQueue=[],nf13WarmBusy=false;
-function nf13WarmDrain(){
- if(nf13WarmBusy||globalThis.document?.hidden||typeof globalThis.Image!=='function')return;
- while(nf13WarmQueue.length){
-  const id=nf13WarmQueue.shift();
-  if(nf13WarmCache.has(id)){const saved=nf13WarmCache.get(id);nf13WarmCache.delete(id);nf13WarmCache.set(id,saved);continue;}
-  while(nf13WarmCache.size>=NF13_WARM_LIMIT)nf13WarmCache.delete(nf13WarmCache.keys().next().value);
-  const img=new globalThis.Image();
-  nf13WarmCache.set(id,img);nf13WarmBusy=true;
+// ART21: retain decoded image elements and prioritize the actual dialogue cast.
+const NF21_LIMIT=4,NF21_PARALLEL=2;
+const nf21Cache=new Map(),nf21Failed=new Map(),nf21Slots=new Map();
+let nf21Queue=[],nf21Busy=0;
+const nf21Stats={requests:0,decoded:0,reused:0,failed:0};
+function nf21Show(id){
+ const record=nf21Cache.get(id),slot=nf21Slots.get(id);
+ if(!record?.ready||!slot?.isConnected)return;
+ const img=record.img;img.dataset.nfPortrait=slot.dataset.nfKind;img.dataset.nfAsset=id;
+ img.alt='';img.width=768;img.height=1024;
+ slot.replaceWith(img);nf21Slots.delete(id);
+}
+function nf21Drain(){
+ if(globalThis.document?.hidden||typeof globalThis.Image!=='function')return;
+ while(nf21Busy<NF21_PARALLEL&&nf21Queue.length){
+  const id=nf21Queue.shift();
+  if(nf21Cache.has(id)||Date.now()-(nf21Failed.get(id)||0)<1200)continue;
+  if(nf21Cache.size>=NF21_LIMIT){
+   const evict=[...nf21Cache].find(([key,v])=>v.ready&&!v.img.isConnected&&!nf21Slots.get(key)?.isConnected);
+   if(!evict){nf21Queue.unshift(id);return;}nf21Cache.delete(evict[0]);
+  }
+  const img=new globalThis.Image(),record={img,ready:false};nf21Cache.set(id,record);nf21Busy++;nf21Stats.requests++;
   let finished=false;
-  const done=()=>{if(finished)return;finished=true;img.onload=null;img.onerror=null;nf13WarmBusy=false;nf13WarmDrain();};
-  img.onerror=done;
-  img.onload=()=>{try{if(typeof img.decode==='function'){Promise.resolve(img.decode()).then(done,done);return;}}catch{}done();};
-  img.decoding='async';img.fetchPriority='low';img.src=NF02B_URLS[id];
-  return;
+  const done=ok=>{if(finished)return;finished=true;img.onload=null;img.onerror=null;nf21Busy--;
+   if(ok){record.ready=true;nf21Failed.delete(id);nf21Stats.decoded++;nf21Show(id);}
+   else{nf21Cache.delete(id);nf21Failed.set(id,Date.now());nf21Stats.failed++;}
+   nf21Drain();
+  };
+  img.onerror=()=>done(false);img.onload=()=>{try{if(typeof img.decode==='function'){Promise.resolve(img.decode()).then(()=>done(true),()=>done(false));return;}}catch{}done(true);};
+  img.decoding='async';img.fetchPriority=nf21Slots.get(id)?.isConnected?'high':'auto';img.src=NF02B_URLS[id];
  }
 }
 export function nfWarmPortraits(lines=[]){
  if(globalThis.document?.hidden||typeof globalThis.Image!=='function')return;
- nf13WarmQueue=[...new Set(lines.map(l=>nfPortraitAsset(l.sprite,l.speaker,l.actorId)).filter(Boolean))].slice(0,NF13_WARM_LIMIT);
- nf13WarmDrain();
+ nf21Queue=[...new Set(lines.map(l=>nfPortraitAsset(l.sprite,l.speaker,l.actorId)).filter(Boolean))].slice(0,NF21_LIMIT);
+ for(const id of nf21Queue){if(nf21Cache.has(id)){const record=nf21Cache.get(id);nf21Cache.delete(id);nf21Cache.set(id,record);}}
+ nf21Drain();
 }
+export function nfMountPortraits(root){
+ nf21Slots.clear();const pending=[];
+ for(const slot of root.querySelectorAll('[data-nf-managed]')){
+  const id=slot.dataset.nfManaged;if(!Object.hasOwn(NF02B_URLS,id))continue;
+  nf21Slots.set(id,slot);const record=nf21Cache.get(id);
+  if(record?.ready){nf21Stats.reused++;nf21Show(id);}
+  else{if(record)record.img.fetchPriority='high';pending.push(id);}
+ }
+ nf21Queue=[...new Set([...pending,...nf21Queue])];nf21Drain();
+}
+export function nfPortraitLoadStats(){return {...nf21Stats,cached:nf21Cache.size,pending:nf21Busy};}

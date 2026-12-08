@@ -20,11 +20,10 @@ export function createRetryLoader(loaders,{now=()=>performance.now(),delay=900,t
    pending=bounded.catch(e=>{next=now()+delay*attempt;console.warn('Oddpot resource retry',String(e));return value;}).finally(()=>{if(timer)clearTimeout(timer);pending=null;});return pending;
   },reset(){if(!value&&!pending){attempt=0;next=0;}}};
 }
-// Primary jsDelivr URL remains identical to existing smoke interception.
-// A distinct module URL allows retry after the browser caches a rejected import.
+// ART21: pinned, same-origin Three.js r170. Distinct retry URLs avoid cached module rejection.
 export const sharedThree=createRetryLoader([
- ()=>import('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js'),
- ()=>import('https://unpkg.com/three@0.170.0/build/three.module.js'),
- ()=>import('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js?retry=y6a')
+ ()=>import('../vendor/three-r170.module.min.js?v=170'),
+ ()=>import('../vendor/three-r170.module.min.js?v=170-r1'),
+ ()=>import('../vendor/three-r170.module.min.js?v=170-r2')
 ],{timeout:10000});
 export function visibleHost(el){return !!el?.isConnected&&el.clientWidth>=5&&el.clientHeight>=5&&!document.hidden;}

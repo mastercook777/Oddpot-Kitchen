@@ -34,10 +34,10 @@ for(const [v,ingredients,world] of [['WOK',['garlic','mushroom'],'hearth'],['POT
  assert.deepEqual(errors,[]);await p.close();
 }
 
-// Real network failure: fallback must be visible immediately, before any CDN timeout.
+// Real same-origin network failure: fallback must be visible immediately, before resource timeout.
 for(const [v,ingredients,world] of [['WOK',['garlic','mushroom'],'hearth'],['POT',['chicken','mushroom'],'hearth'],['GRILL',['beef','garlic'],'hearth'],['STEAM',['cloud_rice','chicken'],'cloud']]){
  const p=await browser.newPage({viewport:{width:320,height:568},isMobile:true,hasTouch:true});
- await p.route('**/three@0.170.0/**',route=>route.abort());
+ await p.route(/\/vendor\/three-r170\.module\.min\.js(?:\?|$)/,route=>route.abort());
  await p.goto(url);
  const act=id=>p.locator('[data-act="'+id+'"]').first();
  if(world==='cloud')await p.locator('[data-config=world]').selectOption('cloud');
@@ -61,7 +61,7 @@ for(const [v,ingredients,world] of [['WOK',['garlic','mushroom'],'hearth'],['POT
 }
 // P1 actual new and invalid formulas: guided recipe discovery before cooking, discovery distinct from main identity.
 {
- const p=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});await p.route('**/three@0.170.0/**',route=>route.abort());await p.goto(url);
+ const p=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});await p.route(/\/vendor\/three-r170\.module\.min\.js(?:\?|$)/,route=>route.abort());await p.goto(url);
  const act=id=>p.locator('[data-act="'+id+'"]').first();
  await act('start').click();
  const cook=async ids=>{for(const id of ids)await act('ing:'+id).click();await act('begin').click();for(const id of ids)await act('drop:'+id).click();await p.waitForFunction(()=>[...document.querySelectorAll('[data-heat]')].length>0&&[...document.querySelectorAll('[data-heat]')].every(x=>x.textContent==='熟透'),null,{timeout:20000});await act('finish').click();await act('discard').waitFor({state:'visible'});};

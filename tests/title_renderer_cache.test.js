@@ -20,7 +20,7 @@ async function run(revisions){
  const element=()=>({hidden:false,addEventListener(){},textContent:''});
  const canvas={dataset:{t1Revision:''}};
  const document={documentElement:{dataset:{}},getElementById(id){if(!elements.has(id))elements.set(id,element());return elements.get(id);},createElement:element,body:{append(){}},querySelector(selector){return selector==='canvas[data-oddpot-title="3d"]'&&canvas.dataset.t1Revision?canvas:null;}};
- const ctx=vm.createContext({document,location:{search:'?render=3d&cb3=1'},URLSearchParams,console:{warn(){}},setTimeout(fn){queueMicrotask(fn);},loadModule:async url=>{
+ const ctx=vm.createContext({document,location:{search:'?render=3d&cb3=1'},URLSearchParams,console:{warn(){}},setTimeout(fn,ms){if(ms===900){queueMicrotask(fn);return 0;}return setTimeout(fn,ms);},clearTimeout,addEventListener(){},loadModule:async url=>{
   if(!url.includes('three_t1_exterior.js'))return Object.fromEntries(['enableY2','enableY3','enableY4b','enableZ2c3'].map(k=>[k,()=>{}]));
   loaded.push(url);const rev=revisions.shift();return {T1_RENDERER_REVISION:rev,enableT1(){enabled.push(rev);canvas.dataset.t1Revision=rev;}};
  }});

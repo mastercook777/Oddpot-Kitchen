@@ -1,5 +1,8 @@
 # Oddpot Kitchen · 当前开发路线
 
+## ART21 · 首启体验与资源管线（发布候选）
+[规格](ART21_FIRST_IMPRESSION_SPEC.md)：玩家确认 ART20 作为美术基线；采用原始三人主视觉、双尺寸 WebP、同源 Three.js r170、实际首帧后淡出 Loading、异常静态标题、真实角色立绘解码复用。原玩法、存档和 ART20 外景不变。PR #309，完整 L2 及玩家真机/国内网络实际体验待验证。
+
 ## ART20 · 当前发布与玩家验收
 [规格](ART20_INGREDIENT_ART_SPEC.md)：方案 C 的 A–E 实装及候选专项通过，F 进入 L2；候选 41caad3 [专项 CI 48025904948](https://github.com/mastercook777/Oddpot-Kitchen/actions/runs/48025904948) 成功：916/916 Node、生产构建、真实 WebGL 四厨具及 320/375/390/430 布局；截图制品 16152567013。L2 PR/main、Pages 和同 SHA 公网待实际成功，玩家真机与主观美术待验。 后续以玩家实际画面反馈决定，不自动扩玩法或章节。
 
