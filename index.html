@@ -4,7 +4,7 @@
 #oddpot-boot[data-state=leaving]{opacity:0}
 #oddpot-boot[hidden],#oddpot-boot-retry[hidden]{display:none!important}
 .art21-boot-stage{position:relative;isolation:isolate;width:min(100%,62.5dvh,520px);height:100dvh;overflow:hidden;background:linear-gradient(#f3d68f 0%,#c9b56c 23%,#4c5028 78%,#424522 100%)}
-#art21-keyart{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;z-index:-1}
+#art21-keyart{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center;z-index:-1}
 .art21-boot-stage:after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 65%,#303b1c24 78%,#26321dd9 100%);pointer-events:none;z-index:-1}
 #art21-boot-logo{position:absolute;left:50%;top:calc(2% + env(safe-area-inset-top));transform:translateX(-50%);width:min(58%,286px,27dvh);height:auto;object-fit:contain;filter:drop-shadow(0 4px 4px #14261e55)}
 .art21-boot-info{position:absolute;bottom:calc(4% + env(safe-area-inset-bottom));left:8%;right:8%;display:grid;gap:7px;justify-items:stretch;text-shadow:0 1px 4px #18271b}
@@ -14,7 +14,7 @@
 #oddpot-boot-retry{justify-self:center;min-height:44px;border:1px solid #e1c794;background:#365446;color:#f6e7c7;border-radius:8px;padding:8px 20px;font:inherit}
 html[data-art21-title=3d] #app .t1-screen[data-mode=title] .t1-world[data-t1-renderer="2d"]>svg,html[data-art21-title=3d] #app .t1-screen[data-mode=title] .t1-world[data-t1-renderer="2d"]>.ld02b-title-weather{visibility:hidden!important}
 #app .t1-screen[data-art21-fallback] .t1-world{visibility:hidden!important}
-#app .t1-screen[data-art21-fallback]{background:var(--art21-keyart) center/cover no-repeat,#424522!important}
+#app .t1-screen[data-art21-fallback]{background:var(--art21-keyart) center/contain no-repeat,linear-gradient(#f3d68f,#c9b56c 23%,#4c5028 78%,#424522)!important}
 #app .t1-screen[data-art21-fallback]:before{opacity:0!important}
 #app .t1-screen[data-art21-fallback]:after{background:linear-gradient(transparent 57%,#19291dc4 100%)!important}
 @media(max-aspect-ratio:10/16){.art21-boot-stage{width:100%;max-width:none}}

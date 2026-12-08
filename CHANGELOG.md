@@ -1,3 +1,6 @@
+## v0.16-CB3-ART21 · 首启体验与资源管线（发布候选）
+- 正式 Loading 首图两种 WebP，Three.js 同源化，实际首帧后才撤罩，确认渲染不可恢复才用静态标题；角色立绘解码复用、失败不永久污染缓存。ART20 场景与存档不变。 [规格](docs/ART21_FIRST_IMPRESSION_SPEC.md)，PR #309；L2 与真机待验证。
+
 ## v0.16-CB3-ART20 · 奇幻食材与炉台结构（正式发布候选）
 - 四厨具真实承托及轴线修正、最小镜头横向校正；17 种奇幻食材共享 3D 模型及预渲染透明 WebP，统一备料、切配、探索及出品资源；保留原玩法、存档、旧入口与离线包。候选 41caad3 [专项 CI 48025904948](https://github.com/mastercook777/Oddpot-Kitchen/actions/runs/48025904948) 成功：916/916 Node、生产构建、真实 WebGL 四厨具及 320/375/390/430 布局；截图制品 16152567013。L2 PR/main、Pages 和同 SHA 公网待实际成功，玩家真机与主观美术待验。 [规格](docs/ART20_INGREDIENT_ART_SPEC.md)。
 

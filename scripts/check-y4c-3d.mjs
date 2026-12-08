@@ -471,12 +471,30 @@ for(const count of [3,4]){
    await page.screenshot({path:out+'/ld02d-rain-night-splashes.png'});assert.deepEqual(errors,[]);console.log('LD02C real rainy night: four subtle tabletop light sources enabled');
  }finally{await page.close();}
 }
+// ART21: WebGL genuinely unavailable, not a slow network.
+{
+ const p=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true});
+ try{
+  await p.addInitScript(()=>{const get=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(type,...args){if(/^webgl/.test(type)||type==='experimental-webgl')return null;return get.call(this,type,...args);};});
+  await p.goto(url+'?render=3d&cb3=1',{waitUntil:'domcontentloaded'});
+  await p.waitForFunction(()=>globalThis.__oddpotBuild?.boot==='ready',null,{timeout:30000});
+  assert.equal(await p.evaluate(()=>globalThis.__oddpotBuild.titleMode),'static');
+  assert.equal(await p.locator('[data-art21-fallback]').getAttribute('data-art21-fallback'),'renderer-exhausted');
+  assert.ok(await p.locator('[data-t1="new"]').isEnabled());
+  assert.ok(await p.locator('[data-t1="settings"]').isEnabled());
+  assert.equal(await p.locator('#oddpot-boot').isVisible(),false);
+  await p.screenshot({path:out+'/art21-unrecoverable-webgl-title.png'});
+ }finally{await p.close();}
+}
 // LD01A2 isolated save: do not reuse the night title's persistent init script.
 {
  const crewPage=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true});const crewErrors=[];
  crewPage.on('pageerror',e=>crewErrors.push(e.message));
  try{
-  await crewPage.route('https://cdn.jsdelivr.net/npm/three@0.170.0/build/**',async route=>{const name=new URL(route.request().url()).pathname.split('/').at(-1);if(!/^three[.a-z]+\.js$/.test(name))return route.abort();await route.fulfill({status:200,contentType:'text/javascript',headers:{'access-control-allow-origin':'*'},body:await readFile('node_modules/three/build/'+name,'utf8')});});
+  const externalThree=[];crewPage.on('request',r=>{if(/cdn\.jsdelivr\.net|unpkg\.com/.test(r.url()))externalThree.push(r.url());});
+  await crewPage.route('https://cdn.jsdelivr.net/**',route=>route.abort());
+  await crewPage.route('https://unpkg.com/**',route=>route.abort());
+  let vendorAttempts=0;await crewPage.route('**/vendor/three-r170.module.min.js?*',route=>{vendorAttempts++;return vendorAttempts===1?route.abort():route.continue();});
   // Delay native Title: the old engineering scene must remain covered until the real first frame.
   let releaseTitle;const titleGate=new Promise(resolve=>releaseTitle=resolve);
   await crewPage.route('**/src/three_t1_exterior.js?*',async route=>{await titleGate;await route.continue();});
@@ -497,6 +515,8 @@ for(const count of [3,4]){
   await crewPage.waitForFunction(()=>globalThis.__oddpotBuild?.boot==='ready',null,{timeout:25000});
   assert.equal(await crewPage.locator('#oddpot-boot').isVisible(),false);
   assert.equal(await crewPage.evaluate(()=>globalThis.__oddpotBuild.titleMode),'3d');
+  assert.ok(vendorAttempts>=2,'same-origin Three retries a failed request');assert.deepEqual(externalThree,[],'no CDN requests');
+  await crewPage.reload({waitUntil:'domcontentloaded'});await crewPage.waitForFunction(()=>globalThis.__oddpotBuild?.boot==='ready',null,{timeout:25000});assert.equal(await crewPage.evaluate(()=>globalThis.__oddpotBuild.titleMode),'3d');assert.equal(await crewPage.locator('[data-art21-fallback]').count(),0);assert.deepEqual(externalThree,[]);
   await crewPage.waitForFunction(()=>document.querySelector('.t1-world')?.dataset.ldWeather==='rain'&&document.querySelector('.t1-world')?.dataset.t1Renderer==='3d',null,{timeout:25000});
   assert.equal(await crewPage.locator('.ld02b-title-weather').count(),0,'fallback weather canvas removed after real native takeover');
   const sample=await crewPage.locator('canvas[data-oddpot-title="3d"]').getAttribute('data-ld-rain-sample');assert.ok(sample,'native rain geometry exists');
