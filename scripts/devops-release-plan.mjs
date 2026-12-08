@@ -38,10 +38,32 @@ function trustedBase(risk,cwd){
   return true;
  }catch{return false;}
 }
+// Fast release requires both trusted code and a verified main baseline.
+// This checks the newest exact-SHA native push attempt for each required workflow.
+export function verifyBaseHealth(runs,base){
+ const paths=['.github/workflows/release-ci.yml','.github/workflows/published-release.yml'];
+ return paths.every(path=>{
+  const latest=runs.filter(r=>r.path===path&&r.head_sha===base&&r.head_branch==='main'&&r.event==='push')
+   .sort((a,b)=>b.id-a.id)[0];
+  return latest?.status==='completed'&&latest.conclusion==='success';
+ });
+}
+function queryBaseHealth(base){
+ try{
+  if(!/^[0-9a-f]{40}$/.test(base)||!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(process.env.GITHUB_REPOSITORY||''))return false;
+  const response=JSON.parse(execFileSync('gh',['api','repos/'+process.env.GITHUB_REPOSITORY+'/actions/runs?head_sha='+base+'&event=push&per_page=100'],{encoding:'utf8',timeout:15000}));
+  if(!Array.isArray(response.workflow_runs)||response.total_count>response.workflow_runs.length)return false;
+  return verifyBaseHealth(response.workflow_runs,base);
+ }catch{return false;}
+}
 export function determineReleasePlan({event,head,before,cwd=process.cwd()}){
  const risk=determineRisk({event,head,before,cwd});
- const plan=selectReleasePlan(risk,{trusted:trustedBase(risk,cwd)});
- return {schema:1,head,base:risk.base,tree:risk.tree,baseTree:risk.baseTree,rulesHash:risk.rulesHash,shadowHash:riskPlanHash(risk),policyHash:hash(policyBytes),suiteHash:hash(suiteBytes),...plan};
+ const trusted=trustedBase(risk,cwd);
+ const eligible=trusted&&policy.enabledRisks.includes(risk.risk);
+ const baseHealthy=eligible?queryBaseHealth(risk.base):null;
+ const plan=selectReleasePlan(risk,{trusted:trusted&&(!eligible||baseHealthy===true)});
+ if(eligible&&!baseHealthy)plan.reason='full: exact main baseline CI/public success not verified';
+ return {schema:1,head,base:risk.base,tree:risk.tree,baseTree:risk.baseTree,rulesHash:risk.rulesHash,shadowHash:riskPlanHash(risk),policyHash:hash(policyBytes),suiteHash:hash(suiteBytes),baseHealthy,...plan};
 }
 export const releasePlanHash=p=>hash(JSON.stringify(p));
 export function validateJobIdentity(payload,{runId,runAttempt,candidateHead}){

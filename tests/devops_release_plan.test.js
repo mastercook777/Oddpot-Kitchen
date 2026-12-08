@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {policy,suites,selectReleasePlan,evaluatePlannedGate,releasePlanHash,validateJobIdentity} from '../scripts/devops-release-plan.mjs';
+import {policy,suites,selectReleasePlan,evaluatePlannedGate,releasePlanHash,validateJobIdentity,verifyBaseHealth} from '../scripts/devops-release-plan.mjs';
 const head='a'.repeat(40),runId='42',runAttempt='2';
 const core='Core build and rules',visual=[core,'webgl-shadow-boot','webgl-shadow-title','webgl-visual-webkit'];
 const risk={scope:'full',risk:'visual',reason:'exact paint',required:visual};
@@ -36,4 +36,12 @@ test('docs gate requires real skipped matrix and exact document success',()=>{
  const jobs=[job('Change scope'),job('Document checks'),job(core,'skipped'),job('suites','skipped')];
  assert.ok(evaluatePlannedGate(payload(jobs),ctx).passed);
  assert.equal(evaluatePlannedGate(payload([...jobs,job('webgl-smoke')]),ctx).passed,false);
+});
+
+test('fast release refuses unverified, pending or failed exact main baseline',()=>{
+ const one=(path,id=1,patch={})=>({path,id,head_sha:head,head_branch:'main',event:'push',status:'completed',conclusion:'success',...patch});
+ const release='.github/workflows/release-ci.yml',pub='.github/workflows/published-release.yml';
+ const good=[one(release),one(pub,2)];
+ assert.equal(verifyBaseHealth(good,head),true);
+ for(const bad of [[good[0]], [...good,one(release,3,{conclusion:'failure'})], [...good,one(pub,3,{status:'in_progress',conclusion:null})], [good[0],one(pub,2,{head_sha:'b'.repeat(40)})], [good[0],one(pub,2,{event:'pull_request'})]])assert.equal(verifyBaseHealth(bad,head),false);
 });
