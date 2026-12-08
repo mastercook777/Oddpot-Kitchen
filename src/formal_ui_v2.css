@@ -975,3 +975,19 @@ html,body,#app{height:min(100dvh,var(--nf09-view-height,100dvh));max-height:min(
 #app .r42a-prep:has(canvas[data-research-room=art17]) .r42a-shelf>button:not(.picked){background:linear-gradient(#3d4937,#303c30);border-color:#6f795d}
 #app .r42a-prep:has(canvas[data-research-room=art17]) .r42a-shelf>button.picked{background:#536044;border-color:#e7c58a}
 #app .cb3-live-workbench :is(.v063-live-pan,.v014c-hearth):has(canvas[data-research-room=art17]){border-color:#947650;border-radius:6px}
+
+/* ART19: the real 3D work surface reaches the edges. The status rail and
+   ingredient sockets stay compact and readable, not a second card dashboard. */
+#app .game-shell.art18-research .cb3-live-workbench:has(canvas[data-research-room=art17]){padding:0!important;gap:0!important;background:#273b30}
+#app .game-shell.art18-research .cb3-live-workbench:has(canvas[data-research-room=art17]) :is(.v063-live-pan,.v014c-hearth){margin:0!important;width:100%!important;align-self:stretch}
+#app .game-shell.art18-research .cb3-live-workbench:has(canvas[data-research-room=art17]) .v103-heat-status{height:30px!important;min-height:30px!important;max-height:30px!important;margin:0!important;border-radius:0!important;border-left-width:4px!important;border-top:1px solid #c5a579!important;border-bottom:1px solid #8d6c48!important}
+#app .game-shell.art18-research .cb3-live-workbench:has(canvas[data-research-room=art17]) .v063-live-tray{margin:0!important;padding:4px 6px!important;gap:5px!important;border-radius:0!important;background:#79573d!important;box-shadow:inset 0 2px #b89161!important}
+#app .game-shell.art18-research .cb3-live-workbench:has(canvas[data-research-room=art17]) .v063-drop{display:grid!important;grid-template-columns:26px minmax(0,1fr);grid-template-rows:auto auto 4px;align-content:center;column-gap:3px;row-gap:2px;height:59px!important;min-height:59px!important;max-height:59px!important;padding:4px!important;border-radius:3px!important}
+#app .game-shell.art18-research .cb3-live-workbench:has(canvas[data-research-room=art17]) .v063-drop>span{grid-row:1/3;grid-column:1;align-self:center;display:grid;place-items:center}
+#app .game-shell.art18-research .cb3-live-workbench:has(canvas[data-research-room=art17]) .v063-drop>span svg{width:25px;height:25px}
+#app .game-shell.art18-research .cb3-live-workbench:has(canvas[data-research-room=art17]) .v063-drop>b{grid-column:2;grid-row:1;min-width:0;font-size:10px;line-height:1.15;white-space:normal}
+#app .game-shell.art18-research .cb3-live-workbench:has(canvas[data-research-room=art17]) .v063-drop>small{grid-column:2;grid-row:2;font-size:10px;line-height:1.1}
+#app .game-shell.art18-research .cb3-live-workbench:has(canvas[data-research-room=art17]) .v063-drop>.v103-heat-meter{grid-column:1/-1;grid-row:3;margin:0!important;width:100%!important;max-width:none!important}
+#app .game-shell.art18-research .r42a-prep:has(canvas[data-research-room=art17]) .r42a-shelf-head{background:#805b3e!important}
+#app .game-shell.art18-research .r42a-prep:has(canvas[data-research-room=art17]) .r42a-shelf>button:not(.picked){background:#ddc7a1!important;border-bottom-color:#9c7952!important}
+#app .game-shell.art18-research .r42a-prep:has(canvas[data-research-room=art17]) .r42a-shelf>button.picked{background:#e5d6a0!important}

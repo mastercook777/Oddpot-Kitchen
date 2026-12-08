@@ -1,4 +1,7 @@
 # Oddpot Kitchen · START_HERE
+
+## ART19 · 料理体验重构（候选）
+[规格](ART19_COOKING_EXPERIENCE_SPEC.md)。ART19 正式 CB3 料理研发：连续备料空间、收敛镜头、切配食材、锅内落位与成品色泽；原锅具形态、库存、玩法、存档及旧入口不变。真实专项 48004492191 通过（320/375/390/430 备料，375 炒锅，三宽出品，实际可见食材径向包络 0.705，收录一次）。四厨具完整回归、主分支 CI、同 SHA 公网及玩家真机体验分别待验证。
 2026-12-08。
 
 ## ART18R · 沉浸式料理工作台重构（候选，未发布）
@@ -29,7 +32,7 @@
 **此前批次：** [NF13 · 经营毕业回归与立绘按需预热](NF13_GRADUATION_PORTRAIT_SPEC.md)，候选待 L2；[NF12 会宴备战](NF12_APPRAISAL_READINESS_SPEC.md) 已合入 main，1B 遗迹独立专项后置。
 **当前开发批次：** [ART14B · 世界时钟校准](ART14B_WORLD_CLOCK_SPEC.md)，内部 19:00 开业，营业存档随模拟进度推进，HUD 使用自然阶段词；候选待 L2。上一批 [ART14A](ART14A_DUSK_LIGHT_CTA_SPEC.md)。
 **上一批次：** [ART13A · 可视范围与夜间修复](ART13A_VIEWPORT_NIGHT_SPEC.md)，原 D 角度不变，适度留白、近墙植被、冷蓝环境与明亮暖光、可视萤火虫断言。候选待 L2。上一批： [ART13 · 夜间餐馆精修](ART13_NIGHT_DINER_SPEC.md)，按玩家反馈修复厨位边缘穿模、桌布、真窗、侧墙、自然装饰与夜间氛围。保留 ART12 的 D 镜头及核心玩法；候选待完整 L2，视觉与真机另验。
-试玩：[正式 CB3](https://mastercook777.github.io/Oddpot-Kitchen/?render=3d&cb3=1&build=cb3-art18) / [旧入口](https://mastercook777.github.io/Oddpot-Kitchen/?render=3d)，不清旧存档。
+试玩：[正式 CB3](https://mastercook777.github.io/Oddpot-Kitchen/?render=3d&cb3=1&build=cb3-art19) / [旧入口](https://mastercook777.github.io/Oddpot-Kitchen/?render=3d)，不清旧存档。
 按需：[当前实现](PROJECT_STATE.md) · [开发路线](ROADMAP.md) · [叙事 Bible](NARRATIVE_BIBLE.md) · [3D 标准](ODDPOT_3D_STYLE_STANDARD.md) · [规格模板](FEATURE_SPEC_TEMPLATE.md) · [发布历史](../CHANGELOG.md) · [旧主文档完整快照](archive/README.md)。产品事实以实际 main 和代码为准，历史规格按相关模块读取。
 
 - ART01-A 森林美术切片：[规格](ART01A_PROCEDURAL_FOREST_SPEC.md)。本轮只做程序化森林；候选专项已通过，正式状态以 L2 公网证据为准；视觉与真机待试玩。后续优先美术验证，不进入 Chapter 1B。
