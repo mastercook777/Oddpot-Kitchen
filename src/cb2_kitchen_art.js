@@ -71,7 +71,7 @@ export function makeKitchenArt(T,{work,range,cook,mat,group,box,cyl,lathe,ring,m
  // Front apron, real recessed-looking firebox, masonry courses and copper rivets.
  box(root,beam,0,-.29,2.34,6.78,.39,.12);box(root,edge,0,-.11,2.39,6.76,.055,.065);
  for(const x of [-2.83,2.83]){box(root,beam,x,-.64,1.95,.29,.74,.31);box(root,copper,x,-.48,2.12,.19,.10,.035);}
- const furnace=group(root,0,.0,0);
+ const furnace=group(room?range:root,0,.0,0);furnace.name='art20-range-trim';
  box(furnace,black,0,.24,1.43,1.52,.39,.09);
  for(const x of [-1.46,1.46]){box(furnace,black,x,.25,1.43,.36,.45,.10);box(furnace,copper,x,.35,1.50,.12,.10,.04);}
  for(const x of [-.83,.83])box(furnace,brick[1],x,.25,1.46,.24,.47,.16);
