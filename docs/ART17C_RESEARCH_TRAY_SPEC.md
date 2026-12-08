@@ -6,3 +6,6 @@
 仅表现层，按真实 cook.ids / dropped / skewer 读取；不增加操作、库存消耗、计时、存档或配方规则，不改旧入口与 2D 回退，不扩探索或章节。沿用 ART17B 同 canvas 运镜。功能 UI 全面去 App 化及资产重绘留后续。
 ## 验收
 纯槽位/下料动作/恢复/减少动态效果测试；实际 WebGL 验证开锅前后托盘、分次下料和同 canvas，保留全量 Release Gate、main 同 SHA Pages、公网验证。真机观感独立验收。
+
+## 候选实装与预检
+同一 foodPool mesh 保留 cook.ids 原槽；以 dropped/skewer 的真实变化生成 420ms 轨迹，恢复未观察到旧托盘时不新增转移；减少动态效果跳过新增轨迹。V8 renderer 语法及 14 项专项断言通过；新增 Node 回归和现有真实浏览器逐次下料验证。git ls-remote 本地容器 DNS 失败（Could not resolve host: github.com），完整 Node/浏览器及同 SHA 正式发布依赖 GitHub Actions。真机画面与性能未实测。
