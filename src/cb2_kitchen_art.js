@@ -30,16 +30,26 @@ export function makeKitchenArt(T,{work,range,cook,mat,group,box,cyl,lathe,ring,m
   box(wall,sill,-2.15,2.12,.16,1.12,.065,.10);
   box(wall,sill,-2.15,2.12,.16,.065,1.28,.10);
   box(root,beam,0,-.82,0,6.58,.94,4.48);
+  // Interior extends beyond camera frame; no cut-off floating dollhouse base.
   const floorMat=[mat('#99744d'),mat('#a48056'),mat('#92704b')];
-  for(let i=0;i<9;i++)box(root,floorMat[i%3],0,-1.33,-2.85+i*.71,7.85,.10,.70);
+  for(let i=0;i<24;i++)box(root,floorMat[i%3],0,-1.33,-7.5+i*.71,20,.10,.70);
+  const wallExtension=group(root,0,0,-2.48);wallExtension.name='art18r-continuous-interior';
+  box(wallExtension,lime,0,5.80,0,20,5.35,.17);
+  for(const x of [-7.0,7.0])box(wallExtension,lime,x,1.50,0,6.5,3.38,.17);
+  for(const x of [-7.0,7.0]){box(wallExtension,beam,x,2.98,.15,6.5,.20,.20);box(wallExtension,beam,x,1.01,.19,6.5,.13,.20);}
+  // Pale upper plaster, horizontal beams and recessed joists rather than a bare void.
+  box(wallExtension,beam,0,4.36,.16,20,.15,.22);
+  for(const x of [-5.6,-2.8,0,2.8,5.6])box(wallExtension,beam,x,4.96,.17,.14,1.13,.20);
+  // Continuous counter wings visually connect the central range to the room.
+  for(const x of [-5.5,5.5]){box(root,beam,x,-.72,0,4.25,1.06,4.5);box(root,wood,x,-.10,0,4.27,.22,4.77);box(root,edge,x,.03,0,4.27,.06,4.77);}
+
   for(const x of [-1.80,0,1.80]){
    box(root,wood,x,-.77,2.28,1.65,.76,.11);
    box(root,edge,x,-.77,2.35,1.42,.55,.035);
    box(root,beam,x,-.59,2.40,.35,.07,.075);
   }
-  box(root,lime,-3.68,1.29,-1.45,.17,2.80,2.0);
-  box(root,beam,-3.56,2.67,-1.45,.16,.14,2.0);
-  box(root,beam,-3.56,.46,-1.45,.14,.12,2.0);
+  // Side walls sit outside the actual counter rather than slicing through it.
+  box(root,lime,-9.8,1.85,-.6,.20,6.4,4.0);
   const shade=new T.MeshBasicMaterial({color:'#422d20',transparent:true,opacity:.14,depthWrite:false});mats.add(shade);
   const shadeGeo=new T.CircleGeometry(1,32);geos.add(shadeGeo);
   for(const [x,z,sx,sz] of [[0,0,1.98,1.44],[-2.25,.82,.59,.50],[2.25,.25,.54,.56]]){
