@@ -30,3 +30,14 @@ test('ART17C starts transfers only for observed real actions; no replay on direc
  assert.ok(trayTransferPose(from,to,.5)[1]>.5);
  trayTransferPose(from,to,1).forEach((v,i)=>assert.ok(Math.abs(v-to[i])<1e-9));
 });
+
+// ART18R: independently project the real prep window corners and tray centers.
+test('ART18R prep camera retains the window and tray safe envelope on wide and short screens',()=>{
+ const dot=(a,b)=>a.reduce((sum,v,i)=>sum+v*b[i],0),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],unit=a=>{const n=Math.hypot(...a);return a.map(x=>x/n);};
+ const bounds=[[-2.73,1.41,-2.45],[-2.73,2.79,-2.45],[-1.57,1.41,-2.45],[-1.57,2.79,-2.45],[-.62,.31,1.86],[.62,.31,1.86]];
+ for(const aspect of [.65,.8,1,1.2,1.35,1.5,1.7,2,2.4]){
+  const [x,y,z,aim,half]=researchCameraFrame('prep',aspect).pose;
+  const f=unit([-x,aim-y,-z]),right=unit(cross(f,[0,1,0])),up=cross(right,f);
+  for(const v of bounds){const p=[v[0],v[1]-aim,v[2]],px=dot(p,right)/(half*aspect),py=dot(p,up)/half;assert.ok(Math.abs(px)<.98&&Math.abs(py)<.98,JSON.stringify({aspect,v,px,py}));}
+ }
+});

@@ -972,18 +972,55 @@ for(const [width,height] of [[320,568],[375,667],[390,844]]){
   await trial.locator('[data-act="r42a-switch"]').click();await trial.locator('[data-act="method:stir"]').click();await trial.waitForFunction(()=>document.querySelector('.r4-prep-scene canvas')?.dataset.cookware==='WOK',null,{timeout:10000});
   assert.deepEqual((await read()).inventory,beforePrep.inventory);assert.equal(await trial.evaluate(()=>document.querySelector('.r4-prep-scene canvas')===window.__r4PrepCanvas),true);
   await trial.screenshot({path:out+'/cb3-r4-prep-'+width+'.png'});
-  // ART18: same actionable DOM and real scene, with a continuous shelf and paper note.
+  // ART18R: replace obsolete color-only assertions with actual cabinet interaction geometry.
   assert.equal(await trial.locator('.art18-research').count(),1);
-  const art18Shelf=await trial.locator('.r42a-shelf').evaluate(e=>({bg:getComputedStyle(e).backgroundImage,button:getComputedStyle(e.querySelector('button:not(.picked)')).backgroundColor}));
-  assert.match(art18Shelf.bg,/gradient/);assert.equal(art18Shelf.button,'rgba(0, 0, 0, 0)');
-  assert.match(await trial.locator('.r42a-shelf-head').innerText(),/储藏架/);
+  const shelfGeometry=await trial.locator('.r42a-shelf').evaluate(e=>{const s=getComputedStyle(e);return {columns:s.gridTemplateColumns.split(' ').length,flow:s.gridAutoFlow,overflow:s.overflowY,scrollWidth:e.scrollWidth,clientWidth:e.clientWidth,buttons:[...e.querySelectorAll('button')].map(b=>({w:b.getBoundingClientRect().width,h:b.getBoundingClientRect().height,art:!!b.querySelector('svg.r18r-food-art'),selected:b.getAttribute('aria-pressed'),order:b.dataset.selectionOrder}))};});
+  assert.equal(shelfGeometry.columns,4);assert.equal(shelfGeometry.flow,'row');assert.equal(shelfGeometry.overflow,'auto');assert.ok(shelfGeometry.scrollWidth<=shelfGeometry.clientWidth+1,JSON.stringify(shelfGeometry));
+  assert.ok(shelfGeometry.buttons.every(b=>b.w>=44&&b.h>=44),JSON.stringify(shelfGeometry));assert.ok(shelfGeometry.buttons.filter(b=>b.selected==='true').every(b=>b.art&&Number(b.order)>=1));
+  assert.match(await trial.locator('.r42a-shelf-head').innerText(),/食材柜/);
+  // ART18R real prep screenshots at all release-relevant portrait widths; no hidden click targets.
+  for(const [w,h] of [[320,568],[390,844],[375,667],[430,932],[320,568],[390,844]]){
+   await trial.setViewportSize({width:w,height:h});
+   // The cabinet must remain inside its real stage even while the visual viewport catches up.
+   const transient=await trial.evaluate(()=>{const shelf=document.querySelector('.r42a-shelf').getBoundingClientRect(),dock=document.querySelector('.r42a-actions').getBoundingClientRect();return {shelfBottom:shelf.bottom,dockTop:dock.top};});
+   assert.ok(transient.shelfBottom<=transient.dockTop+1,'ART18R transient resize overlap '+JSON.stringify(transient));
+   await trial.waitForFunction(()=>{const shell=document.querySelector('.art18-research.r42a-prep-shell'),target=Math.min(innerHeight,visualViewport?.height||innerHeight);return Math.abs(shell.getBoundingClientRect().height-target)<=2&&document.querySelector('canvas[data-research-stage="prep"]')?.dataset.researchWindowFramed==='true'},null,{timeout:10000});
+   const g=await trial.evaluate(()=>{const r=s=>document.querySelector(s).getBoundingClientRect(),stage=r('.stage'),world=r('.r42a-world'),tray=r('.r42a-tray'),shelf=r('.r42a-shelf'),dock=r('.r42a-actions'),items=[...document.querySelectorAll('.r42a-shelf>button')];return {w:innerWidth,h:innerHeight,ratio:world.height/stage.height,worldBottom:world.bottom,trayTop:tray.top,trayBottom:tray.bottom,shelfTop:shelf.top,shelfBottom:shelf.bottom,dockTop:dock.top,dockBottom:dock.bottom,stageBottom:stage.bottom,prepScroll:document.querySelector('.r42a-prep').scrollHeight-document.querySelector('.r42a-prep').clientHeight,fullyVisible:items.filter(b=>{const q=b.getBoundingClientRect();return q.top>=shelf.top-1&&q.bottom<=shelf.bottom+1&&q.bottom<=dock.top+1&&(b.disabled||b.contains(document.elementFromPoint(q.x+q.width/2,q.y+q.height/2)));}).length,selected:items.filter(b=>b.getAttribute('aria-pressed')==='true').map(b=>b.dataset.ingredient)};});
+   assert.ok(g.ratio>=.45&&g.worldBottom<=g.trayTop+1&&g.trayBottom<=g.shelfTop+1&&g.shelfBottom<=g.stageBottom+1&&g.stageBottom<=g.dockTop+1&&g.dockBottom<=g.h+1&&g.prepScroll<=1,'ART18R layout '+JSON.stringify(g));
+   assert.ok(g.fullyVisible>=Math.min(8,shelfGeometry.buttons.length),'two full cabinet rows '+JSON.stringify(g));assert.deepEqual(g.selected.sort(),['chicken','chili']);
+   await trial.screenshot({path:out+'/art18r-prep-'+w+'.png'});
+  }
+  // A settled transition flag can belong to the preceding viewport. Require the
+  // restored layout and the camera projection for its actual rendered host.
+  await trial.setViewportSize({width,height});
+  await trial.waitForFunction(({width,height})=>{
+   const shell=document.querySelector('.art18-research.r42a-prep-shell'),canvas=document.querySelector('canvas[data-research-stage="prep"]'),host=canvas?.parentElement;
+   if(!shell||!canvas||!host||innerWidth!==width||innerHeight!==height||!host.clientHeight)return false;
+   const pose=JSON.parse(canvas.dataset.researchCameraPose||'[]'),target=Math.min(innerHeight,visualViewport?.height||innerHeight),half=Math.max(2.82,3.40/(host.clientWidth/host.clientHeight)),pixelRatio=Math.min(devicePixelRatio||1,1.15);
+   return Math.abs(shell.getBoundingClientRect().height-target)<=2&&canvas.dataset.researchCameraProgress==='1.000'&&canvas.dataset.researchWindowFramed==='true'&&Math.abs(canvas.width-host.clientWidth*pixelRatio)<=1&&Math.abs(canvas.height-host.clientHeight*pixelRatio)<=1&&Math.abs(pose[4]-half)<1e-9;
+  },{width,height},{timeout:15000});
   // ART18: keep the shared ART14A gold CTA, not research-only colors.
   const art18CTA=act=>trial.locator('[data-act="'+act+'"]').first().evaluate(e=>getComputedStyle(e).backgroundImage);
   const art18Gold=await art18CTA('start-research');
   assert.match(art18Gold,/rgb\(248, 230, 176\)/);
   assert.notEqual(await art18CTA('to-menu'),art18Gold);
-  const art17bPrepPose=JSON.parse(await prep.getAttribute('data-research-camera-pose'));
+  // Snapshot the last presented prep pose at the actual trusted click, before
+  // the app's delegated handler changes stage. A separately awaited locator
+  // read can race a responsive redraw; the transition must still match exactly.
+  await trial.evaluate(()=>{
+   window.__art18rPrepAtClick=null;
+   const capture=e=>{
+    if(!e.target.closest?.('[data-act="start-research"]'))return;
+    const canvas=document.querySelector('canvas[data-research-stage="prep"]');
+    window.__art18rPrepAtClick={pose:JSON.parse(canvas?.dataset.researchCameraPose||'[]'),progress:canvas?.dataset.researchCameraProgress,trusted:e.isTrusted};
+    document.removeEventListener('click',capture,true);
+   };
+   document.addEventListener('click',capture,true);
+  });
   await trial.locator('[data-act="start-research"]').first().click();
+  const prepAtClick=await trial.evaluate(()=>window.__art18rPrepAtClick);
+  assert.ok(prepAtClick?.trusted&&prepAtClick.pose.length===5&&prepAtClick.pose.every(Number.isFinite)&&prepAtClick.progress==='1.000','settled prep pose at actual click '+JSON.stringify(prepAtClick));
+  const art17bPrepPose=prepAtClick.pose;
   await trial.waitForSelector('canvas[data-research-stage="live"]',{timeout:20000});assert.equal(await trial.evaluate(()=>document.querySelector('canvas[data-research-stage="live"]')===window.__r4PrepCanvas),true);assert.equal(await trial.locator('canvas[data-research-stage="live"]').getAttribute('data-research-room'),'art17');
   const art=trial.locator('canvas[data-oddpot-research="3d"][data-workbench="cb2-r2b"]');await art.waitFor({state:'visible',timeout:20000});
   assert.equal(await art.getAttribute('data-research-flow'),'art17c');
@@ -1000,6 +1037,7 @@ for(const [width,height] of [[320,568],[375,667],[390,844]]){
   await trial.waitForFunction(()=>document.querySelector('canvas[data-research-stage="live"]')?.dataset.researchTray==='["chili"]',null,{timeout:10000});
   await trial.locator('[data-live-drop="chili"]').click();
   await trial.waitForFunction(()=>document.querySelector('canvas[data-research-stage="live"]')?.dataset.researchTray==='[]',null,{timeout:10000});
+  const cookedInk=await trial.locator('.v063-drop.added:disabled').evaluateAll(es=>es.flatMap(e=>[...e.querySelectorAll('b,small')].map(x=>({color:getComputedStyle(x).color,opacity:getComputedStyle(x).opacity}))));assert.equal(cookedInk.length,4);assert.ok(cookedInk.every(x=>x.color==='rgb(63, 50, 37)'&&x.opacity==='1'),'ART18R readable live ingredient labels '+JSON.stringify(cookedInk));
   await trial.waitForFunction(()=>document.querySelector('canvas[data-research-stage="live"]')?.dataset.researchTrayFlights==='[]',null,{timeout:10000});
   await trial.waitForFunction(()=>parseFloat(document.querySelector('#v063-clock')?.textContent)>=8.5,null,{timeout:90000});assert.equal(await art18CTA('live-finish'),art18Gold,'finish shares primary CTA');await trial.locator('[data-act="live-finish"]').click();assert.ok(await trial.locator('.cb3-result-modal').isVisible());assert.equal(await art18CTA('cb3-collect'),art18Gold,'collection shares primary CTA');assert.ok(await trial.locator('.cb3-result-modal .cb3-craft-card .cb3-cost').isVisible());assert.match(await trial.locator('[data-nf-day1="receipt"]').innerText(),/收藏工艺/);await trial.waitForSelector('.r43-hero canvas[data-plated-type="WOK"]',{timeout:20000});assert.equal(await trial.evaluate(()=>document.querySelector('.r43-hero canvas')===window.__r4PrepCanvas),true);assert.equal(await trial.locator('.r43-hero canvas').getAttribute('data-plated-liquid'),'false');assert.ok(Number(await trial.locator('.r43-hero canvas').getAttribute('data-plated-pieces'))>=24);await checkR43aCard(trial);await trial.screenshot({path:out+'/cb3-r43a-appraisal-375.png'});for(const [w,h] of [[320,568],[390,844]]){await trial.setViewportSize({width:w,height:h});await trial.waitForTimeout(350);await checkR43aCard(trial);await trial.screenshot({path:out+'/cb3-r43a-appraisal-'+w+'.png'});}await trial.setViewportSize({width,height});await trial.locator('[data-act="cb3-collect"]').click({timeout:5000});assert.equal(await trial.locator('.cb3-result-modal').count(),0);assert.ok(await trial.locator('[data-act="start-research"]').isEnabled());const saved=await read();assert.ok(saved.lastCook.cbCollected);assert.equal(saved.inventory.chicken,fresh.inventory.chicken-1);
   await trial.locator('[data-act="to-menu"]').click();await trial.locator('.ui2-room-dock [data-act="ui2-menu"]').click();assert.match(await trial.locator('.sheet .menu-title').innerText(),/Cost/);assert.ok(await trial.locator('.r3-cost-meter .filled').count()>0);assert.equal(await trial.locator('.r3-slot-meter .filled').count(),3);const cap=await trial.locator('.r31-capacity').evaluate(el=>{const h=el.querySelector('.r31-cap-head strong'),bar=el.querySelector('.r3-cost-meter'),tiles=[...bar.children],r=e=>e.getBoundingClientRect();return {bg:getComputedStyle(el).backgroundColor,ink:getComputedStyle(h).color,display:getComputedStyle(bar).display,heights:tiles.map(e=>r(e).height),widths:tiles.map(e=>r(e).width),limit:Number(el.querySelector('[data-limit]').dataset.limit),used:Number(el.querySelector('[data-used]').dataset.used),filled:tiles.filter(e=>e.classList.contains('filled')).length,slotNames:[...el.querySelectorAll('.r3-slot-meter .filled span')].map(e=>e.textContent),appVersion:globalThis.__oddpotAppVersion,bootVersion:globalThis.__oddpotBuild.version};});assert.equal(cap.bg,'rgb(32, 56, 44)');assert.equal(cap.ink,'rgb(255, 240, 206)');assert.equal(cap.display,'grid');assert.ok(cap.heights.every(h=>h>=20)&&cap.widths.every(w=>w>0));assert.equal(cap.filled,cap.used);assert.equal(cap.heights.length,Math.max(cap.limit,cap.used));assert.ok(cap.slotNames.every(n=>n.length>2));assert.equal(cap.appVersion,cap.bootVersion);const counts=await trial.locator('.r3-active-deck .r3-stock-count').evaluateAll(es=>es.map(e=>({id:e.dataset.variant,n:Number(e.dataset.servings)})));const stock=await read();for(const row of counts){const craft=stock.cbBuild.collection.find(v=>v.variantId===row.id);const need={};for(const id of craft.ingredientIds)need[id]=(need[id]||0)+1;assert.equal(row.n,Math.min(...Object.entries(need).map(([id,n])=>Math.floor((stock.inventory[id]||0)/n))));}await trial.screenshot({path:out+'/cb3-playtest-first-menu.png'});
