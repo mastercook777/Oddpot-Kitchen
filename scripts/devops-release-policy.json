@@ -1,13 +1,16 @@
 {
   "schema": 1,
   "keepAggregate": false,
-  "enabledRisks": [],
+  "enabledRisks": [
+    "visual"
+  ],
   "activationEvidence": {
     "runId": "48078655391",
     "attempt": 1,
     "head": "9650f0e8053388dfd6a7ad3de203befa8e1f5553",
     "tree": "3e72179405cfb3c5771a34fa9708410a30c1a10e",
     "checkedCommit": "80a08711455d8cbd6998e64c80d489d93b1df8a6",
-    "mainCommit": "3118a739022a83e9ab779ac280c2d91ab43fb10f"
+    "mainCommit": "3118a739022a83e9ab779ac280c2d91ab43fb10f",
+    "webkitRequiredByGate": true
   }
 }
