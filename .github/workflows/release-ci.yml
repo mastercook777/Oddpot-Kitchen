@@ -63,7 +63,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm install --no-audit --no-fund
+      - run: bash scripts/install-ci-toolchain.sh
       - name: All deterministic Node tests (once)
         run: |
           set -o pipefail
@@ -104,13 +104,14 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm install --no-package-lock --no-audit --no-fund
+      - if: '!matrix.chrome && !matrix.webkit && !matrix.three'
+        run: bash scripts/install-ci-toolchain.sh
+      - if: (matrix.chrome || matrix.webkit) && !matrix.three
+        run: bash scripts/install-ci-toolchain.sh playwright@1.56.1
+      - if: matrix.three
+        run: bash scripts/install-ci-toolchain.sh playwright@1.56.1 three@0.170.0
       - if: matrix.fonts
         run: bash scripts/ensure-ci-cjk-fonts.sh
-      - if: (matrix.chrome || matrix.webkit) && !matrix.three
-        run: npm install --no-save --package-lock=false playwright@1.56.1
-      - if: matrix.three
-        run: npm install --no-save --package-lock=false playwright@1.56.1 three@0.170.0
       - if: matrix.webkit
         run: npx playwright install --with-deps webkit
       - name: Run original acceptance coverage

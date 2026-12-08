@@ -40,7 +40,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm install --no-audit --no-fund
+      - if: steps.profile.outputs.name == 'rules'
+        run: bash scripts/install-ci-toolchain.sh
+      - if: steps.profile.outputs.name != 'rules'
+        run: bash scripts/install-ci-toolchain.sh playwright@1.56.1 three@0.170.0
       - name: Deterministic regression and production build
         run: |
           set -euo pipefail
@@ -51,7 +54,6 @@ jobs:
         if: steps.profile.outputs.name != 'rules'
         run: |
           bash scripts/ensure-ci-cjk-fonts.sh
-          npm install --no-save --package-lock=false playwright@1.56.1 three@0.170.0
       - name: Targeted browser checks
         env:
           PROFILE: ${{ steps.profile.outputs.name }}
