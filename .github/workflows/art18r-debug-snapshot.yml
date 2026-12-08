@@ -1,0 +1,26 @@
+name: ART18R local render snapshot (not a release check)
+on:
+  push:
+    branches: ['debug/art18r-local-render']
+permissions:
+  contents: read
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Fetch pinned local rendering dependencies
+        run: npm install --no-save --package-lock=false three@0.170.0 playwright@1.56.1
+      - name: Snapshot runtime tree (no credentials)
+        run: tar -czf /tmp/art18r-runtime.tgz src assets index.html developer.html package.json scripts tests node_modules/three node_modules/playwright node_modules/playwright-core
+      - uses: actions/upload-artifact@v4
+        with:
+          name: art18r-runtime-snapshot
+          path: /tmp/art18r-runtime.tgz
+          retention-days: 1
