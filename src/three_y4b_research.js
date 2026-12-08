@@ -1,3 +1,4 @@
+import {makeIngredientArt,ART20_INGREDIENT_IDS} from './ingredient_art_art20.js';
 import {oddpotRoomLight} from './celestial_clock.js?v=cb3-art14b';
 import {automaticGrillState} from './grill_cooking_v014b.js?v=cb2r1c';
 import {createRecovery,sharedThree,visibleHost} from './three_y6a_recovery.js?v=y6a';
@@ -262,7 +263,7 @@ function makeWorkbench(T,enhanced=false,room=false){
  // Keep the existing cookware geometry, but remove coarse shadow-map self-intersections on curved interiors.
  for(const vessel of Object.values(vessels))vessel.traverse(o=>{if(o.isMesh)o.receiveShadow=false;});}
  const foodPool=new Map();
- function food(id){if(foodPool.has(id))return foodPool.get(id);const root=group(foodRoot),whole=group(root),base=mat(colors[id]||'#d8af75'),raw=new T.Color(colors[id]||'#d8af75');
+ function food(id){if(foodPool.has(id))return foodPool.get(id);const root=group(foodRoot),shared=room&&ART20_INGREDIENT_IDS.includes(id)?makeIngredientArt(T,id):null,whole=shared?shared.root:group(root),base=shared?shared.base:mat(colors[id]||'#d8af75'),raw=shared?shared.raw:new T.Color(colors[id]||'#d8af75');if(shared){root.add(whole);for(const g of shared.geometries)geos.add(g);for(const m of shared.materials)mats.add(m);}else{
   if(id==='beef'){if(room){const fat=mat('#e9bd94'),steak=mesh(whole,meatGeos[0],base,0,.025,0);steak.scale.set(.94,2.1,.95);for(let k=0;k<3;k++){const vein=ball(whole,fat,-.10+k*.09,.174,-.055+k*.035,.058,.007,.014);vein.rotation.y=.55;}ball(whole,fat,0,.137,.11,.16,.024,.035);}else{box(whole,base,0,.09,0,.42,.18,.29);box(whole,cream,0,.155,.10,.38,.045,.075);}}
   else if(id==='chicken'){ball(whole,base,-.06,.12,0,.18,.13,.14);cyl(whole,cream,.16,.12,0,.037,.037,.20).rotation.z=Math.PI/2;ball(whole,cream,.25,.12,.03,.052,.052,.052);if(room){ball(whole,cream,.25,.12,-.035,.047,.046,.047);const skin=mat('#e6bd81');ball(whole,skin,-.095,.205,.025,.113,.036,.10);}}
   else if(id.includes('mushroom')){cyl(whole,cream,0,.10,0,.060,.075,.18);if(room){const gill=mat('#d8bdba'),spot=mat('#cbb6e1');ball(whole,gill,0,.167,0,.196,.038,.177);ball(whole,base,0,.213,0,.20,.10,.18);for(let k=0;k<5;k++){const a=k*2.39996;ball(whole,spot,Math.cos(a)*.106,.29+(k%2)*.012,Math.sin(a)*.088,.024,.007,.020);}}else ball(whole,base,0,.20,0,.20,.105,.18);}
@@ -273,6 +274,7 @@ function makeWorkbench(T,enhanced=false,room=false){
   else if(room&&id==='onion'){const peel=mat('#b77e41'),shoot=mat('#7a8953');ball(whole,base,0,.135,0,.17,.135,.15);for(let k=0;k<6;k++){const a=k*Math.PI/3,o=ball(whole,peel,Math.cos(a)*.137,.135,Math.sin(a)*.116,.018,.105,.018);o.rotation.z=-Math.cos(a)*.20;}ball(whole,shoot,0,.268,0,.035,.06,.030).rotation.z=.28;}
   else if(room&&id==='potato'){const eye=mat('#967040');const tuber=ball(whole,base,0,.11,0,.19,.112,.14);tuber.rotation.y=.25;for(let k=0;k<4;k++)ball(whole,eye,-.105+k*.065,.198+(k%2)*.012,Math.sin(k*2.4)*.055,.018,.008,.014);}
   else{ball(whole,base,0,.115,0,.17,.13,.15);if(id==='onion')ball(whole,base,0,.24,0,.055,.075,.055);}
+  }
   // One authoritative food root; cut portions are visual children, not inventory.
   const cut=group(root);cut.name='art19-cut-portions';cut.visible=false;
   if(room){
