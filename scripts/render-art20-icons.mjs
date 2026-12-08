@@ -20,18 +20,19 @@ export async function renderArt20Icons(browser,url,out,{emit=false}={}){
    renderer.setSize(256,256,false);renderer.setClearColor(0x000000,0);renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
    renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
    const scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,.01,20);
-   const sun=new T.DirectionalLight('#fff0d9',2.7);sun.position.set(-2,4,3);sun.castShadow=true;sun.shadow.mapSize.set(512,512);Object.assign(sun.shadow.camera,{left:-.65,right:.65,top:.65,bottom:-.65,near:.1,far:9});sun.shadow.normalBias=.004;sun.shadow.camera.updateProjectionMatrix();scene.add(sun);
-   scene.add(new T.HemisphereLight('#eef3ff','#857455',2.0));const fill=new T.DirectionalLight('#d4e9f7',.8);fill.position.set(4,2,-3);scene.add(fill);
-   const floor=new T.Mesh(new T.PlaneGeometry(3,3),new T.ShadowMaterial({opacity:.16}));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
+   const sun=new T.DirectionalLight('#fff0d9',2.35);sun.position.set(-1.4,5,2);sun.castShadow=true;sun.shadow.mapSize.set(512,512);Object.assign(sun.shadow.camera,{left:-.65,right:.65,top:.65,bottom:-.65,near:.1,far:9});sun.shadow.normalBias=.004;sun.shadow.camera.updateProjectionMatrix();scene.add(sun);
+   scene.add(new T.HemisphereLight('#eef3ff','#857455',1.45));const fill=new T.DirectionalLight('#d4e9f7',.95);fill.position.set(4,2,-3);scene.add(fill);
+   const floor=new T.Mesh(new T.PlaneGeometry(3,3),new T.ShadowMaterial({opacity:.075}));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
    const assets=[];
    for(const id of ids){
     const item=makeIngredientArt(T,id);scene.add(item.root);scene.updateMatrixWorld(true);
     const bounds=new T.Box3().setFromObject(item.root),center=bounds.getCenter(new T.Vector3()),size=bounds.getSize(new T.Vector3());
     if(![...size.toArray(),...center.toArray()].every(Number.isFinite)||Math.min(...size.toArray())<=0)throw Error('Invalid mesh '+id);
     floor.position.y=bounds.min.y-.003;camera.position.copy(center).add(new T.Vector3(3.2,4.8,5.8));camera.lookAt(center);camera.updateMatrixWorld(true);
-    let half=0;const pt=new T.Vector3();
-    for(const x of [bounds.min.x,bounds.max.x])for(const y of [bounds.min.y,bounds.max.y])for(const z of [bounds.min.z,bounds.max.z]){pt.set(x,y,z).applyMatrix4(camera.matrixWorldInverse);half=Math.max(half,Math.abs(pt.x),Math.abs(pt.y));}
-    half/= .82;Object.assign(camera,{left:-half,right:half,top:half,bottom:-half});camera.updateProjectionMatrix();renderer.render(scene,camera);
+    const pt=new T.Vector3(),min=new T.Vector2(Infinity,Infinity),max=new T.Vector2(-Infinity,-Infinity);
+    item.root.traverse(o=>{if(!o.isMesh)return;const verts=o.geometry.attributes.position;for(let k=0;k<verts.count;k++){pt.fromBufferAttribute(verts,k).applyMatrix4(o.matrixWorld).applyMatrix4(camera.matrixWorldInverse);min.x=Math.min(min.x,pt.x);min.y=Math.min(min.y,pt.y);max.x=Math.max(max.x,pt.x);max.y=Math.max(max.y,pt.y);}});
+    const half=Math.max(max.x-min.x,max.y-min.y)/2/.84,cx=(min.x+max.x)/2,cy=(min.y+max.y)/2-.012;
+    Object.assign(camera,{left:cx-half,right:cx+half,top:cy+half,bottom:cy-half});camera.updateProjectionMatrix();renderer.render(scene,camera);
     const png=renderer.domElement.toDataURL('image/png'),small=document.createElement('canvas');small.width=small.height=128;const ctx=small.getContext('2d');ctx.imageSmoothingQuality='high';ctx.drawImage(renderer.domElement,0,0,128,128);
     const alpha=ctx.getImageData(0,0,128,128).data;let opaque=0;for(let i=3;i<alpha.length;i+=4)if(alpha[i]>220)opaque++;
     if(opaque<300||opaque>128*128*.85||alpha[3]!==0)throw Error('Invalid transparent icon '+id+' '+opaque);
@@ -66,6 +67,6 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  try{
   let ready=false;for(let i=0;i<100;i++){try{if((await fetch(url)).ok){ready=true;break;}}catch{}await new Promise(r=>setTimeout(r,100));}assert.ok(ready,'Vite startup');
   browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH||'/usr/bin/google-chrome',args:['--no-sandbox','--disable-dev-shm-usage','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
-  await renderArt20Icons(browser,url,process.argv[2]||'candidate-evidence/art20-icons');
+  await renderArt20Icons(browser,url,process.argv[2]||'candidate-evidence/art20-icons',{emit:process.env.ART20_EMIT==='1'});
  }finally{await browser?.close();server.kill();}
 }
