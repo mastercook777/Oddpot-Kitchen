@@ -990,14 +990,37 @@ for(const [width,height] of [[320,568],[375,667],[390,844]]){
    assert.ok(g.fullyVisible>=Math.min(8,shelfGeometry.buttons.length),'two full cabinet rows '+JSON.stringify(g));assert.deepEqual(g.selected.sort(),['chicken','chili']);
    await trial.screenshot({path:out+'/art18r-prep-'+w+'.png'});
   }
-  await trial.setViewportSize({width,height});await trial.waitForFunction(()=>document.querySelector('canvas[data-research-stage="prep"]')?.dataset.researchCameraProgress==='1.000',null,{timeout:10000});
+  // A settled transition flag can belong to the preceding viewport. Require the
+  // restored layout and the camera projection for its actual rendered host.
+  await trial.setViewportSize({width,height});
+  await trial.waitForFunction(({width,height})=>{
+   const shell=document.querySelector('.art18-research.r42a-prep-shell'),canvas=document.querySelector('canvas[data-research-stage="prep"]'),host=canvas?.parentElement;
+   if(!shell||!canvas||!host||innerWidth!==width||innerHeight!==height||!host.clientHeight)return false;
+   const pose=JSON.parse(canvas.dataset.researchCameraPose||'[]'),target=Math.min(innerHeight,visualViewport?.height||innerHeight),half=Math.max(2.82,3.40/(host.clientWidth/host.clientHeight)),pixelRatio=Math.min(devicePixelRatio||1,1.15);
+   return Math.abs(shell.getBoundingClientRect().height-target)<=2&&canvas.dataset.researchCameraProgress==='1.000'&&canvas.dataset.researchWindowFramed==='true'&&Math.abs(canvas.width-host.clientWidth*pixelRatio)<=1&&Math.abs(canvas.height-host.clientHeight*pixelRatio)<=1&&Math.abs(pose[4]-half)<1e-9;
+  },{width,height},{timeout:15000});
   // ART18: keep the shared ART14A gold CTA, not research-only colors.
   const art18CTA=act=>trial.locator('[data-act="'+act+'"]').first().evaluate(e=>getComputedStyle(e).backgroundImage);
   const art18Gold=await art18CTA('start-research');
   assert.match(art18Gold,/rgb\(248, 230, 176\)/);
   assert.notEqual(await art18CTA('to-menu'),art18Gold);
-  const art17bPrepPose=JSON.parse(await prep.getAttribute('data-research-camera-pose'));
+  // Snapshot the last presented prep pose at the actual trusted click, before
+  // the app's delegated handler changes stage. A separately awaited locator
+  // read can race a responsive redraw; the transition must still match exactly.
+  await trial.evaluate(()=>{
+   window.__art18rPrepAtClick=null;
+   const capture=e=>{
+    if(!e.target.closest?.('[data-act="start-research"]'))return;
+    const canvas=document.querySelector('canvas[data-research-stage="prep"]');
+    window.__art18rPrepAtClick={pose:JSON.parse(canvas?.dataset.researchCameraPose||'[]'),progress:canvas?.dataset.researchCameraProgress,trusted:e.isTrusted};
+    document.removeEventListener('click',capture,true);
+   };
+   document.addEventListener('click',capture,true);
+  });
   await trial.locator('[data-act="start-research"]').first().click();
+  const prepAtClick=await trial.evaluate(()=>window.__art18rPrepAtClick);
+  assert.ok(prepAtClick?.trusted&&prepAtClick.pose.length===5&&prepAtClick.pose.every(Number.isFinite)&&prepAtClick.progress==='1.000','settled prep pose at actual click '+JSON.stringify(prepAtClick));
+  const art17bPrepPose=prepAtClick.pose;
   await trial.waitForSelector('canvas[data-research-stage="live"]',{timeout:20000});assert.equal(await trial.evaluate(()=>document.querySelector('canvas[data-research-stage="live"]')===window.__r4PrepCanvas),true);assert.equal(await trial.locator('canvas[data-research-stage="live"]').getAttribute('data-research-room'),'art17');
   const art=trial.locator('canvas[data-oddpot-research="3d"][data-workbench="cb2-r2b"]');await art.waitFor({state:'visible',timeout:20000});
   assert.equal(await art.getAttribute('data-research-flow'),'art17c');
