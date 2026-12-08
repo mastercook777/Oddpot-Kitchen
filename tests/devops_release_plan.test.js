@@ -7,7 +7,7 @@ const risk={scope:'full',risk:'visual',reason:'exact paint',required:visual};
 const evidence={runId:'1',head:'b'.repeat(40),tree:'c'.repeat(40)};
 const fast={schema:1,keepAggregate:false,enabledRisks:['visual'],activationEvidence:evidence};
 test('shadow disabled, trusted policy required, full coverage inventory cannot shrink',()=>{
- const initial=selectReleasePlan(risk,{trusted:true});assert.equal(initial.mode,'full');assert.ok(initial.required.includes('webgl-smoke'));assert.ok(initial.required.includes('webgl-visual-webkit'));
+ const initial=selectReleasePlan(risk,{policy:{schema:1,keepAggregate:true,enabledRisks:[],activationEvidence:null},trusted:true});assert.equal(initial.mode,'full');assert.ok(initial.required.includes('webgl-smoke'));assert.ok(initial.required.includes('webgl-visual-webkit'));
  const p=selectReleasePlan(risk,{policy:fast,trusted:true});assert.equal(p.mode,'visual');assert.deepEqual(new Set(p.required),new Set(visual));assert.equal(p.selected.length,3);assert.ok(p.excluded.includes('cb01'));
  assert.equal(selectReleasePlan(risk,{policy:fast,trusted:false}).mode,'full');
  assert.equal(selectReleasePlan({...risk,risk:'module'},{policy:fast,trusted:true}).mode,'full');
