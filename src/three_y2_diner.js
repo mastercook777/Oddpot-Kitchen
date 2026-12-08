@@ -4,7 +4,7 @@ import {makeLD02Weather} from './three_ld02_weather.js?v=cb3-ld02d';
 import {disposeSceneRenderer} from './ui_foundation_z2ed0.js?v=z2ed0';
 import {z2a2LiveSpeech,z2a2DrawSpeech} from './diner_speech_z2a2.js?v=cb3-r33';
 import {z2aOrderMark,z2aDrawMark} from './scene_hud_z2a.js?v=z2a3';
-import {createRecovery,sharedThree,visibleHost} from './three_y6a_recovery.js?v=y6a';
+import {createRecovery,sharedThree,visibleHost} from './three_y6a_recovery.js?v=art21-r170';
 // Y2a read-only 3D renderer. Original game remains the only simulation.
 import {dinerFloor,dinerQueueGuests,dinerGuide,ldWeatherId,ldRainNightFill} from './restaurant_scene_v075.js?v=cb3-art13';
 import {RECIPES,CUSTOMERS} from './data.js';

@@ -379,7 +379,7 @@ for(const count of [3,4]){
   await page.waitForFunction(()=>document.querySelector('canvas[data-nf11-shell-batches]')&&document.documentElement.dataset.oddpot3d==='active',null,{timeout:30000});
   // Actual WebGL framebuffer test: clear hero, partially occluded hero, and clear scenery.
   const occlusion=await page.evaluate(async()=>{
-   const T=await import('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js'),{makeHeroOcclusion}=await import('/src/three_y3_forest.js?v=art02a2');
+   const T=await import('/vendor/three-r170.module.min.js?v=170'),{makeHeroOcclusion}=await import('/src/three_y3_forest.js?v=art02a2');
    const renderer=new T.WebGLRenderer({stencil:true,antialias:false,preserveDrawingBuffer:true});renderer.setSize(64,64);
    const s=new T.Scene();s.background=new T.Color('#141414');const camera=new T.OrthographicCamera(-2,2,2,-2,.1,10);camera.position.z=5;
    const root=new T.Group();s.add(root);const g=new T.BoxGeometry(1,1,1),hero=new T.Mesh(g,new T.MeshBasicMaterial({color:'#ff0000'}));root.add(hero);
@@ -477,7 +477,7 @@ for(const count of [3,4]){
  crewPage.on('pageerror',e=>crewErrors.push(e.message));
  try{
   await crewPage.route('https://cdn.jsdelivr.net/npm/three@0.170.0/build/**',async route=>{const name=new URL(route.request().url()).pathname.split('/').at(-1);if(!/^three[.a-z]+\.js$/.test(name))return route.abort();await route.fulfill({status:200,contentType:'text/javascript',headers:{'access-control-allow-origin':'*'},body:await readFile('node_modules/three/build/'+name,'utf8')});});
-  // Force the actual title fallback -> native handoff; no stale canvas may survive.
+  // Delay native Title: the old engineering scene must remain covered until the real first frame.
   let releaseTitle;const titleGate=new Promise(resolve=>releaseTitle=resolve);
   await crewPage.route('**/src/three_t1_exterior.js?*',async route=>{await titleGate;await route.continue();});
   const ld=newCB3Trial(15740);ld.onboarding.enabled=false;ld.phase='forecast';ld.day=2;ld.dining.tableCount=4;
@@ -485,8 +485,18 @@ for(const count of [3,4]){
   Object.assign(ld.crew.waiter,{hired:true,onDuty:true,ldId:'rabbit'});
   await crewPage.addInitScript(s=>localStorage.setItem('oddpot-cb3-trial-v1',JSON.stringify(s)),ld);
   await crewPage.goto(url+'?render=3d&cb3=1',{waitUntil:'domcontentloaded'});
+  try{
+   await crewPage.waitForFunction(()=>document.querySelector('.t1-screen[data-mode=title]'),null,{timeout:15000});
+   assert.equal(await crewPage.locator('#oddpot-boot').isVisible(),true,'Loading stays until first frame');
+   assert.equal(await crewPage.locator('.t1-screen[data-art21-fallback]').count(),0,'no static Title during delay');
+   assert.equal(await crewPage.locator('.t1-world > svg').first().isVisible(),false,'old Title is hidden');
+   assert.equal(await crewPage.locator('#app').getAttribute('inert'),'');
+   await crewPage.locator('#art21-keyart').evaluate(img=>img.decode());
+   await crewPage.screenshot({path:out+'/art21-loading.png'});
+  }finally{releaseTitle();}
   await crewPage.waitForFunction(()=>globalThis.__oddpotBuild?.boot==='ready',null,{timeout:25000});
-  try{await crewPage.waitForFunction(()=>document.querySelector('.t1-world[data-t1-renderer="2d"] > .ld02b-title-weather'),null,{timeout:15000});}finally{releaseTitle();}
+  assert.equal(await crewPage.locator('#oddpot-boot').isVisible(),false);
+  assert.equal(await crewPage.evaluate(()=>globalThis.__oddpotBuild.titleMode),'3d');
   await crewPage.waitForFunction(()=>document.querySelector('.t1-world')?.dataset.ldWeather==='rain'&&document.querySelector('.t1-world')?.dataset.t1Renderer==='3d',null,{timeout:25000});
   assert.equal(await crewPage.locator('.ld02b-title-weather').count(),0,'fallback weather canvas removed after real native takeover');
   const sample=await crewPage.locator('canvas[data-oddpot-title="3d"]').getAttribute('data-ld-rain-sample');assert.ok(sample,'native rain geometry exists');
