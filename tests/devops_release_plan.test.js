@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {policy,suites,selectReleasePlan,evaluatePlannedGate,releasePlanHash,validateJobIdentity,verifyBaseHealth} from '../scripts/devops-release-plan.mjs';
+import {policy,suites,selectReleasePlan,evaluatePlannedGate,releasePlanHash,validateJobIdentity,verifyBaseHealth,verifyBaseJobs} from '../scripts/devops-release-plan.mjs';
 const head='a'.repeat(40),runId='42',runAttempt='2';
 const core='Core build and rules',visual=[core,'webgl-shadow-boot','webgl-shadow-title','webgl-visual-webkit'];
 const risk={scope:'full',risk:'visual',reason:'exact paint',required:visual};
@@ -44,4 +44,12 @@ test('fast release refuses unverified, pending or failed exact main baseline',()
  const good=[one(release),one(pub,2)];
  assert.equal(verifyBaseHealth(good,head),true);
  for(const bad of [[good[0]], [...good,one(release,3,{conclusion:'failure'})], [...good,one(pub,3,{status:'in_progress',conclusion:null})], [good[0],one(pub,2,{head_sha:'b'.repeat(40)})], [good[0],one(pub,2,{event:'pull_request'})]])assert.equal(verifyBaseHealth(bad,head),false);
+});
+
+test('a document-only main success is not a verified gameplay baseline',()=>{
+ const ci=[{name:'Core build and rules',status:'completed',conclusion:'success'}];
+ const pub=[{status:'completed',conclusion:'success',steps:[{name:'Verify published version and actual public gameplay',status:'completed',conclusion:'success'}]}];
+ assert.equal(verifyBaseJobs(ci,pub),true);
+ assert.equal(verifyBaseJobs([{...ci[0],conclusion:'skipped'}],pub),false);
+ assert.equal(verifyBaseJobs(ci,[{...pub[0],steps:[{...pub[0].steps[0],conclusion:'skipped'}]}]),false);
 });

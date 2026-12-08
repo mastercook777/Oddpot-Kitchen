@@ -40,20 +40,28 @@ function trustedBase(risk,cwd){
 }
 // Fast release requires both trusted code and a verified main baseline.
 // This checks the newest exact-SHA native push attempt for each required workflow.
+function baseRuns(runs,base){
+ return ['.github/workflows/release-ci.yml','.github/workflows/published-release.yml'].map(path=>runs.filter(r=>r.path===path&&r.head_sha===base&&r.head_branch==='main'&&r.event==='push').sort((a,b)=>b.id-a.id)[0]);
+}
 export function verifyBaseHealth(runs,base){
- const paths=['.github/workflows/release-ci.yml','.github/workflows/published-release.yml'];
- return paths.every(path=>{
-  const latest=runs.filter(r=>r.path===path&&r.head_sha===base&&r.head_branch==='main'&&r.event==='push')
-   .sort((a,b)=>b.id-a.id)[0];
-  return latest?.status==='completed'&&latest.conclusion==='success';
- });
+ return baseRuns(runs,base).every(latest=>latest?.status==='completed'&&latest.conclusion==='success');
+}
+export function verifyBaseJobs(ci,pub){
+ return ci.some(j=>j.name==='Core build and rules'&&j.status==='completed'&&j.conclusion==='success')&&pub.some(j=>j.status==='completed'&&j.conclusion==='success'&&j.steps?.some(s=>s.name==='Verify published version and actual public gameplay'&&s.status==='completed'&&s.conclusion==='success'));
 }
 function queryBaseHealth(base){
  try{
   if(!/^[0-9a-f]{40}$/.test(base)||!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(process.env.GITHUB_REPOSITORY||''))return false;
   const response=JSON.parse(execFileSync('gh',['api','repos/'+process.env.GITHUB_REPOSITORY+'/actions/runs?head_sha='+base+'&event=push&per_page=100'],{encoding:'utf8',timeout:15000}));
   if(!Array.isArray(response.workflow_runs)||response.total_count>response.workflow_runs.length)return false;
-  return verifyBaseHealth(response.workflow_runs,base);
+  if(!verifyBaseHealth(response.workflow_runs,base))return false;
+  const records=baseRuns(response.workflow_runs,base);
+  const jobs=records.map(r=>{
+   const result=JSON.parse(execFileSync('gh',['api','repos/'+process.env.GITHUB_REPOSITORY+'/actions/runs/'+r.id+'/attempts/'+r.run_attempt+'/jobs?per_page=100'],{encoding:'utf8',timeout:15000}));
+   if(!validateJobIdentity(result,{runId:r.id,runAttempt:r.run_attempt,candidateHead:base}))throw Error('unverified baseline jobs');
+   return result.jobs;
+  });
+  return verifyBaseJobs(...jobs);
  }catch{return false;}
 }
 export function determineReleasePlan({event,head,before,cwd=process.cwd()}){
