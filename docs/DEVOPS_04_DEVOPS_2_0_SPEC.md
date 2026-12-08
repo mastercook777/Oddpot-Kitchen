@@ -99,3 +99,6 @@ Separate rule file and actual Git tree evidence; initial allowlist admits only e
 
 ### C0 — Prepared adaptive release plan (activation locked)
 Candidate branch only; no fast tier enabled and original aggregate retained. Explicit dynamic suite inventory, trusted-base comparison, exact plan hash, required/excluded jobs and run/head/attempt identities; unknown/duplicate/unselected success rejects. Added actual Playwright WebKit Loading/fallback geometry at six viewports; this is not physical iOS Safari. Visual tier may only be enabled after A/B same-tree shadow evidence and actual WebKit candidate verification. Module remains shadow-only until dependency/cache-contract fixtures and real PR evidence. No production deployment or source switch by this commit.
+
+### D1 — Build identity candidate
+Use existing GitHub Pages Jekyll metadata `site.github.build_revision` (no deployment source change), generated separately from source. `?debug=1` asynchronously shows the public short SHA; missing local metadata is nonfatal. Public smoke independently checks the exact commit, original file hashes and debug label. Real deployment required before acceptance. No save/version migration. WebKit candidate runner pinned to Ubuntu 24.04 after Ubuntu 26.04/Playwright 1.56.1 incompatibility (run 48080031899).

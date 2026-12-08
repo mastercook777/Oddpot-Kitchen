@@ -42,7 +42,7 @@ function refreshLabel(){
  const d=document.documentElement.dataset,titleCanvas=document.querySelector('canvas[data-oddpot-title="3d"]'),titleActive=titleCanvas?.dataset.t1Revision===titleRevision&&globalThis.__oddpotBuild.rendererRevisions.title===titleRevision,active=titleActive||!!document.querySelector('canvas[data-guest-count],canvas[data-oddpot-forest="3d"],canvas[data-oddpot-research="3d"],.z2c2-map[data-z2c3-active] canvas[data-oddpot-departure="landscape"]');
  const failed=[d.oddpot3d,d.oddpotForest3d,d.oddpotResearch3d,d.oddpotDeparture3d].includes('fallback')||Object.keys(globalThis.__oddpotBuild.sceneErrors).some(k=>k==='title'||k.startsWith('frame-'))||!!(titleCanvas&&!titleActive);
  const mode=!requested3d?'2D':active?'3D':failed?'2D · 3D恢复中':!rendererReady?'2D · 3D加载中':'2D · 3D预览待命';
- label.textContent=(globalThis.__oddpotAppVersion||build)+' · '+mode+(titleActive?' · '+titleRevision.replace(/^cb3-/,'').toUpperCase():'');globalThis.__oddpotBuild.renderer=mode;retry3d.hidden=!requested3d||active||(!failed&&!Object.keys(globalThis.__oddpotBuild.sceneErrors).length);
+ label.textContent=(globalThis.__oddpotAppVersion||build)+' · '+mode+(titleActive?' · '+titleRevision.replace(/^cb3-/,'').toUpperCase():'')+(label.dataset.debug==='true'&&globalThis.__oddpotBuild.commit?' · '+globalThis.__oddpotBuild.commit.slice(0,8):'');globalThis.__oddpotBuild.renderer=mode;retry3d.hidden=!requested3d||active||(!failed&&!Object.keys(globalThis.__oddpotBuild.sceneErrors).length);
 }
 // The title renderer is gated at startup. Other scenes remain independent.
 const rendererSpecs=[
@@ -111,6 +111,13 @@ async function finishBoot(){
  bootScreen.hidden=true;appRoot.inert=false;globalThis.__oddpotBuild.boot='ready';globalThis.__oddpotBuild.bootFinishedMs=Math.round(performance.now());
  try{sessionStorage.removeItem(retryKey);}catch{}
  setInterval(refreshLabel,600);
+ if(label.dataset.debug==='true')void (async()=>{try{
+  const {readBuildIdentity}=await import('./src/build_identity.js');
+  const response=await fetch(new URL('./build-identity.json',location.href),{cache:'no-store',signal:AbortSignal.timeout(8000)});
+  if(!response.ok)throw Error('Build identity unavailable');
+  const commit=readBuildIdentity(await response.json());
+  globalThis.__oddpotBuild.commit=commit;label.title=commit;refreshLabel();
+ }catch{label.title='Build identity unavailable (local or unpublished)';}})();
 }
 async function boot(){
  try{
