@@ -2,15 +2,15 @@ import {oddpotRoomLight} from './celestial_clock.js?v=cb3-art14b';
 import {automaticGrillState} from './grill_cooking_v014b.js?v=cb2r1c';
 import {createRecovery,sharedThree,visibleHost} from './three_y6a_recovery.js?v=y6a';
 // Y4b read-only research presentation. All adjudication remains in the engine.
-import {makeKitchenArt} from './cb2_kitchen_art.js?v=cb3-art17';
+import {makeKitchenArt} from './cb2_kitchen_art.js?v=cb3-art18r';
 import {roundedFactory} from './three_y1_models.js?v=y1';
 const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
 // ART17B: presentation only; actual cooking time and inventory never use this clock.
 export const RESEARCH_CAMERA_MS=650;
 export function researchCameraFrame(stage,aspect,workbench=true,plated=false){
  const prep=stage==='prep',receipt=stage==='receipt';
- const half=Math.max(receipt?(plated?1.30:.98):prep?3.0:workbench?2.45:2.0,(receipt?(plated?1.60:1.68):prep?3.65:3.05)/Math.max(.01,aspect));
- return {stage,pose:receipt?[3.1,5.6,6.4,.32,half]:prep?[2.25,4.7,8.6,1.05,half]:[2.25,6.7,6.5,workbench?1.18:.62,half]};
+ const half=Math.max(receipt?(plated?1.30:.98):prep?2.75:workbench?2.45:2.0,(receipt?(plated?1.60:1.68):prep?3.40:3.05)/Math.max(.01,aspect));
+ return {stage,pose:receipt?[3.1,5.6,6.4,.32,half]:prep?[1.25,5.15,8.6,1.12,half]:[2.25,6.7,6.5,workbench?1.18:.62,half]};
 }
 export function advanceResearchCamera(previous,target,now,reduced=false){
  const direct=()=>({stage:target.stage,pose:[...target.pose],from:[...target.pose],start:now,progress:1});
@@ -186,7 +186,7 @@ function makeWorkbench(T,enhanced=false,room=false){
  const stick=group(cook);box(stick,wood,0,0,0,2.45,.055,.055);const oldHandle=box(stick,brass,1.35,0,0,.30,.12,.13);
  const grillHandle=box(stick,dark,1.36,0,0,.36,.12,.13),grillTip=mesh(stick,new T.ConeGeometry(.032,.24,8),wood,-1.34,0,0);grillTip.rotation.z=Math.PI/2;
  const tool=group(cook),toolHandle=box(tool,wood,0,.39,0,.075,.78,.075),toolHead=box(tool,iron,0,-.07,0,.29,.22,.055),ladle=ball(tool,iron,0,-.08,0,.17,.07,.17),brush=box(tool,bamboo,0,-.11,0,.25,.22,.10);
- const prepTray=group(work,0,.1,1.86);box(prepTray,dark,0,0,0,2.35,.12,.70);box(prepTray,wood,0,.08,0,2.24,.06,.61);prepTray.visible=false;const foodRoot=group(cook),plateRoot=group(scene);const dish=cyl(plateRoot,cream,0,.10,0,1.40,1.18,.14);ring(plateRoot,brass,1.28,.028,.18);const resultSoup=cyl(plateRoot,broth,0,.21,0,1.09,1.09,.045),resultStick=box(plateRoot,wood,0,.24,0,2.28,.055,.055);
+ const prepTray=group(work,0,.1,1.86);box(prepTray,dark,0,0,0,2.35,.12,.70);box(prepTray,wood,0,.08,0,2.24,.06,.61);if(room){for(const x of [-.62,0,.62]){lathe(prepTray,cream,[[0,0],[.18,0],[.27,.035],[.29,.07],[.265,.08],[.19,.025],[0,.025]],x,.11,0);}}prepTray.visible=false;const foodRoot=group(cook),plateRoot=group(scene);const dish=cyl(plateRoot,cream,0,.10,0,1.40,1.18,.14);ring(plateRoot,brass,1.28,.028,.18);const resultSoup=cyl(plateRoot,broth,0,.21,0,1.09,1.09,.045),resultStick=box(plateRoot,wood,0,.24,0,2.28,.055,.055);
  // Shared geometry is reused across every plate; result identity only rebuilds the small mesh tree.
  const finished=group(plateRoot),serving={};
  for(const key of ['WOK','POT','GRILL','STEAM'])serving[key]=group(finished);
@@ -233,6 +233,7 @@ function makeWorkbench(T,enhanced=false,room=false){
  const glaze=Array.from({length:8},()=>ball(cook,gloss,0,0,0,.04,.025,.04));
  const colors={beef:'#a94738',chicken:'#e4b284',chili:'#c44730',garlic:'#f0dcb4',mushroom:'#9a7ba9',cabbage:'#86ae5c',onion:'#ddad77',potato:'#bd945d',mushroom_heart:'#b68bdc',ember_pepper:'#e96e37',tide_sour_pulp:'#a681b7',starlit_nectar:'#e8bf62',cloud_rice:'#f4e8c7',sky_moss:'#79b9a0',storm_egg:'#d4ddeb',sour_bell:'#99b55e',gale_core:'#91c4d6'};
  const art=enhanced?makeKitchenArt(T,{work,range,cook,mat,group,box,cyl,lathe,ring,mesh,geos,mats,room}):null;
+ if(room){renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-5,right:5,top:5,bottom:-5,near:.5,far:20});sun.shadow.camera.updateProjectionMatrix();sun.shadow.bias=-.0003;sun.shadow.normalBias=.025;range.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});work.traverse(o=>{if(o.isMesh)o.receiveShadow=true;});prepTray.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});}
  const foodPool=new Map();
  function food(id){if(foodPool.has(id))return foodPool.get(id);const root=group(foodRoot),base=mat(colors[id]||'#d8af75'),raw=new T.Color(colors[id]||'#d8af75');
   if(id==='beef'){box(root,base,0,.09,0,.42,.18,.29);box(root,cream,0,.155,.10,.38,.045,.075);}
@@ -243,7 +244,7 @@ function makeWorkbench(T,enhanced=false,room=false){
   else if(id==='garlic'){for(let i=0;i<3;i++)ball(root,base,(i-1)*.10,.10,0,.08,.11,.08);}
   else if(id==='cloud_rice'){for(let i=0;i<7;i++)ball(root,base,Math.cos(i*2.4)*.11,.08+(i%2)*.035,Math.sin(i*2.4)*.12,.045,.035,.085);}
   else{ball(root,base,0,.115,0,.17,.13,.15);if(id==='onion')ball(root,base,0,.24,0,.055,.075,.055);}
-  const faceMats=[mat('#9b6238'),mat('#9b6238')],faces=faceMats.map((m,i)=>ball(root,m,0,(id==='beef'?.09:id==='chicken'?.12:.105)+(i===0?1:-1)*(id==='beef'?.092:.128),0,.13,.012,.085));for(const o of faces)o.visible=false;const v={root,base,raw,faceMats,faces};foodPool.set(id,v);return v;}
+  const faceMats=[mat('#9b6238'),mat('#9b6238')],faces=faceMats.map((m,i)=>ball(root,m,0,(id==='beef'?.09:id==='chicken'?.12:.105)+(i===0?1:-1)*(id==='beef'?.092:.128),0,.13,.012,.085));for(const o of faces)o.visible=false;if(room)root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});const v={root,base,raw,faceMats,faces};foodPool.set(id,v);return v;}
  const warm=new T.Color('#a76b35'),burn=new T.Color('#3d2d26');let host=null,hostStyle=null,hint=null,lastW=0,lastH=0,lastAt=-Infinity,lastReceipt=null,revealAt=0,cameraMotion=null,prepMotion=new Map(),trayContinuity=null;
  function detach(){if(host){host.style.position=hostStyle.position;host.style.minHeight=hostStyle.minHeight;host.style.color=hostStyle.color;host.removeAttribute('data-y4b-active');for(const child of host.children)if(child.dataset.y4bHidden==='1'){child.style.visibility=child.dataset.y4bOldVisibility||'';delete child.dataset.y4bHidden;delete child.dataset.y4bOldVisibility;}}hint?.remove();hint=null;canvas.remove();host=null;}
  function attach(next,receipt){if(host===next)return;detach();host=next;hostStyle={position:host.style.position,minHeight:host.style.minHeight,color:host.style.color};host.style.position='relative';if(receipt&&!host.closest('.r43-hero')){host.style.minHeight='92px';}host.append(canvas);if(!receipt){hint=document.createElement('span');hint.setAttribute('aria-hidden','true');Object.assign(hint.style,{position:'absolute',bottom:'8px',left:'0',right:'0',textAlign:'center',font:'600 12px system-ui',color:'#fff0cf',textShadow:'0 1px 3px #000',zIndex:'10',pointerEvents:'none'});host.append(hint);}}
@@ -269,7 +270,7 @@ function makeWorkbench(T,enhanced=false,room=false){
   sun.color.set('#ffe1ae').lerp(new T.Color('#ffc78a'),dusk);sun.intensity=3-.9*dusk;
   fill.color.set('#c0e0dd').lerp(new T.Color('#ffe3bb'),dusk);fill.intensity=.7+.65*dusk;
   canvas.dataset.art14Hour=String(lighting?.hour??12);canvas.dataset.art14LampStrength=dusk.toFixed(3);
-  scene.background.set(r?.plated?'#354436':enhanced?'#514333':'#3e4d3b');work.visible=!!f;finished.visible=!!r?.plated;resultSteam.visible=!!r?.plated;prepTray.visible=!!f&&(room||!!f.preparing);plateRoot.visible=!!r;reveal.visible=false;if(hint){hint.textContent=f?.preparing?'':f?.items.length?'':f?.type==='GRILL'?'轻点食材，依次穿串':'轻点下方食材下锅';}for(const x of foodPool.values())x.root.visible=false;
+  scene.background.set(r?.plated?'#806947':room?'#c9b38f':enhanced?'#514333':'#3e4d3b');work.visible=!!f;finished.visible=!!r?.plated;resultSteam.visible=!!r?.plated;prepTray.visible=!!f&&(room||!!f.preparing);plateRoot.visible=!!r;reveal.visible=false;if(hint){hint.textContent=f?.preparing?'':f?.items.length?'':f?.type==='GRILL'?'轻点食材，依次穿串':'轻点下方食材下锅';}for(const x of foodPool.values())x.root.visible=false;
   if(f){for(const [k,g] of Object.entries(vessels))g.visible=k===f.type;fire.visible=f.lit&&!art;cook.rotation.z=f.tilt;stick.visible=f.type==='GRILL'&&!f.preparing;const enhancedGrill=f.type==='GRILL'&&f.workbench;oldHandle.visible=!enhancedGrill;grillHandle.visible=grillTip.visible=!!enhancedGrill;
    stick.position.set(0,(f.lane?.58:.60)+(enhancedGrill?f.workbench.lift:0),enhancedGrill?f.workbench.z:(f.lane?({edge:.62,middle:0,flame:-.62}[f.lane]||0):.94));stick.rotation.x=f.turn;soup.position.y=.36+.17*f.reduction;
    if(f.workbench&&f.type==='POT'){soup.position.y+=f.action==='gentle'?Math.sin(f.p*Math.PI)*.018:0;if(f.action==='reduce')soup.position.y+=.17*.34*(1-f.p);soup.scale.set(1,1,1);}
