@@ -8,7 +8,7 @@ on:
         description: Targeted candidate checks (not a release gate)
         required: true
         type: choice
-        options: [rules, ui, 3d, field, management, cooking, boot, visual]
+        options: [rules, ui, 3d, field, management, cooking, boot, visual, webkit]
 permissions:
   contents: read
 concurrency:
@@ -34,7 +34,7 @@ jobs:
             ref="${GITHUB_REF#refs/heads/checkpoint/}"
             profile="${ref%%/*}"
           fi
-          case "$profile" in rules|ui|3d|field|management|cooking|boot|visual) ;; *) echo "Invalid profile"; exit 1;; esac
+          case "$profile" in rules|ui|3d|field|management|cooking|boot|visual|webkit) ;; *) echo "Invalid profile"; exit 1;; esac
           echo "name=$profile" >> "$GITHUB_OUTPUT"
           echo "Candidate only: $profile / $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/setup-node@v4
@@ -64,6 +64,7 @@ jobs:
               ui) node scripts/check-v014-full-ui-browser.mjs ;;
               3d) node scripts/check-y4c-3d.mjs ;;
               boot) node scripts/check-y4c-3d.mjs --group boot ;;
+              webkit) npx playwright install --with-deps webkit; node scripts/check-art21-webkit.mjs ;;
               visual) node scripts/check-y4c-3d.mjs --group boot; node scripts/check-y4c-3d.mjs --group title; npx playwright install --with-deps webkit; node scripts/check-art21-webkit.mjs ;;
               field) node scripts/check-v013h-ecology-browser.mjs; node scripts/check-v014b-grill-browser.mjs ;;
               management) node scripts/check-v012c-management-browser.mjs; node scripts/check-v012e-queue-growth-browser.mjs ;;

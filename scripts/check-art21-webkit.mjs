@@ -48,6 +48,12 @@ try{
  assert.equal(await page.locator('#oddpot-boot').isVisible(),false);
  for(const [width,height] of sizes){
   await page.setViewportSize({width,height});
+  // WebKit updates compositor hit regions on subsequent animation frames after resizing.
+  await page.waitForFunction(([w,h])=>innerWidth===w&&innerHeight===h&&Math.abs(visualViewport.width-w)<=1&&Math.abs(visualViewport.height-h)<=1,[width,height],{timeout:10000});
+  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+  await page.locator('[data-t1="new"]').click({trial:true,timeout:10000});
+  await page.locator('[data-t1="settings"]').click({trial:true,timeout:10000});
+  await page.waitForFunction(()=>[...document.querySelectorAll('[data-art21-fallback] [data-t1="new"],[data-art21-fallback] [data-t1="settings"]')].length===2&&[...document.querySelectorAll('[data-art21-fallback] [data-t1="new"],[data-art21-fallback] [data-t1="settings"]')].every(x=>{const r=x.getBoundingClientRect();return x.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));}),null,{timeout:10000});
   const layout=await page.locator('[data-art21-fallback]').evaluate(el=>{const b=el.getBoundingClientRect(),s=getComputedStyle(el,'::before'),buttons=[...el.querySelectorAll('[data-t1="new"],[data-t1="settings"]')];return {stageW:b.width,stageH:b.height,top:s.top,left:s.left,w:parseFloat(s.width),h:parseFloat(s.height),mask:s.maskImage||s.webkitMaskImage,buttons:buttons.map(x=>{const r=x.getBoundingClientRect();return {w:r.width,h:r.height,visible:r.top>=b.top-1&&r.bottom<=b.bottom+1,hit:x.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))};})};});
   assert.equal(layout.top,'0px');assert.equal(layout.left,'0px');assert.ok(Math.abs(layout.w-layout.stageW)<=1&&Math.abs(layout.w/layout.h-.75)<.005&&layout.h<=layout.stageH+1,JSON.stringify(layout));
   assert.ok(transparentEnd(layout.mask),layout.mask);

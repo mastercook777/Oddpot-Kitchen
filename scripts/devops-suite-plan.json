@@ -205,7 +205,7 @@
     "artifact": "oddpot-webgl-shadow-boot",
     "paths": "docs/screenshots/y4c-3d/\ncandidate-evidence/art20-icons/\n",
     "chrome": true,
-    "fonts": false,
+    "fonts": true,
     "three": true,
     "webkit": false
   },
@@ -215,7 +215,7 @@
     "artifact": "oddpot-webgl-shadow-title",
     "paths": "docs/screenshots/y4c-3d/\ncandidate-evidence/art20-icons/\n",
     "chrome": true,
-    "fonts": false,
+    "fonts": true,
     "three": true,
     "webkit": false
   },
