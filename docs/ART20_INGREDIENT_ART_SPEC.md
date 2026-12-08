@@ -68,3 +68,9 @@ F. 完整验收与发布：同一 dev 批次完成，版本/缓存/standalone �
 - 离线生成：`node scripts/render-art20-icons.mjs candidate-evidence/art20-icons`（需 npm 环境、Playwright、three@0.170.0、Chrome）。输出 256px PNG、128px WebP/PNG、manifest、24/32/48/64px 对照。新增实际 Three 几何和透明像素断言。原像素资产保留。
 - 已实际检查：候选 `3b39d0d` run [48015958884](https://github.com/mastercook777/Oddpot-Kitchen/actions/runs/48015958884)、`32bdfe2` run [48017098161](https://github.com/mastercook777/Oddpot-Kitchen/actions/runs/48017098161) 的 npm test + build 步骤成功；浏览器步骤尚无完成证据。含最新结构/切配修正的 `92c894d` run [48018596260](https://github.com/mastercook777/Oddpot-Kitchen/actions/runs/48018596260) 已触发，不能混用各 head 证据。
 - 仍待完成：提取真实生成图标、审图、正式 UI/2D fallback/离线同源替换及完整消费者检查；最新候选截图、切配/接触、性能与视口回归；版本/缓存/standalone、全量 L2、合并/Pages/公网同 SHA 验收。当前不改变 main 发布版本。本机执行环境 GitHub/npm DNS 解析失败，不能本机拉取源码和依赖，使用仓库原生候选 CI 生成证据；不得将候选或自动测试当正式交付。
+
+## 11 发布候选实际证据（2026-12-08）
+- 旧测试 48025552546：915/916；唯一失败为旧 PNG 画布身份断言。更新为实际 17 个注册 ID、透明 WebP header/尺寸/独立资源/HTML 引用与旧像素缓存验证；浏览器柜格检查改为真实 img 解码/ID/128px，不删除布局或交互断言。
+- 最终代码 41caad3 的 候选 41caad3 [专项 CI 48025904948](https://github.com/mastercook777/Oddpot-Kitchen/actions/runs/48025904948) 成功：916/916 Node、生产构建、真实 WebGL 四厨具及 320/375/390/430 布局；截图制品 16152567013。L2 PR/main、Pages 和同 SHA 公网待实际成功，玩家真机与主观美术待验。
+- 实际下载并查看 ART19 与 ART20 四厨具近景、375 备料、烤串出品及 24/32/48/64 小图标；炉台前沿/桌面一致，原料轮廓及颜色可区分，画面维持暖色场景，格子与签条使用同源图。资产生成记录 48019677241 / 16150005350：17 个 128 WebP 共 55,026 二进制字节。保留 256 PNG 可复现输出、旧像素绘制回退；独立资源未实测真机性能，CI 软件渲染帧间隔不可替代真机 FPS。视觉仍有进一步丰富细节空间，不冒称玩家认可。
+- 新增公网指纹覆盖本批次共享模型、图标、研发 renderer 和 fallback，保留既有指纹/公网上真实首日流程；发布结果以 PR/main Gate、Pages 与 published-release 同 SHA 实际记录为准。
