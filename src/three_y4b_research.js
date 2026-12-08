@@ -354,15 +354,16 @@ function makeWorkbench(T,enhanced=false,room=false){
    canvas.dataset.researchTrayFlights=JSON.stringify(trayContinuity.flights.map(v=>v.id));
    // Measure the actual visible cut-portion mesh envelope in vessel coordinates.
    if(!f.preparing&&['WOK','POT','STEAM'].includes(f.type)&&!trayContinuity.flights.length){
-    scene.updateMatrixWorld(true);let maxRadius=0;
-    for(const v of f.items){const o=foodPool.get(v.id);o?.cut.traverse(m=>{if(!m.isMesh)return;if(!m.geometry.boundingBox)m.geometry.computeBoundingBox();const b=m.geometry.boundingBox;
+    scene.updateMatrixWorld(true);let maxRadius=0;const inv=cook.matrixWorld.clone().invert(),local=new T.Matrix4(),point=new T.Vector3();
+    for(const v of f.items){const o=foodPool.get(v.id);o?.cut.traverse(m=>{if(!m.isMesh)return;if(!m.geometry.boundingBox)m.geometry.computeBoundingBox();const b=m.geometry.boundingBox;local.multiplyMatrices(inv,m.matrixWorld);
      for(const x of [b.min.x,b.max.x])for(const y of [b.min.y,b.max.y])for(const z of [b.min.z,b.max.z]){
-      const p=cook.worldToLocal(m.localToWorld(new T.Vector3(x,y,z)));maxRadius=Math.max(maxRadius,Math.hypot(p.x,p.z));
+      point.set(x,y,z).applyMatrix4(local);maxRadius=Math.max(maxRadius,Math.hypot(point.x,point.z));
      }
     });}
     canvas.dataset.researchFoodRadius=maxRadius.toFixed(3);
    }else delete canvas.dataset.researchFoodRadius;
-  }else{trayContinuity=null;delete canvas.dataset.researchTray;delete canvas.dataset.researchTrayFlights;delete canvas.dataset.researchTrayFramed;}
+   if(f.type==='STEAM'&&!f.preparing)canvas.dataset.researchSteamLidOpen=String(lid.position.z<-.10||lid.position.y>.75);else delete canvas.dataset.researchSteamLidOpen;
+  }else{trayContinuity=null;delete canvas.dataset.researchTray;delete canvas.dataset.researchTrayFlights;delete canvas.dataset.researchTrayFramed;delete canvas.dataset.researchFoodRadius;delete canvas.dataset.researchSteamLidOpen;}
   renderer.render(scene,camera);if(r?.plated){canvas.dataset.platedType=r.plated.type;canvas.dataset.platedPieces=String(r.plated.parts.length);canvas.dataset.platedLiquid=String(serving.POT.visible&&brothSurface.visible);canvas.dataset.platedRarity=String(r.plated.rarity);canvas.dataset.platedRecipe=receiptKey.cbCandidate.recipeId;}else{delete canvas.dataset.platedType;delete canvas.dataset.platedPieces;delete canvas.dataset.platedLiquid;delete canvas.dataset.platedRarity;delete canvas.dataset.platedRecipe;}if(room&&art){canvas.dataset.researchRoom='art17';canvas.dataset.researchFlow='art17c';if(f?.preparing){const points=[[-2.73,1.41,-2.45],[-2.73,2.79,-2.45],[-1.57,1.41,-2.45],[-1.57,2.79,-2.45],[-.62,.31,1.86],[.62,.31,1.86]].map(v=>new T.Vector3(...v).project(camera));canvas.dataset.researchWindowFramed=String(points.every(p=>Math.abs(p.x)<.98&&Math.abs(p.y)<.98));}else delete canvas.dataset.researchWindowFramed;}else{delete canvas.dataset.researchRoom;delete canvas.dataset.researchFlow;delete canvas.dataset.researchWindowFramed;}canvas.dataset.workbench=art?'cb2-r2b':'legacy';canvas.dataset.cookware=f?.type||r?.type||'';canvas.dataset.researchStage=f?.preparing?'prep':r?'receipt':'live';if(r)host.style.color='transparent';else for(const child of host.children)if(child!==canvas&&child!==hint&&child.dataset.y4bHidden!=='1'){child.dataset.y4bOldVisibility=child.style.visibility;child.dataset.y4bHidden='1';child.style.visibility='hidden';}host.dataset.y4bActive='1';
  },dispose(){disposed=true;detach();for(const g of geos)g.dispose();for(const m of mats)m.dispose();renderer.dispose();renderer.forceContextLoss();}};
 }
