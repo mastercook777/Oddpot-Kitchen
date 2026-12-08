@@ -9,7 +9,7 @@ const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
 export const RESEARCH_CAMERA_MS=650;
 export function researchCameraFrame(stage,aspect,workbench=true,plated=false){
  const prep=stage==='prep',receipt=stage==='receipt';
- const half=Math.max(receipt?(plated?1.30:.98):prep?2.75:workbench?2.45:2.0,(receipt?(plated?1.60:1.68):prep?3.40:3.05)/Math.max(.01,aspect));
+ const half=Math.max(receipt?(plated?1.30:.98):prep?2.82:workbench?2.45:2.0,(receipt?(plated?1.60:1.68):prep?3.40:3.05)/Math.max(.01,aspect));
  return {stage,pose:receipt?[3.1,5.6,6.4,.32,half]:prep?[1.25,5.15,8.6,1.12,half]:[2.25,6.7,6.5,workbench?1.18:.62,half]};
 }
 export function advanceResearchCamera(previous,target,now,reduced=false){
