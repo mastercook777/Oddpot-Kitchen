@@ -60,3 +60,11 @@ F. 完整验收与发布：同一 dev 批次完成，版本/缓存/standalone �
 
 ## 09 长期维护
 经玩家验收的场景冻结非关键修改；一次局部需求不得擅自重构场景。后续新增世界、食材、怪物、菜谱复用 ART20 同源资产规范，按实际授权扩展。每次美术修复用同视角对照证明收益，明显退化则舍弃相应改动，保护真实玩法与已成立美术。ART20 结束后按玩家反馈决定下一项，不自动扩玩法。
+
+## 10 候选实施记录（未发布）
+- 基线核对：ART19 实际合并 SHA `56a9028949757b6abf46927d17fbf8c3014b16bf`，main full CI [48009543784](https://github.com/mastercook777/Oddpot-Kitchen/actions/runs/48009543784)，公网验收 [48009543801](https://github.com/mastercook777/Oddpot-Kitchen/actions/runs/48009543801) 均成功。取基线 webgl-smoke 实际四厨具截图制品 16145384713 检视。
+- 结构：实际桌面上表面 y=.04，原底座最低点 y=0；原顶板 y=.55，静止锅具最低点约 .565–.61。候选抬高底座接触点至 .04、保持顶板和锅具中心，按真实 Mesh 世界包围盒补承托并将包边归至同一炉台 Group。接触断言容差 .001 世界单位。基线近景截图中桌面、炉台前沿同向倾斜，实际相机横向偏移 .65 / 5.5，备料 .55 / 8.6；并非仅模型自身旋转。候选最小去除两阶段横向偏移，保留原水平距离（hypot）、高度、目标、视口尺度及 650ms 运镜，新增真实世界轴线和投影斜率断言（<.0001）。此为冻结范围的必要例外，仍须实际新截图验收。
+- 资产：共享工厂 `src/ingredient_art_art20.js` 覆盖实际注册 17 ID：beef/chicken/chili/garlic/mushroom/cabbage/onion/potato/mushroom_heart/ember_pepper/tide_sour_pulp/starlit_nectar/cloud_rice/sky_moss/storm_egg/sour_bell/gale_core。工厂接入正式研发原料和 3D 拾取；已添加各类切配、出品和随真实火候变化的切面材质表现。未改领域代码、存档、ID 或库存逻辑。
+- 离线生成：`node scripts/render-art20-icons.mjs candidate-evidence/art20-icons`（需 npm 环境、Playwright、three@0.170.0、Chrome）。输出 256px PNG、128px WebP/PNG、manifest、24/32/48/64px 对照。新增实际 Three 几何和透明像素断言。原像素资产保留。
+- 已实际检查：候选 `3b39d0d` run [48015958884](https://github.com/mastercook777/Oddpot-Kitchen/actions/runs/48015958884)、`32bdfe2` run [48017098161](https://github.com/mastercook777/Oddpot-Kitchen/actions/runs/48017098161) 的 npm test + build 步骤成功；浏览器步骤尚无完成证据。含最新结构/切配修正的 `92c894d` run [48018596260](https://github.com/mastercook777/Oddpot-Kitchen/actions/runs/48018596260) 已触发，不能混用各 head 证据。
+- 仍待完成：提取真实生成图标、审图、正式 UI/2D fallback/离线同源替换及完整消费者检查；最新候选截图、切配/接触、性能与视口回归；版本/缓存/standalone、全量 L2、合并/Pages/公网同 SHA 验收。当前不改变 main 发布版本。本机执行环境 GitHub/npm DNS 解析失败，不能本机拉取源码和依赖，使用仓库原生候选 CI 生成证据；不得将候选或自动测试当正式交付。
