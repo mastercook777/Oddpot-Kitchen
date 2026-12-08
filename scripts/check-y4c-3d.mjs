@@ -972,11 +972,12 @@ for(const [width,height] of [[320,568],[375,667],[390,844]]){
   await trial.locator('[data-act="r42a-switch"]').click();await trial.locator('[data-act="method:stir"]').click();await trial.waitForFunction(()=>document.querySelector('.r4-prep-scene canvas')?.dataset.cookware==='WOK',null,{timeout:10000});
   assert.deepEqual((await read()).inventory,beforePrep.inventory);assert.equal(await trial.evaluate(()=>document.querySelector('.r4-prep-scene canvas')===window.__r4PrepCanvas),true);
   await trial.screenshot({path:out+'/cb3-r4-prep-'+width+'.png'});
-  // ART18: same actionable DOM and real scene, with a continuous shelf and paper note.
+  // ART18R: replace obsolete color-only assertions with actual cabinet interaction geometry.
   assert.equal(await trial.locator('.art18-research').count(),1);
-  const art18Shelf=await trial.locator('.r42a-shelf').evaluate(e=>({bg:getComputedStyle(e).backgroundImage,button:getComputedStyle(e.querySelector('button:not(.picked)')).backgroundColor}));
-  assert.match(art18Shelf.bg,/gradient/);assert.equal(art18Shelf.button,'rgba(0, 0, 0, 0)');
-  assert.match(await trial.locator('.r42a-shelf-head').innerText(),/储藏架/);
+  const shelfGeometry=await trial.locator('.r42a-shelf').evaluate(e=>{const s=getComputedStyle(e);return {columns:s.gridTemplateColumns.split(' ').length,flow:s.gridAutoFlow,overflow:s.overflowY,scrollWidth:e.scrollWidth,clientWidth:e.clientWidth,buttons:[...e.querySelectorAll('button')].map(b=>({w:b.getBoundingClientRect().width,h:b.getBoundingClientRect().height,art:!!b.querySelector('svg.r18r-food-art'),selected:b.getAttribute('aria-pressed'),order:b.dataset.selectionOrder}))};});
+  assert.equal(shelfGeometry.columns,4);assert.equal(shelfGeometry.flow,'row');assert.equal(shelfGeometry.overflow,'auto');assert.ok(shelfGeometry.scrollWidth<=shelfGeometry.clientWidth+1,JSON.stringify(shelfGeometry));
+  assert.ok(shelfGeometry.buttons.every(b=>b.w>=44&&b.h>=44),JSON.stringify(shelfGeometry));assert.ok(shelfGeometry.buttons.filter(b=>b.selected==='true').every(b=>b.art&&Number(b.order)>=1));
+  assert.match(await trial.locator('.r42a-shelf-head').innerText(),/食材柜/);
   // ART18: keep the shared ART14A gold CTA, not research-only colors.
   const art18CTA=act=>trial.locator('[data-act="'+act+'"]').first().evaluate(e=>getComputedStyle(e).backgroundImage);
   const art18Gold=await art18CTA('start-research');
