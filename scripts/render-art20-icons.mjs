@@ -20,7 +20,7 @@ export async function renderArt20Icons(browser,url,out,{emit=false}={}){
    renderer.setSize(256,256,false);renderer.setClearColor(0x000000,0);renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
    renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
    const scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,.01,20);
-   const sun=new T.DirectionalLight('#fff0d9',2.7);sun.position.set(-2,4,3);sun.castShadow=true;sun.shadow.mapSize.set(512,512);Object.assign(sun.shadow.camera,{left:-.65,right:.65,top:.65,bottom:-.65,near:.1,far:9});sun.shadow.normalBias=.004;scene.add(sun);
+   const sun=new T.DirectionalLight('#fff0d9',2.7);sun.position.set(-2,4,3);sun.castShadow=true;sun.shadow.mapSize.set(512,512);Object.assign(sun.shadow.camera,{left:-.65,right:.65,top:.65,bottom:-.65,near:.1,far:9});sun.shadow.normalBias=.004;sun.shadow.camera.updateProjectionMatrix();scene.add(sun);
    scene.add(new T.HemisphereLight('#eef3ff','#857455',2.0));const fill=new T.DirectionalLight('#d4e9f7',.8);fill.position.set(4,2,-3);scene.add(fill);
    const floor=new T.Mesh(new T.PlaneGeometry(3,3),new T.ShadowMaterial({opacity:.16}));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
    const assets=[];
@@ -48,6 +48,14 @@ export async function renderArt20Icons(browser,url,out,{emit=false}={}){
    manifest[a.id]=a.asset;bytes+=asset.length;
    if(emit)console.log('ART20_ICON_DATA '+a.id+' '+a.asset);
   }
+  const sheet=await page.evaluate(async manifest=>{
+   const entries=Object.entries(manifest),cols=4,cellW=190,cellH=102,canvas=document.createElement('canvas');canvas.width=cols*cellW;canvas.height=Math.ceil(entries.length/cols)*cellH;
+   const ctx=canvas.getContext('2d');ctx.fillStyle='#e8d7b8';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.font='11px sans-serif';ctx.textBaseline='top';
+   for(const [i,[id,src]] of entries.entries()){const img=new Image();img.src=src;await img.decode();const x=i%cols*cellW,y=Math.floor(i/cols)*cellH;ctx.fillStyle='#f5e5c7';ctx.fillRect(x+3,y+3,cellW-6,cellH-6);ctx.fillStyle='#3c3026';ctx.fillText(id,x+9,y+7);let left=x+8;for(const size of [24,32,48,64]){ctx.drawImage(img,left,y+24+(64-size)/2,size,size);left+=size+4;}}
+   return canvas.toDataURL('image/png');
+  },manifest);
+  await writeFile(join(out,'contact-sheet.png'),Buffer.from(sheet.split(',')[1],'base64'));
+  if(emit)console.log('ART20_ICON_SHEET '+sheet);
   await writeFile(join(out,'ingredient-icon-manifest.json'),JSON.stringify(manifest));
   console.log('ART20_ICON_EVIDENCE '+JSON.stringify({count:rendered.length,bytes,meshes:rendered.map(({id,opaque,meshBounds})=>({id,opaque,meshBounds}))}));
   return {count:rendered.length,bytes,manifest};
