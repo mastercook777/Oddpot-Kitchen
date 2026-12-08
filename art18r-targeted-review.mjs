@@ -2,28 +2,36 @@ import {chromium} from 'playwright';
 import {spawn} from 'node:child_process';
 import {readFile,mkdir} from 'node:fs/promises';
 import assert from 'node:assert/strict';
-import {stageCB3Migration,activateCB3,newGame,beginLiveResearch} from './src/engine.js';
+import {newCB3Trial} from './src/engine.js';
 const out='art18r-evidence';await mkdir(out,{recursive:true});
 const wait=ms=>new Promise(r=>setTimeout(r,ms));const server=spawn(process.execPath,['node_modules/vite/bin/vite.js','--host','127.0.0.1','--port','5191','--strictPort'],{stdio:'inherit'});await wait(900);
 const browser=await chromium.launch({headless:true,executablePath:'/usr/bin/google-chrome',args:['--no-sandbox','--disable-dev-shm-usage','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
-let page=null;
+const state=newCB3Trial(15742);state.onboarding.enabled=false;state.phase='research';state.nfStory={version:1,completed:['hearth.day1.opening','hearth.day1.departure','hearth.day1.research','hearth.day1.menu'],active:null};
+const page=await browser.newPage({viewport:{width:375,height:667},deviceScaleFactor:1,isMobile:true,hasTouch:true});
+const errors=[],results=[];page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error'||m.type()==='warning')console.log('browser',m.type(),m.text().slice(0,250))});
+await page.route('https://cdn.jsdelivr.net/npm/three@0.170.0/build/**',async r=>{const name=new URL(r.request().url()).pathname.split('/').at(-1);if(!/^three[.a-z]+\.js$/.test(name))return r.abort();await r.fulfill({status:200,contentType:'text/javascript',headers:{'access-control-allow-origin':'*'},body:await readFile('node_modules/three/build/'+name,'utf8')});});
+await page.addInitScript(s=>localStorage.setItem('oddpot-cb3-trial-v1',JSON.stringify(s)),state);
 try{
- for(const [v,ids,tech] of [['WOK',['garlic','mushroom'],'flip'],['POT',['chicken','mushroom'],'gentle'],['GRILL',['beef','garlic'],'brush'],['STEAM',['cloud_rice','chicken'],'vent']]){
-  if(page)await page.close();page=await browser.newPage({viewport:{width:375,height:667},deviceScaleFactor:1,isMobile:true,hasTouch:true});const errors=[];page.on('pageerror',e=>errors.push(e.message));
-  await page.route('https://cdn.jsdelivr.net/npm/three@0.170.0/build/**',async r=>{const name=new URL(r.request().url()).pathname.split('/').at(-1);if(!/^three[.a-z]+\.js$/.test(name))return r.abort();await r.fulfill({status:200,contentType:'text/javascript',headers:{'access-control-allow-origin':'*'},body:await readFile('node_modules/three/build/'+name,'utf8')});});
-  const state=newGame(15742);state.onboarding.enabled=false;
-  if(v==='GRILL')state.kitchen.grillOwned=true;
-  if(v==='STEAM'){state.activeWorld='cloud';state.cloudProgress={localCrew:true};state.menu=['cloud_rice_chicken','sour_rice','cloud_potato_rice'];state.recipes=Object.fromEntries(state.menu.map(id=>[id,72]));state.kitchen.steamerOwned=true;}
-  for(const id of ids)state.inventory[id]=10;
-  assert.equal(stageCB3Migration(state).status,'staged');assert.ok(activateCB3(state));state.phase='research';assert.ok(beginLiveResearch(state,ids,v));
-  await page.addInitScript(s=>localStorage.setItem('oddpot-prototype-v04',JSON.stringify(s)),state);
-  await page.goto('http://127.0.0.1:5191/?render=3d',{waitUntil:'domcontentloaded'});
-  const art=page.locator('canvas[data-oddpot-research="3d"][data-workbench="cb2-r2b"]');await art.waitFor({state:'visible',timeout:20000});assert.equal(await art.getAttribute('data-cookware'),v);
-  if(v==='GRILL'){for(const id of ids)await page.locator('[data-grill-thread="'+id+'"]').click();await page.locator('[data-grill-lane="middle"]').click();}else{for(const id of ids)await page.locator('[data-live-drop="'+id+'"]').click();}
-  await page.locator('[data-act="live-action:'+tech+'"]').click();await wait(700);await page.screenshot({path:out+'/live-'+v+'.png'});
-  await page.waitForFunction(()=>{const c=document.querySelector('#v063-clock,#v014c-clock');return c&&parseFloat(c.textContent)>=8.5},null,{timeout:90000});
-  await page.locator('[data-act="live-finish"]').click();const plated=page.locator('.r43-hero canvas[data-plated-type]');await plated.waitFor({state:'visible',timeout:20000});assert.equal(await plated.getAttribute('data-plated-type'),v);assert.ok(Number(await plated.getAttribute('data-plated-pieces'))>=6);assert.equal(await plated.getAttribute('data-plated-liquid'),String(v==='POT'));await wait(700);await page.screenshot({path:out+'/receipt-'+v+'.png'});
-  await page.locator('[data-act="cb3-collect"]').click();await page.waitForFunction(()=>JSON.parse(localStorage.getItem('oddpot-prototype-v04')).lastCook?.cbCollected===true);const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('oddpot-prototype-v04')));for(const id of ids)assert.equal(saved.inventory[id],9);assert.deepEqual(errors,[]);console.log('PASS',v,ids.join(','), 'inventory 10 -> 9');
+ await page.goto('http://127.0.0.1:5191/?render=3d&cb3=1&title=skip&build=cb3-art18r',{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>globalThis.__oddpotBuild?.boot==='ready',null,{timeout:25000});await page.waitForSelector('canvas[data-research-stage="prep"]',{timeout:20000});
+ for(const [w,h] of [[375,667],[320,568],[390,844],[430,932],[320,568],[390,844]]){
+  await page.setViewportSize({width:w,height:h});const transient=await page.evaluate(()=>document.querySelector('.r42a-shelf').getBoundingClientRect().bottom-document.querySelector('.r42a-actions').getBoundingClientRect().top);console.log('TRANSIENT',w,transient);assert.ok(transient<=1);await page.waitForFunction(()=>{const shell=document.querySelector('.art18-research.r42a-prep-shell');return Math.abs(shell.getBoundingClientRect().height-Math.min(innerHeight,visualViewport?.height||innerHeight))<=2},null,{timeout:10000});await wait(500);
+  const g=await page.evaluate(()=>{const r=s=>document.querySelector(s).getBoundingClientRect(),stage=r('.stage'),world=r('.r42a-world'),tray=r('.r42a-tray'),shelf=r('.r42a-shelf'),dock=r('.r42a-actions'),items=[...document.querySelectorAll('.r42a-shelf>button')],c=document.querySelector('canvas[data-research-stage="prep"]');return {w:innerWidth,h:innerHeight,ratio:world.height/stage.height,worldBottom:world.bottom,trayTop:tray.top,trayBottom:tray.bottom,shelfTop:shelf.top,shelfBottom:shelf.bottom,dockTop:dock.top,dockBottom:dock.bottom,stageBottom:stage.bottom,prepScroll:document.querySelector('.r42a-prep').scrollHeight-document.querySelector('.r42a-prep').clientHeight,fullyVisible:items.filter(b=>{const q=b.getBoundingClientRect();return q.top>=shelf.top-1&&q.bottom<=shelf.bottom+1&&q.bottom<=dock.top+1&&(b.disabled||b.contains(document.elementFromPoint(q.x+q.width/2,q.y+q.height/2)));}).length,selected:items.filter(b=>b.getAttribute('aria-pressed')==='true').map(b=>b.dataset.ingredient),framed:c.dataset.researchWindowFramed,pose:c.dataset.researchCameraPose,items:items.length,buttonMin:Math.min(...items.map(x=>x.getBoundingClientRect().height))}});
+  console.log('PREP',JSON.stringify(g));results.push(g);await page.screenshot({path:out+'/prep-'+w+'.png'});
  }
- console.log('ART18R ALL FOUR COOKWARE PASS');
-}catch(e){console.error(e);if(page)await page.screenshot({path:out+'/failure.png'}).catch(()=>{});process.exitCode=1;}finally{await browser.close();server.kill();}
+ await page.setViewportSize({width:375,height:667});await wait(500);
+ await page.locator('.z2b-selected-tray [data-ingredient="chili"]').click();assert.ok(await page.locator('[data-act="start-research"]').isDisabled());await page.locator('.r42a-shelf [data-ingredient="chili"]').click();
+ await page.locator('[data-act="r42a-filter:meat"]').click();assert.equal(await page.locator('.r42a-shelf [data-ingredient="chili"]').count(),0);assert.ok(await page.locator('.z2b-selected-tray [data-ingredient="chili"]').count());await page.locator('[data-act="r42a-filter:all"]').click();
+ await page.locator('[data-act="start-research"]').click();await page.waitForSelector('canvas[data-research-stage="live"]',{timeout:20000});await wait(800);await page.screenshot({path:out+'/live-before-375.png'});
+ await page.locator('[data-live-drop="chicken"]').click();await page.waitForFunction(()=>document.querySelector('canvas[data-research-stage="live"]')?.dataset.researchTray==='["chili"]',null,{timeout:10000});
+ await page.locator('[data-live-drop="chili"]').click();await page.waitForFunction(()=>document.querySelector('canvas[data-research-stage="live"]')?.dataset.researchTray==='[]',null,{timeout:10000});await wait(600);await page.screenshot({path:out+'/live-after-375.png'});
+ await page.waitForFunction(()=>parseFloat(document.querySelector('#v063-clock')?.textContent)>=8.5,null,{timeout:90000});await page.locator('[data-act="live-finish"]').click();await page.waitForSelector('.r43-hero canvas[data-plated-type="WOK"]',{timeout:20000});await wait(1200);
+ for(const [w,h] of [[375,667],[320,568],[390,844]]){
+  await page.setViewportSize({width:w,height:h});await wait(500);const q=await page.evaluate(()=>{const hero=document.querySelector('.r43-hero'),modal=hero.closest('.cb3-result-modal'),stage=modal.closest('.stage'),art=hero.querySelector('canvas'),ribbon=hero.querySelector('.cb3-card-ribbon'),cost=hero.querySelector('.cb3-cost'),button=modal.querySelector('[data-act="cb3-collect"]'),r=e=>{const a=e.getBoundingClientRect();return {x:a.x,y:a.y,w:a.width,h:a.height,bottom:a.bottom,right:a.right}},cs=e=>getComputedStyle(e);return {modal:r(modal),stage:r(stage),art:r(art),button:r(button),cardBorder:cs(hero).borderTopColor,ribbonBorder:cs(ribbon).borderTopColor,ribbonColor:cs(ribbon).color,cardBackground:cs(hero).backgroundImage,modalRadius:parseFloat(cs(modal).borderTopLeftRadius),cost:cost.textContent,costCount:hero.querySelectorAll('[aria-label^="Cost "]').length,rarity:art.dataset.platedRarity,buttonHit:button.contains(document.elementFromPoint(r(button).x+r(button).w/2,r(button).y+r(button).h/2))}});
+  console.log('RECEIPT',w,JSON.stringify(q));await page.screenshot({path:out+'/receipt-'+w+'.png'});
+  assert.ok(q.modal.w<q.stage.w-12&&q.modal.h<=q.stage.h-8&&q.modalRadius>=10);assert.match(q.cardBackground,/gradient/);assert.ok(q.art.h>=115&&q.art.w>=200&&q.art.bottom<=q.button.y+1&&q.button.h>=44&&q.buttonHit);
+ }
+ await page.locator('[data-act="cb3-collect"]').click();assert.equal(await page.locator('.cb3-result-modal').count(),0);const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('oddpot-cb3-trial-v1')));console.log('COLLECT',saved.lastCook?.cbCollected,saved.inventory.chicken,state.inventory.chicken);assert.ok(saved.lastCook.cbCollected);assert.equal(saved.inventory.chicken,state.inventory.chicken-1);assert.deepEqual(errors,[]);
+ for(const g of results){assert.equal(g.framed,'true');assert.ok(g.ratio>=.45&&g.worldBottom<=g.trayTop+1&&g.trayBottom<=g.shelfTop+1&&g.shelfBottom<=g.stageBottom+1&&g.stageBottom<=g.dockTop+1&&g.dockBottom<=g.h+1&&g.prepScroll<=1,JSON.stringify(g));assert.ok(g.fullyVisible>=Math.min(8,g.items),JSON.stringify(g));assert.ok(g.buttonMin>=44);}
+ console.log('ART18R TARGETED REVIEW PASS');
+}catch(e){console.error(e);await page.screenshot({path:out+'/failure.png'}).catch(()=>{});process.exitCode=1;}
+finally{await browser.close();server.kill();}
