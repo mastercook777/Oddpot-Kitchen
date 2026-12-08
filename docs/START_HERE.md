@@ -1,6 +1,9 @@
 # Oddpot Kitchen · START_HERE
 2026-12-08。
 
+## ART17C · 实体食材连续性（候选）
+[规格](ART17C_RESEARCH_TRAY_SPEC.md)：开锅后待用食材保留于真实托盘原槽，实际下料/穿串时使用同一食材 mesh 转移；直接恢复及减少动态效果不新增转移动画。保持库存、火候、操作与存档。ART17B 玩家认可；ART17C 候选待 L2 与实机。下一步功能界面去 App 化与资产统一，按实际画面反馈推进。
+
 ## ART17B · 研发连续镜头与备料反馈（候选）
 [规格](ART17B_RESEARCH_FLOW_SPEC.md)：正式 CB3 3D 备料→开锅及返回备料在同一工作台平滑运镜（650ms），真实托盘食材落位及重排反馈；原玩法、库存、计时、旧入口不变。ART17A 视觉方向玩家认可；17B 候选，待完整 L2 与真机验收。
 
@@ -20,7 +23,7 @@
 **此前批次：** [NF13 · 经营毕业回归与立绘按需预热](NF13_GRADUATION_PORTRAIT_SPEC.md)，候选待 L2；[NF12 会宴备战](NF12_APPRAISAL_READINESS_SPEC.md) 已合入 main，1B 遗迹独立专项后置。
 **当前开发批次：** [ART14B · 世界时钟校准](ART14B_WORLD_CLOCK_SPEC.md)，内部 19:00 开业，营业存档随模拟进度推进，HUD 使用自然阶段词；候选待 L2。上一批 [ART14A](ART14A_DUSK_LIGHT_CTA_SPEC.md)。
 **上一批次：** [ART13A · 可视范围与夜间修复](ART13A_VIEWPORT_NIGHT_SPEC.md)，原 D 角度不变，适度留白、近墙植被、冷蓝环境与明亮暖光、可视萤火虫断言。候选待 L2。上一批： [ART13 · 夜间餐馆精修](ART13_NIGHT_DINER_SPEC.md)，按玩家反馈修复厨位边缘穿模、桌布、真窗、侧墙、自然装饰与夜间氛围。保留 ART12 的 D 镜头及核心玩法；候选待完整 L2，视觉与真机另验。
-试玩：[正式 CB3](https://mastercook777.github.io/Oddpot-Kitchen/?render=3d&cb3=1&build=cb3-art17b) / [旧入口](https://mastercook777.github.io/Oddpot-Kitchen/?render=3d)，不清旧存档。
+试玩：[正式 CB3](https://mastercook777.github.io/Oddpot-Kitchen/?render=3d&cb3=1&build=cb3-art17c) / [旧入口](https://mastercook777.github.io/Oddpot-Kitchen/?render=3d)，不清旧存档。
 按需：[当前实现](PROJECT_STATE.md) · [开发路线](ROADMAP.md) · [叙事 Bible](NARRATIVE_BIBLE.md) · [3D 标准](ODDPOT_3D_STYLE_STANDARD.md) · [规格模板](FEATURE_SPEC_TEMPLATE.md) · [发布历史](../CHANGELOG.md) · [旧主文档完整快照](archive/README.md)。产品事实以实际 main 和代码为准，历史规格按相关模块读取。
 
 - ART01-A 森林美术切片：[规格](ART01A_PROCEDURAL_FOREST_SPEC.md)。本轮只做程序化森林；候选专项已通过，正式状态以 L2 公网证据为准；视觉与真机待试玩。后续优先美术验证，不进入 Chapter 1B。
