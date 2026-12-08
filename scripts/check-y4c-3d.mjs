@@ -972,11 +972,18 @@ for(const [width,height] of [[320,568],[375,667],[390,844]]){
   await trial.locator('[data-act="r42a-switch"]').click();await trial.locator('[data-act="method:stir"]').click();await trial.waitForFunction(()=>document.querySelector('.r4-prep-scene canvas')?.dataset.cookware==='WOK',null,{timeout:10000});
   assert.deepEqual((await read()).inventory,beforePrep.inventory);assert.equal(await trial.evaluate(()=>document.querySelector('.r4-prep-scene canvas')===window.__r4PrepCanvas),true);
   await trial.screenshot({path:out+'/cb3-r4-prep-'+width+'.png'});
+  // ART18: same actionable DOM and real scene, with a continuous shelf and paper note.
+  assert.equal(await trial.locator('.art18-research').count(),1);
+  const art18Shelf=await trial.locator('.r42a-shelf').evaluate(e=>({bg:getComputedStyle(e).backgroundImage,button:getComputedStyle(e.querySelector('button:not(.picked)')).backgroundColor}));
+  assert.match(art18Shelf.bg,/gradient/);assert.equal(art18Shelf.button,'rgba(0, 0, 0, 0)');
+  assert.match(await trial.locator('.r42a-shelf-head').innerText(),/储藏架/);
   const art17bPrepPose=JSON.parse(await prep.getAttribute('data-research-camera-pose'));
   await trial.locator('[data-act="start-research"]').first().click();
   await trial.waitForSelector('canvas[data-research-stage="live"]',{timeout:20000});assert.equal(await trial.evaluate(()=>document.querySelector('canvas[data-research-stage="live"]')===window.__r4PrepCanvas),true);assert.equal(await trial.locator('canvas[data-research-stage="live"]').getAttribute('data-research-room'),'art17');
   const art=trial.locator('canvas[data-oddpot-research="3d"][data-workbench="cb2-r2b"]');await art.waitFor({state:'visible',timeout:20000});
   assert.equal(await art.getAttribute('data-research-flow'),'art17c');
+  assert.equal(await trial.locator('.art18-research .cb3-live-workbench').count(),1);
+  assert.equal(await trial.locator('#v103-heat-status').evaluate(e=>getComputedStyle(e).borderLeftWidth),'4px');
   assert.equal(await art.getAttribute('data-research-camera-transition'),'prep-live');
   assert.deepEqual(JSON.parse(await art.getAttribute('data-research-camera-from')),art17bPrepPose);
   await trial.waitForFunction(()=>document.querySelector('canvas[data-research-stage="live"]')?.dataset.researchCameraProgress==='1.000',null,{timeout:12000});
