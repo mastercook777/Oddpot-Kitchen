@@ -483,6 +483,16 @@ for(const count of [3,4]){
   assert.ok(await p.locator('[data-t1="new"]').isEnabled());
   assert.ok(await p.locator('[data-t1="settings"]').isEnabled());
   assert.equal(await p.locator('#oddpot-boot').isVisible(),false);
+  for(const [width,height] of [[320,568],[390,690],[390,844],[430,932]]){
+   await p.setViewportSize({width,height});
+   const geometry=await p.locator('[data-art21-fallback]').evaluate(el=>{const s=getComputedStyle(el,'::before'),b=el.getBoundingClientRect(),m=el.querySelector('.t1-menu').getBoundingClientRect();return {top:s.top,left:s.left,width:parseFloat(s.width),height:parseFloat(s.height),stageWidth:b.width,stageHeight:b.height,menuTop:m.top-b.top,menuBottom:m.bottom-b.top,mask:s.maskImage||s.webkitMaskImage,background:s.backgroundImage};});
+   assert.equal(geometry.top,'0px');assert.equal(geometry.left,'0px');
+   assert.ok(Math.abs(geometry.width-geometry.stageWidth)<=1&&Math.abs(geometry.width/geometry.height-.75)<.005);
+   assert.ok(geometry.height<=geometry.stageHeight+1&&geometry.menuTop>=0&&geometry.menuBottom<=geometry.stageHeight+1);
+   assert.match(geometry.mask,/linear-gradient.*transparent/);assert.match(geometry.background,/art21-loading-keyart/);
+   await p.screenshot({path:out+'/art21-fallback-fit-'+width+'x'+height+'.png'});
+  }
+  await p.setViewportSize({width:390,height:844});
   await p.screenshot({path:out+'/art21-unrecoverable-webgl-title.png'});
  }finally{await p.close();}
 }
@@ -510,6 +520,22 @@ for(const count of [3,4]){
    assert.equal(await crewPage.locator('.t1-world > svg').first().isVisible(),false,'old Title is hidden');
    assert.equal(await crewPage.locator('#app').getAttribute('inert'),'');
    await crewPage.locator('#art21-keyart').evaluate(img=>img.decode());
+   // Real portrait viewport sizes, including reduced Safari toolbar height.
+   for(const [width,height] of [[320,568],[375,667],[390,690],[390,844],[430,740],[430,932]]){
+    await crewPage.setViewportSize({width,height});
+    const geometry=await crewPage.evaluate(()=>{
+     const stage=document.querySelector('.art21-boot-stage'),art=document.getElementById('art21-keyart'),logo=document.getElementById('art21-boot-logo'),info=document.querySelector('.art21-boot-info');
+     const a=art.getBoundingClientRect(),s=stage.getBoundingClientRect(),l=logo.getBoundingClientRect(),i=info.getBoundingClientRect(),style=getComputedStyle(art);
+     return {top:a.top-s.top,left:a.left-s.left,width:a.width,stageWidth:s.width,height:a.height,stageHeight:s.height,logoTop:l.top-s.top,logoBottom:l.bottom-s.top,infoTop:i.top-s.top,infoBottom:i.bottom-s.top,mask:style.maskImage||style.webkitMaskImage,ratio:art.naturalWidth/art.naturalHeight};
+    });
+    assert.ok(Math.abs(geometry.top)<=1&&Math.abs(geometry.left)<=1,'keyart begins at the actual stage top and left');
+    assert.ok(Math.abs(geometry.width-geometry.stageWidth)<=1&&Math.abs(geometry.width/geometry.height-geometry.ratio)<.005,'full keyart without cropping or stretching');
+    assert.ok(geometry.height<=geometry.stageHeight+1&&geometry.logoTop>=0&&geometry.logoBottom<geometry.height,'logo stays inside the original artwork');
+    assert.ok(geometry.infoTop>geometry.logoBottom&&geometry.infoBottom<=geometry.stageHeight+1,'loading controls remain within viewport');
+    assert.match(geometry.mask,/linear-gradient.*transparent/,'only the lower artwork edge is feathered');
+    await crewPage.screenshot({path:out+'/art21-loading-fit-'+width+'x'+height+'.png'});
+   }
+   await crewPage.setViewportSize({width:390,height:844});
    await crewPage.screenshot({path:out+'/art21-loading.png'});
   }finally{releaseTitle();}
   await crewPage.waitForFunction(()=>globalThis.__oddpotBuild?.boot==='ready',null,{timeout:25000});
