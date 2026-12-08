@@ -64,7 +64,7 @@ jobs:
               ui) node scripts/check-v014-full-ui-browser.mjs ;;
               3d) node scripts/check-y4c-3d.mjs ;;
               boot) node scripts/check-y4c-3d.mjs --group boot ;;
-              visual) node scripts/check-y4c-3d.mjs --group boot; node scripts/check-y4c-3d.mjs --group title ;;
+              visual) node scripts/check-y4c-3d.mjs --group boot; node scripts/check-y4c-3d.mjs --group title; npx playwright install --with-deps webkit; node scripts/check-art21-webkit.mjs ;;
               field) node scripts/check-v013h-ecology-browser.mjs; node scripts/check-v014b-grill-browser.mjs ;;
               management) node scripts/check-v012c-management-browser.mjs; node scripts/check-v012e-queue-growth-browser.mjs ;;
               cooking) node scripts/check-cooking-build-workshop.mjs; node scripts/check-v014b-grill-browser.mjs ;;

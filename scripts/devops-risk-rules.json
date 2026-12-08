@@ -15,7 +15,8 @@
     "jobs": [
       "Core build and rules",
       "webgl-shadow-boot",
-      "webgl-shadow-title"
+      "webgl-shadow-title",
+      "webgl-visual-webkit"
     ]
   },
   "module": {
@@ -37,7 +38,8 @@
       "webgl-shadow-title",
       "webgl-shadow-diner",
       "webgl-shadow-journey",
-      "webgl-shadow-recovery"
+      "webgl-shadow-recovery",
+      "webgl-visual-webkit"
     ]
   }
 }
