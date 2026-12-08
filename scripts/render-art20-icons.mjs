@@ -1,0 +1,63 @@
+// ART20 offline pre-renderer. Same real Three.js factory as the game; no runtime WebGL per icon.
+import {mkdir,writeFile} from 'node:fs/promises';
+import {join} from 'node:path';
+import {spawn} from 'node:child_process';
+import {pathToFileURL} from 'node:url';
+import assert from 'node:assert/strict';
+import {chromium} from 'playwright';
+import {ING} from '../src/data.js';
+export async function renderArt20Icons(browser,url,out,{emit=false}={}){
+ await mkdir(out,{recursive:true});const page=await browser.newPage({viewport:{width:256,height:256},deviceScaleFactor:1});
+ try{
+  const target=new URL('__art20-icon-render.html',url).href;
+  await page.route(target,route=>route.fulfill({contentType:'text/html',body:'<!doctype html><html><body></body></html>'}));
+  await page.goto(target);
+  const rendered=await page.evaluate(async ids=>{
+   const T=await import('/node_modules/three/build/three.module.js');
+   const {makeIngredientArt,ART20_INGREDIENT_IDS}=await import('/src/ingredient_art_art20.js');
+   if(JSON.stringify([...ids].sort())!==JSON.stringify([...ART20_INGREDIENT_IDS].sort()))throw Error('ART20 ingredient registry mismatch');
+   const renderer=new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});
+   renderer.setSize(256,256,false);renderer.setClearColor(0x000000,0);renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
+   renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
+   const scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,.01,20);
+   const sun=new T.DirectionalLight('#fff0d9',2.7);sun.position.set(-2,4,3);sun.castShadow=true;sun.shadow.mapSize.set(512,512);Object.assign(sun.shadow.camera,{left:-.65,right:.65,top:.65,bottom:-.65,near:.1,far:9});sun.shadow.normalBias=.004;scene.add(sun);
+   scene.add(new T.HemisphereLight('#eef3ff','#857455',2.0));const fill=new T.DirectionalLight('#d4e9f7',.8);fill.position.set(4,2,-3);scene.add(fill);
+   const floor=new T.Mesh(new T.PlaneGeometry(3,3),new T.ShadowMaterial({opacity:.16}));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
+   const assets=[];
+   for(const id of ids){
+    const item=makeIngredientArt(T,id);scene.add(item.root);scene.updateMatrixWorld(true);
+    const bounds=new T.Box3().setFromObject(item.root),center=bounds.getCenter(new T.Vector3()),size=bounds.getSize(new T.Vector3());
+    if(![...size.toArray(),...center.toArray()].every(Number.isFinite)||Math.min(...size.toArray())<=0)throw Error('Invalid mesh '+id);
+    floor.position.y=bounds.min.y-.003;camera.position.copy(center).add(new T.Vector3(3.2,4.8,5.8));camera.lookAt(center);camera.updateMatrixWorld(true);
+    let half=0;const pt=new T.Vector3();
+    for(const x of [bounds.min.x,bounds.max.x])for(const y of [bounds.min.y,bounds.max.y])for(const z of [bounds.min.z,bounds.max.z]){pt.set(x,y,z).applyMatrix4(camera.matrixWorldInverse);half=Math.max(half,Math.abs(pt.x),Math.abs(pt.y));}
+    half/= .82;Object.assign(camera,{left:-half,right:half,top:half,bottom:-half});camera.updateProjectionMatrix();renderer.render(scene,camera);
+    const png=renderer.domElement.toDataURL('image/png'),small=document.createElement('canvas');small.width=small.height=128;const ctx=small.getContext('2d');ctx.imageSmoothingQuality='high';ctx.drawImage(renderer.domElement,0,0,128,128);
+    const alpha=ctx.getImageData(0,0,128,128).data;let opaque=0;for(let i=3;i<alpha.length;i+=4)if(alpha[i]>220)opaque++;
+    if(opaque<300||opaque>128*128*.85||alpha[3]!==0)throw Error('Invalid transparent icon '+id+' '+opaque);
+    let asset=small.toDataURL('image/webp',.92);if(!asset.startsWith('data:image/webp;'))asset=small.toDataURL('image/png');
+    assets.push({id,png,asset,opaque,meshBounds:size.toArray()});
+    scene.remove(item.root);for(const m of item.materials)m.dispose();for(const g of item.geometries)g.dispose();
+   }
+   floor.geometry.dispose();floor.material.dispose();renderer.dispose();return assets;
+  },Object.keys(ING));
+  assert.equal(rendered.length,Object.keys(ING).length);const manifest={};let bytes=0;
+  for(const a of rendered){
+   const raw=Buffer.from(a.png.split(',')[1],'base64'),asset=Buffer.from(a.asset.split(',')[1],'base64'),ext=a.asset.startsWith('data:image/webp')?'webp':'png';
+   await writeFile(join(out,a.id+'-256.png'),raw);await writeFile(join(out,a.id+'-128.'+ext),asset);
+   manifest[a.id]=a.asset;bytes+=asset.length;
+   if(emit)console.log('ART20_ICON_DATA '+a.id+' '+a.asset);
+  }
+  await writeFile(join(out,'ingredient-icon-manifest.json'),JSON.stringify(manifest));
+  console.log('ART20_ICON_EVIDENCE '+JSON.stringify({count:rendered.length,bytes,meshes:rendered.map(({id,opaque,meshBounds})=>({id,opaque,meshBounds}))}));
+  return {count:rendered.length,bytes,manifest};
+ }finally{await page.close();}
+}
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
+ const url='http://127.0.0.1:5191/',server=spawn(process.execPath,['node_modules/vite/bin/vite.js','--host','127.0.0.1','--port','5191','--strictPort'],{stdio:'ignore'});let browser;
+ try{
+  let ready=false;for(let i=0;i<100;i++){try{if((await fetch(url)).ok){ready=true;break;}}catch{}await new Promise(r=>setTimeout(r,100));}assert.ok(ready,'Vite startup');
+  browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH||'/usr/bin/google-chrome',args:['--no-sandbox','--disable-dev-shm-usage','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+  await renderArt20Icons(browser,url,process.argv[2]||'candidate-evidence/art20-icons');
+ }finally{await browser?.close();server.kill();}
+}
