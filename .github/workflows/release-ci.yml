@@ -90,7 +90,7 @@ jobs:
     needs: scope
     if: needs.scope.outputs.mode != 'docs'
     name: ${{ matrix.name }}
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.webkit && 'ubuntu-24.04' || 'ubuntu-latest' }}
     timeout-minutes: 25
     strategy:
       fail-fast: false
