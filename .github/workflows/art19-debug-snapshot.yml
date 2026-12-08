@@ -17,14 +17,6 @@ jobs:
           node-version: 22
       - run: bash scripts/ensure-ci-cjk-fonts.sh
       - run: npm install --no-save --package-lock=false three@0.170.0 playwright@1.56.1
-      - name: Package exact runtime source and Three for local visual review
-        run: |
-          tar -czf /tmp/art19-runtime.tar.gz src assets index.html package.json node_modules/three
-      - uses: actions/upload-artifact@v4
-        with:
-          name: art19-runtime
-          path: /tmp/art19-runtime.tar.gz
-          retention-days: 3
       - name: Actual ART19 targeted WebGL evidence
         run: |
           set -o pipefail
