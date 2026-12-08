@@ -22,22 +22,44 @@ try{
   page.on('pageerror',e=>errors.push(e.message));
   await page.addInitScript(([k,state])=>localStorage.setItem(k,JSON.stringify(state)),[key,setup()]);
   await page.goto(url+'index.html',{waitUntil:'networkidle'});
-  // v0.13-I: the REAL pickup painter must deposit opaque color without
-  // calling drawImage on a 16x16 offscreen Canvas. Mobile GPU regression guard.
+  // Keep the Android canvas-to-canvas GPU regression guard. ART20 uses
+  // decoded HTMLImageElement assets; verify all real IDs AND direct fallback.
   const opaque=await page.evaluate(async()=>{
    const {drawHerbPixelNode}=await import('/src/field_pixel_herb_v011c.js?v=0.13.0-alpha.9');
-   const items=['beef','chicken','chili','garlic','mushroom','cabbage','onion','potato','mushroom_heart','ember_pepper','tide_sour_pulp','starlit_nectar'];
-   return items.map(id=>{
+   const {ART20_ICON_URLS}=await import('/src/ingredient_icon_art20.js?v=cb3-art20');
+   const {ING}=await import('/src/data.js');
+   const items=Object.keys(ING);
+   const render=(id,fallback)=>{
     const cv=document.createElement('canvas');cv.width=100;cv.height=100;
     const c=cv.getContext('2d',{willReadFrequently:true});c.scale(38,38);
-    c.drawImage=()=>{throw Error('material painter used canvas-to-canvas drawImage: '+id)};
+    const native=c.drawImage.bind(c);let images=0;
+    c.drawImage=(source,...args)=>{
+     if(fallback||!(source instanceof HTMLImageElement)||source.src!==ART20_ICON_URLS[id]||source.naturalWidth!==128||source.naturalHeight!==128)
+      throw Error('material painter used invalid raster source: '+id);
+     images++;native(source,...args);
+    };
     drawHerbPixelNode(c,{key:'real-drop',id,n:1,type:'gather',claimed:false,x:1.4,y:1.4},3,false,38);
     const pixels=c.getImageData(0,0,100,100).data;let colored=0;
     for(let p=0;p<pixels.length;p+=4)if(pixels[p+3]>200)colored++;
-    return {id,colored};
-   });
+    return {id,colored,images};
+   };
+   // First prove the old direct-paint route independently, including missing
+   // Image support, without allowing a canvas blit or any other drawImage.
+   const NativeImage=window.Image;let fallback;
+   try{window.Image=undefined;fallback=items.map(id=>render(id,true));}
+   finally{window.Image=NativeImage;}
+   // Prime real cache, then wait only for its asynchronously decoded images.
+   items.forEach(id=>render(id,false));let decoded=[];
+   for(let i=0;i<100;i++){
+    decoded=items.map(id=>render(id,false));
+    if(decoded.every(x=>x.images===1))break;
+    await new Promise(resolve=>setTimeout(resolve,20));
+   }
+   return {fallback,decoded,ids:items};
   });
-  assert.ok(opaque.every(x=>x.colored>=80),JSON.stringify(opaque));
+  assert.equal(opaque.ids.length,17);
+  assert.ok(opaque.fallback.every(x=>x.colored>=80&&x.images===0),JSON.stringify(opaque.fallback));
+  assert.ok(opaque.decoded.every(x=>x.colored>=80&&x.images===1),JSON.stringify(opaque.decoded));
 
   assert.equal(await page.locator('[data-target]').count(),0,'no selectable material target is allowed');
   assert.equal(await page.locator('.target-scroller').count(),0,'obsolete target strip must not render');

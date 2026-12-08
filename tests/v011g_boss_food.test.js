@@ -1,3 +1,4 @@
+import {ART20_ICON_URLS} from '../src/ingredient_icon_art20.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -58,9 +59,18 @@ test('boss bodies are detailed pixel primitives; warnings stay smooth and read-o
   drawFieldActorIndicators(c,e,40);assert.ok(c.calls.some(x=>x[0]==='roundRect'&&x[2]===-54));assert.equal(JSON.stringify(e),before);
  }
 });
-test('twelve ingredient icons share field raster cache; invalid IDs never emit markup',()=>{
+test('ART20 all registered ingredient icons share committed transparent pre-render assets; legacy pixel cache is preserved',()=>{
  const old=globalThis.document;let number=0;globalThis.document={createElement(){const id=++number;return {width:0,height:0,getContext:context,toDataURL:()=>`data:image/png;test,${id}`};}};
- try{const urls=[];for(const id of Object.keys(ING)){assert.strictEqual(ingredientSpriteCanvas(id),ingredientSpriteCanvas(id));const url=ingredientIconUrl(id);urls.push(url);assert.equal(url,ingredientSpriteCanvas(id).toDataURL());assert.equal(url,ingredientIconUrl(id));assert.match(ingredientIconHtml(id),new RegExp(`data-ingredient-icon="${id}"`));}assert.equal(new Set(urls).size,17);assert.equal(ingredientIconHtml('invalid'), '');}finally{globalThis.document=old;}
+ try{
+  assert.deepEqual(Object.keys(ART20_ICON_URLS).sort(),Object.keys(ING).sort());const urls=[];
+  for(const id of Object.keys(ING)){
+   assert.strictEqual(ingredientSpriteCanvas(id),ingredientSpriteCanvas(id));
+   const url=ingredientIconUrl(id);urls.push(url);assert.equal(url,ART20_ICON_URLS[id]);assert.equal(url,ingredientIconUrl(id));
+   assert.match(url,/^data:image\/webp;base64,/);const bytes=Buffer.from(url.split(',')[1],'base64');assert.equal(bytes.toString('ascii',0,4),'RIFF');assert.equal(bytes.toString('ascii',8,12),'WEBP');assert.equal(bytes.toString('ascii',12,16),'VP8X');assert.ok(bytes[20]&16,'transparent alpha '+id);assert.equal(bytes.readUIntLE(24,3)+1,128);assert.equal(bytes.readUIntLE(27,3)+1,128);
+   const html=ingredientIconHtml(id);assert.ok(html.includes('src="'+url+'"'));assert.match(html,new RegExp(`data-ingredient-icon="${id}"`));
+  }
+  assert.equal(new Set(urls).size,17);assert.equal(ingredientIconHtml('invalid'),'');assert.equal(ingredientIconUrl('invalid'),null);
+ }finally{globalThis.document=old;}
 });
 test('merchant body keeps screen size at both zooms and smooth exclamation has no star glyph',()=>{
  const old=globalThis.document;globalThis.document={createElement:()=>({getContext:context})};

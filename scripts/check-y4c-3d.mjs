@@ -1,3 +1,6 @@
+import {renderArt20Icons} from './render-art20-icons.mjs';
+import {makeIngredientArt,ART20_INGREDIENT_IDS} from '../src/ingredient_art_art20.js';
+import {ING as ART20_ING} from '../src/data.js';
 import {checkPortraitCapture} from './check-portrait-capture.mjs';
 import {assertCelestialPixels} from './check-celestial-pixels.mjs';
 import {chromium} from 'playwright';import assert from 'node:assert/strict';import {spawn} from 'node:child_process';import {mkdir,readFile,writeFile} from 'node:fs/promises';import {stageCB3Migration,activateCB3,newCB3Trial,newGame,createService,setServicePaused,tick,beginLiveResearch,dropLiveIngredient,enterField,buildFieldMap,resumeBreak,closeService,advanceDay,serviceDayPlan,currentServiceEvent,chooseServiceEvent,ldLifeOffer,prepareLDLife,ldRestaurantGrowth,SERVICE_EVENT_POOL} from '../src/engine.js';import {startActionField} from '../src/field_v04.js';
@@ -12,6 +15,12 @@ import {chromium} from 'playwright';import assert from 'node:assert/strict';impo
 }
 // Actual Three.js transforms, all eight equipment/level pairs on the new hero.
 import * as T from 'three';
+{
+ assert.deepEqual([...ART20_INGREDIENT_IDS].sort(),Object.keys(ART20_ING).sort());
+ for(const id of ART20_INGREDIENT_IDS){const art=makeIngredientArt(T,id),bounds=new T.Box3().setFromObject(art.root),size=bounds.getSize(new T.Vector3());assert.ok(size.x>.05&&size.y>.05&&size.z>.05&&size.x<.8&&size.y<.6&&size.z<.8,'ART20 real ingredient geometry '+id+' '+size.toArray());let meshes=0;art.root.traverse(m=>{if(m.isMesh){meshes++;assert.ok(m.geometry.attributes.position.count>0);}});assert.ok(meshes>=2,id);for(const m of art.materials)m.dispose();for(const g of art.geometries)g.dispose();}
+ console.log('ART20 real Three.js geometry covers all registered ingredients');
+}
+function assertART20Range(contact){assert.ok(contact);assert.ok(Math.abs(contact.baseBottom-.04)<.001);assert.equal(Object.keys(contact.contacts).length,4);for(const [id,part] of Object.entries(contact.contacts)){assert.ok(Math.abs(part.bottom-contact.top)<.001,id+' range contact');assert.ok(Math.abs(part.top-part.vessel)<.001,id+' vessel contact');}}
 import {makeLDGrowthDisplay} from '../src/three_y2_diner.js';
 {
  const s=newCB3Trial(42),g=makeLDGrowthDisplay(T);assert.deepEqual(g.update(s),[]);assert.ok(Object.values(g.parts).every(p=>!p.visible));
@@ -313,6 +322,7 @@ const url='http://127.0.0.1:5189/',out='docs/screenshots/y4c-3d';await mkdir(out
 const server=spawn(process.execPath,['node_modules/vite/bin/vite.js','--host','127.0.0.1','--port','5189','--strictPort'],{stdio:'ignore'});const wait=ms=>new Promise(r=>setTimeout(r,ms));let browser;
 try{for(let i=0;i<60;i++){try{if((await fetch(url)).ok)break;}catch{}await wait(250);}
 browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH||'/usr/bin/google-chrome',args:['--no-sandbox','--disable-dev-shm-usage','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+ await renderArt20Icons(browser,url,'candidate-evidence/art20-icons',{emit:process.env.GITHUB_REF_NAME?.startsWith('checkpoint/3d/art20')});
 await checkPortraitCapture(browser,url,out+'/portrait-capture',{local:true});
 // Same fixture, actual WebGL, lab D vs regular CB3 entry.
 for(const width of [320,390,430]){
@@ -974,7 +984,7 @@ for(const [width,height] of [[320,568],[375,667],[390,844]]){
   await trial.screenshot({path:out+'/cb3-r4-prep-'+width+'.png'});
   // ART18R: replace obsolete color-only assertions with actual cabinet interaction geometry.
   assert.equal(await trial.locator('.art18-research').count(),1);
-  const shelfGeometry=await trial.locator('.r42a-shelf').evaluate(e=>{const s=getComputedStyle(e);return {columns:s.gridTemplateColumns.split(' ').length,flow:s.gridAutoFlow,overflow:s.overflowY,scrollWidth:e.scrollWidth,clientWidth:e.clientWidth,buttons:[...e.querySelectorAll('button')].map(b=>({w:b.getBoundingClientRect().width,h:b.getBoundingClientRect().height,art:!!b.querySelector('svg.r18r-food-art'),selected:b.getAttribute('aria-pressed'),order:b.dataset.selectionOrder}))};});
+  const shelfGeometry=await trial.locator('.r42a-shelf').evaluate(e=>{const s=getComputedStyle(e);return {columns:s.gridTemplateColumns.split(' ').length,flow:s.gridAutoFlow,overflow:s.overflowY,scrollWidth:e.scrollWidth,clientWidth:e.clientWidth,buttons:[...e.querySelectorAll('button')].map(b=>({w:b.getBoundingClientRect().width,h:b.getBoundingClientRect().height,art:(()=>{const img=b.querySelector('img.r18r-food-art[data-ingredient-icon]');return !!img&&img.complete&&img.naturalWidth===128&&img.naturalHeight===128&&img.src.startsWith('data:image/webp;base64,')&&img.dataset.ingredientIcon===b.dataset.ingredient;})(),selected:b.getAttribute('aria-pressed'),order:b.dataset.selectionOrder}))};});
   assert.equal(shelfGeometry.columns,4);assert.equal(shelfGeometry.flow,'row');assert.equal(shelfGeometry.overflow,'auto');assert.ok(shelfGeometry.scrollWidth<=shelfGeometry.clientWidth+1,JSON.stringify(shelfGeometry));
   assert.ok(shelfGeometry.buttons.every(b=>b.w>=44&&b.h>=44),JSON.stringify(shelfGeometry));assert.ok(shelfGeometry.buttons.filter(b=>b.selected==='true').every(b=>b.art&&Number(b.order)>=1));
   assert.match(await trial.locator('.r42a-shelf-head').innerText(),/食材柜/);
@@ -1024,6 +1034,8 @@ for(const [width,height] of [[320,568],[375,667],[390,844]]){
   await trial.waitForSelector('canvas[data-research-stage="live"]',{timeout:20000});assert.equal(await trial.evaluate(()=>document.querySelector('canvas[data-research-stage="live"]')===window.__r4PrepCanvas),true);assert.equal(await trial.locator('canvas[data-research-stage="live"]').getAttribute('data-research-room'),'art17');
   const art=trial.locator('canvas[data-oddpot-research="3d"][data-workbench="cb2-r2b"]');await art.waitFor({state:'visible',timeout:20000});
   assert.equal(await art.getAttribute('data-research-flow'),'art17c');
+  assertART20Range(JSON.parse(await art.getAttribute('data-art20-range-contact')));
+  assert.ok(Number(await art.getAttribute('data-art20-range-axis-error'))<.0001);assert.ok(Number(await art.getAttribute('data-art20-range-screen-slope'))<.0001);
   assert.equal(await trial.locator('.art18-research .cb3-live-workbench').count(),1);
   assert.equal(await trial.locator('#v103-heat-status').evaluate(e=>getComputedStyle(e).borderLeftWidth),'4px');
   assert.equal(await art.getAttribute('data-research-camera-transition'),'prep-live');
@@ -1075,7 +1087,7 @@ for(const [width,height] of [[320,568],[375,667],[390,844]]){
    await p.addInitScript(q=>localStorage.setItem('oddpot-cb3-trial-v1',JSON.stringify(q)),q);
    await p.goto(url+'?render=3d&cb3=1&title=skip&build=cb3-art19',{waitUntil:'domcontentloaded'});
    await p.waitForFunction(()=>globalThis.__oddpotBuild?.boot==='ready',null,{timeout:25000});
-   const c=p.locator('canvas[data-research-stage="live"][data-research-room="art17"][data-cookware="'+v+'"]');await c.waitFor({state:'visible',timeout:20000});await p.waitForTimeout(800);if(v==='STEAM')assert.equal(await c.getAttribute('data-research-steam-lid-open'),'true');await p.screenshot({path:out+'/art19-live-before-'+v+'.png'});
+   const c=p.locator('canvas[data-research-stage="live"][data-research-room="art17"][data-cookware="'+v+'"]');await c.waitFor({state:'visible',timeout:20000});assertART20Range(JSON.parse(await c.getAttribute('data-art20-range-contact')));assert.ok(Number(await c.getAttribute('data-art20-range-axis-error'))<.0001);assert.ok(Number(await c.getAttribute('data-art20-range-screen-slope'))<.0001);await p.waitForTimeout(800);if(v==='STEAM')assert.equal(await c.getAttribute('data-research-steam-lid-open'),'true');await p.screenshot({path:out+'/art19-live-before-'+v+'.png'});
    if(v==='GRILL'){for(const id of ids)await p.locator('[data-grill-thread="'+id+'"]').click();await p.locator('[data-grill-lane="middle"]').click();}
    else for(const id of ids)await p.locator('[data-live-drop="'+id+'"]').click();
    await p.waitForFunction(()=>document.querySelector('canvas[data-research-stage="live"]')?.dataset.researchTrayFlights==='[]',null,{timeout:10000});
