@@ -2,7 +2,7 @@
 // All geometry/materials are registered with the owning Y4b renderer.
 export function makeKitchenArt(T,{work,range,cook,mat,group,box,cyl,lathe,ring,mesh,geos,mats,room=false}){
  const root=group(work),props={},fx=group(cook);
- const plaster=mat('#b59b74'),mortar=mat(room?'#a68b70':'#655447'),brick=(room?['#b2997b','#b8a083','#aa9278']:['#936e50','#a07d59','#84634b']).map(c=>mat(c)),beam=mat(room?'#72513a':'#583b29'),wood=mat(room?'#966d4a':'#94613c'),edge=mat(room?'#b88c61':'#c18d53'),black=mat('#262a25',.25),iron=mat('#535d53',.4),copper=mat('#b27d46',.55),ceramic=mat('#e0c89b'),green=mat('#657b57'),cloth=mat('#9a5440'),ash=mat('#5c4a3b'),char=mat('#392a24');
+ const plaster=mat('#b59b74'),mortar=mat(room?'#a68b70':'#655447'),brick=(room?['#b2997b','#b8a083','#aa9278']:['#936e50','#a07d59','#84634b']).map(c=>mat(c)),beam=mat(room?'#72513a':'#583b29'),wood=mat(room?'#815e42':'#94613c'),edge=mat(room?'#a77f55':'#c18d53'),black=mat('#262a25',.25),iron=mat('#535d53',.4),copper=mat('#b27d46',.55),ceramic=mat('#e0c89b'),green=mat('#657b57'),cloth=mat('#9a5440'),ash=mat('#5c4a3b'),char=mat('#392a24');
  const wall=group(root,0,0,-2.45);
  if(!room)box(wall,plaster,0,1.53,0,7.5,3.35,.19);
  else{
@@ -57,7 +57,7 @@ export function makeKitchenArt(T,{work,range,cook,mat,group,box,cyl,lathe,ring,m
   }
  }
  box(wall,mortar,0,.48,.12,7.5,1.03,.12);
- for(let row=0;row<3;row++)for(let i=0;i<9;i++){const x=(i-4)*.84+(row%2)*.4;box(wall,brick[(i+row)%3],x,.16+row*.32,.20,.79,.28,.12);}
+ for(let row=0;row<3;row++)for(let i=0;i<9;i++){const x=(i-4)*.84+(row%2)*.4;box(wall,brick[(i+row)%3],x,.16+row*.32,.20,.79,room?.306:.28,.12);}
  for(const x of [-3.35,3.35])box(wall,beam,x,1.55,.22,.24,3.30,.22);
  box(wall,beam,0,2.97,.24,7.1,room?.15:.22,.24);
  box(wall,beam,0,1.02,.29,7.1,room?.09:.14,.28);
