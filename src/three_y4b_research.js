@@ -193,7 +193,7 @@ function makeWorkbench(T,enhanced=false,room=false){
  // ART19: a quiet walnut work surface, not alternating high-contrast bands.
  const counterColors=room?['#775239','#805b3e','#866044'].map(c=>mat(c)):null;
  for(let i=0;i<9;i++)box(work,room?counterColors[[0,1,1,2,1,0,2,1,2][i]]:i%2?wood:bamboo,0,.005,-2.13+i*.53,6.75,.07,.51);
- const range=group(work);box(range,stone,0,.24,0,3.55,.48,2.70);box(range,room?mat('#364b42',.16):iron,0,.49,0,3.68,.12,2.83);box(range,dark,0,.25,1.365,1.3,.29,.08);
+ const range=group(work);range.name='art20-range';const rangeBase=box(range,stone,0,room?.26:.24,0,3.55,room?.44:.48,2.70);const rangeTop=box(range,room?mat('#364b42',.16):iron,0,.49,0,3.68,.12,2.83);box(range,dark,0,.25,1.365,1.3,.29,.08);
  const fire=group(range);for(let i=0;i<7;i++){const a=i*2.4;ball(fire,coal,Math.sin(a)*.53,.25,1.42+Math.cos(a)*.025,.11,.10,.06);ball(fire,ember,Math.sin(a)*.53,.29,1.46,.065,.12,.035);}
  for(const x of [-1.94,1.94]){const jar=group(work,x,.07,-.83);jar.visible=!enhanced;cyl(jar,cream,0,.24,0,.17,.20,.40);cyl(jar,wood,0,.47,0,.18,.18,.06);box(jar,bamboo,0,.26,.18,.17,.13,.025);}
  const board=group(work,-2.05,.09,.85);board.visible=!enhanced;box(board,dark,0,0,0,.70,.09,.68);box(board,wood,0,.06,0,.65,.07,.63);
@@ -203,6 +203,19 @@ function makeWorkbench(T,enhanced=false,room=false){
  const grill=vessels.GRILL;box(grill,iron,0,.12,0,2.93,.29,2.16);for(let i=0;i<12;i++){box(grill,coal,-1.22+(i%6)*.48,.31,-.58+Math.floor(i/6)*1.10,.38,.13,.48);box(grill,ember,-1.22+(i%6)*.48,.38,-.58+Math.floor(i/6)*1.10,.20,.04,.15);}for(let i=0;i<9;i++)box(grill,brass,-1.22+i*.305,.47,0,.055,.06,2.02);
  const steam=vessels.STEAM;for(let j=0;j<2;j++){cyl(steam,bamboo,0,.14+j*.25,0,1.00,1.00,.24);ring(steam,dark,1,.028,.035+j*.25);}cyl(steam,cream,0,.53,0,.94,.94,.045);for(let i=0;i<8;i++)box(steam,dark,0,.56,-.75+i*.21,1.36,.025,.022);
  const lid=group(steam,0,.64,0);lathe(lid,bamboo,[[0,.23],[.4,.21],[.85,.12],[1.02,0],[.99,-.035],[.80,.08],[0,.19]],0,0,0);ring(lid,dark,1,.025,.01);box(lid,dark,0,.27,0,.28,.09,.12);
+ // ART20: measured support contact, independent of the animated cook group.
+ const rangeSupports={};let rangeContact=null;
+ if(room){
+  scene.updateMatrixWorld(true);const bounds=o=>new T.Box3().setFromObject(o),top=bounds(rangeTop).max.y,baseBottom=bounds(rangeBase).min.y;
+  rangeContact={baseBottom,top,contacts:{}};
+  for(const [id,vessel] of Object.entries(vessels)){
+   const bottom=bounds(vessel).min.y,h=bottom-top;
+   if(!(h>0&&h<.12))throw new Error('ART20 unexpected vessel support gap '+id+': '+h);
+   const support=id==='GRILL'?box(range,iron,0,top+h/2,0,2.87,h,2.10):cyl(range,iron,0,top+h/2,0,id==='WOK'?.43:id==='POT'?.82:.98,id==='WOK'?.43:id==='POT'?.82:.98,h);
+   support.name='art20-range-support-'+id;rangeSupports[id]=support;scene.updateMatrixWorld(true);
+   const b=bounds(support);rangeContact.contacts[id]={bottom:b.min.y,top:b.max.y,vessel:bottom};
+  }
+ }
  const stick=group(cook);box(stick,wood,0,0,0,2.45,.055,.055);const oldHandle=box(stick,brass,1.35,0,0,.30,.12,.13);
  const grillHandle=box(stick,dark,1.36,0,0,.36,.12,.13),grillTip=mesh(stick,new T.ConeGeometry(.032,.24,8),wood,-1.34,0,0);grillTip.rotation.z=Math.PI/2;
  const tool=group(cook),toolHandle=box(tool,wood,0,.39,0,.075,.78,.075),toolHead=box(tool,iron,0,-.07,0,.29,.22,.055),ladle=ball(tool,iron,0,-.08,0,.17,.07,.17),brush=box(tool,bamboo,0,-.11,0,.25,.22,.10);
@@ -321,7 +334,7 @@ function makeWorkbench(T,enhanced=false,room=false){
   fill.color.set('#c0e0dd').lerp(new T.Color('#ffe3bb'),dusk);fill.intensity=(room?.85:.7)+.65*dusk;
   canvas.dataset.art14Hour=String(lighting?.hour??12);canvas.dataset.art14LampStrength=dusk.toFixed(3);
   scene.background.set(r?.plated?'#806947':room?'#c9b38f':enhanced?'#514333':'#3e4d3b');work.visible=!!f;resultTable.visible=room&&!!r;finished.visible=!!r?.plated;resultSteam.visible=!!r?.plated;prepTray.visible=!!f&&(room||!!f.preparing);plateRoot.visible=!!r;reveal.visible=false;if(hint){hint.textContent=f?.preparing?'':f?.items.length?'':f?.type==='GRILL'?'轻点食材，依次穿串':'轻点下方食材下锅';}for(const x of foodPool.values())x.root.visible=false;
-  if(f){for(const [k,g] of Object.entries(vessels))g.visible=k===f.type;fire.visible=f.lit&&!art;cook.rotation.z=f.tilt;stick.visible=f.type==='GRILL'&&!f.preparing;const enhancedGrill=f.type==='GRILL'&&f.workbench;oldHandle.visible=!enhancedGrill;grillHandle.visible=grillTip.visible=!!enhancedGrill;
+  if(f){for(const [k,g] of Object.entries(vessels))g.visible=k===f.type;for(const [k,g] of Object.entries(rangeSupports))g.visible=k===f.type;if(rangeContact)canvas.dataset.art20RangeContact=JSON.stringify(rangeContact);fire.visible=f.lit&&!art;cook.rotation.z=f.tilt;stick.visible=f.type==='GRILL'&&!f.preparing;const enhancedGrill=f.type==='GRILL'&&f.workbench;oldHandle.visible=!enhancedGrill;grillHandle.visible=grillTip.visible=!!enhancedGrill;
    stick.position.set(0,(f.lane?.58:.60)+(enhancedGrill?f.workbench.lift:0),enhancedGrill?f.workbench.z:(f.lane?({edge:.62,middle:0,flame:-.62}[f.lane]||0):.94));stick.rotation.x=f.turn;soup.position.y=.36+.17*f.reduction;
    if(f.workbench&&f.type==='POT'){soup.position.y+=f.action==='gentle'?Math.sin(f.p*Math.PI)*.018:0;if(f.action==='reduce')soup.position.y+=.17*.34*(1-f.p);soup.scale.set(1,1,1);}
    lid.visible=f.sealed||f.action==='seal'||f.action==='vent';lid.position.set(0,.64+(f.baseOnly?(f.action==='vent'?.28*f.beat:0):f.action==='seal'?(1-f.p)*.75:f.action==='vent'?f.p*.75:0),0);lid.rotation.z=f.action==='vent'?(f.baseOnly?f.beat:f.p)*.34:0;
