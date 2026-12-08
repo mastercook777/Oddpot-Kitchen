@@ -275,7 +275,7 @@
     "artifact": "oddpot-webkit-boot-visual",
     "paths": "docs/screenshots/art21-webkit/\n",
     "chrome": false,
-    "fonts": false,
+    "fonts": true,
     "three": false,
     "webkit": true
   }

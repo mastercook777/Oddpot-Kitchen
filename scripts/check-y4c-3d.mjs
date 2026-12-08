@@ -1184,7 +1184,7 @@ if (runWebgl('journey')) { // webgl:formal-first-day-cookware-and-camera:start
    if(v==='GRILL'){for(const id of ids)await p.locator('[data-grill-thread="'+id+'"]').click();await p.locator('[data-grill-lane="middle"]').click();}
    else for(const id of ids)await p.locator('[data-live-drop="'+id+'"]').click();
    await p.waitForFunction(()=>document.querySelector('canvas[data-research-stage="live"]')?.dataset.researchTrayFlights==='[]',null,{timeout:10000});
-   if(['POT','STEAM'].includes(v)){await p.waitForFunction(()=>document.querySelector('canvas[data-research-stage="live"]')?.dataset.researchFoodRadius!==undefined,null,{timeout:10000});const radius=Number(await c.getAttribute('data-research-food-radius'));console.log('ACTUAL '+v+' FOOD RADIUS',radius);assert.ok(radius>0&&radius<=.82,v+' portion envelope '+radius);}
+   if(['POT','STEAM'].includes(v)){await p.waitForFunction(()=>Number(document.querySelector('canvas[data-research-stage="live"]')?.dataset.researchFoodRadius)>0,null,{timeout:10000});const radius=Number(await c.getAttribute('data-research-food-radius'));console.log('ACTUAL '+v+' FOOD RADIUS',radius);assert.ok(radius>0&&radius<=.82,v+' portion envelope '+radius);}
    if(v==='STEAM')await p.waitForFunction(()=>document.querySelector('canvas[data-research-stage="live"]')?.dataset.researchSteamLidOpen==='false',null,{timeout:10000});
    await p.screenshot({path:out+'/art19-live-settled-'+v+'.png'});
    await p.locator('[data-act="live-action:'+action+'"]').click();assert.ok(await p.locator('[data-act="live-action:'+action+'"]').isDisabled());await p.screenshot({path:out+'/art19-live-action-'+v+'.png'});

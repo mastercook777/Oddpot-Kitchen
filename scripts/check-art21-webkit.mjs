@@ -1,4 +1,8 @@
 import {webkit} from 'playwright';
+// Loading intentionally keeps a module request open, so document.fonts.ready can
+// remain pending until the load event. Check the actual system font explicitly
+// for this screenshot; wait for the whole font set once startup has completed.
+process.env.PW_TEST_SCREENSHOT_NO_FONTS_READY='1';
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
 import {mkdir} from 'node:fs/promises';
@@ -25,6 +29,8 @@ try{
   await page.goto(base+'?render=3d&cb3=1',{waitUntil:'domcontentloaded'});
   await page.locator('#oddpot-boot').waitFor({state:'visible',timeout:15000});
   await page.locator('#art21-keyart').evaluate(img=>img.decode());
+   await page.locator('#art21-boot-logo').evaluate(img=>img.decode());
+   await page.waitForFunction(()=>document.fonts.check('13px system-ui')&&document.fonts.check('11px system-ui'),null,{timeout:10000});
   for(const [width,height] of sizes){
    await page.setViewportSize({width,height});
    const g=await page.evaluate(()=>{const stage=document.querySelector('.art21-boot-stage'),art=document.getElementById('art21-keyart'),logo=document.getElementById('art21-boot-logo'),info=document.querySelector('.art21-boot-info'),p=document.getElementById('oddpot-boot-progress');const s=stage.getBoundingClientRect(),a=art.getBoundingClientRect(),l=logo.getBoundingClientRect(),i=info.getBoundingClientRect(),q=p.getBoundingClientRect(),css=getComputedStyle(art);return {top:a.top-s.top,left:a.left-s.left,w:a.width,sw:s.width,h:a.height,sh:s.height,logoTop:l.top-s.top,logoBottom:l.bottom-s.top,infoTop:i.top-s.top,infoBottom:i.bottom-s.top,progress:q.height,ratio:art.naturalWidth/art.naturalHeight,mask:css.maskImage||css.webkitMaskImage};});
@@ -36,6 +42,8 @@ try{
   }
  }finally{release();}
  await page.waitForFunction(()=>globalThis.__oddpotBuild?.boot==='ready',null,{timeout:30000});
+ await page.waitForFunction(()=>document.fonts.status==='loaded',null,{timeout:15000});
+ await page.evaluate(()=>document.fonts.ready.then(()=>true));
  assert.equal(await page.evaluate(()=>globalThis.__oddpotBuild.titleMode),'static');
  assert.equal(await page.locator('#oddpot-boot').isVisible(),false);
  for(const [width,height] of sizes){
