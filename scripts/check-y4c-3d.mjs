@@ -978,6 +978,16 @@ for(const [width,height] of [[320,568],[375,667],[390,844]]){
   assert.equal(shelfGeometry.columns,4);assert.equal(shelfGeometry.flow,'row');assert.equal(shelfGeometry.overflow,'auto');assert.ok(shelfGeometry.scrollWidth<=shelfGeometry.clientWidth+1,JSON.stringify(shelfGeometry));
   assert.ok(shelfGeometry.buttons.every(b=>b.w>=44&&b.h>=44),JSON.stringify(shelfGeometry));assert.ok(shelfGeometry.buttons.filter(b=>b.selected==='true').every(b=>b.art&&Number(b.order)>=1));
   assert.match(await trial.locator('.r42a-shelf-head').innerText(),/食材柜/);
+  // ART18R real prep screenshots at all release-relevant portrait widths; no hidden click targets.
+  for(const [w,h] of [[320,568],[390,844],[430,932]]){
+   await trial.setViewportSize({width:w,height:h});
+   await trial.waitForFunction(()=>document.querySelector('canvas[data-research-stage="prep"]')?.dataset.researchWindowFramed==='true',null,{timeout:10000});
+   const g=await trial.evaluate(()=>{const r=s=>document.querySelector(s).getBoundingClientRect(),stage=r('.stage'),world=r('.r42a-world'),tray=r('.r42a-tray'),shelf=r('.r42a-shelf'),dock=r('.r42a-actions'),items=[...document.querySelectorAll('.r42a-shelf>button')];return {w:innerWidth,h:innerHeight,ratio:world.height/stage.height,worldBottom:world.bottom,trayTop:tray.top,trayBottom:tray.bottom,shelfTop:shelf.top,shelfBottom:shelf.bottom,dockTop:dock.top,dockBottom:dock.bottom,fullyVisible:items.filter(b=>{const q=b.getBoundingClientRect();return q.top>=shelf.top-1&&q.bottom<=shelf.bottom+1;}).length,selected:items.filter(b=>b.getAttribute('aria-pressed')==='true').map(b=>b.dataset.ingredient)};});
+   assert.ok(g.ratio>=.45&&g.worldBottom<=g.trayTop+1&&g.trayBottom<=g.shelfTop+1&&g.shelfBottom<=g.dockTop+1&&g.dockBottom<=g.h+1,'ART18R layout '+JSON.stringify(g));
+   assert.ok(g.fullyVisible>=Math.min(8,shelfGeometry.buttons.length),'two full cabinet rows '+JSON.stringify(g));assert.deepEqual(g.selected.sort(),['chicken','chili']);
+   await trial.screenshot({path:out+'/art18r-prep-'+w+'.png'});
+  }
+  await trial.setViewportSize({width,height});await trial.waitForFunction(()=>document.querySelector('canvas[data-research-stage="prep"]')?.dataset.researchCameraProgress==='1.000',null,{timeout:10000});
   // ART18: keep the shared ART14A gold CTA, not research-only colors.
   const art18CTA=act=>trial.locator('[data-act="'+act+'"]').first().evaluate(e=>getComputedStyle(e).backgroundImage);
   const art18Gold=await art18CTA('start-research');
