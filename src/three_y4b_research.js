@@ -29,6 +29,24 @@ export function advancePrepItem(previous,x,now,reduced=false){
  const q=reduced?1:clamp((now-start)/220),ease=1-(1-q)**3;
  return {x:from+(x-from)*ease,target:x,start,from,scale:previous&&!changed?previous.entered?1:.84+.16*ease:changed?1:.84+.16*ease,entered:!!previous?.entered||q===1||!!changed};
 }
+// ART17C: keep physical tray slots tied to the authoritative cook, not elapsed time.
+export function researchTrayPlan(ids,items){
+ const used=new Set((items||[]).map(v=>v.id));
+ return (ids||[]).slice(0,3).map((id,i)=>({id,x:(i-1)*.62})).filter(v=>!used.has(v.id));
+}
+export function advanceTrayContinuity(previous,pending,activeIds,now,reduced=false){
+ const flights=[];
+ if(previous&&!reduced)for(const id of activeIds){
+  const source=previous.pending.find(v=>v.id===id),old=previous.flights.find(v=>v.id===id);
+  const track=source?{id,x:source.x,start:now}:old;
+  if(track){const progress=clamp((now-track.start)/420);if(progress<1)flights.push({...track,progress});}
+ }
+ return {pending:pending.map(v=>({...v})),flights};
+}
+export function trayTransferPose(from,to,progress){
+ const p=clamp(progress),q=p*p*(3-2*p);
+ return from.map((v,i)=>v+(to[i]-v)*q+(i===1?Math.sin(p*Math.PI)*.64:0));
+}
 const durations={flip:1.15,toss:.88,gentle:1.35,reduce:1.55,seal:.65,vent:.9,turn:.65,brush:.85,smoke:1.6};
 export function researchFrame(c,preview){
  if(!c||!['v063-live','v014c-grill'].includes(c.mode))return null;
@@ -133,6 +151,7 @@ export function enableY4b(){
   const room=!!(s.cb3Trial&&app.id==='app');const identity=cook||result||'prep',changed=lastCook!==identity||lastHost!==host;const enhanced=preparing||room&&!!result||!!(cook?.cbTiming&&(s.cbExperiment&&app.id==='lab'||s.cbBuild?.status==='active'&&s.cbBuild.chapters?.[s.activeWorld==='cloud'?'cloud':'hearth']?.active));if(!changed&&now-lastAt<(enhanced?16:33))return;if(lastCook!==identity)workbenchMotion=null;lastAt=now;lastCook=identity;lastHost=host;
   const frame=live?researchFrame(cook,preview):preparing?preparationFrame(prep):null,receipt=result?receiptFrame(result):null;if(!frame&&!receipt)return;
   if(enhanced&&frame&&!preparing){workbenchMotion=advanceWorkbenchPresentation(workbenchMotion,frame,now);frame.items=workbenchMotion.items.map(v=>{const h=preview?.items?.find(i=>i.id===v.id);return {...v,frontProgress:h?.frontProgress,backProgress:h?.backProgress};});frame.workbench={z:workbenchMotion.z,lift:workbenchMotion.lift,clock:workbenchMotion.clock,firstAge:workbenchMotion.clock-Math.min(workbenchMotion.clock,...Object.values(workbenchMotion.tracks).map(v=>v.born??workbenchMotion.clock))};}
+  if(room&&live&&frame)frame.tray=researchTrayPlan(cook.ids,frame.items);
   try{if(instance&&(instanceRoom!==room||(live||preparing)&&instanceEnhanced!==enhanced)){const old=instance;instance=null;old.dispose();}if(!instance){instance=makeWorkbench(lib,enhanced,room);instanceEnhanced=enhanced;instanceRoom=room;}instance.draw(host,frame,receipt,s.lastCook,now,s.cb3Trial?oddpotRoomLight(s):null);recovery.success();state('active');}catch(e){fail(e);}
  }};
 }
@@ -225,7 +244,7 @@ function makeWorkbench(T,enhanced=false,room=false){
   else if(id==='cloud_rice'){for(let i=0;i<7;i++)ball(root,base,Math.cos(i*2.4)*.11,.08+(i%2)*.035,Math.sin(i*2.4)*.12,.045,.035,.085);}
   else{ball(root,base,0,.115,0,.17,.13,.15);if(id==='onion')ball(root,base,0,.24,0,.055,.075,.055);}
   const faceMats=[mat('#9b6238'),mat('#9b6238')],faces=faceMats.map((m,i)=>ball(root,m,0,(id==='beef'?.09:id==='chicken'?.12:.105)+(i===0?1:-1)*(id==='beef'?.092:.128),0,.13,.012,.085));for(const o of faces)o.visible=false;const v={root,base,raw,faceMats,faces};foodPool.set(id,v);return v;}
- const warm=new T.Color('#a76b35'),burn=new T.Color('#3d2d26');let host=null,hostStyle=null,hint=null,lastW=0,lastH=0,lastAt=-Infinity,lastReceipt=null,revealAt=0,cameraMotion=null,prepMotion=new Map();
+ const warm=new T.Color('#a76b35'),burn=new T.Color('#3d2d26');let host=null,hostStyle=null,hint=null,lastW=0,lastH=0,lastAt=-Infinity,lastReceipt=null,revealAt=0,cameraMotion=null,prepMotion=new Map(),trayContinuity=null;
  function detach(){if(host){host.style.position=hostStyle.position;host.style.minHeight=hostStyle.minHeight;host.style.color=hostStyle.color;host.removeAttribute('data-y4b-active');for(const child of host.children)if(child.dataset.y4bHidden==='1'){child.style.visibility=child.dataset.y4bOldVisibility||'';delete child.dataset.y4bHidden;delete child.dataset.y4bOldVisibility;}}hint?.remove();hint=null;canvas.remove();host=null;}
  function attach(next,receipt){if(host===next)return;detach();host=next;hostStyle={position:host.style.position,minHeight:host.style.minHeight,color:host.style.color};host.style.position='relative';if(receipt&&!host.closest('.r43-hero')){host.style.minHeight='92px';}host.append(canvas);if(!receipt){hint=document.createElement('span');hint.setAttribute('aria-hidden','true');Object.assign(hint.style,{position:'absolute',bottom:'8px',left:'0',right:'0',textAlign:'center',font:'600 12px system-ui',color:'#fff0cf',textShadow:'0 1px 3px #000',zIndex:'10',pointerEvents:'none'});host.append(hint);}}
  return {draw(next,f,r,receiptKey,now,lighting=null){
@@ -275,6 +294,21 @@ function makeWorkbench(T,enhanced=false,room=false){
    o.root.position.set(f?.type==='GRILL'?v.x:r?.type==='GRILL'?(i-((r.items.length-1)/2))*.62:v.x,(f?.type==='GRILL'&&f.workbench?-(v.id==='beef'?.09:v.id==='chicken'?.12:v.id.includes('mushroom')?.16:v.id==='onion'?.13:.105)+v.y:height+v.y),f?.type==='GRILL'||r?.type==='GRILL'?0:v.z);
    o.root.scale.setScalar(1);if(f?.preparing){const p=room?advancePrepItem(prepMotion.get(v.id),v.x,now,reduced):{x:v.x,scale:1};if(room)prepMotion.set(v.id,p);o.root.position.set(p.x,.21,0);o.root.scale.setScalar(p.scale);}o.root.rotation.set(v.rot||0,0,0);o.base.color.copy(o.raw).lerp(v.tone==='bad'?burn:warm,v.tone==='bad'?.86:v.tone==='good'?.26:v.tone==='warning'?.53:f?.workbench?clamp((v.progress||0)/100)*.24:0);o.base.roughness=f?.workbench?(v.tone==='bad'?.94:f.type==='GRILL'&&(f.action==='brush'||v.brushed)?.22:f.type==='WOK'?.34:f.type==='POT'||f.type==='STEAM'?.42:.64):.83;
    for(let face=0;face<2;face++){const show=!!(!f?.preparing&&f?.workbench&&f.type==='GRILL'&&['beef','chicken'].includes(v.id));o.faces[face].visible=show;if(show){const heat=clamp((face===0?v.backProgress||0:v.frontProgress||0)/100);o.faceMats[face].color.copy(o.raw).lerp(v.tone==='bad'?burn:warm,v.tone==='bad'?.85:heat*.7);}}}
-  renderer.render(scene,camera);if(r?.plated){canvas.dataset.platedType=r.plated.type;canvas.dataset.platedPieces=String(r.plated.parts.length);canvas.dataset.platedLiquid=String(serving.POT.visible&&brothSurface.visible);canvas.dataset.platedRarity=String(r.plated.rarity);canvas.dataset.platedRecipe=receiptKey.cbCandidate.recipeId;}else{delete canvas.dataset.platedType;delete canvas.dataset.platedPieces;delete canvas.dataset.platedLiquid;delete canvas.dataset.platedRarity;delete canvas.dataset.platedRecipe;}if(room&&art){canvas.dataset.researchRoom='art17';canvas.dataset.researchFlow='art17b';if(f?.preparing){const points=[[-2.73,1.41,-2.45],[-2.73,2.79,-2.45],[-1.57,1.41,-2.45],[-1.57,2.79,-2.45],[-.62,.31,1.86],[.62,.31,1.86]].map(v=>new T.Vector3(...v).project(camera));canvas.dataset.researchWindowFramed=String(points.every(p=>Math.abs(p.x)<.98&&Math.abs(p.y)<.98));}else delete canvas.dataset.researchWindowFramed;}else{delete canvas.dataset.researchRoom;delete canvas.dataset.researchFlow;delete canvas.dataset.researchWindowFramed;}canvas.dataset.workbench=art?'cb2-r2b':'legacy';canvas.dataset.cookware=f?.type||r?.type||'';canvas.dataset.researchStage=f?.preparing?'prep':r?'receipt':'live';if(r)host.style.color='transparent';else for(const child of host.children)if(child!==canvas&&child!==hint&&child.dataset.y4bHidden!=='1'){child.dataset.y4bOldVisibility=child.style.visibility;child.dataset.y4bHidden='1';child.style.visibility='hidden';}host.dataset.y4bActive='1';
+  // Use the same pooled food mesh on tray and in cookware; never render a duplicate.
+  if(room&&f){
+   const pending=f.preparing?f.items.map(({id,x})=>({id,x})):f.tray||[];
+   trayContinuity=advanceTrayContinuity(trayContinuity,pending,f.preparing?[]:f.items.map(v=>v.id),now,reduced);
+   if(!f.preparing){
+    for(const v of pending){const o=food(v.id);o.root.visible=true;if(o.root.parent!==prepTray)prepTray.add(o.root);
+     o.root.position.set(v.x,.21,0);o.root.rotation.set(0,0,0);o.root.scale.setScalar(1);o.base.color.copy(o.raw);o.base.roughness=.83;for(const face of o.faces)face.visible=false;}
+    for(const flight of trayContinuity.flights){const o=foodPool.get(flight.id);if(!o||!o.root.parent)continue;
+     const source=prepTray.localToWorld(new T.Vector3(flight.x,.21,0));
+     const local=o.root.parent.worldToLocal(source),destination=o.root.position;
+     o.root.position.set(...trayTransferPose([local.x,local.y,local.z],[destination.x,destination.y,destination.z],flight.progress));}
+   }
+   canvas.dataset.researchTray=JSON.stringify(pending.map(v=>v.id));
+   canvas.dataset.researchTrayFlights=JSON.stringify(trayContinuity.flights.map(v=>v.id));
+  }else{trayContinuity=null;delete canvas.dataset.researchTray;delete canvas.dataset.researchTrayFlights;}
+  renderer.render(scene,camera);if(r?.plated){canvas.dataset.platedType=r.plated.type;canvas.dataset.platedPieces=String(r.plated.parts.length);canvas.dataset.platedLiquid=String(serving.POT.visible&&brothSurface.visible);canvas.dataset.platedRarity=String(r.plated.rarity);canvas.dataset.platedRecipe=receiptKey.cbCandidate.recipeId;}else{delete canvas.dataset.platedType;delete canvas.dataset.platedPieces;delete canvas.dataset.platedLiquid;delete canvas.dataset.platedRarity;delete canvas.dataset.platedRecipe;}if(room&&art){canvas.dataset.researchRoom='art17';canvas.dataset.researchFlow='art17c';if(f?.preparing){const points=[[-2.73,1.41,-2.45],[-2.73,2.79,-2.45],[-1.57,1.41,-2.45],[-1.57,2.79,-2.45],[-.62,.31,1.86],[.62,.31,1.86]].map(v=>new T.Vector3(...v).project(camera));canvas.dataset.researchWindowFramed=String(points.every(p=>Math.abs(p.x)<.98&&Math.abs(p.y)<.98));}else delete canvas.dataset.researchWindowFramed;}else{delete canvas.dataset.researchRoom;delete canvas.dataset.researchFlow;delete canvas.dataset.researchWindowFramed;}canvas.dataset.workbench=art?'cb2-r2b':'legacy';canvas.dataset.cookware=f?.type||r?.type||'';canvas.dataset.researchStage=f?.preparing?'prep':r?'receipt':'live';if(r)host.style.color='transparent';else for(const child of host.children)if(child!==canvas&&child!==hint&&child.dataset.y4bHidden!=='1'){child.dataset.y4bOldVisibility=child.style.visibility;child.dataset.y4bHidden='1';child.style.visibility='hidden';}host.dataset.y4bActive='1';
  },dispose(){disposed=true;detach();for(const g of geos)g.dispose();for(const m of mats)m.dispose();renderer.dispose();renderer.forceContextLoss();}};
 }
