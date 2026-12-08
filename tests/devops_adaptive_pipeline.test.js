@@ -68,7 +68,7 @@ test('docs gate requires actual classification + validation and rejects incorrec
 test('full gate retains every existing job and rejects missing/failed/duplicate checks',()=>{
  const ctx={mode:'full',recomputed:'full',classification:'success',docs:'skipped',core:'success',suites:'success'};
  const jobs=[job('Change scope'),job('Document checks','skipped'),...requiredJobs.map(n=>job(n))];
- assert.equal(requiredJobs.length,20);assert.equal(evaluateAdaptiveGate(jobs,ctx).passed,true);
+ assert.equal(requiredJobs.length,28);assert.equal(evaluateAdaptiveGate(jobs,ctx).passed,true);
  for(const name of requiredJobs){
   assert.equal(evaluateAdaptiveGate(jobs.filter(j=>j.name!==name),ctx).passed,false);
   assert.equal(evaluateAdaptiveGate([...jobs,job(name)],ctx).passed,false);

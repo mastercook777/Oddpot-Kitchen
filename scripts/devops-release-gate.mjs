@@ -1,7 +1,7 @@
 import {readFileSync,writeFileSync,appendFileSync} from 'node:fs';
 import {publishedBuild} from './published-build.mjs';
 import {determineScope} from './devops-change-scope.mjs';
-export const requiredJobs=["Core build and rules","unit-tests","cb01","workshop-v1","workshop-v2","restaurant-browser","management-browser","employee-art-browser","real-restaurant-queue-and-growth","queue-target-browser","staffed-third-kitchen","shared-kitchen","restaurant-star-two","four-market-acceptance","ecology","first-loop","ui-journey","grill-journey","cloud-journey","webgl-smoke"];
+export const requiredJobs=["Core build and rules","unit-tests","cb01","workshop-v1","workshop-v2","restaurant-browser","management-browser","employee-art-browser","real-restaurant-queue-and-growth","queue-target-browser","staffed-third-kitchen","shared-kitchen","restaurant-star-two","four-market-acceptance","ecology","first-loop","ui-journey","grill-journey","cloud-journey","webgl-smoke","webgl-shadow-geometry","webgl-shadow-boot","webgl-shadow-title","webgl-shadow-diner","webgl-shadow-cooking","webgl-shadow-field","webgl-shadow-recovery","webgl-shadow-journey"];
 export function evaluateReleaseGate(jobs,core,suites){
  const evidence=requiredJobs.map(name=>{const matches=jobs.filter(j=>j.name===name);const j=matches[0];return {name,status:matches.length===1?j.status:'missing-or-duplicate',conclusion:matches.length===1?j.conclusion:null,url:j?.html_url??null,failedSteps:(j?.steps??[]).filter(s=>s.conclusion==='failure').map(s=>s.name)};});
  return {passed:core==='success'&&suites==='success'&&evidence.every(j=>j.status==='completed'&&j.conclusion==='success'),jobs:evidence,core,suites};

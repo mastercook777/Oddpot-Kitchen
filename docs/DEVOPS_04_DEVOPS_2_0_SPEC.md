@@ -76,3 +76,20 @@ L1 不能仅按扩展名判断：全局 CSS、影响触控/布局/业务状态�
 
 ## 9. 实施证据（留待下一轮）
 待填：每阶段 PR/head、实际 diff 分类、CI run/attempt、旧新覆盖表、失败负例、耗时及公网同 SHA 证据、未完成项与恢复位置。当前仅规格，不是 DevOps 2.0 已实施。
+
+
+### A1 — WebGL shadow partition (candidate, not yet verified)
+Baseline original WebGL source blob `ca115d48c81b217466a71bb8fc330a4e344fcdc1` (1,220 lines). Existing assertions preserved; shared imports and ART20 range helper hoisted. Named guards partition original executable blocks; no-argument command still runs the whole original sequence. Eight independent jobs run the same tree alongside the original aggregate in release CI; all 28 checks required in this bootstrap. Independent runner ports/saves/screenshots; optional ODDPOT_WEBGL_PORT. The formal first-day journey stays intact rather than breaking its dependent state. Boot retains actual delayed first frame, fallback, vendor retry, viewport and entry assertions. Candidate boot/visual profiles are not release gates.
+
+| Group | Original source block IDs / lines |
+| --- | --- |
+| geometry | 7–320 (imports/helper shared) |
+| boot | fallback 474–498; delayed-start-retry-weather-entry 499–573 |
+| title | portrait-capture 326–326; night-title 431–440; icon-hero-ateliers 830–842 |
+| diner | room-growth-appraisal 327–429; night-weather 441–473; daily-mailbox 574–609; noticeboard-events-developer 677–816; legacy-service-growth-report 874–930 |
+| cooking | ingredient-icons 325–325; legacy-research-workbench 931–954 |
+| field | departure-weather 610–676; companion-thrust 817–829; legacy-departure-biomes-skills 1162–1201 |
+| recovery | delayed-renderer-and-scene-transition 1202–1217 |
+| journey | formal-first-day-cookware-and-camera 957–1160 |
+
+Validation pending: Node syntax/fixture tests, full old aggregate + all eight actual-browser shards on identical PR tree, actual durations, screenshot review and main/public. No risk-tier fast path enabled; no PR/main reuse. Local git clone blocked by DNS; remote GitHub CI required. No claim of latency improvement before comparison.

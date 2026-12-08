@@ -264,6 +264,86 @@ jobs:
             chrome: true
             fonts: false
             three: true
+          - name: webgl-shadow-geometry
+            commands: |
+              node scripts/check-y4c-3d.mjs --group geometry
+            artifact: oddpot-webgl-shadow-geometry
+            paths: |
+              docs/screenshots/y4c-3d/
+              candidate-evidence/art20-icons/
+            chrome: true
+            fonts: false
+            three: true
+          - name: webgl-shadow-boot
+            commands: |
+              node scripts/check-y4c-3d.mjs --group boot
+            artifact: oddpot-webgl-shadow-boot
+            paths: |
+              docs/screenshots/y4c-3d/
+              candidate-evidence/art20-icons/
+            chrome: true
+            fonts: false
+            three: true
+          - name: webgl-shadow-title
+            commands: |
+              node scripts/check-y4c-3d.mjs --group title
+            artifact: oddpot-webgl-shadow-title
+            paths: |
+              docs/screenshots/y4c-3d/
+              candidate-evidence/art20-icons/
+            chrome: true
+            fonts: false
+            three: true
+          - name: webgl-shadow-diner
+            commands: |
+              node scripts/check-y4c-3d.mjs --group diner
+            artifact: oddpot-webgl-shadow-diner
+            paths: |
+              docs/screenshots/y4c-3d/
+              candidate-evidence/art20-icons/
+            chrome: true
+            fonts: false
+            three: true
+          - name: webgl-shadow-cooking
+            commands: |
+              node scripts/check-y4c-3d.mjs --group cooking
+            artifact: oddpot-webgl-shadow-cooking
+            paths: |
+              docs/screenshots/y4c-3d/
+              candidate-evidence/art20-icons/
+            chrome: true
+            fonts: false
+            three: true
+          - name: webgl-shadow-field
+            commands: |
+              node scripts/check-y4c-3d.mjs --group field
+            artifact: oddpot-webgl-shadow-field
+            paths: |
+              docs/screenshots/y4c-3d/
+              candidate-evidence/art20-icons/
+            chrome: true
+            fonts: false
+            three: true
+          - name: webgl-shadow-recovery
+            commands: |
+              node scripts/check-y4c-3d.mjs --group recovery
+            artifact: oddpot-webgl-shadow-recovery
+            paths: |
+              docs/screenshots/y4c-3d/
+              candidate-evidence/art20-icons/
+            chrome: true
+            fonts: false
+            three: true
+          - name: webgl-shadow-journey
+            commands: |
+              node scripts/check-y4c-3d.mjs --group journey
+            artifact: oddpot-webgl-shadow-journey
+            paths: |
+              docs/screenshots/y4c-3d/
+              candidate-evidence/art20-icons/
+            chrome: true
+            fonts: false
+            three: true
     steps:
       - uses: actions/checkout@v4
         with:
