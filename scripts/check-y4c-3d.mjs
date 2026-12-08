@@ -1062,6 +1062,33 @@ for(const [width,height] of [[320,568],[375,667],[390,844]]){
    await trial.screenshot({path:out+'/art16-field-'+(requested||'default')+'-'+width+'.png'});
   }
   assert.deepEqual(trialErrors,[]);await trial.close();
+ // Use the actual CB3 trial room, not the migrated legacy URL, for each other cookware.
+ for(const [v,ids,action] of [['POT',['chicken','mushroom'],'gentle'],['GRILL',['beef','garlic'],'brush'],['STEAM',['cloud_rice','chicken'],'vent']]){
+  const q=newGame(15742);q.onboarding.enabled=false;
+  if(v==='GRILL')q.kitchen.grillOwned=true;
+  if(v==='STEAM'){q.activeWorld='cloud';q.cloudProgress={localCrew:true};q.menu=['cloud_rice_chicken','sour_rice','cloud_potato_rice'];q.recipes=Object.fromEntries(q.menu.map(id=>[id,72]));q.kitchen.steamerOwned=true;}
+  for(const id of ids)q.inventory[id]=10;
+  assert.equal(stageCB3Migration(q).status,'staged');assert.ok(activateCB3(q));q.cb3Trial=true;q.phase='research';q.nfStory={version:1,completed:['hearth.day1.opening','hearth.day1.departure','hearth.day1.research','hearth.day1.menu'],active:null};assert.ok(beginLiveResearch(q,ids,v));
+  const p=await browser.newPage({viewport:{width:375,height:667},deviceScaleFactor:1,isMobile:true,hasTouch:true});const e=[];p.on('pageerror',x=>e.push(x.message));
+  try{
+   await p.route('https://cdn.jsdelivr.net/npm/three@0.170.0/build/**',async route=>{const name=new URL(route.request().url()).pathname.split('/').at(-1);if(!/^three[.a-z]+\.js$/.test(name))return route.abort();await route.fulfill({status:200,contentType:'text/javascript',headers:{'access-control-allow-origin':'*'},body:await readFile('node_modules/three/build/'+name,'utf8')});});
+   await p.addInitScript(q=>localStorage.setItem('oddpot-cb3-trial-v1',JSON.stringify(q)),q);
+   await p.goto(url+'?render=3d&cb3=1&title=skip&build=cb3-art19',{waitUntil:'domcontentloaded'});
+   await p.waitForFunction(()=>globalThis.__oddpotBuild?.boot==='ready',null,{timeout:25000});
+   const c=p.locator('canvas[data-research-stage="live"][data-research-room="art17"][data-cookware="'+v+'"]');await c.waitFor({state:'visible',timeout:20000});await p.waitForTimeout(800);if(v==='STEAM')assert.equal(await c.getAttribute('data-research-steam-lid-open'),'true');await p.screenshot({path:out+'/art19-live-before-'+v+'.png'});
+   if(v==='GRILL'){for(const id of ids)await p.locator('[data-grill-thread="'+id+'"]').click();await p.locator('[data-grill-lane="middle"]').click();}
+   else for(const id of ids)await p.locator('[data-live-drop="'+id+'"]').click();
+   await p.waitForFunction(()=>document.querySelector('canvas[data-research-stage="live"]')?.dataset.researchTrayFlights==='[]',null,{timeout:10000});
+   if(['POT','STEAM'].includes(v)){await p.waitForFunction(()=>document.querySelector('canvas[data-research-stage="live"]')?.dataset.researchFoodRadius!==undefined,null,{timeout:10000});const radius=Number(await c.getAttribute('data-research-food-radius'));console.log('ACTUAL '+v+' FOOD RADIUS',radius);assert.ok(radius>0&&radius<=.82,v+' portion envelope '+radius);}
+   if(v==='STEAM')await p.waitForFunction(()=>document.querySelector('canvas[data-research-stage="live"]')?.dataset.researchSteamLidOpen==='false',null,{timeout:10000});
+   await p.screenshot({path:out+'/art19-live-settled-'+v+'.png'});
+   await p.locator('[data-act="live-action:'+action+'"]').click();assert.ok(await p.locator('[data-act="live-action:'+action+'"]').isDisabled());await p.screenshot({path:out+'/art19-live-action-'+v+'.png'});
+   await p.waitForFunction(()=>{const t=document.querySelector('#v063-clock,#v014c-clock');return t&&parseFloat(t.textContent)>=8.5;},null,{timeout:90000});
+   await p.locator('[data-act="live-finish"]').click();const plate=p.locator('.r43-hero canvas[data-plated-type="'+v+'"]');await plate.waitFor({state:'visible',timeout:20000});assert.ok(Number(await plate.getAttribute('data-plated-pieces'))>=6);assert.equal(await plate.getAttribute('data-plated-liquid'),String(v==='POT'));await p.waitForTimeout(1200);await p.screenshot({path:out+'/art19-receipt-'+v+'.png'});
+   await p.locator('[data-act="cb3-collect"]').click();const saved=await p.evaluate(()=>JSON.parse(localStorage.getItem('oddpot-cb3-trial-v1')));assert.ok(saved.lastCook?.cbCollected);for(const id of ids)assert.equal(saved.inventory[id],9);assert.deepEqual(e,[]);console.log('ART19 ACTUAL CB3 '+v+' PASS');
+  }catch(err){await p.screenshot({path:out+'/art19-failure-'+v+'.png'}).catch(()=>{});throw err;}finally{await p.close();}
+ }
+
  }
 
  const expedition=newGame(15742);expedition.onboarding.enabled=false;expedition.phase='field';expedition.kitchen.mastery={...expedition.kitchen.mastery,POT:2};await load(expedition);
