@@ -69,6 +69,11 @@ jobs:
               *) exit 1 ;;
             esac
           ) 2>&1 | tee candidate-evidence/profile.log
+      - name: Export local debug runtime (isolated checkpoint only)
+        if: github.ref == 'refs/heads/checkpoint/rules/art18r-local-render'
+        run: |
+          npm install --no-save --package-lock=false three@0.170.0 playwright@1.56.1
+          tar -czf candidate-evidence/art18r-runtime.tgz src assets index.html developer.html package.json scripts tests node_modules/three node_modules/playwright node_modules/playwright-core
       - uses: actions/upload-artifact@v4
         if: always()
         with:
