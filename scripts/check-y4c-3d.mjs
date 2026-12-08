@@ -1035,6 +1035,7 @@ for(const [width,height] of [[320,568],[375,667],[390,844]]){
   const art=trial.locator('canvas[data-oddpot-research="3d"][data-workbench="cb2-r2b"]');await art.waitFor({state:'visible',timeout:20000});
   assert.equal(await art.getAttribute('data-research-flow'),'art17c');
   assertART20Range(JSON.parse(await art.getAttribute('data-art20-range-contact')));
+  assert.ok(Number(await art.getAttribute('data-art20-range-axis-error'))<.0001);assert.ok(Number(await art.getAttribute('data-art20-range-screen-slope'))<.0001);
   assert.equal(await trial.locator('.art18-research .cb3-live-workbench').count(),1);
   assert.equal(await trial.locator('#v103-heat-status').evaluate(e=>getComputedStyle(e).borderLeftWidth),'4px');
   assert.equal(await art.getAttribute('data-research-camera-transition'),'prep-live');
@@ -1086,7 +1087,7 @@ for(const [width,height] of [[320,568],[375,667],[390,844]]){
    await p.addInitScript(q=>localStorage.setItem('oddpot-cb3-trial-v1',JSON.stringify(q)),q);
    await p.goto(url+'?render=3d&cb3=1&title=skip&build=cb3-art19',{waitUntil:'domcontentloaded'});
    await p.waitForFunction(()=>globalThis.__oddpotBuild?.boot==='ready',null,{timeout:25000});
-   const c=p.locator('canvas[data-research-stage="live"][data-research-room="art17"][data-cookware="'+v+'"]');await c.waitFor({state:'visible',timeout:20000});assertART20Range(JSON.parse(await c.getAttribute('data-art20-range-contact')));await p.waitForTimeout(800);if(v==='STEAM')assert.equal(await c.getAttribute('data-research-steam-lid-open'),'true');await p.screenshot({path:out+'/art19-live-before-'+v+'.png'});
+   const c=p.locator('canvas[data-research-stage="live"][data-research-room="art17"][data-cookware="'+v+'"]');await c.waitFor({state:'visible',timeout:20000});assertART20Range(JSON.parse(await c.getAttribute('data-art20-range-contact')));assert.ok(Number(await c.getAttribute('data-art20-range-axis-error'))<.0001);assert.ok(Number(await c.getAttribute('data-art20-range-screen-slope'))<.0001);await p.waitForTimeout(800);if(v==='STEAM')assert.equal(await c.getAttribute('data-research-steam-lid-open'),'true');await p.screenshot({path:out+'/art19-live-before-'+v+'.png'});
    if(v==='GRILL'){for(const id of ids)await p.locator('[data-grill-thread="'+id+'"]').click();await p.locator('[data-grill-lane="middle"]').click();}
    else for(const id of ids)await p.locator('[data-live-drop="'+id+'"]').click();
    await p.waitForFunction(()=>document.querySelector('canvas[data-research-stage="live"]')?.dataset.researchTrayFlights==='[]',null,{timeout:10000});
