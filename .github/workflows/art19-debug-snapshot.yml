@@ -1,0 +1,38 @@
+name: ART19 actual render snapshot (debug only)
+on:
+  push:
+    branches: ['debug/art19-render-snapshot']
+permissions:
+  contents: read
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: bash scripts/ensure-ci-cjk-fonts.sh
+      - run: npm install --no-save --package-lock=false three@0.170.0 playwright@1.56.1
+      - name: Package exact runtime source and Three for local visual review
+        run: |
+          tar -czf /tmp/art19-runtime.tar.gz src assets index.html package.json node_modules/three
+      - uses: actions/upload-artifact@v4
+        with:
+          name: art19-runtime
+          path: /tmp/art19-runtime.tar.gz
+          retention-days: 3
+      - name: Actual ART19 targeted WebGL evidence
+        run: |
+          set -o pipefail
+          mkdir -p art19-evidence
+          node art19-targeted-review.mjs 2>&1 | tee art19-evidence/review.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: art19-targeted-evidence
+          path: art19-evidence/
+          retention-days: 7
