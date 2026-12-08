@@ -19,6 +19,7 @@ export function advanceResearchCamera(previous,target,now,reduced=false){
  if(!changed&&previous.progress===1)return direct();
  const from=changed?previous.pose:previous.from,start=changed?now:previous.start;
  const progress=clamp((now-start)/RESEARCH_CAMERA_MS),ease=progress*progress*(3-2*progress);
+ if(progress===1)return direct();
  return {stage:target.stage,pose:from.map((v,i)=>v+(target.pose[i]-v)*ease),from:[...from],start,progress};
 }
 // Newly selected ingredients settle onto their real tray; no domain action is generated.
@@ -234,7 +235,8 @@ function makeWorkbench(T,enhanced=false,room=false){
   let half,targetY;
   if(room){
    const target=researchCameraFrame(r?'receipt':f?.preparing?'prep':'live',aspect,!!f?.workbench,!!r?.plated);
-   cameraMotion=advanceResearchCamera(cameraMotion,target,now,reduced);
+   const previous=cameraMotion;cameraMotion=advanceResearchCamera(previous,target,now,reduced);
+   if(previous&&previous.stage!==target.stage){canvas.dataset.researchCameraFrom=JSON.stringify(cameraMotion.from);canvas.dataset.researchCameraTransition=previous.stage+'-'+target.stage;}
    const [x,y,z,aim,zoom]=cameraMotion.pose;camera.position.set(x,y,z);targetY=aim;half=zoom;
    canvas.dataset.researchCameraProgress=cameraMotion.progress.toFixed(3);canvas.dataset.researchCameraPose=JSON.stringify(cameraMotion.pose);
   }else{
