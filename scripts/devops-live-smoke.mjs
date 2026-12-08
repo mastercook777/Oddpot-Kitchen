@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {mkdir,readFile,writeFile,appendFile} from 'node:fs/promises';
 import {publishedBuild} from './published-build.mjs';
+import {readBuildIdentity} from '../src/build_identity.js';
 const origin='https://mastercook777.github.io/Oddpot-Kitchen/';
 const version=publishedBuild(),sha=process.env.GITHUB_SHA;
 const out='release-evidence';
@@ -17,7 +18,13 @@ let browser;
 try{
  assert.ok(sha&&/^[a-f0-9]{40}$/.test(sha),'expected deployed commit');
  assert.ok(report.pagesRunId,'matching successful Pages deployment is required');
- for(const path of ['portrait-capture.html','src/portrait_capture_nf02a.js','src/three_y2b_chef.js','src/three_y6_guests.js','developer.html','src/devtools_01.js','index.html','src/app.js','src/formal_ui_v2.css','standalone.html','src/three_t1_exterior.js','src/three_ld02_weather.js','src/three_y3_forest.js','src/three_y5d_landscape.js','src/three_z2c3_departure.js','src/celestial_clock.js','src/engine.js','src/narrative_nf01.js','src/nf_portrait_art.js','assets/brand/oddpot-title-cozy-v1.webp','assets/brand/art21-loading-keyart.webp','assets/brand/art21-loading-keyart-lite.webp','vendor/three-r170.module.min.js','src/three_y6a_recovery.js','assets/portraits/kett_bust_neutral_v1.webp','assets/portraits/ami_bust_neutral_v1.webp','assets/portraits/boro_bust_neutral_v1.webp','assets/portraits/bobo_bust_neutral_v1.webp','assets/portraits/raccoon_bust_neutral_v1.webp','assets/portraits/rabbit_bust_neutral_v1.webp','assets/portraits/boar_bust_neutral_v1.webp','assets/portraits/otter_bust_neutral_v1.webp','assets/portraits/owl_bust_neutral_v1.webp','assets/portraits/mushroom_bust_neutral_v1.webp','assets/portraits/red_panda_bust_neutral_v1.webp','assets/portraits/dwarf_bust_neutral_v1.webp','assets/portraits/deer_bust_neutral_v1.webp','assets/portraits/hearth_appraiser_bust_neutral_v1.webp','src/cb_build_rules.js','src/diner_ambience_v077.js','src/three_ld01_crew.js','src/restaurant_scene_v075.js','src/home_kitchen_v013j.js','src/three_y2_diner.js','src/three_y4a_service.js','src/three_y3d_pose.js','src/pixels_v041.js','src/scenes_v04.js','src/field_v04.js','src/three_y4b_research.js','src/ingredient_art_art20.js','src/ingredient_icon_art20.js','src/ingredient_icons_v011g.js','src/ingredient_icons_v011g.css','src/field_pixel_herb_v011c.js']){
+ let identityError;
+ for(let attempt=0;attempt<6;attempt++){
+  try{const u=new URL('build-identity.json',origin);u.searchParams.set('verify',sha+'-'+attempt);const response=await fetch(u,{cache:'no-store',signal:AbortSignal.timeout(20000)});assert.ok(response.ok,'published identity HTTP '+response.status);report.buildIdentity=readBuildIdentity(await response.json(),sha);break;}
+  catch(e){identityError=e;await pause(5000);}
+ }
+ assert.equal(report.buildIdentity,sha,'public build identity mismatch: '+String(identityError));
+ for(const path of ['portrait-capture.html','src/portrait_capture_nf02a.js','src/three_y2b_chef.js','src/three_y6_guests.js','developer.html','src/devtools_01.js','index.html','src/build_identity.js','src/app.js','src/formal_ui_v2.css','standalone.html','src/three_t1_exterior.js','src/three_ld02_weather.js','src/three_y3_forest.js','src/three_y5d_landscape.js','src/three_z2c3_departure.js','src/celestial_clock.js','src/engine.js','src/narrative_nf01.js','src/nf_portrait_art.js','assets/brand/oddpot-title-cozy-v1.webp','assets/brand/art21-loading-keyart.webp','assets/brand/art21-loading-keyart-lite.webp','vendor/three-r170.module.min.js','src/three_y6a_recovery.js','assets/portraits/kett_bust_neutral_v1.webp','assets/portraits/ami_bust_neutral_v1.webp','assets/portraits/boro_bust_neutral_v1.webp','assets/portraits/bobo_bust_neutral_v1.webp','assets/portraits/raccoon_bust_neutral_v1.webp','assets/portraits/rabbit_bust_neutral_v1.webp','assets/portraits/boar_bust_neutral_v1.webp','assets/portraits/otter_bust_neutral_v1.webp','assets/portraits/owl_bust_neutral_v1.webp','assets/portraits/mushroom_bust_neutral_v1.webp','assets/portraits/red_panda_bust_neutral_v1.webp','assets/portraits/dwarf_bust_neutral_v1.webp','assets/portraits/deer_bust_neutral_v1.webp','assets/portraits/hearth_appraiser_bust_neutral_v1.webp','src/cb_build_rules.js','src/diner_ambience_v077.js','src/three_ld01_crew.js','src/restaurant_scene_v075.js','src/home_kitchen_v013j.js','src/three_y2_diner.js','src/three_y4a_service.js','src/three_y3d_pose.js','src/pixels_v041.js','src/scenes_v04.js','src/field_v04.js','src/three_y4b_research.js','src/ingredient_art_art20.js','src/ingredient_icon_art20.js','src/ingredient_icons_v011g.js','src/ingredient_icons_v011g.css','src/field_pixel_herb_v011c.js']){
   const expected=hash(await readFile(path));let actual,status;
   for(let attempt=0;attempt<6;attempt++){
    const u=new URL(path,origin);u.searchParams.set('verify',sha+'-'+attempt);
@@ -39,7 +46,8 @@ try{
   const ctx=await browser.newContext({viewport:{width,height},isMobile:true,hasTouch:true,locale:'zh-CN'});
   const page=await ctx.newPage(),errors=[];page.on('pageerror',e=>errors.push(String(e)));
   try{
-   const entry=new URL(url);if(width===320)entry.searchParams.set('build','cb3-t23');await boot(page,entry.href);assert.equal(new URL(page.url()).searchParams.get('build'),build);
+   const entry=new URL(url);if(width===320)entry.searchParams.set('build','cb3-t23');if(width===390)entry.searchParams.set('debug','1');await boot(page,entry.href);assert.equal(new URL(page.url()).searchParams.get('build'),build);
+   if(width===390){await page.waitForFunction(expected=>globalThis.__oddpotBuild?.commit===expected,sha,{timeout:15000});assert.ok((await page.locator('#oddpot-build-label').textContent()).includes(sha.slice(0,8)));assert.equal(await page.locator('#oddpot-build-label').getAttribute('title'),sha);report.debugIdentity=true;}
    await page.locator('canvas[data-oddpot-title="3d"]').waitFor({state:'visible',timeout:45000});
    await page.waitForFunction(rev=>document.querySelector('canvas[data-oddpot-title="3d"]')?.dataset.t1Revision===rev&&globalThis.__oddpotBuild?.rendererRevisions?.title===rev,titleRevision,{timeout:45000});
    assert.equal(await page.locator('canvas[data-oddpot-title="3d"]').getAttribute('data-t1-revision'),titleRevision);

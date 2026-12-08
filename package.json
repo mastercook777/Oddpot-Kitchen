@@ -3,6 +3,15 @@
   "version": "0.15.0-alpha.11",
   "private": true,
   "type": "module",
-  "scripts": { "dev": "vite --host 0.0.0.0", "build": "vite build", "test": "node --test tests/*.test.js" },
-  "devDependencies": { "vite": "^7.1.0" }
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "build": "vite build",
+    "test": "node --test tests/*.test.js"
+  },
+  "devDependencies": {
+    "vite": "7.3.8"
+  },
+  "overrides": {
+    "rollup": "4.70.0"
+  }
 }

@@ -1,0 +1,282 @@
+[
+  {
+    "name": "unit-tests",
+    "commands": "node scripts/simulate-management-v012c.mjs --runs 80\n",
+    "artifact": "audit-log",
+    "paths": "ci-evidence/suite.log\n",
+    "chrome": false,
+    "fonts": false,
+    "three": false,
+    "webkit": false
+  },
+  {
+    "name": "cb01",
+    "commands": "node --test tests/cooking_build_v2.test.js\nnode scripts/check-cooking-build-workshop.mjs\n",
+    "artifact": "cb01-workshop-screenshots",
+    "paths": "docs/screenshots/cb01/\n",
+    "chrome": true,
+    "fonts": false,
+    "three": true,
+    "webkit": false
+  },
+  {
+    "name": "workshop-v1",
+    "commands": "node --test tests/game_ui_lab.test.js\nnode scripts/check-game-ui-workshop.mjs\n",
+    "artifact": "z2e-workshop-screenshots",
+    "paths": "docs/screenshots/z2e-workshop/\n",
+    "chrome": true,
+    "fonts": false,
+    "three": true,
+    "webkit": false
+  },
+  {
+    "name": "workshop-v2",
+    "commands": "node scripts/check-game-ui-workshop-v2.mjs\n",
+    "artifact": "z2e-workshop-v2-screenshots",
+    "paths": "docs/screenshots/z2e-workshop-v2/\n",
+    "chrome": true,
+    "fonts": false,
+    "three": true,
+    "webkit": false
+  },
+  {
+    "name": "restaurant-browser",
+    "commands": "node scripts/check-v012a-browser.mjs\n",
+    "artifact": "first-star-mobile-browser",
+    "paths": "docs/screenshots/v012a-browser/*.png\n",
+    "chrome": true,
+    "fonts": true,
+    "three": false,
+    "webkit": false
+  },
+  {
+    "name": "management-browser",
+    "commands": "node scripts/check-v012c-management-browser.mjs\n",
+    "artifact": "v012c-real-chrome-screenshots",
+    "paths": "docs/screenshots/v012c-browser/*.png\n",
+    "chrome": true,
+    "fonts": true,
+    "three": false,
+    "webkit": false
+  },
+  {
+    "name": "employee-art-browser",
+    "commands": "node scripts/check-v012d-crew-art-browser.mjs\n",
+    "artifact": "v012d-employee-art-chrome",
+    "paths": "docs/screenshots/v012d-crew-art/*.png\n",
+    "chrome": true,
+    "fonts": true,
+    "three": false,
+    "webkit": false
+  },
+  {
+    "name": "real-restaurant-queue-and-growth",
+    "commands": "node scripts/simulate-management-v012e.mjs --runs 80\nnode scripts/check-v012e-queue-growth-browser.mjs\n",
+    "artifact": "v012e-queue-growth-phone-screens",
+    "paths": "docs/screenshots/v012e-queue-growth/*.png\n",
+    "chrome": true,
+    "fonts": true,
+    "three": false,
+    "webkit": false
+  },
+  {
+    "name": "queue-target-browser",
+    "commands": "node scripts/check-v012f-queue-target-browser.mjs\n",
+    "artifact": "v012f-queue-field-chrome",
+    "paths": "docs/screenshots/v012f-queue-target/*.png\n",
+    "chrome": true,
+    "fonts": true,
+    "three": false,
+    "webkit": false
+  },
+  {
+    "name": "staffed-third-kitchen",
+    "commands": "node scripts/simulate-staffed-third-kitchen-v013a.mjs --runs 80\nnode scripts/check-v013a-staffed-third-kitchen-browser.mjs\n",
+    "artifact": "v013a-staffed-third-kitchen-screens",
+    "paths": "docs/screenshots/v013a-staffed-kitchen/*.png\n",
+    "chrome": true,
+    "fonts": true,
+    "three": false,
+    "webkit": false
+  },
+  {
+    "name": "shared-kitchen",
+    "commands": "node scripts/check-v013b-shared-cookware-crew-browser.mjs\n",
+    "artifact": "v013b-kitchen-worker-mobile",
+    "paths": "docs/screenshots/v013b-workforce/*.png\n",
+    "chrome": true,
+    "fonts": true,
+    "three": false,
+    "webkit": false
+  },
+  {
+    "name": "restaurant-star-two",
+    "commands": "node scripts/simulate-second-star-market-v013d.mjs\nnode scripts/check-v013d-market-second-star-browser.mjs\n",
+    "artifact": "v013d-second-star-vegetable-mobile",
+    "paths": "docs/screenshots/v013d-second-star/*.png\n",
+    "chrome": true,
+    "fonts": true,
+    "three": false,
+    "webkit": false
+  },
+  {
+    "name": "four-market-acceptance",
+    "commands": "node scripts/check-v013e-market-browser.mjs\n",
+    "artifact": "v013e-actual-four-market-mobile",
+    "paths": "docs/screenshots/v013e-market-four/*.png\n",
+    "chrome": true,
+    "fonts": true,
+    "three": false,
+    "webkit": false
+  },
+  {
+    "name": "ecology",
+    "commands": "mkdir -p docs/audits\nnode scripts/audit-ecology-supply-v013h.mjs --seeds 80 | tee docs/audits/v013h-ecology-supply.json.txt\nnode scripts/check-v013h-ecology-browser.mjs\n",
+    "artifact": "oddpot-v013h-ecology-supply",
+    "paths": "docs/audits/v013h-ecology-supply.json.txt\ndocs/screenshots/v013h-ecology-routes/*.png\n",
+    "chrome": true,
+    "fonts": false,
+    "three": false,
+    "webkit": false
+  },
+  {
+    "name": "first-loop",
+    "commands": "node scripts/check-v013j-first-loop-browser.mjs\n",
+    "artifact": "oddpot-v013j-first-loop",
+    "paths": "docs/screenshots/v013j-first-loop/*.png\n",
+    "chrome": true,
+    "fonts": false,
+    "three": false,
+    "webkit": false
+  },
+  {
+    "name": "ui-journey",
+    "commands": "node scripts/check-v014-full-ui-browser.mjs\n",
+    "artifact": "oddpot-v014-full-game-ui",
+    "paths": "docs/screenshots/v014-full-ui/*.png\n",
+    "chrome": true,
+    "fonts": false,
+    "three": false,
+    "webkit": false
+  },
+  {
+    "name": "grill-journey",
+    "commands": "node scripts/check-v014b-grill-browser.mjs\n",
+    "artifact": "oddpot-v014e-grill",
+    "paths": "docs/screenshots/v014e-grill/*.png\n",
+    "chrome": true,
+    "fonts": false,
+    "three": false,
+    "webkit": false
+  },
+  {
+    "name": "cloud-journey",
+    "commands": "node scripts/check-v015-cloud-browser.mjs\n",
+    "artifact": "oddpot-v015-cloud",
+    "paths": "docs/screenshots/v015-cloud/*.png\n",
+    "chrome": true,
+    "fonts": false,
+    "three": false,
+    "webkit": false
+  },
+  {
+    "name": "webgl-smoke",
+    "commands": "node scripts/check-y4c-3d.mjs\n",
+    "artifact": "oddpot-y4c-3d",
+    "paths": "docs/screenshots/y4c-3d/*.png\n",
+    "chrome": true,
+    "fonts": false,
+    "three": true,
+    "webkit": false
+  },
+  {
+    "name": "webgl-shadow-geometry",
+    "commands": "node scripts/check-y4c-3d.mjs --group geometry\n",
+    "artifact": "oddpot-webgl-shadow-geometry",
+    "paths": "docs/screenshots/y4c-3d/\ncandidate-evidence/art20-icons/\n",
+    "chrome": true,
+    "fonts": false,
+    "three": true,
+    "webkit": false
+  },
+  {
+    "name": "webgl-shadow-boot",
+    "commands": "node scripts/check-y4c-3d.mjs --group boot\n",
+    "artifact": "oddpot-webgl-shadow-boot",
+    "paths": "docs/screenshots/y4c-3d/\ncandidate-evidence/art20-icons/\n",
+    "chrome": true,
+    "fonts": true,
+    "three": true,
+    "webkit": false
+  },
+  {
+    "name": "webgl-shadow-title",
+    "commands": "node scripts/check-y4c-3d.mjs --group title\n",
+    "artifact": "oddpot-webgl-shadow-title",
+    "paths": "docs/screenshots/y4c-3d/\ncandidate-evidence/art20-icons/\n",
+    "chrome": true,
+    "fonts": true,
+    "three": true,
+    "webkit": false
+  },
+  {
+    "name": "webgl-shadow-diner",
+    "commands": "node scripts/check-y4c-3d.mjs --group diner\n",
+    "artifact": "oddpot-webgl-shadow-diner",
+    "paths": "docs/screenshots/y4c-3d/\ncandidate-evidence/art20-icons/\n",
+    "chrome": true,
+    "fonts": false,
+    "three": true,
+    "webkit": false
+  },
+  {
+    "name": "webgl-shadow-cooking",
+    "commands": "node scripts/check-y4c-3d.mjs --group cooking\n",
+    "artifact": "oddpot-webgl-shadow-cooking",
+    "paths": "docs/screenshots/y4c-3d/\ncandidate-evidence/art20-icons/\n",
+    "chrome": true,
+    "fonts": false,
+    "three": true,
+    "webkit": false
+  },
+  {
+    "name": "webgl-shadow-field",
+    "commands": "node scripts/check-y4c-3d.mjs --group field\n",
+    "artifact": "oddpot-webgl-shadow-field",
+    "paths": "docs/screenshots/y4c-3d/\ncandidate-evidence/art20-icons/\n",
+    "chrome": true,
+    "fonts": false,
+    "three": true,
+    "webkit": false
+  },
+  {
+    "name": "webgl-shadow-recovery",
+    "commands": "node scripts/check-y4c-3d.mjs --group recovery\n",
+    "artifact": "oddpot-webgl-shadow-recovery",
+    "paths": "docs/screenshots/y4c-3d/\ncandidate-evidence/art20-icons/\n",
+    "chrome": true,
+    "fonts": false,
+    "three": true,
+    "webkit": false
+  },
+  {
+    "name": "webgl-shadow-journey",
+    "commands": "node scripts/check-y4c-3d.mjs --group journey\n",
+    "artifact": "oddpot-webgl-shadow-journey",
+    "paths": "docs/screenshots/y4c-3d/\ncandidate-evidence/art20-icons/\n",
+    "chrome": true,
+    "fonts": false,
+    "three": true,
+    "webkit": false
+  },
+  {
+    "name": "webgl-visual-webkit",
+    "commands": "node scripts/check-art21-webkit.mjs\n",
+    "artifact": "oddpot-webkit-boot-visual",
+    "paths": "docs/screenshots/art21-webkit/\n",
+    "chrome": false,
+    "fonts": true,
+    "three": false,
+    "webkit": true
+  }
+]

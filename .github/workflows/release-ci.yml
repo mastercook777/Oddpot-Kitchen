@@ -17,7 +17,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
-      mode: ${{ steps.classify.outputs.mode }}
+      mode: ${{ steps.plan.outputs.mode }}
+      matrix: ${{ steps.plan.outputs.matrix }}
+      plan_hash: ${{ steps.plan.outputs.hash }}
       shadow_hash: ${{ steps.shadow.outputs.hash }}
     steps:
       - uses: actions/checkout@v4
@@ -28,6 +30,10 @@ jobs:
         run: node scripts/devops-change-scope.mjs
       - id: shadow
         run: node scripts/devops-risk-shadow.mjs
+      - id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/devops-release-plan.mjs
       - uses: actions/upload-artifact@v4
         with:
           name: risk-shadow-evidence
@@ -46,7 +52,7 @@ jobs:
       - run: node scripts/devops-change-scope.mjs --check-docs
   core:
     needs: scope
-    if: needs.scope.outputs.mode == 'full'
+    if: needs.scope.outputs.mode != 'docs'
     name: Core build and rules
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -57,7 +63,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm install --no-audit --no-fund
+      - run: bash scripts/install-ci-toolchain.sh
       - name: All deterministic Node tests (once)
         run: |
           set -o pipefail
@@ -84,273 +90,13 @@ jobs:
           if-no-files-found: warn
   suites:
     needs: scope
-    if: needs.scope.outputs.mode == 'full'
+    if: needs.scope.outputs.mode != 'docs'
     name: ${{ matrix.name }}
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.webkit && 'ubuntu-24.04' || 'ubuntu-latest' }}
     timeout-minutes: 25
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - name: unit-tests
-            commands: |
-              node scripts/simulate-management-v012c.mjs --runs 80
-            artifact: audit-log
-            paths: |
-              ci-evidence/suite.log
-            chrome: false
-            fonts: false
-            three: false
-          - name: cb01
-            commands: |
-              node --test tests/cooking_build_v2.test.js
-              node scripts/check-cooking-build-workshop.mjs
-            artifact: cb01-workshop-screenshots
-            paths: |
-              docs/screenshots/cb01/
-            chrome: true
-            fonts: false
-            three: true
-          - name: workshop-v1
-            commands: |
-              node --test tests/game_ui_lab.test.js
-              node scripts/check-game-ui-workshop.mjs
-            artifact: z2e-workshop-screenshots
-            paths: |
-              docs/screenshots/z2e-workshop/
-            chrome: true
-            fonts: false
-            three: true
-          - name: workshop-v2
-            commands: |
-              node scripts/check-game-ui-workshop-v2.mjs
-            artifact: z2e-workshop-v2-screenshots
-            paths: |
-              docs/screenshots/z2e-workshop-v2/
-            chrome: true
-            fonts: false
-            three: true
-          - name: restaurant-browser
-            commands: |
-              node scripts/check-v012a-browser.mjs
-            artifact: first-star-mobile-browser
-            paths: |
-              docs/screenshots/v012a-browser/*.png
-            chrome: true
-            fonts: true
-            three: false
-          - name: management-browser
-            commands: |
-              node scripts/check-v012c-management-browser.mjs
-            artifact: v012c-real-chrome-screenshots
-            paths: |
-              docs/screenshots/v012c-browser/*.png
-            chrome: true
-            fonts: true
-            three: false
-          - name: employee-art-browser
-            commands: |
-              node scripts/check-v012d-crew-art-browser.mjs
-            artifact: v012d-employee-art-chrome
-            paths: |
-              docs/screenshots/v012d-crew-art/*.png
-            chrome: true
-            fonts: true
-            three: false
-          - name: real-restaurant-queue-and-growth
-            commands: |
-              node scripts/simulate-management-v012e.mjs --runs 80
-              node scripts/check-v012e-queue-growth-browser.mjs
-            artifact: v012e-queue-growth-phone-screens
-            paths: |
-              docs/screenshots/v012e-queue-growth/*.png
-            chrome: true
-            fonts: true
-            three: false
-          - name: queue-target-browser
-            commands: |
-              node scripts/check-v012f-queue-target-browser.mjs
-            artifact: v012f-queue-field-chrome
-            paths: |
-              docs/screenshots/v012f-queue-target/*.png
-            chrome: true
-            fonts: true
-            three: false
-          - name: staffed-third-kitchen
-            commands: |
-              node scripts/simulate-staffed-third-kitchen-v013a.mjs --runs 80
-              node scripts/check-v013a-staffed-third-kitchen-browser.mjs
-            artifact: v013a-staffed-third-kitchen-screens
-            paths: |
-              docs/screenshots/v013a-staffed-kitchen/*.png
-            chrome: true
-            fonts: true
-            three: false
-          - name: shared-kitchen
-            commands: |
-              node scripts/check-v013b-shared-cookware-crew-browser.mjs
-            artifact: v013b-kitchen-worker-mobile
-            paths: |
-              docs/screenshots/v013b-workforce/*.png
-            chrome: true
-            fonts: true
-            three: false
-          - name: restaurant-star-two
-            commands: |
-              node scripts/simulate-second-star-market-v013d.mjs
-              node scripts/check-v013d-market-second-star-browser.mjs
-            artifact: v013d-second-star-vegetable-mobile
-            paths: |
-              docs/screenshots/v013d-second-star/*.png
-            chrome: true
-            fonts: true
-            three: false
-          - name: four-market-acceptance
-            commands: |
-              node scripts/check-v013e-market-browser.mjs
-            artifact: v013e-actual-four-market-mobile
-            paths: |
-              docs/screenshots/v013e-market-four/*.png
-            chrome: true
-            fonts: true
-            three: false
-          - name: ecology
-            commands: |
-              mkdir -p docs/audits
-              node scripts/audit-ecology-supply-v013h.mjs --seeds 80 | tee docs/audits/v013h-ecology-supply.json.txt
-              node scripts/check-v013h-ecology-browser.mjs
-            artifact: oddpot-v013h-ecology-supply
-            paths: |
-              docs/audits/v013h-ecology-supply.json.txt
-              docs/screenshots/v013h-ecology-routes/*.png
-            chrome: true
-            fonts: false
-            three: false
-          - name: first-loop
-            commands: |
-              node scripts/check-v013j-first-loop-browser.mjs
-            artifact: oddpot-v013j-first-loop
-            paths: |
-              docs/screenshots/v013j-first-loop/*.png
-            chrome: true
-            fonts: false
-            three: false
-          - name: ui-journey
-            commands: |
-              node scripts/check-v014-full-ui-browser.mjs
-            artifact: oddpot-v014-full-game-ui
-            paths: |
-              docs/screenshots/v014-full-ui/*.png
-            chrome: true
-            fonts: false
-            three: false
-          - name: grill-journey
-            commands: |
-              node scripts/check-v014b-grill-browser.mjs
-            artifact: oddpot-v014e-grill
-            paths: |
-              docs/screenshots/v014e-grill/*.png
-            chrome: true
-            fonts: false
-            three: false
-          - name: cloud-journey
-            commands: |
-              node scripts/check-v015-cloud-browser.mjs
-            artifact: oddpot-v015-cloud
-            paths: |
-              docs/screenshots/v015-cloud/*.png
-            chrome: true
-            fonts: false
-            three: false
-          - name: webgl-smoke
-            commands: |
-              node scripts/check-y4c-3d.mjs
-            artifact: oddpot-y4c-3d
-            paths: |
-              docs/screenshots/y4c-3d/*.png
-            chrome: true
-            fonts: false
-            three: true
-          - name: webgl-shadow-geometry
-            commands: |
-              node scripts/check-y4c-3d.mjs --group geometry
-            artifact: oddpot-webgl-shadow-geometry
-            paths: |
-              docs/screenshots/y4c-3d/
-              candidate-evidence/art20-icons/
-            chrome: true
-            fonts: false
-            three: true
-          - name: webgl-shadow-boot
-            commands: |
-              node scripts/check-y4c-3d.mjs --group boot
-            artifact: oddpot-webgl-shadow-boot
-            paths: |
-              docs/screenshots/y4c-3d/
-              candidate-evidence/art20-icons/
-            chrome: true
-            fonts: false
-            three: true
-          - name: webgl-shadow-title
-            commands: |
-              node scripts/check-y4c-3d.mjs --group title
-            artifact: oddpot-webgl-shadow-title
-            paths: |
-              docs/screenshots/y4c-3d/
-              candidate-evidence/art20-icons/
-            chrome: true
-            fonts: false
-            three: true
-          - name: webgl-shadow-diner
-            commands: |
-              node scripts/check-y4c-3d.mjs --group diner
-            artifact: oddpot-webgl-shadow-diner
-            paths: |
-              docs/screenshots/y4c-3d/
-              candidate-evidence/art20-icons/
-            chrome: true
-            fonts: false
-            three: true
-          - name: webgl-shadow-cooking
-            commands: |
-              node scripts/check-y4c-3d.mjs --group cooking
-            artifact: oddpot-webgl-shadow-cooking
-            paths: |
-              docs/screenshots/y4c-3d/
-              candidate-evidence/art20-icons/
-            chrome: true
-            fonts: false
-            three: true
-          - name: webgl-shadow-field
-            commands: |
-              node scripts/check-y4c-3d.mjs --group field
-            artifact: oddpot-webgl-shadow-field
-            paths: |
-              docs/screenshots/y4c-3d/
-              candidate-evidence/art20-icons/
-            chrome: true
-            fonts: false
-            three: true
-          - name: webgl-shadow-recovery
-            commands: |
-              node scripts/check-y4c-3d.mjs --group recovery
-            artifact: oddpot-webgl-shadow-recovery
-            paths: |
-              docs/screenshots/y4c-3d/
-              candidate-evidence/art20-icons/
-            chrome: true
-            fonts: false
-            three: true
-          - name: webgl-shadow-journey
-            commands: |
-              node scripts/check-y4c-3d.mjs --group journey
-            artifact: oddpot-webgl-shadow-journey
-            paths: |
-              docs/screenshots/y4c-3d/
-              candidate-evidence/art20-icons/
-            chrome: true
-            fonts: false
-            three: true
+      matrix: ${{ fromJSON(needs.scope.outputs.matrix) }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -358,13 +104,16 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm install --no-package-lock --no-audit --no-fund
+      - if: '!matrix.chrome && !matrix.webkit && !matrix.three'
+        run: bash scripts/install-ci-toolchain.sh
+      - if: (matrix.chrome || matrix.webkit) && !matrix.three
+        run: bash scripts/install-ci-toolchain.sh playwright@1.56.1
+      - if: matrix.three
+        run: bash scripts/install-ci-toolchain.sh playwright@1.56.1 three@0.170.0
       - if: matrix.fonts
         run: bash scripts/ensure-ci-cjk-fonts.sh
-      - if: matrix.chrome && !matrix.three
-        run: npm install --no-save --package-lock=false playwright@1.56.1
-      - if: matrix.three
-        run: npm install --no-save --package-lock=false playwright@1.56.1 three@0.170.0
+      - if: matrix.webkit
+        run: npx playwright install --with-deps webkit
       - name: Run original acceptance coverage
         run: |
           set -o pipefail
@@ -407,6 +156,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           CHANGE_MODE: ${{ needs.scope.outputs.mode }}
           RISK_SHADOW_HASH: ${{ needs.scope.outputs.shadow_hash }}
+          RELEASE_PLAN_HASH: ${{ needs.scope.outputs.plan_hash }}
           SCOPE_RESULT: ${{ needs.scope.result }}
           DOCS_RESULT: ${{ needs.documents.result }}
           CORE_RESULT: ${{ needs.core.result }}
@@ -441,6 +191,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: release-gate-evidence
+          name: release-gate-evidence-${{ github.run_attempt }}
           path: ci-evidence/
           if-no-files-found: error

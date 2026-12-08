@@ -8,7 +8,7 @@ on:
         description: Targeted candidate checks (not a release gate)
         required: true
         type: choice
-        options: [rules, ui, 3d, field, management, cooking, boot, visual]
+        options: [rules, ui, 3d, field, management, cooking, boot, visual, webkit]
 permissions:
   contents: read
 concurrency:
@@ -17,7 +17,7 @@ concurrency:
 jobs:
   checkpoint:
     name: Candidate checkpoint (not released)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
@@ -34,13 +34,16 @@ jobs:
             ref="${GITHUB_REF#refs/heads/checkpoint/}"
             profile="${ref%%/*}"
           fi
-          case "$profile" in rules|ui|3d|field|management|cooking|boot|visual) ;; *) echo "Invalid profile"; exit 1;; esac
+          case "$profile" in rules|ui|3d|field|management|cooking|boot|visual|webkit) ;; *) echo "Invalid profile"; exit 1;; esac
           echo "name=$profile" >> "$GITHUB_OUTPUT"
           echo "Candidate only: $profile / $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm install --no-audit --no-fund
+      - if: steps.profile.outputs.name == 'rules'
+        run: bash scripts/install-ci-toolchain.sh
+      - if: steps.profile.outputs.name != 'rules'
+        run: bash scripts/install-ci-toolchain.sh playwright@1.56.1 three@0.170.0
       - name: Deterministic regression and production build
         run: |
           set -euo pipefail
@@ -51,7 +54,6 @@ jobs:
         if: steps.profile.outputs.name != 'rules'
         run: |
           bash scripts/ensure-ci-cjk-fonts.sh
-          npm install --no-save --package-lock=false playwright@1.56.1 three@0.170.0
       - name: Targeted browser checks
         env:
           PROFILE: ${{ steps.profile.outputs.name }}
@@ -64,7 +66,8 @@ jobs:
               ui) node scripts/check-v014-full-ui-browser.mjs ;;
               3d) node scripts/check-y4c-3d.mjs ;;
               boot) node scripts/check-y4c-3d.mjs --group boot ;;
-              visual) node scripts/check-y4c-3d.mjs --group boot; node scripts/check-y4c-3d.mjs --group title ;;
+              webkit) npx playwright install --with-deps webkit; node scripts/check-art21-webkit.mjs ;;
+              visual) node scripts/check-y4c-3d.mjs --group boot; node scripts/check-y4c-3d.mjs --group title; npx playwright install --with-deps webkit; node scripts/check-art21-webkit.mjs ;;
               field) node scripts/check-v013h-ecology-browser.mjs; node scripts/check-v014b-grill-browser.mjs ;;
               management) node scripts/check-v012c-management-browser.mjs; node scripts/check-v012e-queue-growth-browser.mjs ;;
               cooking) node scripts/check-cooking-build-workshop.mjs; node scripts/check-v014b-grill-browser.mjs ;;
