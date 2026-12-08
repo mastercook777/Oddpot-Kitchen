@@ -45,11 +45,12 @@ try{
    await p.addInitScript(q=>localStorage.setItem('oddpot-cb3-trial-v1',JSON.stringify(q)),q);
    await p.goto('http://127.0.0.1:5191/?render=3d&cb3=1&title=skip&build=cb3-art18r',{waitUntil:'domcontentloaded'});
    await p.waitForFunction(()=>globalThis.__oddpotBuild?.boot==='ready',null,{timeout:25000});
-   const c=p.locator('canvas[data-research-stage="live"][data-research-room="art17"][data-cookware="'+v+'"]');await c.waitFor({state:'visible',timeout:20000});await wait(800);await p.screenshot({path:out+'/live-before-'+v+'.png'});
+   const c=p.locator('canvas[data-research-stage="live"][data-research-room="art17"][data-cookware="'+v+'"]');await c.waitFor({state:'visible',timeout:20000});await wait(800);if(v==='STEAM')assert.equal(await c.getAttribute('data-research-steam-lid-open'),'true');await p.screenshot({path:out+'/live-before-'+v+'.png'});
    if(v==='GRILL'){for(const id of ids)await p.locator('[data-grill-thread="'+id+'"]').click();await p.locator('[data-grill-lane="middle"]').click();}
    else for(const id of ids)await p.locator('[data-live-drop="'+id+'"]').click();
    await p.waitForFunction(()=>document.querySelector('canvas[data-research-stage="live"]')?.dataset.researchTrayFlights==='[]',null,{timeout:10000});
-   if(v==='POT'){const radius=Number(await c.getAttribute('data-research-food-radius'));console.log('ACTUAL POT FOOD RADIUS',radius);assert.ok(radius>0&&radius<=.82,'POT portion envelope '+radius);}
+   if(['POT','STEAM'].includes(v)){await p.waitForFunction(()=>document.querySelector('canvas[data-research-stage="live"]')?.dataset.researchFoodRadius!==undefined,null,{timeout:10000});const radius=Number(await c.getAttribute('data-research-food-radius'));console.log('ACTUAL '+v+' FOOD RADIUS',radius);assert.ok(radius>0&&radius<=.82,v+' portion envelope '+radius);}
+   if(v==='STEAM')await p.waitForFunction(()=>document.querySelector('canvas[data-research-stage="live"]')?.dataset.researchSteamLidOpen==='false',null,{timeout:10000});
    await p.screenshot({path:out+'/live-settled-'+v+'.png'});
    await p.locator('[data-act="live-action:'+action+'"]').click();assert.ok(await p.locator('[data-act="live-action:'+action+'"]').isDisabled());await p.screenshot({path:out+'/live-action-'+v+'.png'});
    await p.waitForFunction(()=>{const t=document.querySelector('#v063-clock,#v014c-clock');return t&&parseFloat(t.textContent)>=8.5;},null,{timeout:90000});
