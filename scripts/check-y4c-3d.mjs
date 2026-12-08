@@ -489,7 +489,7 @@ for(const count of [3,4]){
    assert.equal(geometry.top,'0px');assert.equal(geometry.left,'0px');
    assert.ok(Math.abs(geometry.width-geometry.stageWidth)<=1&&Math.abs(geometry.width/geometry.height-.75)<.005);
    assert.ok(geometry.height<=geometry.stageHeight+1&&geometry.menuTop>=0&&geometry.menuBottom<=geometry.stageHeight+1);
-   assert.match(geometry.mask,/linear-gradient.*transparent/);assert.match(geometry.background,/art21-loading-keyart/);
+   assert.match(geometry.mask,/linear-gradient\(.*(?:transparent|rgba\(\s*0,\s*0,\s*0,\s*0\s*\))\s+100%\)$/);assert.match(geometry.background,/art21-loading-keyart/);
    await p.screenshot({path:out+'/art21-fallback-fit-'+width+'x'+height+'.png'});
   }
   await p.setViewportSize({width:390,height:844});
@@ -532,7 +532,7 @@ for(const count of [3,4]){
     assert.ok(Math.abs(geometry.width-geometry.stageWidth)<=1&&Math.abs(geometry.width/geometry.height-geometry.ratio)<.005,'full keyart without cropping or stretching');
     assert.ok(geometry.height<=geometry.stageHeight+1&&geometry.logoTop>=0&&geometry.logoBottom<geometry.height,'logo stays inside the original artwork');
     assert.ok(geometry.infoTop>geometry.logoBottom&&geometry.infoBottom<=geometry.stageHeight+1,'loading controls remain within viewport');
-    assert.match(geometry.mask,/linear-gradient.*transparent/,'only the lower artwork edge is feathered');
+    assert.match(geometry.mask,/linear-gradient\(.*(?:transparent|rgba\(\s*0,\s*0,\s*0,\s*0\s*\))\s+100%\)$/,'only the lower artwork edge is feathered');
     await crewPage.screenshot({path:out+'/art21-loading-fit-'+width+'x'+height+'.png'});
    }
    await crewPage.setViewportSize({width:390,height:844});
