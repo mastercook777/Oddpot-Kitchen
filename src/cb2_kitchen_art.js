@@ -2,7 +2,7 @@
 // All geometry/materials are registered with the owning Y4b renderer.
 export function makeKitchenArt(T,{work,range,cook,mat,group,box,cyl,lathe,ring,mesh,geos,mats,room=false}){
  const root=group(work),props={},fx=group(cook);
- const plaster=mat('#b59b74'),mortar=mat('#655447'),brick=[mat('#936e50'),mat('#a07d59'),mat('#84634b')],beam=mat('#583b29'),wood=mat('#94613c'),edge=mat('#c18d53'),black=mat('#262a25',.25),iron=mat('#535d53',.4),copper=mat('#b27d46',.55),ceramic=mat('#e0c89b'),green=mat('#657b57'),cloth=mat('#9a5440'),ash=mat('#5c4a3b'),char=mat('#392a24');
+ const plaster=mat('#b59b74'),mortar=mat(room?'#a68b70':'#655447'),brick=(room?['#b2997b','#b8a083','#aa9278']:['#936e50','#a07d59','#84634b']).map(c=>mat(c)),beam=mat(room?'#72513a':'#583b29'),wood=mat(room?'#966d4a':'#94613c'),edge=mat(room?'#b88c61':'#c18d53'),black=mat('#262a25',.25),iron=mat('#535d53',.4),copper=mat('#b27d46',.55),ceramic=mat('#e0c89b'),green=mat('#657b57'),cloth=mat('#9a5440'),ash=mat('#5c4a3b'),char=mat('#392a24');
  const wall=group(root,0,0,-2.45);
  if(!room)box(wall,plaster,0,1.53,0,7.5,3.35,.19);
  else{
@@ -59,12 +59,12 @@ export function makeKitchenArt(T,{work,range,cook,mat,group,box,cyl,lathe,ring,m
  box(wall,mortar,0,.48,.12,7.5,1.03,.12);
  for(let row=0;row<3;row++)for(let i=0;i<9;i++){const x=(i-4)*.84+(row%2)*.4;box(wall,brick[(i+row)%3],x,.16+row*.32,.20,.79,.28,.12);}
  for(const x of [-3.35,3.35])box(wall,beam,x,1.55,.22,.24,3.30,.22);
- box(wall,beam,0,2.97,.24,7.1,.22,.24);
- box(wall,beam,0,1.02,.29,7.1,.14,.28);
+ box(wall,beam,0,2.97,.24,7.1,room?.15:.22,.24);
+ box(wall,beam,0,1.02,.29,7.1,room?.09:.14,.28);
  const shelf=group(wall,room?.47:-.65,room?2.18:2.17,.38);box(shelf,wood,0,0,0,3.7,.14,.65);box(shelf,edge,0,.06,.32,3.75,.055,.08);
  for(const x of [-1.48,1.48]){const o=box(shelf,beam,x,-.22,.05,.12,.48,.12);o.rotation.x=-.48;}
  function jar(p,x,y,z,m=ceramic,s=1){const g=group(p,x,y,z);g.scale.setScalar(s);lathe(g,m,[[0,0],[.16,0],[.23,.09],[.24,.36],[.15,.43],[.14,.5]],0,0,0);cyl(g,wood,0,.51,0,.16,.17,.07);ring(g,copper,.19,.012,.15);box(g,ceramic,0,.28,.24,.19,.14,.018);return g;}
- jar(shelf,-1.2,.1,0,green,.88);jar(shelf,-.65,.1,0,ceramic,.75);jar(shelf,.05,.1,0,cloth,.9);jar(shelf,.70,.1,0,green,.67);
+ if(room){jar(shelf,-1.35,.1,-.06,green,.89).rotation.y=-.12;jar(shelf,-.82,.1,.12,ceramic,.63);jar(shelf,.25,.1,-.05,cloth,1.04).rotation.y=.15;jar(shelf,.72,.1,.11,green,.59);}else{jar(shelf,-1.2,.1,0,green,.88);jar(shelf,-.65,.1,0,ceramic,.75);jar(shelf,.05,.1,0,cloth,.9);jar(shelf,.70,.1,0,green,.67);}
  const bowls=group(shelf,1.35,.1,0);for(let i=0;i<3;i++)lathe(bowls,ceramic,[[0,0],[.18,0],[.25,.10],[.26,.12],[.23,.12],[.16,.03],[0,.03]],0,i*.075,0);
  const rack=group(wall,room?2.54:1.75,room?1.48:1.82,.27);box(rack,beam,0,0,0,1.65,.12,.15);
  for(let i=0;i<3;i++){const g=group(rack,(i-1)*.48,-.12,.11);cyl(g,copper,0,0,0,.035,.035,.13);box(g,wood,0,-.28,0,.07,.50,.065);if(i===0){const o=ring(g,iron,.13,.035,-.57);o.rotation.x=0;o.position.z=.01;}else box(g,i===1?iron:edge,0,-.58,0,.22,.23,.055);}
@@ -81,8 +81,8 @@ export function makeKitchenArt(T,{work,range,cook,mat,group,box,cyl,lathe,ring,m
  box(furnace,copper,0,.51,1.40,3.55,.08,.07);
  for(const x of [-1.49,-.98,.98,1.49])cyl(furnace,copper,x,.56,1.34,.045,.045,.03,10);
  // Sparse surface scratches and ash marks follow the wood/stone rather than float.
- for(let i=0;i<18;i++){const x=(i%6-2.5)*.46,z=1.64+Math.floor(i/6)*.21;const o=box(root,i%3?wood:beam,x,.049,z,.12+(i%4)*.06,.006,.012);o.rotation.y=Math.sin(i*3)*.19;}
- for(let i=0;i<7;i++){const o=box(root,ash,-1.39+i*.45,.558,1.10+(i%2)*.08,.14,.006,.04);o.rotation.y=i*.71;}
+ for(let i=0;i<(room?7:18);i++){const x=(i%6-2.5)*.46,z=1.64+Math.floor(i/6)*.21;const o=box(root,i%3?wood:beam,x,.049,z,.12+(i%4)*.06,.006,.012);o.rotation.y=Math.sin(i*3)*.19;}
+ for(let i=0;i<(room?3:7);i++){const o=box(root,ash,-1.39+i*.45,.558,1.10+(i%2)*.08,.14,.006,.04);o.rotation.y=i*.71;}
  const board=group(root,-2.25,.08,.82);box(board,beam,0,0,0,.91,.10,.83);box(board,edge,0,.06,0,.87,.065,.79);
  for(let i=0;i<4;i++)box(board,wood,-.2+i*.12,.096,0,.009,.006,.36);
  function bowl(p,x,z,m=ceramic,s=1){const g=group(p,x,.075,z);g.scale.setScalar(s);lathe(g,m,[[0,0],[.13,0],[.24,.12],[.25,.15],[.22,.15],[.12,.035],[0,.035]],0,0,0);return g;}
