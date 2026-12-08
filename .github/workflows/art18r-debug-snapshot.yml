@@ -15,12 +15,16 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Fetch pinned local rendering dependencies
-        run: npm install --no-save --package-lock=false three@0.170.0 playwright@1.56.1
-      - name: Snapshot runtime tree (no credentials)
-        run: tar -czf /tmp/art18r-runtime.tgz src assets index.html developer.html package.json scripts tests node_modules/three node_modules/playwright node_modules/playwright-core
+      - run: bash scripts/ensure-ci-cjk-fonts.sh
+      - run: npm install --no-save --package-lock=false three@0.170.0 playwright@1.56.1
+      - name: Actual ART18R targeted WebGL evidence (debug only)
+        run: |
+          set -o pipefail
+          mkdir -p art18r-evidence
+          node art18r-targeted-review.mjs 2>&1 | tee art18r-evidence/review.log
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
-          name: art18r-runtime-snapshot
-          path: /tmp/art18r-runtime.tgz
-          retention-days: 1
+          name: art18r-targeted-evidence
+          path: art18r-evidence/
+          retention-days: 7
