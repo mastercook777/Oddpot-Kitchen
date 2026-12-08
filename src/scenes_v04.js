@@ -1,3 +1,4 @@
+import {drawArt20Ingredient} from './ingredient_icon_art20.js?v=cb3-art20';
 import {z2a2LiveSpeech,z2a2DrawSpeech} from './diner_speech_z2a2.js?v=cb3-r33';
 import {z2aOrderMark,z2aDrawMark} from './scene_hud_z2a.js?v=z2a3';
 import {a21AtlasReady,a21Sprite,a21Tile} from './hearth_assets_v016a21.js?v=0.16-a21';
@@ -15,7 +16,7 @@ import {drawCloudPortProps,drawCloudCrystalTable,drawCloudSteamerStation} from '
 import {hazardPhase,fieldTilePath} from './field_rules_v011a.js';
 import {fieldCamera} from './field_camera_v011b1.js';
 import {drawExpandedLandscape,drawExpandedObstacle} from './field_world_render_v011b1.js';
-import {isHerbPixelSlice,drawHerbPixelGround,drawHerbPixelObstacle,drawHerbPixelNode,drawHerbPixelHazard,drawHerbPixelEnemy,drawHerbPixelProjectile} from './field_pixel_herb_v011c.js?v=0.13.0-alpha.9';
+import {isHerbPixelSlice,drawHerbPixelGround,drawHerbPixelObstacle,drawHerbPixelNode,drawHerbPixelHazard,drawHerbPixelEnemy,drawHerbPixelProjectile} from './field_pixel_herb_v011c.js?v=cb3-art20';
 import {isHybridMeadow,drawHybridMeadowGround,drawHybridMeadowObstacle,drawHybridMeadowHazard} from './field_hybrid_meadow_v011e.js?v=0.12.0-alpha.1';
 import {meleeProfile,meleeWindupProgress} from './field_combat_feedback_v084.js?v=0.8.4';
 import {pixelActor,pixelEnemy,pixelImpact} from './pixels_v041.js?v=ld01a2';
@@ -304,7 +305,7 @@ export function drawField(canvas,s,clock){const size=setCanvas(canvas);if(!size|
     circle(c,1,-12,10,'#dfb58d');rect(c,-12,-22,24,7,'#6f4b39');
     rect(c,-5,-27,13,8,'#92724f');rect(c,-5,10,5,5,'#4b382d');rect(c,5,10,5,5,'#4b382d');
     text(c,'?',13,-28,'#ffe9b1',12);c.restore();
-   }else{c.save();c.translate(n.x,n.y);c.scale(1/sc,1/sc);plant(c,{...n,x:0,y:0},clock);c.restore();}
+   }else if(!drawArt20Ingredient(c,n.id,n.x-.38,n.y-.49+Math.sin(clock*3+n.x)*.028,.76)){c.save();c.translate(n.x,n.y);c.scale(1/sc,1/sc);plant(c,{...n,x:0,y:0},clock);c.restore();}
   }
   if(!three)drawHybridFieldAtmosphere(c,f,clock);
   if(!three)for(const p of f.projectiles||[]){if(smoothFx)drawFieldProjectile(c,p);else if(herbPixelArt)drawHerbPixelProjectile(c,p);else {circle(c,p.x,p.y,.12,'#ef9c4e');circle(c,p.x,p.y,.05,'#ffe5a3')}}

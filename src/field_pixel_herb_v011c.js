@@ -2,6 +2,7 @@
 // Original reproducible raster sprites, not antialiased geometric decorations.
 // No gameplay mutations or DOM work until the first in-game draw.
 import {fieldTilePath} from './field_rules_v011a.js';
+import {drawArt20Ingredient} from './ingredient_icon_art20.js?v=cb3-art20';
 
 export const HERB_PIXEL_TILE=16;
 export const HERB_PIXEL_PALETTE=Object.freeze({
@@ -291,17 +292,10 @@ export function drawHerbPixelNode(c,n,time=0,markers=true,screenScale=null){
   else c.drawImage(herbGetSprite(name),n.x-.41,n.y-.80,.82,1.10);
   if(markers)c.drawImage(herbGetSprite('spark'),n.x+.28,n.y-.90,.27,.27);
  }else{
-  // v0.13-I Android hardening: material pickups use the SAME authoritative
-  // 16x16 pixel painter directly on the visible field context. Some Android
-  // GPU/compositor paths can silently miss the canvas -> canvas drawImage
-  // upload despite drawing direct shapes correctly. No offscreen texture,
-  // PNG decode or external asset is needed for actual gameplay food nodes.
-  // This also keeps the harvested icon source identical to the DOM sprite.
-  c.save();
-  c.translate(n.x-.38,n.y-.49+bob);
-  c.scale(.76/16,.76/16);
-  herbPaintFood(c,name);
-  c.restore();
+  // Use the pre-rendered raster; preserve direct pixel painting if image decode is unavailable.
+  if(!drawArt20Ingredient(c,name,n.x-.38,n.y-.49+bob,.76)){
+   c.save();c.translate(n.x-.38,n.y-.49+bob);c.scale(.76/16,.76/16);herbPaintFood(c,name);c.restore();
+  }
   if(markers&&n.key==='target'){
    // A clear 4-corner pixel target bracket replaces the old antialiased ellipse.
    c.fillStyle='#ffe4a0';

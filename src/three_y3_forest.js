@@ -1,4 +1,4 @@
-import {makeIngredientArt,ART20_INGREDIENT_IDS} from './ingredient_art_art20.js';
+import {makeIngredientArt,ART20_INGREDIENT_IDS} from './ingredient_art_art20.js?v=cb3-art20';
 import {makeLD02Weather} from './three_ld02_weather.js?v=cb3-ld02d';
 import {createFieldEnemyModel} from './three_y3_enemy_models.js?v=art16';
 import {createRecovery,sharedThree,visibleHost} from './three_y6a_recovery.js?v=y6a';
