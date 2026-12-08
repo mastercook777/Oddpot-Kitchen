@@ -1,5 +1,8 @@
 # Oddpot Kitchen · START_HERE
 
+## DEVOPS-04 · DevOps 2.0（设计稿，待实施）
+[规格：风险分级测试与快速交付](DEVOPS_04_DEVOPS_2_0_SPEC.md)。玩家已看到 ART21 顶对齐补丁；#310 已合并，公网验证 48074496270 success，main CI 48074496562 撰写时仍运行，以实际 Actions 为准。下一工程候选：拆 WebGL、快速专项、保守风险分流、可追踪构建身份；尚未切换现行 AGENTS / DEVOPS-03，不改游戏或 CI。
+
 ## ART21 · 首启体验与资源管线（发布候选）
 [规格](ART21_FIRST_IMPRESSION_SPEC.md)：玩家确认 ART20 作为美术基线；采用原始三人主视觉、双尺寸 WebP、同源 Three.js r170、实际首帧后淡出 Loading、异常静态标题、真实角色立绘解码复用。原玩法、存档和 ART20 外景不变。PR #309，完整 L2 及玩家真机/国内网络实际体验待验证。
 
