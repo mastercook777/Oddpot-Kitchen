@@ -24,6 +24,15 @@
 | grill_vegetable | 林野菌蔬串 | cabbage,mushroom,onion |
 开发端精确复用 [a57e741](https://github.com/mastercook777/Oddpot-Kitchen/tree/a57e7415abf9ec5dd7fdfc6d90d84995271ac352/assets/dishes)。P3、P4 后续按实际首章标准配方领单，优先剩余六道烧烤；每批最多四道，P4 可补两道其他首章料理，具体领单时核对，不在本轮扩展。
 
+## P3-C · GRILL 第二批（整批重绘 / rework）
+| Recipe ID | 菜名 | 标准食材 |
+| --- | --- | --- |
+| grill_fire_beef | 炭火椒牛串 | beef,chili |
+| grill_forest_beef | 幽光牛菌串 | beef,mushroom |
+| grill_garlic_cabbage | 蒜香卷卷串 | cabbage,garlic |
+| grill_sweet_chicken | 琥珀烤鸡串 | chicken,onion |
+2026-12-10 玩家明确要求废弃本批初版及局部修改方案，整批从 P0-C/P2-C R2 批准锚点重新生成，不再微调候选、不混用不同轮次图像。新候选须按既有门禁审核，尚未批准、入库。
+
 ## Development
 ART22B 首批 DISH-QUALITY、DISH-MENU 已正式接入，保持现有逻辑/品质渲染、严格配方匹配与 SVG 回退。美术每批4道独立审图及暂存，上一批 staged 后可继续，不必逐批上线；P1–P4 累计16道新资产后集中接入（通常12–16道），连同P0目标20道。开发端按授权精确复用各批资产提交，验证严格标准配方、在线离线及正式发布；不修改研发 3D、库存或玩法。
 
