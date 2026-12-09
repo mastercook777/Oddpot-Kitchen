@@ -1211,3 +1211,75 @@ html,body,#app{height:min(100dvh,var(--nf09-view-height,100dvh));max-height:min(
  #app .menu-line:is(:hover,:focus-visible) .art22b-dish[data-base-tier="3"] .art22b-steam{animation:art22b-steam-breathe 2.6s ease-in-out 2}
  @keyframes art22b-steam-breathe{50%{transform:translateY(-3px);opacity:.5}}
 }
+
+/* ART22C: unified crafted frames. Explicit grid fixes the old flex layout. */
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-art22-surface=menu] .cb3-deck .cb3-craft-card{
+ --art22c-edge:#918477;--art22c-band:#625b50;--art22c-light:#ded4bf;--art22c-metal:#f5e9d1;
+ position:relative;box-sizing:border-box;min-width:0;isolation:isolate;
+ border:2px solid var(--art22c-edge)!important;border-radius:8px!important;
+ background:linear-gradient(150deg,#fff4dc 0%,#f7e9cc 62%,var(--art22c-light) 100%)!important;
+ padding:6px!important;gap:5px;box-shadow:inset 0 0 0 2px var(--art22c-metal),0 2px 3px #4c321e22;
+}
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-art22-surface=menu] .cb3-deck .cb3-tier-1{--art22c-edge:#918477;--art22c-band:#625b50;--art22c-light:#ded4bf;--art22c-metal:#f5e9d1}
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-art22-surface=menu] .cb3-deck .cb3-tier-2{--art22c-edge:#64934f;--art22c-band:#38613c;--art22c-light:#d7e4c4;--art22c-metal:#eef3d9}
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-art22-surface=menu] .cb3-deck .cb3-tier-3{--art22c-edge:#497eae;--art22c-band:#28577f;--art22c-light:#d2e4ef;--art22c-metal:#eaf3f5}
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-art22-surface=menu] .cb3-deck .cb3-tier-4{--art22c-edge:#9665b1;--art22c-band:#623b79;--art22c-light:#e5d4ed;--art22c-metal:#f6e3f0}
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-art22-surface=menu] .cb3-deck .cb3-tier-5{--art22c-edge:#c18b37;--art22c-band:#754715;--art22c-light:#f4d891;--art22c-metal:#fff1bd}
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-art22-surface=menu] .cb3-deck :is(.cb3-tier-3,.cb3-tier-4,.cb3-tier-5){
+ border-width:3px!important;box-shadow:inset 0 0 0 2px var(--art22c-metal),inset 0 0 0 3px var(--art22c-edge),0 2px 5px #49332135;
+}
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-art22-surface=menu] .cb3-deck :is(.cb3-tier-4,.cb3-tier-5)::after{
+ content:"";position:absolute;inset:3px;z-index:3;pointer-events:none;border-radius:5px;
+ background:linear-gradient(var(--art22c-edge),var(--art22c-edge)) left top/11px 2px no-repeat,
+ linear-gradient(var(--art22c-edge),var(--art22c-edge)) left top/2px 11px no-repeat,
+ linear-gradient(var(--art22c-edge),var(--art22c-edge)) right top/11px 2px no-repeat,
+ linear-gradient(var(--art22c-edge),var(--art22c-edge)) right top/2px 11px no-repeat,
+ linear-gradient(var(--art22c-edge),var(--art22c-edge)) left bottom/11px 2px no-repeat,
+ linear-gradient(var(--art22c-edge),var(--art22c-edge)) left bottom/2px 11px no-repeat,
+ linear-gradient(var(--art22c-edge),var(--art22c-edge)) right bottom/11px 2px no-repeat,
+ linear-gradient(var(--art22c-edge),var(--art22c-edge)) right bottom/2px 11px no-repeat;
+}
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-art22-surface=menu] .cb3-deck .cb3-craft-card .cb3-card-ribbon{
+ box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;min-width:0;
+ width:100%;min-height:29px;padding:3px 5px;border:1px solid var(--art22c-edge)!important;border-radius:4px;
+ background:linear-gradient(110deg,var(--art22c-band),color-mix(in srgb,var(--art22c-band) 86%,#fff3cd),var(--art22c-band))!important;
+ background-color:var(--art22c-band)!important;box-shadow:inset 0 0 0 1px #fff6d52c;
+}
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-art22-surface=menu] .cb3-deck .cb3-craft-card .cb3-card-ribbon b{
+ color:#fff8e6!important;text-shadow:0 1px 1px #23190e70;font-size:13px!important;font-weight:850;white-space:nowrap;
+}
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-art22-surface=menu] .cb3-deck .cb3-craft-card .cb3-card-ribbon .cb3-cost{
+ display:inline-flex;justify-content:center;align-items:center;gap:3px;min-width:0;height:22px;padding:0 5px;
+ border-radius:4px;border:1px solid var(--art22c-edge);background:#fff0cf!important;color:var(--art22c-band)!important;
+ font-size:12px;line-height:1;white-space:nowrap;flex:none;
+}
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-art22-surface=menu] .cb3-deck .cb3-card-ribbon .cb3-cost::before{content:"Cost";font-size:9px;font-weight:700}
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-art22-surface=menu] .cb3-deck .art22c-listed{color:#fff1d1!important;font-size:10px;font-weight:650;white-space:nowrap;margin-left:auto}
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-art22-surface=menu] .cb3-deck .cb3-craft-card .cb3-card-art{
+ box-sizing:border-box;width:100%;min-width:0;min-height:0;
+ background:radial-gradient(ellipse at 50% 48%,#fff8e5 10%,var(--art22c-light) 77%,color-mix(in srgb,var(--art22c-edge) 18%,var(--art22c-light)) 100%)!important;
+ border:1px solid var(--art22c-edge);border-radius:5px;box-shadow:inset 0 0 0 2px #fff6df66;overflow:hidden;
+}
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-art22-surface=menu] .r3-active-deck .cb3-craft-card{
+ display:grid!important;grid-template-columns:clamp(104px,36vw,146px) minmax(0,1fr);
+ grid-template-areas:"ribbon ribbon" "art name" "art stats" "art ingredients" "affixes affixes";
+ grid-template-rows:auto auto auto 1fr auto;gap:5px 8px;align-items:start;
+}
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-art22-surface=menu] .r3-active-deck .cb3-craft-card .cb3-card-art{grid-area:art;height:clamp(108px,35vw,142px);align-self:center}
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-art22-surface=menu] .r3-active-deck .cb3-craft-card .cb3-card-name{align-self:end;text-align:left;font-size:17px!important;line-height:1.24;overflow-wrap:anywhere}
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-art22-surface=menu] .r3-active-deck .cb3-craft-card .cb3-card-stats{justify-content:flex-start;gap:3px 9px;padding:5px 0;align-self:center;flex-wrap:wrap;font-size:12px;border-color:var(--art22c-edge)}
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-art22-surface=menu] .r3-active-deck .cb3-craft-card .cb3-card-stats span{font-size:12px;font-weight:800;white-space:nowrap}
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-art22-surface=menu] .r3-active-deck .cb3-craft-card .cb3-card-ingredients{line-height:1.35;align-self:start}
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-art22-surface=menu] .cb3-deck .cb3-craft-card .cb3-card-affixes>div{background:color-mix(in srgb,var(--art22c-light) 60%,#f7ebcf);border-color:var(--art22c-edge)}
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-art22-surface=menu] .cb3-deck .cb3-craft-card .cb3-card-affixes b{color:var(--art22c-band)!important}
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-art22-surface=menu] .r3-active-deck>.menu-line{padding:5px!important;border-radius:9px!important}
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-art22-surface=menu] .r3-active-deck>.menu-line>.r3-stock-count{padding:6px!important;margin-top:6px!important}
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-art22-surface=menu] .r3-active-deck>.menu-line>.r3-effective{font-weight:750;line-height:1.35;padding:2px 3px}
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-art22-surface=menu] .r3-picker .cb3-craft-card{display:flex;flex-direction:column}
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-art22-surface=menu] .r3-picker .cb3-craft-card .cb3-card-art{height:clamp(96px,29vw,132px)}
+@media(max-width:350px){
+ #app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-art22-surface=menu] .r3-active-deck .cb3-craft-card{grid-template-columns:100px minmax(0,1fr);gap:4px 6px}
+ #app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-art22-surface=menu] .r3-active-deck .cb3-craft-card .cb3-card-art{height:104px}
+ #app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-art22-surface=menu] .r3-active-deck .cb3-craft-card .cb3-card-name{font-size:15px!important}
+ #app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-art22-surface=menu] .r3-picker .cb3-craft-card .cb3-card-ribbon{padding:2px 3px;gap:2px}
+}

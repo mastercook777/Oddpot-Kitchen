@@ -35,5 +35,5 @@ test('ART22B three cooking tiers and five rarity tiers use one image with truthf
  }
  const standalone=readFileSync(new URL('../standalone.html',import.meta.url),'utf8');
  for(const [id] of forms){const bytes=readFileSync(new URL('../assets/dishes/'+id+'.webp',import.meta.url));assert.ok(standalone.includes('data:image/webp;base64,'+bytes.toString('base64')),id);}
- assert.match(standalone,/v0\.16-CB3-ART22B/);
+ assert.match(standalone,/v0\.16-CB3-ART22C/);
 });
