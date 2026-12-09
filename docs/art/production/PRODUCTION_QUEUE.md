@@ -4,18 +4,18 @@
 ## P0-C · 已完成
 首批四张母版获批准、已入库、ART22B [PR #318](https://github.com/mastercook777/Oddpot-Kitchen/pull/318) 已合入 main；main CI 和同 SHA 公网验证成功，玩家 2026-12-09 确认游戏内效果无问题并授权下一批。详见 tracker，冻结四张视觉锚点。A 版历史试片未批准，保留 [历史登记](https://github.com/mastercook777/Oddpot-Kitchen/blob/art/p0-dish-base-20261209/docs/art/production/ASSET_REGISTRY.md)，不复用。
 
-## P1-C · 当前 2D Studio 返工批次（最多四张）
-上一轮候选偏写实，未批准/未入库；两项原试片配方或厨具不符合标准配方，按真实配方重新排期。下列为制作顺序，实际状态以 tracker 为准。
+## P1-C · 美术已完成，待开发接入（最多四张）
+首轮历史候选偏写实且部分配方不符合，未批准/未入库。R2 四张已获玩家明确批准并冻结，Drive 归档及 GitHub 素材暂存回读完成；实际状态以 tracker 为准。
 | Recipe ID | 菜名 | 厨具/标准食材 | 制作要点 |
 | --- | --- | --- | --- |
 | pot_beef_potato | 牛肉土豆煲 | POT beef,potato | 深碗；弱化肉纤维与油光，圆润薯块 |
 | mix_wok_mushroom_potato | 煎菌菇土豆 | WOK mushroom,potato | 浅陶盘；继承幽光菌盖及手绘质感 |
 | onion_chicken | 洋葱烩鸡 | POT chicken,onion | 改深碗，简化琥珀洋葱弧形色块 |
 | flame_beef | 爆炎牛魔锅 | WOK beef,chili,garlic | 浅盘，明确火椒、牛肉、蒜片；不加火焰 |
-按 [永久风格锁](../2d/DISH_ART_SPEC.md) 真实取 P0-C 参考、内部跨批审图；通过后玩家审批，再 [Drive 中转](ASSET_TRANSFER_SOP.md)、GitHub 素材分支暂存和回读，开发端接入及实景验收。首章其余标准菜按 tracker 后续分批，不在本轮自动扩展。后续章节只盘点，不启动。
+已按 [永久风格锁](../2d/DISH_ART_SPEC.md) 完成内部跨批审图、玩家审批及 [Drive 中转](ASSET_TRANSFER_SOP.md)、GitHub 素材分支暂存和回读。待开发端精确复用 [48fdb74](https://github.com/mastercook777/Oddpot-Kitchen/commit/48fdb74e2e2ebbc2a217766db70c140d43d19192) 接入及实景验收。首章其余标准菜按 tracker 后续分批，不在本轮自动扩展。后续章节只盘点，不启动。
 
 ## Development
-ART22B 首批 DISH-QUALITY、DISH-MENU 已正式接入，保持现有逻辑/品质渲染、严格配方匹配与 SVG 回退。P1 接入待资产批准和暂存后按授权实施、验证在线离线及正式发布；不修改研发 3D、库存或玩法。
+ART22B 首批 DISH-QUALITY、DISH-MENU 已正式接入，保持现有逻辑/品质渲染、严格配方匹配与 SVG 回退。P1 资产已批准和暂存，待开发端按授权实施、验证在线离线及正式发布；不修改研发 3D、库存或玩法。
 
 ## 3D Studio
 当前无新增授权模型任务，保留既有基线；未来按真实缺口登记，外部 GLB 先明确导入试验。
