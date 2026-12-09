@@ -991,3 +991,150 @@ html,body,#app{height:min(100dvh,var(--nf09-view-height,100dvh));max-height:min(
 #app .game-shell.art18-research .r42a-prep:has(canvas[data-research-room=art17]) .r42a-shelf-head{background:#805b3e!important}
 #app .game-shell.art18-research .r42a-prep:has(canvas[data-research-room=art17]) .r42a-shelf>button:not(.picked){background:#ddc7a1!important;border-bottom-color:#9c7952!important}
 #app .game-shell.art18-research .r42a-prep:has(canvas[data-research-room=art17]) .r42a-shelf>button.picked{background:#e5d6a0!important}
+
+/* ART22 · Scene-first functional objects. Only formal CB3 overlay kinds and the
+   real end-of-day report; no scene geometry, research receipt or legacy styling. */
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-art22-surface]{
+ --art22-ink:#493321;--art22-muted:#715337;--art22-paper:#f5e8ca;
+ --art22-rule:#bca171;--art22-green:#34523c;
+ max-height:calc(100% - 54px - env(safe-area-inset-top) - env(safe-area-inset-bottom))!important;
+ border:3px solid #80603e!important;border-radius:8px 11px 11px 8px!important;
+ box-shadow:0 0 0 1px #d1ab72,0 5px 0 #3f2f24,0 12px 28px #19221aa0!important;
+}
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-art22-surface]>.sheet-body{
+ background:linear-gradient(90deg,#e6d0a7 0,#f3e5c6 9px,#f8edd3 48%,#f0dfbc 100%)!important;
+ padding:10px 12px 13px 15px!important;color:var(--art22-ink);
+}
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-art22-surface]>.sheet-header{
+ background:linear-gradient(170deg,#81603e,#59412e)!important;
+ border-bottom:2px solid #ba9965!important;box-shadow:0 2px #5a402d;
+}
+#app .ui2-shell.t3b-hearthcraft .art22-folio-caption{
+ display:flex;align-items:center;justify-content:space-between;gap:6px;
+ margin:0 0 9px;padding:2px 0 7px;border-bottom:1px solid var(--art22-rule);
+ color:var(--art22-muted);font:600 11px/1.45 system-ui,sans-serif;
+}
+#app .ui2-shell.t3b-hearthcraft .art22-folio-caption small{
+ flex:none;font-size:10px;color:inherit;font-variant-numeric:tabular-nums;
+}
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-art22-surface] :is(button,summary):focus-visible{
+ outline:2px solid #386343!important;outline-offset:2px;
+}
+/* Menu: printed menu slips held in a wooden cover. Existing Cost board and
+   stock/quality/disabled semantics are kept; only active menu uses wide slips. */
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-art22-surface=menu] .r3-active-deck{
+ grid-template-columns:minmax(0,1fr)!important;gap:8px;align-items:stretch;
+}
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-art22-surface=menu] .cb3-deck>.menu-line{
+ background:#f7e9c9!important;border:1px solid #b18b53!important;
+ border-radius:5px!important;padding:6px!important;
+ box-shadow:0 2px 0 #bda47766;color:var(--art22-ink)!important;
+}
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-art22-surface=menu] .cb3-deck>.menu-line:disabled{
+ background:#e5d5b2!important;border-style:dashed!important;box-shadow:none;
+}
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-art22-surface=menu] .r3-active-deck .cb3-craft-card{
+ grid-template-columns:78px minmax(0,1fr);grid-template-areas:
+ "ribbon ribbon" "art name" "art stats" "ingredients ingredients" "affixes affixes";
+ gap:4px 9px;align-items:center;
+}
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-art22-surface=menu] .r3-active-deck .cb3-card-ribbon{grid-area:ribbon}
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-art22-surface=menu] .r3-active-deck .cb3-card-art{grid-area:art;height:68px}
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-art22-surface=menu] .r3-active-deck .cb3-card-name{grid-area:name;text-align:left}
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-art22-surface=menu] .r3-active-deck .cb3-card-stats{grid-area:stats;flex-wrap:wrap;gap:3px}
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-art22-surface=menu] .r3-active-deck .cb3-card-ingredients{grid-area:ingredients;text-align:left}
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-art22-surface=menu] .r3-active-deck .cb3-card-affixes{grid-area:affixes}
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-art22-surface=menu] .cb3-deck .cb3-craft-card{
+ background:#f7e9c9!important;border:0!important;border-top:3px solid var(--craft-color,#a58a5c)!important;
+ border-radius:3px!important;color:var(--art22-ink)!important;
+}
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-art22-surface=menu] .cb3-deck .cb3-craft-card :is(.cb3-card-name,.cb3-card-ribbon,.cb3-card-ribbon b,.cb3-card-affixes b,.cb3-card-stats,.cb3-card-stats span){
+ color:var(--art22-ink)!important;text-shadow:none;
+}
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-art22-surface=menu] .cb3-deck .cb3-craft-card :is(.cb3-card-ingredients,.cb3-card-affixes small){color:var(--art22-muted)!important}
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-art22-surface=menu] .cb3-deck .cb3-card-affixes>div{
+ background:#eaddba;border:1px solid #d4bb8d;border-radius:3px;padding:4px 6px;
+}
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-art22-surface=menu] .cb3-deck .cb3-cost{
+ background:#34523c!important;color:#fff1d2!important;border:1px solid var(--craft-color,#a58a5c);
+}
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-art22-surface=menu] .cb3-deck .cb3-card-stats{border-color:#cdb489}
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-art22-surface=menu] .cb3-deck .cb3-card-art{
+ background:radial-gradient(ellipse at 50% 60%,#e3ceaa 0%,#f7e9c9 70%)!important;border-radius:3px;
+}
+/* Notebook: cloth spine, paper index and colored bookmark tabs. Craft rarity
+   still belongs to the original cards and unknown entries remain unknown. */
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-art22-surface=notebook]{
+ border-left-width:7px!important;border-left-color:#465c3e!important;
+}
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-art22-surface=notebook]>.z2c13-book-nav{
+ background:#ccb287!important;padding:5px 9px 0!important;
+}
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-art22-surface=notebook] :is(.z2c13-book-nav,.cb3-atlas-tabs) button{
+ border-radius:6px 6px 0 0!important;box-shadow:none;
+}
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-art22-surface=notebook] .cb3-atlas-grid{
+ background:repeating-linear-gradient(0deg,#e8d7af 0,#e8d7af 1px,#f3e6c9 1px,#f3e6c9 87px)!important;
+ border:1px solid #ba9c69;border-radius:3px;padding:5px;
+}
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-art22-surface=notebook] .cb3-atlas-grid button{
+ background:#f9edcf!important;color:var(--art22-ink)!important;
+ border:1px solid #c6ad7b!important;border-bottom:3px solid var(--craft-color,#a58a5c)!important;
+ border-radius:3px;box-shadow:none;
+}
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-art22-surface=notebook] .cb3-atlas-grid button :is(strong,small,b){color:var(--art22-ink)!important}
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-art22-surface=notebook] .cb3-atlas-grid button[aria-pressed=true]{
+ outline:2px solid #456746;outline-offset:-2px;background:#e4e6c3!important;
+}
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-art22-surface=notebook] .cb3-atlas-entry{
+ background:#f4e5c4!important;color:var(--art22-ink)!important;border:1px solid #c6ad7b;border-radius:3px;
+}
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-art22-surface=notebook] .cb3-atlas-entry h3{color:var(--art22-ink)!important;border-bottom:1px solid #c6ad7b;padding-bottom:7px}
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-art22-surface=notebook] .cb3-formula-list summary{color:var(--art22-ink)!important}
+/* Market/crew: real existing slot grid is an open wooden shelf; selected
+   inventory/person detail uses existing actions, not a decorative fake shop. */
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet:is([data-art22-surface=market],[data-art22-surface=crew]) .ui2-slots{
+ background:linear-gradient(100deg,#715036,#947049 48%,#725137);
+ border:2px solid #65452d;border-radius:4px;
+ box-shadow:inset 0 3px 6px #4c342c80,0 3px #b79a6a;
+ padding:6px;gap:5px;
+}
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet:is([data-art22-surface=market],[data-art22-surface=crew]) .ui2-slot{
+ background:linear-gradient(#d9be91,#e8d2a6 72%,#d2b583 73%,#d2b583 100%)!important;
+ border:1px solid #e1c491!important;border-radius:3px!important;color:#473321!important;
+ box-shadow:inset 0 1px 4px #6b4b3640,0 2px #513822;
+}
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet:is([data-art22-surface=market],[data-art22-surface=crew]) .ui2-slot :is(b,small){color:#473321!important;text-shadow:none}
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet:is([data-art22-surface=market],[data-art22-surface=crew]) .ui2-slot[aria-pressed=true]{
+ outline:2px solid #fae4a4;outline-offset:-3px;background:#e0c38c!important;
+}
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet:is([data-art22-surface=market],[data-art22-surface=crew]) .ui2-selected-detail{
+ border-radius:3px!important;border-color:#c2a77a!important;
+}
+/* Report/ledger: continuous account paper with ruled entries, not KPI tiles.
+   Existing report dialog height, scroll container and action footer unchanged. */
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-art22-surface=ledger] .sheet-body,
+#app .ui2-shell.t3b-hearthcraft[data-ui2-mode=report] .z2ed1-result .z2c10-ledger{
+ background:linear-gradient(90deg,#e6d0a7 0,#f5e7c9 8px,#f8edcf 100%)!important;
+}
+#app .ui2-shell.t3b-hearthcraft[data-ui2-mode=report] .z2ed1-result .report-stats{
+ grid-template-columns:minmax(0,1fr)!important;gap:0;
+}
+#app .ui2-shell.t3b-hearthcraft[data-ui2-mode=report] .z2ed1-result .report-stats>div{
+ grid-column:auto!important;display:flex!important;align-items:center;justify-content:space-between;
+ border:0!important;border-bottom:1px solid #c6ac7c!important;text-align:left;
+ padding:7px 4px!important;gap:6px;
+}
+#app .ui2-shell.t3b-hearthcraft[data-ui2-mode=report] .z2ed1-result .report-stats>div:first-child b{font-size:27px!important}
+#app .ui2-shell.t3b-hearthcraft[data-ui2-mode=report] .z2ed1-result .report-stats>div:not(:first-child) b{font-size:17px!important}
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-art22-surface=ledger] .detail-row{
+ border:0;border-bottom:1px solid #c6ac7c;border-radius:0;background:none;box-shadow:none;
+ color:var(--art22-ink);padding:9px 4px;overflow-wrap:anywhere;
+}
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-art22-surface=ledger] .z2a-order{
+ border-radius:3px;border-bottom:1px solid #c6ac7c;
+}
+@media(max-width:350px){
+ #app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-art22-surface]>.sheet-body{padding:8px 8px 10px 11px!important}
+ #app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-art22-surface=menu] .r3-active-deck .cb3-craft-card{grid-template-columns:64px minmax(0,1fr);gap:3px 6px}
+}
