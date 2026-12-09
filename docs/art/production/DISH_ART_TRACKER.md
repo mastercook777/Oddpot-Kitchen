@@ -4,11 +4,11 @@
 ## Dashboard
 | 范围 | 总数 | 母版批准 | staged 及以上 | published | 玩家实机确认 | 本批重制/排期 | 未排期 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| hearth（首章） | 42 | 8 | 8 | 4 | 4 | 4 | 30 |
+| hearth（首章） | 42 | 12 | 12 | 4 | 4 | 0 | 30 |
 | cloud（后续章节） | 13 | 0 | 0 | 0 | 0 | 0 | 13 |
-| 合计 | 55 | 8 | 8 | 4 | 4 | 4 | 43 |
+| 合计 | 55 | 12 | 12 | 4 | 4 | 0 | 43 |
 
-批准及入库覆盖率 8/55 = 14.5%；首章 8/42 = 19.0%。发布/实机确认仍为 4/55 = 7.3%，首章 4/42 = 9.5%。P1-C R2 四张已批准并 staged，P2-C 四张为 WIP 待母版审核。cloud 是现有源码配方盘点，不代表后续章节产品化或授权启动。首章优先。
+批准及入库覆盖率 12/55 = 21.8%；首章 12/42 = 28.6%。发布/实机确认仍为 4/55 = 7.3%，首章 4/42 = 9.5%。P1-C R2 与 P2-C R2 共八张已批准并 staged，待集中接入；距 P1–P4 16 张目标尚需八张。cloud 是现有源码配方盘点，不代表后续章节产品化或授权启动。首章优先。
 
 ## 统计口径与更新责任
 - 从实际 main `src/cooking_formulas_p1.js`（blob 7501fb936ab5c0d6eb14eccd00b4f0f0c3cb4084）提取 kind=standard 的55条，逐一对应 `src/data.js`（blob 794d3d19bf417921462a0513061a5e3080058a8f）的 RECIPES/name 及生成菜谱 NAMED_LOOKUP；厨具/世界取 CB_FORMULAS 的 vessel/world，而非旧数据 station（蒸菜仍取 STEAM）。不计 alternate/add/其他旧动态菜谱为独立 Base，必须按实际配方相容性保留 SVG fallback，不能用标准 Base 隐瞒主料差异。这里是源码标准配方库存，不代表所有菜已在玩家当前进度解锁。
@@ -33,7 +33,7 @@
 | flame_beef | 644×518 | 45688 | 54b739ba6ad26729a1f6fe238fcd57cc354b6244e86d6b6bac8d6079c4618e1e | 75ae6f30e4a1939addd1a7846ddc59a7d082ee84f08d3fb3308874e5fd0fc8f1 |
 玩家明确批准本批四张母版；保持原始字节。四张共191894 bytes，Drive 12/12 文件逐字节一致、GitHub 4/4 运行资源回读与 Drive 完全一致。素材提交 [48fdb74](https://github.com/mastercook777/Oddpot-Kitchen/commit/48fdb74e2e2ebbc2a217766db70c140d43d19192)；分支 art/p1-c-r2-approved-20261209；详见 [Registry](ASSET_REGISTRY.md)。未接入/发布、未实机验收，独立许可审查未验证。P0 不动。
 
-## P2-C · GRILL 铁盘候选 · 2026-12-09
+## P2-C · GRILL 铁盘历史候选（R1 未批准） · 2026-12-09
 玩家确认强化双耳铸铁托盘概念方向，未批准本批料理母版。四张按正式 standard GRILL 配方生产：grill_beef beef,garlic；grill_chicken chicken,chili；grill_garlic_mushroom garlic,mushroom；grill_vegetable cabbage,mushroom,onion（旧试片缺洋葱，已修正）。本轮四道以先前讨论的烤串类别为准，不扩范围。P0-C 四个实际批准 PNG 的 SHA-256 与 Registry 一致，目视查看实际对照；生成器直接像素条件化未验证。源 gen_id 90864cc6-83a6-4ec2-a2be-8a6e7ef6fb77，1491×1055 RGBA PNG，SHA-256 fae05fb233217363642270c1e5821b42083e6106d952583adcc812eb819161df。四宫格切分、alpha>20 最大连通主体扩边3px保留软边，等比居中至1024 PNG（非原生独立1024），再输出512 WebP q90；实际解码 alpha 0/255，长边420px（82.03%）。
 同尺度、深浅底及32/48/64px 对照已查看；无花纹铁盘结构与配方符合方向，深底盘缘与32px识别略弱，烤痕及油光较强，列入玩家审图关注点，若不通过则返工，不提前定稿/入库。未做整体调色或模糊，未实机验证。四张合计174854 bytes；未批准、未正式Drive中转、未暂存/接入，独立许可审查未验证。
 
@@ -43,6 +43,10 @@
 | grill_chicken | 694×433 | 43220 | 7625e70f91bab6c326b6dd8938069fda9c7360412b5632be506d2403c8363692 | 8a8930e26ba75330600516daa3fab2ebf39d395951854c259fa5a9f6c580d43f |
 | grill_garlic_mushroom | 691×454 | 43284 | 76b1f3373ca9266b03b03cf1367488ba6868fb41e0f84c7541ace97330921750 | 0008e0d3c9dabc85a0645dc7cbd16e9f51efc8cef7ee7f6aa254329a080238cb |
 | grill_vegetable | 695×445 | 45534 | 7c3dc13e444fabd41db95a154ecd541f9e0e12180395c7bfcc623a5e4db6ab47 | dd5ba33c94ce264c2832f5bbfa45f8739f050d25d419b50b461cd60312117116 |
+
+### P2-C R2 · 正式批准 / staged
+玩家明确批准回退至低油光 R2（gen_id 02081ecb-93e2-4edd-8649-c41775a1892a），拒绝后续蘑菇重复感修订 46fa7d01-52c0-458a-a068-4d20760ee820。未再次生成或整体调色；原图 1448×1086 RGBA、1880188 bytes，SHA-256 b386e7d657a1fe3e18e7d54673ddde2c0e08054e901bc59e9d7695f279cf0b87。切分等比居中至1024 PNG（非原生独立图），512 WebP，回读实际解码 RGBA、alpha 0/255、主体长边81.64–81.84%。P0-C 实际参考及跨批对照已查看，生成器直接像素条件化未验证。保留用户接受的轻微蘑菇重复感，深底盘缘与小图辨识仍待实机验证。Drive 12/12 回读文件与本地逐字节相同，GitHub 4/4 运行文件回读与 Drive base64 完全相同。运行图共145284 bytes；素材提交 [a57e741](https://github.com/mastercook777/Oddpot-Kitchen/tree/a57e7415abf9ec5dd7fdfc6d90d84995271ac352/assets/dishes)，未接入/发布。独立许可审查未验证。
+详见 [Registry](ASSET_REGISTRY.md)；P2-C 四张冻结为 GRILL 类别补充锚点。
 
 ## 逐菜追踪
 状态为 2026-12-09 快照。标准 formulaId = recipeId + @ + 下表标准食材（源码排序）。计划运行路径 assets/dishes/<recipeId>.webp；未入库者不宣称该文件存在。
@@ -91,15 +95,15 @@
 | Recipe ID | 菜名 | 标准食材 | 批次 | 美术 | 开发 | 实机 |
 | --- | --- | --- | --- | --- | --- | --- |
 | grill_fire_beef | 炭火椒牛串 | beef,chili | — | backlog | — | — |
-| grill_beef | 野牛蒜香串 | beef,garlic | P2-C | wip | — | — |
+| grill_beef | 野牛蒜香串 | beef,garlic | P2-C | staged | — | — |
 | grill_forest_beef | 幽光牛菌串 | beef,mushroom | — | backlog | — | — |
 | grill_garlic_cabbage | 蒜香卷卷串 | cabbage,garlic | — | backlog | — | — |
-| grill_vegetable | 林野菌蔬串 | cabbage,mushroom,onion | P2-C | wip | — | — |
-| grill_chicken | 火椒烤鸡串 | chicken,chili | P2-C | wip | — | — |
+| grill_vegetable | 林野菌蔬串 | cabbage,mushroom,onion | P2-C | staged | — | — |
+| grill_chicken | 火椒烤鸡串 | chicken,chili | P2-C | staged | — | — |
 | grill_sweet_chicken | 琥珀烤鸡串 | chicken,onion | — | backlog | — | — |
 | grill_hearty_chicken | 咕咕烤薯串 | chicken,potato | — | backlog | — | — |
 | grill_fire_potato | 火椒烤薯串 | chili,potato | — | backlog | — | — |
-| grill_garlic_mushroom | 蒜香菌菇串 | garlic,mushroom | P2-C | wip | — | — |
+| grill_garlic_mushroom | 蒜香菌菇串 | garlic,mushroom | P2-C | staged | — | — |
 
 ### cloud · WOK（4）
 | Recipe ID | 菜名 | 标准食材 | 批次 | 美术 | 开发 | 实机 |
