@@ -67,3 +67,31 @@ Drive 原项目目录，不创建子目录、不改权限；唯一前缀 Oddpot_
 | cross_batch_review.png | 1d4w7KRC0BQliFFKhjo_0vbRVJhqjtIEZ | 8ece6f6181f0ca860be54878da7220ed6b257ea17342a3851af855e9ba7ab228 |
 
 实际验证：Drive 12/12 原始文件逐字节与批准本地文件相同；4/4 回读 WebP 解码为 512×512 RGBA、alpha 0/255，实际 Git blob SHA-1 与本地计算相同；GitHub 四路径回读 base64 去空白后与 Drive 完全相同。总191894 bytes。未接入游戏或发布，32px 两炖菜辨识度待开发实际视口验证；不改游戏逻辑、研发3D、品质渲染。开发端应精确复用上述素材提交，验证严格配方回退、在线/离线与 L2 后更新 Tracker。
+
+## P2-C R2 · APPROVED / STAGED · GRILL 补充锚点
+玩家明确批准回退至低油光 R2（gen_id 02081ecb-93e2-4edd-8649-c41775a1892a），拒绝后续蘑菇重复感修订 46fa7d01-52c0-458a-a068-4d20760ee820。未再次生成或整体调色；原图 1448×1086 RGBA、1880188 bytes，SHA-256 b386e7d657a1fe3e18e7d54673ddde2c0e08054e901bc59e9d7695f279cf0b87。切分等比居中至1024 PNG（非原生独立图），512 WebP，回读实际解码 RGBA、alpha 0/255、主体长边81.64–81.84%。P0-C 实际参考及跨批对照已查看，生成器直接像素条件化未验证。保留用户接受的轻微蘑菇重复感，深底盘缘与小图辨识仍待实机验证。Drive 12/12 回读文件与本地逐字节相同，GitHub 4/4 运行文件回读与 Drive base64 完全相同。运行图共145284 bytes；素材提交 [a57e741](https://github.com/mastercook777/Oddpot-Kitchen/tree/a57e7415abf9ec5dd7fdfc6d90d84995271ac352/assets/dishes)，未接入/发布。独立许可审查未验证。
+玩家明确要求定稿并更新流程和参考；P0/P1 未修改。素材分支 art/p2-c-r2-approved-20261209，tree f27d4e76850c28ab00585362adce0e77c3d2f792。仅标准配方匹配，其他配方继续 SVG fallback。
+
+| recipeId | GRILL formulaId | 原裁块 | bytes | SHA-256 WebP | SHA-256 PNG |
+| --- | --- | --- | ---: | --- | --- |
+| grill_beef | grill_beef@beef,garlic | 690×450 | 35506 | f29ed756f91bbab1b0b880904f28ee0d5b55c77caf27b26291e82e86baab30a9 | 7fc8636117bfd3ec571f2b0dd2ea9e3b4c5166a2cac539b23a4d3c38ea3fc7b9 |
+| grill_chicken | grill_chicken@chicken,chili | 689×452 | 35478 | 6c6e69962506200b4ddc1a6848c6663127979a4faa38900172fe1f1fd6b75c28 | 7f1258649da42f00abdaec153eb1d75e3a7acd7584e2c1d7b6f4a68cd1c75977 |
+| grill_garlic_mushroom | grill_garlic_mushroom@garlic,mushroom | 689×465 | 36568 | 557befee72239ec7ee5e9f9fff397d00dfac21cb1c0ae062214ba72316da5103 | aeac757145dc8d7b5e4aed4aeb422ff964d55df222743c1f6224f771e5e79c9f |
+| grill_vegetable | grill_vegetable@cabbage,mushroom,onion | 696×460 | 37732 | a33a2ed9d75bc3068a8430da5d1c992e1f1053a8a9d5b2e9f7c163ce46c1ed1a | d0afd29f2c92666149f4cf508d273ecaac958dd1a018b4576ba1dce8cdeb0b44 |
+
+| recipeId | PNG Drive ID | WebP Drive ID | Git blob SHA-1 |
+| --- | --- | --- | --- |
+| grill_beef | 1bTLd_a-pjZ1tEadFaV5vZXADv-UILta2 | 1khjMpMRYGpf0DTMfjmdKqQNZZTmqxESg | b73928d48fda3cdcb839bcdef098a51de15cf725 |
+| grill_chicken | 1t5_9xSXub2kCRH8FfG-lSmU4E4--TPAI | 13I-CBSKZc0CSWYO7sJoOJKXmDOTBlfPL | 3c412aac6b1317cf0cf78b3660d520e4a8e55ba9 |
+| grill_garlic_mushroom | 1I-OQaBWhY_XsSQcVsfa6FwHjgRzdC9vk | 1fK-tZuCK_Ts_0_C9I3J7urW9nVYA2Tk1 | 26be27f79c25e6fb66a1d222d1683baf56c3714d |
+| grill_vegetable | 16D4DnZZazfydy3xvYVeMnuCLAvkZ0Lt_ | 12b-oUvNw00ymCV93vO50xLfuNkxFFjM6 | 3b0b181b2d981341115c9810d7d488753025bacd |
+
+Drive 原项目目录，唯一前缀 Oddpot_P2CR2_20261209_，不变更权限。
+| 文件 | Drive ID | SHA-256 |
+| --- | --- | --- |
+| source.png | 1encyTpKAkokRjuySOEE0ipo-5n9_PVdj | b386e7d657a1fe3e18e7d54673ddde2c0e08054e901bc59e9d7695f279cf0b87 |
+| PROMPTS.md | 18AP5-i6RI8cif2c2AR8V6_vKHiE6Z8Z6 | d7527f0b0d59e26ecaf83b0177c6faedd36b9c9faf148ae6d24d2f09758e208d |
+| manifest.json | 1-rtTCvWJTYodngYVokwQ2EaGFrq4dYkG | ce701a111bb56aee106c49550ff0d26d7f5848a60cceca9a260f65c16a7be49d |
+| cross_batch_review.png | 1brY4RmeoHvKJsJnLwKufTg3jqBAda_0K | d549dc96e121f7201ac92534eaca0e00e4af5876243a3ab19232441b10198caa |
+
+PROMPTS.md 为实际制作指导，并非隐藏生成器 prompt。开发端待 P1–P4 集中接入后验证并更新 Tracker。
