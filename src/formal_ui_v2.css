@@ -1001,7 +1001,7 @@ html,body,#app{height:min(100dvh,var(--nf09-view-height,100dvh));max-height:min(
  box-shadow:0 0 0 1px #d1ab72,0 5px 0 #3f2f24,0 12px 28px #19221aa0!important;
 }
 #app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-art22-surface]>.sheet-body{
- background:linear-gradient(90deg,#c6a574 0,#f3e5c6 9px,#f8edd3 48%,#f0dfbc 100%)!important;
+ background:linear-gradient(90deg,#e6d0a7 0,#f3e5c6 9px,#f8edd3 48%,#f0dfbc 100%)!important;
  padding:10px 12px 13px 15px!important;color:var(--art22-ink);
 }
 #app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-art22-surface]>.sheet-header{
@@ -1099,7 +1099,7 @@ html,body,#app{height:min(100dvh,var(--nf09-view-height,100dvh));max-height:min(
  padding:6px;gap:5px;
 }
 #app .ui2-shell.t3b-hearthcraft .z2c13-sheet:is([data-art22-surface=market],[data-art22-surface=crew]) .ui2-slot{
- background:linear-gradient(#b79868,#d1b37d 72%,#a27b4c 73%,#916c40 100%)!important;
+ background:linear-gradient(#d9be91,#e8d2a6 72%,#d2b583 73%,#d2b583 100%)!important;
  border:1px solid #e1c491!important;border-radius:3px!important;color:#473321!important;
  box-shadow:inset 0 1px 4px #6b4b3640,0 2px #513822;
 }
@@ -1114,7 +1114,7 @@ html,body,#app{height:min(100dvh,var(--nf09-view-height,100dvh));max-height:min(
    Existing report dialog height, scroll container and action footer unchanged. */
 #app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-art22-surface=ledger] .sheet-body,
 #app .ui2-shell.t3b-hearthcraft[data-ui2-mode=report] .z2ed1-result .z2c10-ledger{
- background:linear-gradient(90deg,#d2b485 0,#f5e7c9 8px,#f8edcf 100%)!important;
+ background:linear-gradient(90deg,#e6d0a7 0,#f5e7c9 8px,#f8edcf 100%)!important;
 }
 #app .ui2-shell.t3b-hearthcraft[data-ui2-mode=report] .z2ed1-result .report-stats{
  grid-template-columns:minmax(0,1fr)!important;gap:0;
