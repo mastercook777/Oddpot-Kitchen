@@ -1,24 +1,21 @@
 # Production Queue
-requested → wip → approved → staged → integrated → published；玩家视觉验收单列；blocked/rejected写原因。2026-12-09，首批 A 版候选已在独立素材分支登记，玩家未批准母版；玩家已确认 C 方向，首批四道待按校准规范重新生产。
-## P0 2D Studio
-标准配方核对 main d56150e 的 src/cooking_formulas_p1.js 与 src/data.js，显示名以正式游戏为准。
-| Recipe ID | 名称 | 厨具/标准食材 | 状态 |
+2026-12-09 · 批次优先级与依赖；逐菜进度/完整配方盘点统一维护在 [Dish Art Tracker](DISH_ART_TRACKER.md)，资产来源/哈希见 [Registry](ASSET_REGISTRY.md)。requested → wip → approved → staged → integrated → published；玩家视觉验收独立，rework/blocked 记录原因。
+
+## P0-C · 已完成
+首批四张母版获批准、已入库、ART22B [PR #318](https://github.com/mastercook777/Oddpot-Kitchen/pull/318) 已合入 main；main CI 和同 SHA 公网验证成功，玩家 2026-12-09 确认游戏内效果无问题并授权下一批。详见 tracker，冻结四张视觉锚点。A 版历史试片未批准，保留 [历史登记](https://github.com/mastercook777/Oddpot-Kitchen/blob/art/p0-dish-base-20261209/docs/art/production/ASSET_REGISTRY.md)，不复用。
+
+## P1-C · 当前 2D Studio 返工批次（最多四张）
+上一轮候选偏写实，未批准/未入库；两项原试片配方或厨具不符合标准配方，按真实配方重新排期。下列为制作顺序，实际状态以 tracker 为准。
+| Recipe ID | 菜名 | 厨具/标准食材 | 制作要点 |
 | --- | --- | --- | --- |
-| mix_wok_chicken_garlic | 蒜香炒鸡 | WOK chicken,garlic | staged（C版已批准） |
-| chicken_stew | 咕噜菌雾鸡 | POT chicken,mushroom | staged（C版已批准） |
-| mushroom_stir | 幽光菌锅舞 | WOK garlic,mushroom | staged（C版已批准） |
-| veg_stir | 月光跳跳蔬 | WOK cabbage,mushroom | staged（C版已批准） |
-按[料理规范](../2d/DISH_ART_SPEC.md)，每道一张Base，优先金棕鸡与蒜片、浓汤鸡与菌菇、紫蓝菌盖与蒜片、卷曲绿叶与菌菇。先母版审批再[中转](ASSET_TRANSFER_SOP.md)，候选路径 assets/dishes/<recipeId>.webp，以接入审查为准。配方相容性需核对；其余菜品待首批实景验收后提取实际可达配方排期。
-## P0 Development
-DISH-QUALITY 三档baseTier/五档rarity渲染，DISH-MENU 正式菜单/替换接入，均requested；保留现有逻辑、SVG回退、在线离线与L2验收。可先用同源SVG验证渲染。
+| pot_beef_potato | 牛肉土豆煲 | POT beef,potato | 深碗；弱化肉纤维与油光，圆润薯块 |
+| mix_wok_mushroom_potato | 煎菌菇土豆 | WOK mushroom,potato | 浅陶盘；继承幽光菌盖及手绘质感 |
+| onion_chicken | 洋葱烩鸡 | POT chicken,onion | 改深碗，简化琥珀洋葱弧形色块 |
+| flame_beef | 爆炎牛魔锅 | WOK beef,chili,garlic | 浅盘，明确火椒、牛肉、蒜片；不加火焰 |
+按 [永久风格锁](../2d/DISH_ART_SPEC.md) 真实取 P0-C 参考、内部跨批审图；通过后玩家审批，再 [Drive 中转](ASSET_TRANSFER_SOP.md)、GitHub 素材分支暂存和回读，开发端接入及实景验收。首章其余标准菜按 tracker 后续分批，不在本轮自动扩展。后续章节只盘点，不启动。
+
+## Development
+ART22B 首批 DISH-QUALITY、DISH-MENU 已正式接入，保持现有逻辑/品质渲染、严格配方匹配与 SVG 回退。P1 接入待资产批准和暂存后按授权实施、验证在线离线及正式发布；不修改研发 3D、库存或玩法。
+
 ## 3D Studio
-当前无新增授权模型任务，保留既有基线；未来按真实缺口登记，外部GLB先明确导入试验。
-
-### C 方向校准
-旧 A 版 WIP 记录：[历史候选登记](https://github.com/mastercook777/Oddpot-Kitchen/blob/art/p0-dish-base-20261209/docs/art/production/ASSET_REGISTRY.md)。C 方向已由玩家确认，比较板仅为方向示意，不是可入库母版。先取得实际已批准立绘与食材图像，按 [C 料理规范](../2d/DISH_ART_SPEC.md) 重新制作四道各一张候选，再审核、Drive 中转及 GitHub 暂存。禁止把旧 A 图或比较板直接作为 C 母版入库；不扩菜品、不改品质渲染或研发 3D。
-
-### P0 C 正式生产 · 2026-12-09
-四道各一张母版于 2026-12-09 获玩家批准并冻结；已完成 Drive 归档、GitHub 素材暂存及逐字节回读，参见 [资产登记](ASSET_REGISTRY.md)。素材提交 8199ee55e6ffecdbc68f4e6c670b409e4bae7a8d。待开发端接入，不代表 integrated/published。32px 两道棕色鸡肉菜区分度需关注，48/64px 更清晰。实际菜单未验收。
-
-### ART22B 接入候选
-DISH-QUALITY、DISH-MENU 已进入开发候选，保留严格配方回退。待 L2 正式发布、玩家视觉确认；暂不批量生产。
+当前无新增授权模型任务，保留既有基线；未来按真实缺口登记，外部 GLB 先明确导入试验。
