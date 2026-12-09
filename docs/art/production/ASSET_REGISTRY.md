@@ -6,5 +6,5 @@
 | Kett/阿米/伯罗/啵啵 | [角色SOP](../../ODDPOT_CHARACTER_ART_PIPELINE.md) 历史证据 |
 | 阿火/小芽/小炭 | [NF03A1](../../NF03A1_CORE_CREW_PORTRAITS.md) 批准素材来源/staging |
 | 17种食材 | [ART20](../../ART20_INGREDIENT_ART_SPEC.md) 同源生成记录 |
-| 四张料理Base | [队列](PRODUCTION_QUEUE.md) requested，无原图/运行文件/哈希 |
+| 四张料理Base | [队列](PRODUCTION_QUEUE.md) A 版 WIP [历史候选](https://github.com/mastercook777/Oddpot-Kitchen/blob/art/p0-dish-base-20261209/docs/art/production/ASSET_REGISTRY.md)，未批准/未中转；C 方向获确认，正式 C 母版 requested，未生成/未入库 |
 本表为现有资产索引及新资产登记模板，不替代既有manifest；本L0不重新核实历史逐项上线状态。
