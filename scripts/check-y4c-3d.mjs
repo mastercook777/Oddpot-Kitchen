@@ -1187,7 +1187,8 @@ if (runWebgl('journey')) { // webgl:formal-first-day-cookware-and-camera:start
    const {identify}=await import('../src/cb_build_rules.js');
    const {resolveCBFormula}=await import('../src/cooking_formulas_p1.js');
    const fixture=newCB3Trial(15742);fixture.onboarding.enabled=false;fixture.phase='menu';
-   fixture.nfStory={version:1,completed:['hearth.day1.opening','hearth.day1.departure'],active:null};
+   // This disposable menu fixture is post-tutorial; the actual day-one dialogue is covered above.
+   fixture.nfStory={version:1,completed:['hearth.day1.opening','hearth.day1.departure','hearth.day1.research','hearth.day1.menu'],active:null};
    const recipes=[['WOK',['chicken','garlic']],['POT',['chicken','mushroom']],['WOK',['garlic','mushroom']],['WOK',['cabbage','mushroom']]];
    for(const [vessel,ids] of recipes){
     const f=resolveCBFormula(ids,vessel,'hearth');assert.ok(f);
