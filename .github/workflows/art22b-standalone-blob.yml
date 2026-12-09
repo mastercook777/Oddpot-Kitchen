@@ -1,0 +1,28 @@
+name: ART22B standalone blob build (temporary candidate)
+on:
+  push:
+    branches: [build/art22b-standalone]
+permissions:
+  contents: write
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build and hash standalone; upload Git blob only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 scripts/build-standalone.py
+          sha256sum standalone.html
+          python3 - <<'PY' > /tmp/standalone-blob.json
+          import json, base64
+          from pathlib import Path
+          print(json.dumps({'content':base64.b64encode(Path('standalone.html').read_bytes()).decode('ascii'),'encoding':'base64'}))
+          PY
+          gh api --method POST "repos/$GITHUB_REPOSITORY/git/blobs" --input /tmp/standalone-blob.json --jq '.sha'
+          git hash-object standalone.html
