@@ -39,3 +39,31 @@
 
 ### 最新状态（2026-12-09）
 P0-C 四张批准图已通过 ART22B PR #318 合入 main，正式公网验证 run 48238895313 success，玩家确认游戏效果。四张原始母版冻结为永久风格锚点。此前未发布记述是历史记录。逐菜状态及发布证据以 [Dish Art Tracker](DISH_ART_TRACKER.md) 为准；P1 首轮未批准、未入库。
+
+## P1-C R2 · 2026-12-09 · APPROVED / STAGED
+玩家明确批准：「通过审核，可以入库了」。四张母版冻结；不重新生成或修改。沿用 P0-C 实际批准 PNG 风格锚点（已核对实际像素及哈希，生成器直接像素条件化未验证）；真实标准配方、源图与处理记录见 [Tracker](DISH_ART_TRACKER.md)。生成 ID 00018455-e4cb-4cc1-8960-8c8efc3b6e6a；源 RGBA 1448×1086，四宫格切分/重采样的 1024 PNG（非原生单图），512 WebP q90；透明边缘、深浅底和32/48/64px实际比较已查看。未修改 P0。独立许可审查未验证。
+素材分支 art/p1-c-r2-approved-20261209；[提交 48fdb74](https://github.com/mastercook777/Oddpot-Kitchen/commit/48fdb74e2e2ebbc2a217766db70c140d43d19192)，tree 1d4bef64ec23e5496b66ee6aeb92f61d4d8f7158。运行路径 assets/dishes/<recipeId>.webp；仅严格匹配标准配方及厨具，其他配方保留 SVG fallback。
+
+| recipeId | 厨具 / formulaId | 1024 PNG Drive ID | 512 WebP Drive ID | Git blob SHA-1 | bytes |
+| --- | --- | --- | --- | --- | ---: |
+| pot_beef_potato | POT / pot_beef_potato@beef,potato | 1NcUZWOMbHLuKPISDlmnk_LSKG2EjDM11 | 1zi3wcbgbvh6XSJS6SEwZSn_Lir20tBrj | 3c5aa1cfec88190568a8da7ccb17b9494db13f8b | 50092 |
+| mix_wok_mushroom_potato | WOK / mix_wok_mushroom_potato@mushroom,potato | 1HkhzkkZc7M6GzlucWS-3hnGuWMZeICEt | 18JALGQ6q76qstW4XTV2kvoO-vk3aox3k | 1fa79efd27a7fa7ac6167937b9ee7ad4b32289d2 | 45164 |
+| onion_chicken | POT / onion_chicken@chicken,onion | 1aC1_sPUsr_X1KC5oWk5aq4RICbittGzg | 1ZkiUWNWv8TqLURhSbaoF533InQD29jGb | 6ddff8a3453fbeb99d16a7829af7746ae21a226d | 50950 |
+| flame_beef | WOK / flame_beef@beef,chili,garlic | 1TxZIZa7nbYU70TN9lZjp5qyk9DdKgFwA | 1oGxfcoG6AzhVtMTjRnwcfcMJBiGR1ikN | df3fef6ab1e35a890ac0372b1a17507e95b9b059 | 45688 |
+
+| recipeId | SHA-256 WebP | SHA-256 PNG |
+| --- | --- | --- |
+| pot_beef_potato | 9bb5bcc1ebb4894e9bdf08765ee5e42b9a9379f5c10fb8cda87a6aa520cf079a | 6e751f52c516fb8230e24c66719d90f200612f2153c1f1a7512d82f80cfaebd3 |
+| mix_wok_mushroom_potato | ea24f1c9a0e15b5d15937e5dec803b3216285d089a8594faa45d75432bfa773d | 6f6a521b26e3308a4d6405a64327420ad1bb57f070d477229b052bfc72509c98 |
+| onion_chicken | 1112c1ba22a9eb5143e569740520ad1a0eb9c8a3b7d5957f63de19c1ba50ea94 | 7112e99b78c86923e08c1029b671f6d20fdabd19d3d4017104edc645c3e62c12 |
+| flame_beef | 54b739ba6ad26729a1f6fe238fcd57cc354b6244e86d6b6bac8d6079c4618e1e | 75ae6f30e4a1939addd1a7846ddc59a7d082ee84f08d3fb3308874e5fd0fc8f1 |
+
+Drive 原项目目录，不创建子目录、不改权限；唯一前缀 Oddpot_P1CR2_20261209_。归档源图、实际生产指导（不是隐藏生成器 prompt）、manifest、跨批审图板及八张衍生图。
+| 文件 | Drive ID | SHA-256 |
+| --- | --- | --- |
+| source.png | 1lU_TUPMXC_nCsLte5Ejao1nZon1vGepz | 9bac14cc005aba7defe0bdb38a721797e5cefde734776eba90bf79aee0a37c4d |
+| PROMPTS.md | 1v9z8-k-5TGQQbddwvo3rBj7YK_MP6vrf | 38dd2a090489e5211d64696006511b218a30899423ab05f5d20146c0401c7455 |
+| manifest.json | 1wJaqO1fP927vIe7--lk1N1JwDMjvZZM3 | 6be7f67cd048a375e20f5ebad74f623529fb4dd9cf9e9ee9867e175549344f6f |
+| cross_batch_review.png | 1d4w7KRC0BQliFFKhjo_0vbRVJhqjtIEZ | 8ece6f6181f0ca860be54878da7220ed6b257ea17342a3851af855e9ba7ab228 |
+
+实际验证：Drive 12/12 原始文件逐字节与批准本地文件相同；4/4 回读 WebP 解码为 512×512 RGBA、alpha 0/255，实际 Git blob SHA-1 与本地计算相同；GitHub 四路径回读 base64 去空白后与 Drive 完全相同。总191894 bytes。未接入游戏或发布，32px 两炖菜辨识度待开发实际视口验证；不改游戏逻辑、研发3D、品质渲染。开发端应精确复用上述素材提交，验证严格配方回退、在线/离线与 L2 后更新 Tracker。
