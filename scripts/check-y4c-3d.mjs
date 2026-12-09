@@ -1181,6 +1181,29 @@ if (runWebgl('journey')) { // webgl:formal-first-day-cookware-and-camera:start
    await trial.screenshot({path:out+'/art22-menu-'+w+'.png'});
   }
 
+  await trial.setViewportSize({width,height});
+  assert.deepEqual((await read()).cbBuild.chapters.hearth.deck,stock.cbBuild.chapters.hearth.deck);
+  assert.deepEqual((await read()).inventory,stock.inventory);
+
+  await trial.reload({waitUntil:'domcontentloaded'});await trial.waitForFunction(()=>globalThis.__oddpotBuild?.boot==='ready',null,{timeout:22000});assert.ok((await read()).cbBuild.chapters.hearth.active);assert.equal((await read()).phase,'menu');assert.equal(await trial.evaluate(()=>localStorage.getItem('oddpot-prototype-v04')),'legacy-sentinel');assert.deepEqual(trialErrors,[]);
+  // ART16: explicit A/B/C and default C on the same actual expedition.
+  const cameraSave=newCB3Trial(15742);cameraSave.onboarding.enabled=false;cameraSave.phase='field';cameraSave.nfStory={version:1,completed:['hearth.day1.opening','hearth.day1.departure'],active:null};assert.ok(enterField(cameraSave,'safe'));assert.ok(startActionField(cameraSave));
+  for(const requested of ['a','b','c',null]){
+   const id=requested||'c';
+   await trial.evaluate(s=>localStorage.setItem('oddpot-cb3-trial-v1',JSON.stringify(s)),cameraSave);
+   await trial.goto(url+'?render=3d&cb3=1&build=cb3-art16'+(requested?'&fieldCameraLab='+requested:''),{waitUntil:'domcontentloaded'});
+   await trial.waitForFunction(()=>globalThis.__oddpotBuild?.boot==='ready',null,{timeout:22000});
+   const resume=trial.locator('[data-t1="continue"]');if(await resume.count()&&await resume.isVisible())await resume.click();
+   await trial.waitForFunction(id=>document.querySelector('canvas[data-oddpot-forest="3d"]')?.dataset.fieldCameraProfile===id,id,{timeout:25000});
+   const view=trial.locator('canvas[data-oddpot-forest="3d"]');
+   assert.equal(await view.getAttribute('data-field-camera-projection'),id==='c'?'perspective':'orthographic');
+   assert.ok(Number(await view.getAttribute('data-field-camera-ground-coverage'))<=1.00001);
+   assert.ok(Number(await view.getAttribute('data-field-draw-calls'))>0);
+   await trial.screenshot({path:out+'/art16-field-'+(requested||'default')+'-'+width+'.png'});
+  }
+  assert.deepEqual(trialErrors,[]);await trial.close();
+
+  // Dispose of the actual first-day WebGL scene before opening the separate picker fixture.
   // ART22B: use real formula resolver/identification to seed a disposable save,
   // then exercise the actual production replacement picker (not mocked HTML).
   {
@@ -1206,7 +1229,12 @@ if (runWebgl('journey')) { // webgl:formal-first-day-cookware-and-camera:start
     await demo.goto(url+'?render=3d&cb3=1&title=skip',{waitUntil:'domcontentloaded'});
     await demo.waitForFunction(()=>globalThis.__oddpotBuild?.boot==='ready',null,{timeout:22000});
     const resume=demo.locator('[data-t1="continue"]');if(await resume.count()&&await resume.isVisible())await resume.click();
-    await demo.locator('.ui2-room-dock [data-act="ui2-menu"]').click({timeout:20000});
+    await demo.bringToFront();
+    const menuButton=demo.locator('.ui2-room-dock [data-act="ui2-menu"]');
+    // One software-WebGL page at a time; do not force the interaction through overlays.
+    const entry=await menuButton.evaluate(el=>({visibility:document.visibilityState,focus:document.hasFocus(),inert:!!el.closest('[inert]'),rect:el.getBoundingClientRect().toJSON(),display:getComputedStyle(el).display,overlay:document.querySelector('.z2c13-sheet,.nf-stage-dialogue')?.className||null,phase:document.querySelector('.stage')?.className}));
+    console.log('ART22B picker entry',JSON.stringify(entry));
+    await menuButton.click({timeout:20000});
     await demo.locator('.r3-active-deck [data-edit-slot]').first().click();
     await demo.locator('.r3-picker').waitFor({state:'visible'});
     const pics=demo.locator('.r3-picker img[data-dish-base]');
@@ -1225,28 +1253,6 @@ if (runWebgl('journey')) { // webgl:formal-first-day-cookware-and-camera:start
     assert.deepEqual(errors,[]);
    }finally{await demo.close();}
   }
-
-  await trial.setViewportSize({width,height});
-  assert.deepEqual((await read()).cbBuild.chapters.hearth.deck,stock.cbBuild.chapters.hearth.deck);
-  assert.deepEqual((await read()).inventory,stock.inventory);
-
-  await trial.reload({waitUntil:'domcontentloaded'});await trial.waitForFunction(()=>globalThis.__oddpotBuild?.boot==='ready',null,{timeout:22000});assert.ok((await read()).cbBuild.chapters.hearth.active);assert.equal((await read()).phase,'menu');assert.equal(await trial.evaluate(()=>localStorage.getItem('oddpot-prototype-v04')),'legacy-sentinel');assert.deepEqual(trialErrors,[]);
-  // ART16: explicit A/B/C and default C on the same actual expedition.
-  const cameraSave=newCB3Trial(15742);cameraSave.onboarding.enabled=false;cameraSave.phase='field';cameraSave.nfStory={version:1,completed:['hearth.day1.opening','hearth.day1.departure'],active:null};assert.ok(enterField(cameraSave,'safe'));assert.ok(startActionField(cameraSave));
-  for(const requested of ['a','b','c',null]){
-   const id=requested||'c';
-   await trial.evaluate(s=>localStorage.setItem('oddpot-cb3-trial-v1',JSON.stringify(s)),cameraSave);
-   await trial.goto(url+'?render=3d&cb3=1&build=cb3-art16'+(requested?'&fieldCameraLab='+requested:''),{waitUntil:'domcontentloaded'});
-   await trial.waitForFunction(()=>globalThis.__oddpotBuild?.boot==='ready',null,{timeout:22000});
-   const resume=trial.locator('[data-t1="continue"]');if(await resume.count()&&await resume.isVisible())await resume.click();
-   await trial.waitForFunction(id=>document.querySelector('canvas[data-oddpot-forest="3d"]')?.dataset.fieldCameraProfile===id,id,{timeout:25000});
-   const view=trial.locator('canvas[data-oddpot-forest="3d"]');
-   assert.equal(await view.getAttribute('data-field-camera-projection'),id==='c'?'perspective':'orthographic');
-   assert.ok(Number(await view.getAttribute('data-field-camera-ground-coverage'))<=1.00001);
-   assert.ok(Number(await view.getAttribute('data-field-draw-calls'))>0);
-   await trial.screenshot({path:out+'/art16-field-'+(requested||'default')+'-'+width+'.png'});
-  }
-  assert.deepEqual(trialErrors,[]);await trial.close();
  // Use the actual CB3 trial room, not the migrated legacy URL, for each other cookware.
  for(const [v,ids,action] of [['POT',['chicken','mushroom'],'gentle'],['GRILL',['beef','garlic'],'brush'],['STEAM',['cloud_rice','chicken'],'vent']]){
   const q=newGame(15742);q.onboarding.enabled=false;
