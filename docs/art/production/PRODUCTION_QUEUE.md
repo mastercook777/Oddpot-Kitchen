@@ -14,15 +14,15 @@
 | flame_beef | 爆炎牛魔锅 | WOK beef,chili,garlic | 浅盘，明确火椒、牛肉、蒜片；不加火焰 |
 已按 [永久风格锁](../2d/DISH_ART_SPEC.md) 完成内部跨批审图、玩家审批及 [Drive 中转](ASSET_TRANSFER_SOP.md)、GitHub 素材分支暂存和回读。待开发端精确复用 [48fdb74](https://github.com/mastercook777/Oddpot-Kitchen/commit/48fdb74e2e2ebbc2a217766db70c140d43d19192) 接入及实景验收。首章其余标准菜按 tracker 后续分批，不在本轮自动扩展。后续章节只盘点，不启动。
 
-## P2-C · GRILL 首批（WIP 待母版审核）
-玩家认可炭灰暖棕无花纹双耳铸铁托盘方向；四张正式配方候选完成，详情及哈希见 Tracker。旧圆陶盘、花纹暖棕托盘及概念对照板不入库。
+## P2-C · GRILL 首批（已批准 / staged）
+玩家批准低油光 R2 四张母版，回退后续蘑菇修订；正式归档、素材暂存及回读已完成。四张为 GRILL 补充锚点，详情及哈希见 Registry。旧圆陶盘、高油光及退回试片不入库。
 | Recipe ID | 菜名 | 标准食材 |
 | --- | --- | --- |
 | grill_beef | 野牛蒜香串 | beef,garlic |
 | grill_chicken | 火椒烤鸡串 | chicken,chili |
 | grill_garlic_mushroom | 蒜香菌菇串 | garlic,mushroom |
 | grill_vegetable | 林野菌蔬串 | cabbage,mushroom,onion |
-审核批准后逐批暂存；P3、P4 后续按实际首章标准配方领单，不在本轮扩展。
+开发端精确复用 [a57e741](https://github.com/mastercook777/Oddpot-Kitchen/tree/a57e7415abf9ec5dd7fdfc6d90d84995271ac352/assets/dishes)。P3、P4 后续按实际首章标准配方领单，优先剩余六道烧烤；每批最多四道，P4 可补两道其他首章料理，具体领单时核对，不在本轮扩展。
 
 ## Development
 ART22B 首批 DISH-QUALITY、DISH-MENU 已正式接入，保持现有逻辑/品质渲染、严格配方匹配与 SVG 回退。美术每批4道独立审图及暂存，上一批 staged 后可继续，不必逐批上线；P1–P4 累计16道新资产后集中接入（通常12–16道），连同P0目标20道。开发端按授权精确复用各批资产提交，验证严格标准配方、在线离线及正式发布；不修改研发 3D、库存或玩法。
