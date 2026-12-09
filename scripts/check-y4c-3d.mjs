@@ -1178,6 +1178,9 @@ if (runWebgl('journey')) { // webgl:formal-first-day-cookware-and-camera:start
    assert.ok(layout.scrollWidth<=layout.bodyWidth+2&&layout.columns===1&&layout.cards.every(c=>c.height>=44&&c.stock)&&layout.close>=44,JSON.stringify(layout));
    const food=await menuSheet.locator('.r3-active-deck .cb3-craft-card').evaluateAll(cards=>cards.map(c=>{const svg=c.querySelector('svg[data-art22a-plated]'),img=c.querySelector('img[data-dish-base]'),art=c.querySelector('.art22b-dish'),ribbon=c.querySelector('.cb3-card-ribbon'),label=ribbon?.querySelector('b');return {plated:svg?.dataset.art22aPlated,parts:Number(svg?.dataset.art22aParts),width:art?.getBoundingClientRect().width||0,ink:label&&getComputedStyle(label).color,background:ribbon&&getComputedStyle(ribbon).backgroundColor,tier:c.className.match(/cb3-tier-(\d)/)?.[1],rarity:art?.dataset.rarity,base:art?.dataset.baseTier,image:img?.dataset.dishBase};}));
    assert.ok(food.length>=3&&food.every(f=>['WOK','POT','GRILL','STEAM'].includes(f.plated)&&f.parts>0&&f.width>=60&&f.ink!==f.background&&f.tier===f.rarity&&['1','2','3'].includes(f.base)),JSON.stringify(food));
+
+   const art22c=await menuSheet.locator('.r3-active-deck .cb3-craft-card').evaluateAll(cards=>cards.map(c=>{const h=c.querySelector('.cb3-card-ribbon'),a=c.querySelector('.cb3-card-art'),n=c.querySelector('.cb3-card-name'),r=e=>e.getBoundingClientRect();return {display:getComputedStyle(c).display,columns:getComputedStyle(c).gridTemplateColumns.split(' ').length,header:r(h).width,card:r(c).width,art:r(a).width,artHeight:r(a).height,artRight:r(a).right,nameLeft:r(n).left,listed:h.querySelector('.art22c-listed')?.textContent,band:getComputedStyle(h).backgroundColor,edge:getComputedStyle(c).borderTopColor,cost:h.querySelector('.cb3-cost')?.getAttribute('aria-label')};}));
+   assert.ok(art22c.every(x=>x.display==='grid'&&x.columns===2&&x.header>=x.card*.84&&x.art>=96&&x.artHeight>=100&&x.artHeight<=150&&x.artRight<=x.nameLeft+1&&x.listed==='已上架'&&x.band!=='rgba(0, 0, 0, 0)'&&x.cost?.startsWith('Cost ')),JSON.stringify(art22c));
    await trial.screenshot({path:out+'/art22-menu-'+w+'.png'});
   }
 
@@ -1222,6 +1225,18 @@ if (runWebgl('journey')) { // webgl:formal-first-day-cookware-and-camera:start
     if(!fixture.cbBuild.discoveredRecipes.includes(f.recipeId))fixture.cbBuild.discoveredRecipes.push(f.recipeId);
     if(!fixture.cbBuild.discoveredFormulas.includes(f.formulaId))fixture.cbBuild.discoveredFormulas.push(f.formulaId);
    }
+
+   // Real seeded identify, not invented rarity labels.
+   const firstFormula=resolveCBFormula(['chicken','garlic'],'WOK','hearth');
+   for(const desired of [3,4,5]){
+    let found=null;
+    for(let seed=1;seed<=500&&!found;seed++){
+     const v=identify({recipeId:firstFormula.recipeId,vessel:'WOK',ids:['chicken','garlic'],formula:firstFormula,cbVerdict:{baseTier:3}},seed,'art22c-tier-'+desired);
+     if(v?.rarity===desired)found=v;
+    }
+    assert.ok(found,'real rarity '+desired);
+    if(!fixture.cbBuild.collection.some(v=>v.variantId===found.variantId))fixture.cbBuild.collection.push(found);
+   }
    const demo=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true});
    const errors=[];demo.on('pageerror',e=>errors.push(e.message));
    try{
@@ -1245,6 +1260,11 @@ if (runWebgl('journey')) { // webgl:formal-first-day-cookware-and-camera:start
      assert.equal(new Set(actual.map(x=>x.id)).size,4);assert.ok(actual.every(x=>x.width>=60&&x.svg==='none'&&x.tier===x.rarity&&['1','2','3'].includes(x.base)),JSON.stringify(actual));
      assert.ok(actual.some(x=>x.base==='1'&&x.filter==='none')&&actual.some(x=>x.base==='3'&&x.filter.includes('saturate')));
      const scroll=await demo.locator('.sheet-body').evaluate(el=>({client:el.clientWidth,scroll:el.scrollWidth}));assert.ok(scroll.scroll<=scroll.client+2,JSON.stringify(scroll));
+
+     const frames=await demo.locator('.r3-picker .cb3-craft-card').evaluateAll(cards=>cards.map(c=>{const h=c.querySelector('.cb3-card-ribbon'),a=c.querySelector('.art22b-dish');return {tier:a?.dataset.rarity,edge:getComputedStyle(c).borderTopColor,band:getComputedStyle(h).backgroundColor,ink:getComputedStyle(h.querySelector('b')).color,width:getComputedStyle(c).borderTopWidth,listed:!!h.querySelector('.art22c-listed')};}));
+     const five=[1,2,3,4,5].map(r=>frames.find(f=>f.tier===String(r)));
+     assert.ok(five.every(Boolean),JSON.stringify(frames));assert.equal(new Set(five.map(f=>f.edge)).size,5);assert.equal(new Set(five.map(f=>f.band)).size,5);
+     assert.ok(five.every(f=>f.ink!==f.band&&!f.listed)&&parseFloat(five[4].width)>parseFloat(five[0].width),JSON.stringify(five));
      await demo.screenshot({path:out+'/art22b-picker-'+w+'.png'});
     }
     // Force a real image decode error; SVG must remain visible.
