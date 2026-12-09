@@ -1,6 +1,6 @@
 # Oddpot Kitchen · 现行开发规范（DEVOPS-03）
 唯一现行流程，覆盖旧 DEVOPS 记录及旧候选中的流程措辞；玩家当次明确限定范围优先。先读 [START_HERE](docs/START_HERE.md)，按需读 [PROJECT_STATE](docs/PROJECT_STATE.md)、[ROADMAP](docs/ROADMAP.md)、本任务规格和真实代码，不逐轮重读所有历史。
-**Narrative First（永久）：** 玩家可感知的新玩法、能力、角色或解锁必须以符合世界观的剧情/互动引出；列触发、动机、对白、解锁、首次真实操作与反馈、跳过/续读/旧档处理。入口与真实资格一致，纯工程修复例外。Scene First：场景优先、按需配置、渐进开放。风格见 [3D 标准](docs/ODDPOT_3D_STYLE_STANDARD.md)，世界观见 [Narrative Bible](docs/NARRATIVE_BIBLE.md)。
+**Narrative First（永久）：** 玩家可感知的新玩法、能力、角色或解锁必须以符合世界观的剧情/互动引出；列触发、动机、对白、解锁、首次真实操作与反馈、跳过/续读/旧档处理。入口与真实资格一致，纯工程修复例外。Scene First：场景优先、按需配置、渐进开放。美术先读 [Art Pipeline 2.0](docs/art/README.md)，按2D/3D/技术美术分类及公共资产清单，世界观见 [Narrative Bible](docs/NARRATIVE_BIBLE.md)。
 ## 1. 授权与分级
 玩家确认范围或要求落地/继续/优化/修复，即授权该范围设计、实装、测试、修复、合并、部署、验收；不逐阶段确认。重大产品方向/核心玩法重构、不可逆存档或不能自行解决的实质风险才需确认。纯文档/规划、明确实验或暂不发布按玩家限制。
 - **L0 文档**：仅非运行时普通 Markdown（根 AGENTS/README/CHANGELOG、docs/ 下非隐藏 .md）；实际 Git 差异自动判别，未知、源码/资源/测试/脚本/CI/配置混合或模式异常、不可读 Markdown 或 Jekyll front matter 一律 full。简明规格/记录→文档检查→受保护 main PR 原生 squash Auto-merge→确认 Gate 成功且实际合并。无游戏版本变化、不要求游戏公网验收；Pages 默认分支部署可能仍触发，不能声称禁止。不得通过标题/标签、文件伪装、路径忽略绕 required check。

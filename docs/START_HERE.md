@@ -1,5 +1,7 @@
 # Oddpot Kitchen · START_HERE
 
+**美术生产入口：** [Art Pipeline 2.0](art/README.md) · [首批料理需求](art/production/PRODUCTION_QUEUE.md)。2D/3D/技术美术分工、沿用Drive中转；仅L0文档治理，不代表游戏版本或资产变更。
+
 ## ART22A · ART22 玩家反馈修复（候选）
 [规格](ART22A_MENU_PREP_REPORT_SPEC.md)：菜单熟制成品图与真实品级、备餐文字对比、恢复紧凑结算布局。仅正式 CB3 表现；无规则/存档变化。候选需完整 L2 同 SHA 发布及主观验收。
 
@@ -49,7 +51,7 @@
 **当前开发批次：** [ART14B · 世界时钟校准](ART14B_WORLD_CLOCK_SPEC.md)，内部 19:00 开业，营业存档随模拟进度推进，HUD 使用自然阶段词；候选待 L2。上一批 [ART14A](ART14A_DUSK_LIGHT_CTA_SPEC.md)。
 **上一批次：** [ART13A · 可视范围与夜间修复](ART13A_VIEWPORT_NIGHT_SPEC.md)，原 D 角度不变，适度留白、近墙植被、冷蓝环境与明亮暖光、可视萤火虫断言。候选待 L2。上一批： [ART13 · 夜间餐馆精修](ART13_NIGHT_DINER_SPEC.md)，按玩家反馈修复厨位边缘穿模、桌布、真窗、侧墙、自然装饰与夜间氛围。保留 ART12 的 D 镜头及核心玩法；候选待完整 L2，视觉与真机另验。
 试玩：[正式 CB3](https://mastercook777.github.io/Oddpot-Kitchen/?render=3d&cb3=1&build=cb3-art20) / [旧入口](https://mastercook777.github.io/Oddpot-Kitchen/?render=3d)，不清旧存档。
-按需：[当前实现](PROJECT_STATE.md) · [开发路线](ROADMAP.md) · [叙事 Bible](NARRATIVE_BIBLE.md) · [3D 标准](ODDPOT_3D_STYLE_STANDARD.md) · [规格模板](FEATURE_SPEC_TEMPLATE.md) · [发布历史](../CHANGELOG.md) · [旧主文档完整快照](archive/README.md)。产品事实以实际 main 和代码为准，历史规格按相关模块读取。
+按需：[当前实现](PROJECT_STATE.md) · [开发路线](ROADMAP.md) · [叙事 Bible](NARRATIVE_BIBLE.md) · [美术生产入口](art/README.md) · [规格模板](FEATURE_SPEC_TEMPLATE.md) · [发布历史](../CHANGELOG.md) · [旧主文档完整快照](archive/README.md)。产品事实以实际 main 和代码为准，历史规格按相关模块读取。
 
 - ART01-A 森林美术切片：[规格](ART01A_PROCEDURAL_FOREST_SPEC.md)。本轮只做程序化森林；候选专项已通过，正式状态以 L2 公网证据为准；视觉与真机待试玩。后续优先美术验证，不进入 Chapter 1B。
 

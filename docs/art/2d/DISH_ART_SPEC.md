@@ -1,0 +1,2 @@
+# Dish Base Art
+玩家确认每道菜一张 Base，不按品质或词条重复生图。先四道样本，菜单/替换候选优先；研发 3D 出品冻结。参考 [ART20 食材](../../ART20_INGREDIENT_ART_SPEC.md) 和 [ART22A 装盘](../../ART22A_MENU_PREP_REPORT_SPEC.md)。半厚涂奇幻料理、约45°俯视、左上软光、完整器皿、居中统一尺度，主体约80–85%（待实测）；炒菜浅陶盘、炖菜深碗、烤串浅盘/木盘、蒸菜符合蒸笼。自然油光/阴影、普通也诱人；无文字、卡框、品质标记、额外蒸汽/星芒/魔法光效。透明背景，建议1024方形母版/512透明WebP候选。按真实 recipeId 注册；标准配方出图仅用于视觉相容 formulaId，主料不同回退真实装盘 SVG，不虚构食材。首批见[队列](../production/PRODUCTION_QUEUE.md)，品质由[程序渲染](../technical/DISH_QUALITY_RENDERER.md)。验收实际小屏、透明边缘、食材辨认、统一风格、上架/缺料不掩盖品质。

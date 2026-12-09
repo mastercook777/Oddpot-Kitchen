@@ -1,0 +1,3 @@
+# 公共资产传输 SOP
+复用已验证[角色 SOP](../../ODDPOT_CHARACTER_ART_PIPELINE.md) §2 C/D、§5，阿米 PNG/WebP 实际成功与哈希记录见原文。现有 [Drive 项目目录](https://drive.google.com/drive/folders/1ov27TtoRSNvxLe7C8RDsKqJYOkzN7_oe)，路径 /Google Drive/怪味食堂 Game Design/；不改变权限、不覆盖母版，本轮不创建子目录。
+真实 ImageGen file ID/URI → Drive upload_file（仅支持的实际URI）→ raw回读 MIME/大小/目录，必要时SHA-256比对。容器输出无直接URI时，历史成功路径：Files manage_library upload(container_path) → 真实file ID → manage_library upload(source_file_ref, 已核对Drive路径及唯一文件名) → Drive fetch(raw,base64) → GitHub create_blob(base64) → tree/commit/ref → fetch_file(base64)回读。不把Library ID当Drive upload_file URI；不输出大段base64或短时鉴权URL。当前工具不支持则记录具体阻塞。原始PNG/模型/参考/prompt留Drive，GitHub仅运行资产。真实透明需解码，大小/扩展名不能证明哈希相同。GLB需真实导入验证。staged/approved/integrated/published与玩家验收分别记证据。
