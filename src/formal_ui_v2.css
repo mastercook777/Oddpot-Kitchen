@@ -1177,3 +1177,37 @@ html,body,#app{height:min(100dvh,var(--nf09-view-height,100dvh));max-height:min(
  #app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-art22-surface=menu] .r3-active-deck .cb3-craft-card{grid-template-columns:84px minmax(0,1fr)}
  #app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-art22-surface=menu] .r3-active-deck .cb3-card-art{height:81px}
 }
+
+/* ART22B · Storybook illustration; cooking quality and craft rarity are independent. */
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-art22-surface=menu] .r3-active-deck .cb3-craft-card{grid-template-columns:clamp(94px,31vw,132px) minmax(0,1fr);gap:5px 8px;align-items:center}
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-art22-surface=menu] .r3-active-deck .cb3-card-art{height:108px}
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-art22-surface=menu] .r3-picker .cb3-card-art{height:106px}
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-art22-surface=menu] .cb3-deck .cb3-craft-card{border:1px solid var(--dish-tier-ink,#a58a5c)!important;border-top:3px solid var(--craft-color)!important;border-radius:6px!important;background:linear-gradient(145deg,#fff3d9,#f7e9c9 65%,var(--dish-tier-paper))!important;box-shadow:inset 0 0 0 2px #fff6df}
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-art22-surface=menu] .cb3-deck :is(.cb3-tier-3,.cb3-tier-4,.cb3-tier-5){border-width:2px!important;box-shadow:inset 0 0 0 2px var(--dish-tier-paper),0 1px 3px #49332130}
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-art22-surface=menu] .cb3-deck :is(.cb3-tier-4,.cb3-tier-5) .cb3-card-ribbon{background:linear-gradient(110deg,var(--dish-tier-paper),#fff5d8,var(--dish-tier-paper))!important;box-shadow:inset 0 0 0 1px #fff5d8}
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-art22-surface=menu] .cb3-deck .cb3-card-art{background:radial-gradient(ellipse at 50% 55%,#fff3d9 15%,var(--dish-tier-paper) 80%)!important;border:1px solid color-mix(in srgb,var(--dish-tier-ink) 26%,#d8c39c);overflow:hidden}
+.art22b-dish{display:grid;place-items:center;position:relative;isolation:isolate;width:100%;height:100%;overflow:hidden}
+.art22b-dish>.art22a-dish,.art22b-base{grid-area:1/1;width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;position:relative;z-index:1}
+.art22b-dish>.art22b-base{display:none;transform:scale(1.13)}
+.art22b-dish[data-art-ready=true]>.art22a-dish{display:none!important}
+.art22b-dish[data-art-ready=true]>.art22b-base:not([hidden]){display:block}
+.art22b-dish[data-base-tier="2"]>:is(.art22a-dish,.art22b-base){filter:saturate(1.07) contrast(1.04)}
+.art22b-dish[data-base-tier="3"]>:is(.art22a-dish,.art22b-base){filter:saturate(1.15) contrast(1.07) brightness(1.05) drop-shadow(0 0 4px #f5ca7166)}
+.art22b-steam{position:absolute;z-index:2;top:9%;left:32%;width:36%;height:29%;display:none;pointer-events:none}
+.art22b-steam i{display:block;position:absolute;height:88%;width:16%;border-radius:50%;border-left:2px solid #fff8e9c4;transform:rotate(-14deg);filter:blur(.55px);left:12%}
+.art22b-steam i:nth-child(2){left:47%;top:-8%;height:100%;transform:rotate(13deg)}
+.art22b-steam i:nth-child(3){left:78%;top:16%;height:65%}
+.art22b-dish[data-base-tier="2"] .art22b-steam{display:block;opacity:.52}
+.art22b-dish[data-base-tier="3"] .art22b-steam{display:block;opacity:.88}
+.art22b-glint{display:none;position:absolute;z-index:3;top:3%;right:7%;font-size:16px;color:#fffdf0;line-height:1;text-shadow:0 0 2px #c69745,0 0 7px #c69745;pointer-events:none}
+.art22b-dish:is([data-rarity="4"],[data-rarity="5"]) .art22b-glint{display:block}
+.art22b-dish[data-rarity="4"] .art22b-glint{text-shadow:0 0 2px #8257a7,0 0 7px #8257a7}
+@media(max-width:350px){
+ #app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-art22-surface=menu] .r3-active-deck .cb3-craft-card{grid-template-columns:88px minmax(0,1fr)}
+ #app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-art22-surface=menu] .r3-active-deck .cb3-card-art{height:94px}
+ #app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-art22-surface=menu] .r3-picker .cb3-card-art{height:96px}
+}
+@media(prefers-reduced-motion:no-preference){
+ #app .menu-line:is(:hover,:focus-visible) .art22b-dish[data-base-tier="3"] .art22b-steam{animation:art22b-steam-breathe 2.6s ease-in-out 2}
+ @keyframes art22b-steam-breathe{50%{transform:translateY(-3px);opacity:.5}}
+}

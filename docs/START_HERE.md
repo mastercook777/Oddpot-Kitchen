@@ -2,6 +2,9 @@
 
 **美术生产入口：** [Art Pipeline 2.0](art/README.md) · [首批料理需求](art/production/PRODUCTION_QUEUE.md)。2D/3D/技术美术分工、沿用Drive中转；仅L0文档治理，不代表游戏版本或资产变更。
 
+## ART22B · 料理插画与品质渲染（候选）
+[规格](ART22B_DISH_QUALITY_SPEC.md)：四张批准 Base 接入菜单/替换，三档基础品质与五档稀有度独立表现，保留 SVG 回退和原规则。待 L2 与玩家实机验收。
+
 ## ART22A · ART22 玩家反馈修复（候选）
 [规格](ART22A_MENU_PREP_REPORT_SPEC.md)：菜单熟制成品图与真实品级、备餐文字对比、恢复紧凑结算布局。仅正式 CB3 表现；无规则/存档变化。候选需完整 L2 同 SHA 发布及主观验收。
 

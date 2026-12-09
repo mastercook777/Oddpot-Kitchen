@@ -70,3 +70,25 @@ export function art22aDishMarkup(v){
  const lip=pot?'<path d="M12 52Q25 82 72 84Q119 82 132 52" fill="none" stroke="#f4e2bc" stroke-width="6" stroke-linecap="round"/><path d="M15 57Q34 86 72 87Q110 86 129 57" fill="none" stroke="#487267" stroke-width="2.5"/>':'';
  return '<svg class="art22a-dish" viewBox="0 0 144 108" aria-hidden="true" focusable="false" data-art22a-plated="'+p.type+'" data-art22a-parts="'+p.parts.length+'"><ellipse cx="72" cy="90" rx="60" ry="10" fill="#563d24" opacity=".16"/>'+plate+skewers+parts+lip+'</svg>';
 }
+
+/* ART22B — approved C illustrations, exact recipe and ingredient matching. */
+const ART22B_DISH_URLS={mix_wok_chicken_garlic:new URL('../assets/dishes/mix_wok_chicken_garlic.webp',import.meta.url).href,chicken_stew:new URL('../assets/dishes/chicken_stew.webp',import.meta.url).href,mushroom_stir:new URL('../assets/dishes/mushroom_stir.webp',import.meta.url).href,veg_stir:new URL('../assets/dishes/veg_stir.webp',import.meta.url).href};
+const ART22B_DISH_FORMS=Object.freeze({
+ mix_wok_chicken_garlic:['WOK','chicken,garlic'],chicken_stew:['POT','chicken,mushroom'],
+ mushroom_stir:['WOK','garlic,mushroom'],veg_stir:['WOK','cabbage,mushroom']
+});
+export function dishBaseAsset(v){
+ const id=v?.recipeId;
+ if(!Object.prototype.hasOwnProperty.call(ART22B_DISH_FORMS,id)||!Array.isArray(v.ingredientIds))return null;
+ const [vessel,ingredients]=ART22B_DISH_FORMS[id];
+ if(v.vessel!==vessel||v.ingredientIds.slice().sort().join(',')!==ingredients)return null;
+ if(v.formulaId&&v.formulaId!==id+'@'+ingredients)return null;
+ return ART22B_DISH_URLS[id];
+}
+export function dishQualityMarkup(v){
+ const fallback=art22aDishMarkup(v);
+ if(!fallback)return '';
+ const url=dishBaseAsset(v),base=[1,2,3].includes(v?.baseTier)?v.baseTier:1,rarity=[1,2,3,4,5].includes(v?.rarity)?v.rarity:1;
+ const img=url?'<img class="art22b-base" data-dish-base="'+v.recipeId+'" src="'+url+'" width="512" height="512" alt="" decoding="async" onload="this.parentElement.dataset.artReady=\'true\'" onerror="this.hidden=true;this.parentElement.dataset.artReady=\'false\'">':'';
+ return '<span class="art22b-dish" data-base-tier="'+base+'" data-rarity="'+rarity+'" aria-hidden="true">'+fallback+img+'<span class="art22b-steam"><i></i><i></i><i></i></span><span class="art22b-glint">✦</span></span>';
+}
