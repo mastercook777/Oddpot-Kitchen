@@ -1,5 +1,8 @@
 # Oddpot Kitchen · START_HERE
 
+## ART22 · 功能界面场景化（发布候选）
+[规格](ART22_FUNCTIONAL_SURFACES_SPEC.md)：真实菜牌/手记/木架与伙伴名册/营业账本、成长页材料化，正式 CB3 范围；保留实际 Cost、菜位、工艺、库存、交易、解锁与旧入口。ART20/21 料理研发已获阶段验收冻结。候选等待完整 L2 同 SHA 发布验证及玩家主观美术验收。通过后按 ROADMAP 核查剩余角色、怪物与资产，不扩章节。
+
 ## DEVOPS-04 · DevOps 2.0（设计稿，待实施）
 [规格：风险分级测试与快速交付](DEVOPS_04_DEVOPS_2_0_SPEC.md)。玩家已看到 ART21 顶对齐补丁；#310 已合并，公网验证 48074496270 success，main CI 48074496562 撰写时仍运行，以实际 Actions 为准。下一工程候选：拆 WebGL、快速专项、保守风险分流、可追踪构建身份；尚未切换现行 AGENTS / DEVOPS-03，不改游戏或 CI。
 
