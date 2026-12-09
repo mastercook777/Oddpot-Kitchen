@@ -6,7 +6,7 @@
 | Kett/阿米/伯罗/啵啵 | [角色SOP](../../ODDPOT_CHARACTER_ART_PIPELINE.md) 历史证据 |
 | 阿火/小芽/小炭 | [NF03A1](../../NF03A1_CORE_CREW_PORTRAITS.md) 批准素材来源/staging |
 | 17种食材 | [ART20](../../ART20_INGREDIENT_ART_SPEC.md) 同源生成记录 |
-| 四张料理Base | [队列](PRODUCTION_QUEUE.md) A 版 WIP [历史候选](https://github.com/mastercook777/Oddpot-Kitchen/blob/art/p0-dish-base-20261209/docs/art/production/ASSET_REGISTRY.md)，未批准/未中转；C 方向获确认，正式 C 四张母版获玩家批准，已归档并 staged，未接入/发布 |
+| 四张料理Base | [队列](PRODUCTION_QUEUE.md) A 版 WIP [历史候选](https://github.com/mastercook777/Oddpot-Kitchen/blob/art/p0-dish-base-20261209/docs/art/production/ASSET_REGISTRY.md)，未批准/未中转；C 方向获确认，正式 C 四张母版获玩家批准，已归档并 staged；ART22B 已发布，最新状态见 Tracker |
 本表为现有资产索引及新资产登记模板，不替代既有manifest；本L0不重新核实历史逐项上线状态。
 
 ## P0 C · 2026-12-09 · APPROVED / STAGED
@@ -36,3 +36,6 @@
 
 ### ART22B 开发候选
 四张 C 版原始 WebP blob 已精确复用到游戏候选；待完整 L2 与实际玩家验收，不标记 published。
+
+### 最新状态（2026-12-09）
+P0-C 四张批准图已通过 ART22B PR #318 合入 main，正式公网验证 run 48238895313 success，玩家确认游戏效果。四张原始母版冻结为永久风格锚点。此前未发布记述是历史记录。逐菜状态及发布证据以 [Dish Art Tracker](DISH_ART_TRACKER.md) 为准；P1 首轮未批准、未入库。
