@@ -1176,10 +1176,11 @@ if (runWebgl('journey')) { // webgl:formal-first-day-cookware-and-camera:start
    const layout=await menuSheet.evaluate(el=>{const body=el.querySelector('.sheet-body'),deck=el.querySelector('.r3-active-deck'),r=el.getBoundingClientRect(),cards=[...deck.querySelectorAll(':scope>.menu-line')];return {width:innerWidth,height:innerHeight,box:[r.left,r.right,r.top,r.bottom],bodyWidth:body.clientWidth,scrollWidth:body.scrollWidth,columns:getComputedStyle(deck).gridTemplateColumns.split(' ').length,cards:cards.map(x=>({height:x.getBoundingClientRect().height,stock:!!x.querySelector('.r3-stock-count')})),close:el.querySelector('.sheet-close').getBoundingClientRect().height};});
    assert.ok(layout.box[0]>=-1&&layout.box[1]<=layout.width+1&&layout.box[2]>=-1&&layout.box[3]<=layout.height+1,JSON.stringify(layout));
    assert.ok(layout.scrollWidth<=layout.bodyWidth+2&&layout.columns===1&&layout.cards.every(c=>c.height>=44&&c.stock)&&layout.close>=44,JSON.stringify(layout));
-   const food=await menuSheet.locator('.r3-active-deck .cb3-craft-card').evaluateAll(cards=>cards.map(c=>{const svg=c.querySelector('svg[data-art22a-plated]'),ribbon=c.querySelector('.cb3-card-ribbon'),label=ribbon?.querySelector('b');return {plated:svg?.dataset.art22aPlated,parts:Number(svg?.dataset.art22aParts),width:svg?.getBoundingClientRect().width||0,ink:label&&getComputedStyle(label).color,background:ribbon&&getComputedStyle(ribbon).backgroundColor,tier:c.className.match(/cb3-tier-(\d)/)?.[1]};}));
-   assert.ok(food.length>=3&&food.every(f=>['WOK','POT','GRILL','STEAM'].includes(f.plated)&&f.parts>0&&f.width>=60&&f.ink!==f.background&&f.tier),JSON.stringify(food));
+   const food=await menuSheet.locator('.r3-active-deck .cb3-craft-card').evaluateAll(cards=>cards.map(c=>{const svg=c.querySelector('svg[data-art22a-plated]'),img=c.querySelector('img[data-dish-base]'),art=c.querySelector('.art22b-dish'),ribbon=c.querySelector('.cb3-card-ribbon'),label=ribbon?.querySelector('b');return {plated:svg?.dataset.art22aPlated,parts:Number(svg?.dataset.art22aParts),width:art?.getBoundingClientRect().width||0,ink:label&&getComputedStyle(label).color,background:ribbon&&getComputedStyle(ribbon).backgroundColor,tier:c.className.match(/cb3-tier-(\d)/)?.[1],rarity:art?.dataset.rarity,base:art?.dataset.baseTier,image:img?.dataset.dishBase};}));
+   assert.ok(food.length>=3&&food.every(f=>['WOK','POT','GRILL','STEAM'].includes(f.plated)&&f.parts>0&&f.width>=60&&f.ink!==f.background&&f.tier===f.rarity&&['1','2','3'].includes(f.base)),JSON.stringify(food));
    await trial.screenshot({path:out+'/art22-menu-'+w+'.png'});
   }
+
   await trial.setViewportSize({width,height});
   assert.deepEqual((await read()).cbBuild.chapters.hearth.deck,stock.cbBuild.chapters.hearth.deck);
   assert.deepEqual((await read()).inventory,stock.inventory);
@@ -1201,6 +1202,57 @@ if (runWebgl('journey')) { // webgl:formal-first-day-cookware-and-camera:start
    await trial.screenshot({path:out+'/art16-field-'+(requested||'default')+'-'+width+'.png'});
   }
   assert.deepEqual(trialErrors,[]);await trial.close();
+
+  // Dispose of the actual first-day WebGL scene before opening the separate picker fixture.
+  // ART22B: use real formula resolver/identification to seed a disposable save,
+  // then exercise the actual production replacement picker (not mocked HTML).
+  {
+   const {identify}=await import('../src/cb_build_rules.js');
+   const {resolveCBFormula}=await import('../src/cooking_formulas_p1.js');
+   const fixture=newCB3Trial(15742);fixture.onboarding.enabled=false;fixture.phase='menu';
+   // This disposable menu fixture is post-tutorial; the actual day-one dialogue is covered above.
+   fixture.nfStory={version:1,completed:['hearth.day1.opening','hearth.day1.departure','hearth.day1.research','hearth.day1.menu'],active:null};
+   const recipes=[['WOK',['chicken','garlic']],['POT',['chicken','mushroom']],['WOK',['garlic','mushroom']],['WOK',['cabbage','mushroom']]];
+   for(const [vessel,ids] of recipes){
+    const f=resolveCBFormula(ids,vessel,'hearth');assert.ok(f);
+    for(const baseTier of [1,2,3]){
+     const v=identify({recipeId:f.recipeId,vessel,ids,formula:f,cbVerdict:{baseTier}},42,'art22b-'+f.recipeId+'-'+baseTier);assert.ok(v);
+     if(!fixture.cbBuild.collection.some(x=>x.variantId===v.variantId))fixture.cbBuild.collection.push(v);
+    }
+    if(!fixture.cbBuild.discoveredRecipes.includes(f.recipeId))fixture.cbBuild.discoveredRecipes.push(f.recipeId);
+    if(!fixture.cbBuild.discoveredFormulas.includes(f.formulaId))fixture.cbBuild.discoveredFormulas.push(f.formulaId);
+   }
+   const demo=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true});
+   const errors=[];demo.on('pageerror',e=>errors.push(e.message));
+   try{
+    await demo.addInitScript(s=>localStorage.setItem('oddpot-cb3-trial-v1',JSON.stringify(s)),fixture);
+    await demo.goto(url+'?render=3d&cb3=1&title=skip',{waitUntil:'domcontentloaded'});
+    await demo.waitForFunction(()=>globalThis.__oddpotBuild?.boot==='ready',null,{timeout:22000});
+    const resume=demo.locator('[data-t1="continue"]');if(await resume.count()&&await resume.isVisible())await resume.click();
+    await demo.bringToFront();
+    const menuButton=demo.locator('.ui2-room-dock [data-act="ui2-menu"]');
+    // One software-WebGL page at a time; do not force the interaction through overlays.
+    const entry=await menuButton.evaluate(el=>({visibility:document.visibilityState,focus:document.hasFocus(),inert:!!el.closest('[inert]'),rect:el.getBoundingClientRect().toJSON(),display:getComputedStyle(el).display,overlay:document.querySelector('.z2c13-sheet,.nf-stage-dialogue')?.className||null,phase:document.querySelector('.stage')?.className}));
+    console.log('ART22B picker entry',JSON.stringify(entry));
+    await menuButton.click({timeout:20000});
+    await demo.locator('.r3-active-deck [data-edit-slot]').first().click();
+    await demo.locator('.r3-picker').waitFor({state:'visible'});
+    const pics=demo.locator('.r3-picker img[data-dish-base]');
+    await demo.waitForFunction(()=>{const p=[...document.querySelectorAll('.r3-picker img[data-dish-base]')];return new Set(p.map(i=>i.dataset.dishBase)).size===4&&p.every(i=>i.complete&&i.naturalWidth===512&&i.parentElement.dataset.artReady==='true')},null,{timeout:15000});
+    for(const [w,h] of [[320,568],[375,667],[390,844],[430,932]]){
+     await demo.setViewportSize({width:w,height:h});
+     const actual=await pics.evaluateAll(es=>es.map(i=>{const a=i.parentElement,c=i.closest('.cb3-craft-card');return {id:i.dataset.dishBase,base:a.dataset.baseTier,rarity:a.dataset.rarity,width:i.getBoundingClientRect().width,svg:getComputedStyle(a.querySelector('svg')).display,filter:getComputedStyle(i).filter,tier:c.className.match(/cb3-tier-(\d)/)?.[1]}}));
+     assert.equal(new Set(actual.map(x=>x.id)).size,4);assert.ok(actual.every(x=>x.width>=60&&x.svg==='none'&&x.tier===x.rarity&&['1','2','3'].includes(x.base)),JSON.stringify(actual));
+     assert.ok(actual.some(x=>x.base==='1'&&x.filter==='none')&&actual.some(x=>x.base==='3'&&x.filter.includes('saturate')));
+     const scroll=await demo.locator('.sheet-body').evaluate(el=>({client:el.clientWidth,scroll:el.scrollWidth}));assert.ok(scroll.scroll<=scroll.client+2,JSON.stringify(scroll));
+     await demo.screenshot({path:out+'/art22b-picker-'+w+'.png'});
+    }
+    // Force a real image decode error; SVG must remain visible.
+    const first=pics.first();await first.evaluate(i=>{i.src='data:image/webp;base64,invalid';});
+    await demo.waitForFunction(()=>{const i=document.querySelector('.r3-picker img[data-dish-base]');return i?.hidden&&getComputedStyle(i.parentElement.querySelector('svg')).display!=='none'},null,{timeout:5000});
+    assert.deepEqual(errors,[]);
+   }finally{await demo.close();}
+  }
  // Use the actual CB3 trial room, not the migrated legacy URL, for each other cookware.
  for(const [v,ids,action] of [['POT',['chicken','mushroom'],'gentle'],['GRILL',['beef','garlic'],'brush'],['STEAM',['cloud_rice','chicken'],'vent']]){
   const q=newGame(15742);q.onboarding.enabled=false;
