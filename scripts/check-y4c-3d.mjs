@@ -745,6 +745,14 @@ if (runWebgl('diner')) { // webgl:noticeboard-events-developer:start
   await page.screenshot({path:out+'/nf09-post-rescue-menu-390.png'});
   await page.locator('.dock [data-act="to-prep"]').click();await page.locator('.stage.prep').waitFor({timeout:15000});await assertDock();
   await page.setViewportSize({width:390,height:844});await assertDock();await page.screenshot({path:out+'/nf09-post-rescue-prep-390.png'});
+  await page.locator('.ui2-room-dock [data-act="ui2-prep"]').click();
+  const prepSheet=page.locator('.z2c13-sheet[data-sheet-kind="ui2-prep"]');await prepSheet.waitFor({state:'visible'});
+  for(const [w,h] of [[320,568],[375,667],[390,844],[430,932]]){
+   await page.setViewportSize({width:w,height:h});
+   const colors=await prepSheet.evaluate(el=>{const color=s=>getComputedStyle(el.querySelector(s)).color;const body=el.querySelector('.sheet-body');return {pressure:color('.kitchen-pressure'),refit:color('.kitchen-refit'),divider:color('.prep-divider'),active:color('.kitchen-choice button.active small'),inactive:color('.kitchen-choice button:not(.active) small'),dishes:[...el.querySelectorAll('.prep-item')].map(b=>({disabled:b.disabled,ink:getComputedStyle(b.querySelector('b')).color})),scrollWidth:body.scrollWidth,width:body.clientWidth};});
+   assert.ok(colors.pressure==='rgb(73, 51, 33)'&&colors.refit===colors.pressure&&colors.divider===colors.pressure&&colors.inactive===colors.pressure&&colors.dishes.every(d=>d.ink===(d.disabled?'rgb(89, 72, 49)':colors.pressure))&&colors.active==='rgb(255, 241, 210)'&&colors.scrollWidth<=colors.width+2,JSON.stringify(colors));
+   await page.screenshot({path:out+'/art22a-prep-'+w+'.png'});
+  }
   assert.deepEqual(errors,[]);
  }finally{await page.close();}
  console.log('NF09 saved post-rescue menu and prep, resident actor, resized viewport, fully visible dock');
@@ -781,7 +789,17 @@ if (runWebgl('diner')) { // webgl:noticeboard-events-developer:start
  }
  const n=newCB3Trial(15741);n.onboarding.enabled=false;n.day=2;n.dining.tableCount=4;for(const k of Object.keys(n.inventory))n.inventory[k]=100;n.phase='service';assert.ok(createService(n));setServicePaused(n,false);
  for(let i=0;i<160&&!n.service.done;i++){if(n.service.breakAt){const e=currentServiceEvent(n);if(e&&n.service.ldEventActive)assert.ok(chooseServiceEvent(n,e.choices[0].id));resumeBreak(n);}tick(n,1);}assert.ok(n.service.done);const report=closeService(n);assert.ok(report.ldEvents.length);
- const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true});try{await page.addInitScript(x=>localStorage.setItem('oddpot-cb3-trial-v1',JSON.stringify(x)),n);await page.goto(url+'?cb3=1',{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>globalThis.__oddpotBuild?.boot==='ready',null,{timeout:25000});await page.locator('[data-t1="continue"]').click();const log=page.locator('[data-ld-event-log]');await log.waitFor({timeout:20000});assert.match(await log.innerText(),new RegExp(report.ldEvents[0].title));}finally{await page.close();}
+ const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true});try{await page.addInitScript(x=>localStorage.setItem('oddpot-cb3-trial-v1',JSON.stringify(x)),n);await page.goto(url+'?cb3=1',{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>globalThis.__oddpotBuild?.boot==='ready',null,{timeout:25000});await page.locator('[data-t1="continue"]').click();const log=page.locator('[data-ld-event-log]');await log.waitFor({timeout:20000});assert.match(await log.innerText(),new RegExp(report.ldEvents[0].title));
+   const stats=page.locator('.z2ed1-result .report-stats');await stats.waitFor({state:'visible'});
+   for(const [w,h] of [[320,568],[375,667],[390,844],[430,932]]){
+    await page.setViewportSize({width:w,height:h});
+    const geometry=await stats.evaluate(el=>{const r=el.getBoundingClientRect(),cells=[...el.children].map(e=>{const q=e.getBoundingClientRect();return {x:q.x,y:q.y,w:q.width,h:q.height,text:e.querySelector('b')?.textContent};});return {w:r.width,cells};});
+    const [income,profit,served,sat]=geometry.cells;
+    assert.ok(income&&profit&&served&&sat&&income.w>=geometry.w-2&&Math.abs(profit.y-served.y)<=1&&Math.abs(served.y-sat.y)<=1&&profit.x<served.x&&served.x<sat.x&&profit.y>income.y,JSON.stringify(geometry));
+    assert.deepEqual(geometry.cells.map(c=>c.text),[String(report.revenue),(report.profit>0?'+':'')+report.profit,report.served+'/'+(report.totalOrders??7),String(report.sat)]);
+    await page.screenshot({path:out+'/art22a-report-'+w+'.png'});
+   }
+  }finally{await page.close();}
  console.log('LD04 live contextual choice at 320/375/390 and actual closing chronicle');
 }
 // LD04BC real seeded offer in morning room, response, actual Cost and earned room models.
