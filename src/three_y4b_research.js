@@ -103,39 +103,8 @@ export function preparationFrame(prep){
  if(!prep||!['WOK','POT','GRILL','STEAM'].includes(prep.type))return null;
  return {type:prep.type,preparing:true,t:0,items:(prep.ids||[]).slice(0,3).map((id,i)=>({id,x:(i-1)*.62,y:0,z:0,rot:0,tone:'idle',progress:0})),action:null,beat:0,p:1,lit:false,lane:null,turn:0,sealed:false,vent:0,smoke:0,baseOnly:true,reduction:1,tilt:0,workbench:{z:1.35,lift:0,clock:0,firstAge:0}};
 }
-// Deterministic, presentation-only cooked portions, not raw inventory models.
-const cookedPalette={
- beef:['slice','#985333','#633522'],chicken:['chunk','#bc773e','#784021'],mushroom:['cap','#b88c67','#775548'],garlic:['chip','#e8c88d','#b58b53'],chili:['pepper','#a51e13','#d84b24'],cabbage:['leaf','#83a24c','#4a7339'],onion:['onion','#e7c98d','#b18550'],potato:['potato','#d4af65','#a47a41'],cloud_rice:['grain','#f0e2b8','#d8c591'],sky_moss:['leaf','#6d9f77','#376e50'],storm_egg:['egg','#f1dfb9','#e6a64f'],sour_bell:['bell','#b4bb70','#6d874a'],gale_core:['crystal','#85c0bd','#527e88'],mushroom_heart:['cap','#9874ad','#d3adc9'],ember_pepper:['pepper','#cf3b15','#e98b38'],tide_sour_pulp:['fruit','#a779a8','#e0a6b9'],starlit_nectar:['nectar','#d7a04b','#eec979']};
-export function platedDishPlan(result){
- const v=result?.cbCandidate;if(!result?.sellable||!v)return null;
- const type=['WOK','POT','GRILL','STEAM'].includes(result.vessel)?result.vessel:'WOK',ids=(v.ingredientIds||result.ids||[]).filter(x=>typeof x==='string').slice(0,3);
- if(!ids.length)return null;
- const rarity=Math.max(1,Math.min(5,Number(v.rarity)||1)),seed=[v.recipeId||result.recipeId||'',...ids].join(':').split('').reduce((n,c)=>(Math.imul(n,31)+c.charCodeAt(0))>>>0,17);
- const portionCount=type==='GRILL'?3:ids.length===2?7:5,parts=[];
- const isSeasoning=id=>['chili','garlic','ember_pepper','starlit_nectar','tide_sour_pulp'].includes(id);
- const riceSteam=type==='STEAM'&&ids.includes('cloud_rice');
- const counts=ids.map(id=>type==='WOK'?(isSeasoning(id)?(ids.every(isSeasoning)?10:9):(ids.length===2?17:12)):riceSteam?(id==='cloud_rice'?16:8):portionCount);
- for(let j=0;j<Math.max(...counts);j++)for(let i=0;i<ids.length;i++){
-  if(j>=counts[i])continue;
-  const id=ids[i],p=cookedPalette[id]||(id.includes('mushroom')?cookedPalette.mushroom:id.includes('pepper')?cookedPalette.chili:['chunk','#c9a26c','#91633d']);
-  const n=j*ids.length+i,a=n*2.39996+(seed%360)*Math.PI/180,r=.20+Math.sqrt((n+.5)/(portionCount*ids.length))*.69;
-  let x=Math.cos(a)*r,z=Math.sin(a)*r*.82,y=type==='POT'?.40:type==='STEAM'?.30:.25;
-  if(type==='GRILL'){x=(i-(ids.length-1)/2)*.47+(j%2?.035:-.035);z=(j-1)*.48;y=.24;}
-  if(type==='STEAM'){
-   if(riceSteam){const rice=id==='cloud_rice',theta=j*2.39996+i*.91+seed%13,spread=(rice?.59:.47)*Math.sqrt((j+.5)/counts[i]);x=Math.cos(theta)*spread;z=Math.sin(theta)*spread*.83;y=rice?.36+(1-spread/.59)*.035:.46+(j%3)*.018;}
-   else{const theta=j*2.39996+i*1.6,spread=.24+.39*Math.sqrt((j+.5)/counts[i]);x=Math.cos(theta)*spread+(i-(ids.length-1)/2)*.18;z=Math.sin(theta)*spread*.82;}
-  }
-  if(type==='WOK'){
-   // Tangled, irregular mound: lower portions support the shorter upper layer.
-   const upper=j>=Math.ceil(counts[i]*.62),k=(j*ids.length+i),phi=k*2.39996+seed%17;
-   const spread=(upper?.34:.77)*Math.sqrt(((k*7+seed%23)%29+2)/31);
-   x=Math.cos(phi)*spread+.045*Math.sin(k*1.7);z=Math.sin(phi)*spread*.87;
-   y=(isSeasoning(id)?.43:upper?.32:.17)+(k%4)*.018;
-  }
-  parts.push({id,shape:p[0],color:p[1],edge:p[2],x,y,z,angle:type==='GRILL'?0:a,scale:type==='WOK'?(isSeasoning(id)?.70:.95)+((seed+n*13)%7)*.045:.84+((seed+n*13)%7)*.045,tilt:type==='WOK'?Math.sin(n*1.71)*.25:0});
- }
- return {type,ids,rarity,first:!!result.firstDiscovery,parts,liquidSurface:type==='POT',sauce:ids.includes('chili')||ids.includes('ember_pepper')?'#b2502c':ids.includes('beef')?'#945a35':ids.includes('mushroom')?'#b48953':'#d1a865',duration:result.firstDiscovery||rarity>=4?1150:650};
-}
+import {platedDishPlan} from './plated_dish_art22a.js?v=art22a';
+export {platedDishPlan};
 export function receiptFrame(result){
  if(!result?.events)return null;
  return {plated:platedDishPlan(result),type:result.vessel||'WOK',success:!!result.sellable,discovery:!!(result.sellable&&result.firstDiscovery),items:result.events.map((e,i)=>({id:e.id,x:Math.cos(i*2.4)*.52,z:Math.sin(i*2.4)*.44,y:0,rot:0,tone:result.doneness?.find(d=>d.id===e.id)?.label==='焦糊'?'bad':result.doneness?.find(d=>d.id===e.id)?.label==='熟透'?'good':'warming'}))};

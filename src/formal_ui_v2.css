@@ -1117,16 +1117,6 @@ html,body,#app{height:min(100dvh,var(--nf09-view-height,100dvh));max-height:min(
 #app .ui2-shell.t3b-hearthcraft[data-ui2-mode=report] .z2ed1-result .z2c10-ledger{
  background:linear-gradient(90deg,#e6d0a7 0,#f5e7c9 8px,#f8edcf 100%)!important;
 }
-#app .ui2-shell.t3b-hearthcraft[data-ui2-mode=report] .z2ed1-result .report-stats{
- grid-template-columns:minmax(0,1fr)!important;gap:0;
-}
-#app .ui2-shell.t3b-hearthcraft[data-ui2-mode=report] .z2ed1-result .report-stats>div{
- grid-column:auto!important;display:flex!important;align-items:center;justify-content:space-between;
- border:0!important;border-bottom:1px solid #c6ac7c!important;text-align:left;
- padding:7px 4px!important;gap:6px;
-}
-#app .ui2-shell.t3b-hearthcraft[data-ui2-mode=report] .z2ed1-result .report-stats>div:first-child b{font-size:27px!important}
-#app .ui2-shell.t3b-hearthcraft[data-ui2-mode=report] .z2ed1-result .report-stats>div:not(:first-child) b{font-size:17px!important}
 #app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-art22-surface=ledger] .detail-row{
  border:0;border-bottom:1px solid #c6ac7c;border-radius:0;background:none;box-shadow:none;
  color:var(--art22-ink);padding:9px 4px;overflow-wrap:anywhere;
@@ -1137,4 +1127,53 @@ html,body,#app{height:min(100dvh,var(--nf09-view-height,100dvh));max-height:min(
 @media(max-width:350px){
  #app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-art22-surface]>.sheet-body{padding:8px 8px 10px 11px!important}
  #app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-art22-surface=menu] .r3-active-deck .cb3-craft-card{grid-template-columns:64px minmax(0,1fr);gap:3px 6px}
+}
+
+/* ART22A · cooked plate preview, truthful rarity, readable prep paper.
+   Keep ART22 material surfaces and restore the accepted pre-ART22 KPI grid. */
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-art22-surface=menu] .r3-active-deck .cb3-craft-card{
+ grid-template-columns:clamp(88px,29vw,120px) minmax(0,1fr);
+ grid-template-areas:"art ribbon" "art name" "art stats" "ingredients ingredients" "affixes affixes";gap:4px 7px;
+}
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-art22-surface=menu] .r3-active-deck .cb3-card-art{height:88px;align-self:stretch}
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-art22-surface=menu] .r3-picker .cb3-card-art{height:84px}
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-art22-surface=menu] .art22a-dish{display:block;width:100%;height:100%;max-height:100%;overflow:hidden}
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-art22-surface=menu] .cb3-tier-1{--dish-tier-ink:#4c4a42;--dish-tier-paper:#e4ddcc}
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-art22-surface=menu] .cb3-tier-2{--dish-tier-ink:#285c37;--dish-tier-paper:#dbe8ce}
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-art22-surface=menu] .cb3-tier-3{--dish-tier-ink:#244f7a;--dish-tier-paper:#d6e5ed}
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-art22-surface=menu] .cb3-tier-4{--dish-tier-ink:#633c81;--dish-tier-paper:#eadbf1}
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-art22-surface=menu] .cb3-tier-5{--dish-tier-ink:#7a4613;--dish-tier-paper:#f7df9c}
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-art22-surface=menu] .cb3-deck .cb3-craft-card{border-top-color:var(--dish-tier-ink,#a58a5c)!important}
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-art22-surface=menu] .cb3-deck .cb3-card-ribbon{
+ background:var(--dish-tier-paper,#e4ddcc)!important;border:1px solid var(--dish-tier-ink,#4c4a42);border-radius:4px;min-height:25px;gap:3px;padding:2px 4px;letter-spacing:0;
+}
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-art22-surface=menu] .cb3-deck .cb3-card-ribbon b{
+ color:var(--dish-tier-ink,#4c4a42)!important;font-size:12px!important;font-weight:850;white-space:nowrap;text-shadow:none;
+}
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-art22-surface=menu] .cb3-deck .cb3-card-ribbon .cb3-cost{min-width:22px;height:22px;font-size:12px}
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-sheet-kind="ui2-prep"] .kitchen-prep-card :is(.kitchen-pressure,.kitchen-refit,.prep-divider){
+ color:#493321!important;text-shadow:none;
+}
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-sheet-kind="ui2-prep"] .kitchen-prep-card .prep-divider{border-top-color:#b99a65}
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-sheet-kind="ui2-prep"] .kitchen-config-head{
+ background:#34523c!important;color:#fff1d2!important;text-shadow:none;
+}
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-sheet-kind="ui2-prep"] .kitchen-config-slot{
+ background:#e9d4a9!important;border-color:#b69a65!important;
+}
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-sheet-kind="ui2-prep"] .kitchen-config-slot .z2b-station-identity :is(b,small),
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-sheet-kind="ui2-prep"] .kitchen-choice button:not(.active) small,
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-sheet-kind="ui2-prep"] .prep-item :is(b,small,strong){
+ color:#493321!important;text-shadow:none;
+}
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-sheet-kind="ui2-prep"] .kitchen-choice button.active small{
+ color:#fff1d2!important;text-shadow:none;
+}
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-sheet-kind="ui2-prep"] .prep-item:disabled{
+ opacity:1;filter:none;background:#e0cda6!important;border-style:dashed!important;
+}
+#app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-sheet-kind="ui2-prep"] .prep-item:disabled :is(b,small,strong){color:#594831!important}
+@media(max-width:350px){
+ #app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-art22-surface=menu] .r3-active-deck .cb3-craft-card{grid-template-columns:84px minmax(0,1fr)}
+ #app .ui2-shell.t3b-hearthcraft .z2c13-sheet[data-art22-surface=menu] .r3-active-deck .cb3-card-art{height:81px}
 }
