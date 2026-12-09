@@ -8,7 +8,7 @@
 | cloud（后续章节） | 13 | 0 | 0 | 0 | 0 | 0 | 13 |
 | 合计 | 55 | 4 | 4 | 4 | 4 | 4 | 47 |
 
-批准/发布覆盖率 4/55 = 7.3%；首章 4/42 = 9.5%。重制/排期 4 含 2 个原候选退回、2 个改配方重排；不计为完成。cloud 是现有源码配方盘点，不代表后续章节产品化或授权启动。首章优先。
+批准/发布覆盖率 4/55 = 7.3%；首章 4/42 = 9.5%。本批 4 张 P1-C R2 候选已完成内部审图，WIP 待玩家母版批准；不计为完成。cloud 是现有源码配方盘点，不代表后续章节产品化或授权启动。首章优先。
 
 ## 统计口径与更新责任
 - 从实际 main `src/cooking_formulas_p1.js`（blob 7501fb936ab5c0d6eb14eccd00b4f0f0c3cb4084）提取 kind=standard 的55条，逐一对应 `src/data.js`（blob 794d3d19bf417921462a0513061a5e3080058a8f）的 RECIPES/name 及生成菜谱 NAMED_LOOKUP；厨具/世界取 CB_FORMULAS 的 vessel/world，而非旧数据 station（蒸菜仍取 STEAM）。不计 alternate/add/其他旧动态菜谱为独立 Base，必须按实际配方相容性保留 SVG fallback，不能用标准 Base 隐瞒主料差异。这里是源码标准配方库存，不代表所有菜已在玩家当前进度解锁。
@@ -22,13 +22,24 @@
 ## P1-C · 下一批修正
 第二批四张未经批准/入库，玩家指出更写实；同尺寸横向对照确认高光、肉纤维、反差偏移。两张配方相容但需风格返工：牛肉土豆煲（POT）、煎菌菇土豆（WOK）。洋葱炒鸡的旧浅盘试片不属于正式 CB3 standard WOK，改为洋葱烩鸡（POT:chicken,onion，深碗）；红椒牛肉浅盘试片对应 WOK:beef,chili 的 alternate（chili_meat 标准是 chicken,chili），不能冒充标准 Base，改为爆炎牛魔锅（WOK:beef,chili,garlic，必须画出蒜片）。后两项为本轮按真实标准配方重新排期的制作决定；旧试片不注册运行资产、不覆盖 P0。四张均须按新增像素锚点与跨批对照门禁制作。
 
+### P1-C R2 · 2026-12-09 待母版批准
+核对正式 CB_FORMULAS 四个 standard：POT:beef,potato；WOK:mushroom,potato；POT:chicken,onion；WOK:beef,chili,garlic。实际取得并查看 P0-C 四张批准 1024 PNG，SHA-256 与 Registry 一致；生成器直接像素条件化未验证。参考以首批定稿为准，克制油光、简化肉纤维与洋葱层纹、保留暖色体积及陶器；无额外食材/文字/特效。
+生成器返回两套四宫格和两张单图，仅选择 gen_id 00018455-e4cb-4cc1-8960-8c8efc3b6e6a 的完整四宫格，其他试片不登记为生产资产。源 RGBA PNG 1448×1086，2008171 bytes，SHA-256 9bac14cc005aba7defe0bdb38a721797e5cefde734776eba90bf79aee0a37c4d。四分区最大连通 alpha>20 主体扩边3px、清除孤立杂点，等比缩放居中至1024 PNG（非原生1024单图），再输出512 WebP quality90，实际重新解码 alpha 0/255，主体长边82.0–82.3%。同尺度四张定稿与四张候选实际深浅底、32/48/64px 对照已目视查看；未施加整体调色或模糊。内部判断风格与配方可进入玩家审核；两道暖棕色炖菜32px辨识需关注，未实机验证。
+| recipeId | 原裁块 | WebP bytes | SHA-256 WebP | SHA-256 PNG |
+| --- | --- | ---: | --- | --- |
+| pot_beef_potato | 571×518 | 50092 | 9bb5bcc1ebb4894e9bdf08765ee5e42b9a9379f5c10fb8cda87a6aa520cf079a | 6e751f52c516fb8230e24c66719d90f200612f2153c1f1a7512d82f80cfaebd3 |
+| mix_wok_mushroom_potato | 642×512 | 45164 | ea24f1c9a0e15b5d15937e5dec803b3216285d089a8594faa45d75432bfa773d | 6f6a521b26e3308a4d6405a64327420ad1bb57f070d477229b052bfc72509c98 |
+| onion_chicken | 567×522 | 50950 | 1112c1ba22a9eb5143e569740520ad1a0eb9c8a3b7d5957f63de19c1ba50ea94 | 7112e99b78c86923e08c1029b671f6d20fdabd19d3d4017104edc645c3e62c12 |
+| flame_beef | 644×518 | 45688 | 54b739ba6ad26729a1f6fe238fcd57cc354b6244e86d6b6bac8d6079c4618e1e | 75ae6f30e4a1939addd1a7846ddc59a7d082ee84f08d3fb3308874e5fd0fc8f1 |
+WIP，四张候选共191894 bytes；尚未玩家批准、正式 Drive 中转、二进制入库或接入游戏。独立许可审查未验证。先审图再登记 Registry 正式来源与传输证据；P0 不动。
+
 ## 逐菜追踪
 状态为 2026-12-09 快照。标准 formulaId = recipeId + @ + 下表标准食材（源码排序）。计划运行路径 assets/dishes/<recipeId>.webp；未入库者不宣称该文件存在。
 
 ### hearth · WOK（18）
 | Recipe ID | 菜名 | 标准食材 | 批次 | 美术 | 开发 | 实机 |
 | --- | --- | --- | --- | --- | --- | --- |
-| flame_beef | 爆炎牛魔锅 | beef,chili,garlic | P1-C | requested | — | — |
+| flame_beef | 爆炎牛魔锅 | beef,chili,garlic | P1-C | wip | — | — |
 | ember_pepper_wok | 熔心喷火牛 | beef,ember_pepper,garlic | — | backlog | — | — |
 | garlic_beef | 焦香蒜牛 | beef,garlic | — | backlog | — | — |
 | mix_wok_beef_mushroom | 菌香牛肉 | beef,mushroom | — | backlog | — | — |
@@ -45,19 +56,19 @@
 | chili_potato | 爆辣脆薯 | chili,potato | — | backlog | — | — |
 | mushroom_stir | 幽光菌锅舞 | garlic,mushroom | P0-C | staged | published | 玩家确认 |
 | mushroom_heart_wok | 菌心爆香 | garlic,mushroom_heart | — | backlog | — | — |
-| mix_wok_mushroom_potato | 煎菌菇土豆 | mushroom,potato | P1-C | rework | — | — |
+| mix_wok_mushroom_potato | 煎菌菇土豆 | mushroom,potato | P1-C | wip | — | — |
 
 ### hearth · POT（14）
 | Recipe ID | 菜名 | 标准食材 | 批次 | 美术 | 开发 | 实机 |
 | --- | --- | --- | --- | --- | --- | --- |
 | mix_pot_beef_mushroom | 菌香炖牛肉 | beef,mushroom | — | backlog | — | — |
 | pot_beef_onion | 洋葱炖牛肉 | beef,onion | — | backlog | — | — |
-| pot_beef_potato | 牛肉土豆煲 | beef,potato | P1-C | rework | — | — |
+| pot_beef_potato | 牛肉土豆煲 | beef,potato | P1-C | wip | — | — |
 | mix_pot_garlic_cabbage | 蒜香菜汤 | cabbage,garlic | — | backlog | — | — |
 | ember_pepper_pot | 火山焖鸡 | chicken,ember_pepper,potato | — | backlog | — | — |
 | chicken_stew | 咕噜菌雾鸡 | chicken,mushroom | P0-C | staged | published | 玩家确认 |
 | mushroom_heart_pot | 菌王吐息浓汤 | chicken,mushroom,mushroom_heart | — | backlog | — | — |
-| onion_chicken | 洋葱烩鸡 | chicken,onion | P1-C | requested | — | — |
+| onion_chicken | 洋葱烩鸡 | chicken,onion | P1-C | wip | — | — |
 | nectar_chicken_pot | 星露蜜焖鸡 | chicken,onion,starlit_nectar | — | backlog | — | — |
 | mix_pot_chicken_potato | 鸡肉土豆煲 | chicken,potato | — | backlog | — | — |
 | pot_mushroom_onion | 洋葱菌菇汤 | mushroom,onion | — | backlog | — | — |
