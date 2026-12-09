@@ -6,10 +6,10 @@
 | Kett/阿米/伯罗/啵啵 | [角色SOP](../../ODDPOT_CHARACTER_ART_PIPELINE.md) 历史证据 |
 | 阿火/小芽/小炭 | [NF03A1](../../NF03A1_CORE_CREW_PORTRAITS.md) 批准素材来源/staging |
 | 17种食材 | [ART20](../../ART20_INGREDIENT_ART_SPEC.md) 同源生成记录 |
-| 四张料理Base | [队列](PRODUCTION_QUEUE.md) A 版 WIP [历史候选](https://github.com/mastercook777/Oddpot-Kitchen/blob/art/p0-dish-base-20261209/docs/art/production/ASSET_REGISTRY.md)，未批准/未中转；C 方向获确认，正式 C 候选 WIP，四张已生成并本地预检，未批准/未入库 |
+| 四张料理Base | [队列](PRODUCTION_QUEUE.md) A 版 WIP [历史候选](https://github.com/mastercook777/Oddpot-Kitchen/blob/art/p0-dish-base-20261209/docs/art/production/ASSET_REGISTRY.md)，未批准/未中转；C 方向获确认，正式 C 四张母版获玩家批准，已归档并 staged，未接入/发布 |
 本表为现有资产索引及新资产登记模板，不替代既有manifest；本L0不重新核实历史逐项上线状态。
 
-## P0 C · 2026-12-09 · WIP
+## P0 C · 2026-12-09 · APPROVED / STAGED
 遵循 main e653da7 的方向 C 规范；参考实际批准立绘 rabbit/boar artRevision 2（素材源 commit 7c32d2a125c63c59cb620ce2adfe3b3897cad37b，实际路径 assets/portraits/rabbit_bust_neutral_v1.webp、boar_bust_neutral_v1.webp；blob 491c51cd64038fb8d010944eee48b9bf7399be1a / 88ee0fca6f73f480b69293478ac06175b57bc5a1）及 main src/ingredient_icon_art20.js 中 chicken/garlic/mushroom/cabbage 的实际 WebP 像素。均已目视查阅；生成器是否直接像素条件化未验证。提示：方向 C 暖色厚涂大色块、克制纸感/油光、约45°、左上光、统一手作奶油釉陶器和真实标准配方；无额外食材/特效/文字。ImageGen 源 gen_id 6a32261d-0022-4346-8487-eabcc7a52495，文件 file_00000000d5788211821b2fc1bdd51523，1448×1086 RGBA PNG，2191031 bytes，SHA256 e7a3ed362c851b617a47070071d97dd004260f74191e572ae0bcc7ed2c68ed79。四宫格切分：alpha>20 最大四连通主体，各自扩边3px保留软边，清除孤立杂点，等比居中至1024 PNG，非原生1024单图；512 WebP quality90，解码 RGBA alpha 0/255，alpha>20 bbox 长边424px（82.8%）。实际深浅底及32/48/64px预览已查看；未实机测试。生成来源已记录，独立许可未核验。
 
 | recipeId | 标准 formulaId 后缀 | 原裁块 | 512 WebP bytes | SHA256 WebP | SHA256 1024 PNG |
@@ -19,4 +19,17 @@
 | mushroom_stir | mushroom_stir@garlic,mushroom | 633×494 | 53568 | 85c325293c913478bb82c45aabcfbd8a70be343a8e78a347e77082692968edca | 499b77128c1b4e2cde0e33fe95add4bb12d4d7bb6f0abfdb894daa50ccfb646f |
 | veg_stir | veg_stir@cabbage,mushroom | 641×497 | 53010 | cef34fe2a7e283427d54666e42cd9d1d385293e3c3f389d3988b0fe546e97176 | cb03ee05a7255f16d50809d32235cbad4eaa865b482db13a5f81f1847cc03b29 |
 
-候选运行路径 assets/dishes/<recipeId>.webp，尚不存在。消费者计划为菜单/替换候选；配方不相容保留真实装盘 SVG fallback。A 版不替换、不复用。母版 WIP 待批准；Drive ID、GitHub 二进制回读、合并/发布及实机验收均未发生。批准后按 SOP 中转原图、母版、提示及运行文件并回读验证。游戏逻辑及研发3D冻结。
+运行路径 assets/dishes/<recipeId>.webp，已存在于素材分支。消费者计划为菜单/替换候选；配方不相容保留真实装盘 SVG fallback。A 版不替换、不复用。玩家于 2026-12-09 明确批准本批四张母版，全部冻结；已完成以下 Drive 中转及 GitHub 真实二进制回读。未合入 main、未接入/发布、未实机验收。游戏逻辑及研发3D冻结。
+
+### P0 C 批次 · 批准和暂存证据（2026-12-09）
+- 玩家批准：「这版可以，我觉得可以通过了」。沿用 C 版候选原始字节，不重新生成、不覆盖批准母版。素材分支 `art/p0-dish-base-c-20261209`；资产提交 [8199ee5](https://github.com/mastercook777/Oddpot-Kitchen/commit/8199ee55e6ffecdbc68f4e6c670b409e4bae7a8d)，tree 7381761c28cd417bfc2b4edff8c6cc1d49aa5e5d。
+- Drive 原图 [source.png](https://drive.google.com/file/d/1Ky9fZwGwRCrtJ0kSQdVGABTKKroFrxPK/view)；[PROMPTS.md](https://drive.google.com/file/d/1_e8pFiO5_E0cebTZCWD36gcyuo77ZETK/view)（实际生产指导，非可验证隐藏生成器 prompt；SHA256 3925475b4af384f19814fd5b987b965e52defd229ee5014b35448c8a8ac7db8f）。所有文件位于原 [项目目录](https://drive.google.com/drive/folders/1ov27TtoRSNvxLe7C8RDsKqJYOkzN7_oe)，唯一命名 Oddpot_P0C_20261209_*；未创建子目录、未变更权限。
+
+| Recipe ID | 1024 PNG Drive ID | 512 WebP Drive ID | Git blob SHA-1 |
+| --- | --- | --- | --- |
+| mix_wok_chicken_garlic | 1pkSrCWLE2VE9r8s8AhpOcIbYlvM-fAxU | 1ZPPcy2pBfjsKSesUmOqb-w-rhxSHQZPV | 8bf99ef4105ea989adc742aaa0bb4f2cfd4c69c3 |
+| chicken_stew | 11-UiCSZ0mrIGz8XizrTM4n0iJntI3HAJ | 13amhSg6h3QqmW5RrhSM4dq9yzJ8VUmmR | 2cff572ea038021a8a0aefd3e6a1ff148f6534ce |
+| mushroom_stir | 197ZRkRvB9DjaTUxqjo3Gc1rG0CjpTYHy | 1_oNDIeaI0cj8fjBVCSAajeVZUD8yLczJ | be44848e2096ce6ada13917e34735530748b0e7f |
+| veg_stir | 1GixlhZ3tkg5SinGaMV9e815aw7dDZiEE | 1zg_PzXpUakXF_X5SGbzH1iXbOQQxsxzh | ccf1d63bc16b3e1858bde60ee96795406897ad46 |
+
+- 传输核验：10/10 Drive 原始回读与本地批准文件逐字节相同；四张 Drive WebP 实际解码 512×512 RGBA、alpha 0/255，SHA256 与上表相同，Git blob SHA-1 与本地计算一致。GitHub 四个路径实际 base64 回读与各 Drive 原始 base64 完全一致（4/4），总运行资产 216448 bytes。状态 staged；消费者接入、fallback、离线同步、实际视口和正式发布由开发端验证。32px 鸡肉菜辨识问题仍保留为实机关注项。无游戏逻辑、研发 3D 或品质渲染改动。
