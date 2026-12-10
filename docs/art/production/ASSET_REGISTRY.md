@@ -95,3 +95,30 @@ Drive 原项目目录，唯一前缀 Oddpot_P2CR2_20261209_，不变更权限。
 | cross_batch_review.png | 1brY4RmeoHvKJsJnLwKufTg3jqBAda_0K | d549dc96e121f7201ac92534eaca0e00e4af5876243a3ab19232441b10198caa |
 
 PROMPTS.md 为实际制作指导，并非隐藏生成器 prompt。开发端待 P1–P4 集中接入后验证并更新 Tracker。
+
+## P3-C · APPROVED / STAGED · 独立生图哑光批次
+2026-12-10 玩家上传独立生图聊天产出的四张 WebP 并明确授权入库；全批通过美术审图。源文件均为1254×1254 RGBA WebP（非原生PNG），源字节原样归档，实际执行主体 alpha>20 连通区域清理、等比居中1024 PNG、512 WebP q90；未生成式编辑、未调色。四张运行图实际解码 alpha 0/255、主体长边420px（82.03%）；P0/P2 八张实际批准PNG哈希与 Registry 一致，已进行同尺度、深浅底、32/48/64px并排审查。低油光与风格一致性成立；菌菇及洋葱排列稍规整属已接受小瑕疵，深底与小尺寸仍待实机验证。新聊天+哑光指导的组合经本批实际产出验证可用，但未进行有效独立控制变量实验，无法归因单个因素；外部生图聊天真实生成ID、隐藏提示词及参考图实际条件化不可核验。Drive 15/15 文件实际回读与本地逐字节一致；GitHub 4/4 运行图回读与Drive base64一致且blob哈希匹配。总157904 bytes。素材提交 [fc715e0](https://github.com/mastercook777/Oddpot-Kitchen/commit/fc715e033d985705f214ed308169c751c499d091)，未接入/发布；独立许可审查未验证。
+素材分支 art/p3-c-approved-20261210；tree 9c8d65a3e1015f11b0c6d45ac2da92253ccd30d4。运行路径 assets/dishes/<recipeId>.webp，仅标准配方匹配，其他配方保持 SVG fallback。原始输入为用户上传的独立WebP，不冒称原生PNG或已知gen_id。
+
+| recipeId | GRILL formulaId | 源 WebP Drive ID | 1024 PNG Drive ID | 512 WebP Drive ID | bytes |
+| --- | --- | --- | --- | --- | ---: |
+| grill_fire_beef | grill_fire_beef@beef,chili | 1Jwacavpi1xQL6g_wcQFGaYo1f1D69_Dx | 1xgdUAUFJ2QEs5l3qXc_iLQaN8LKzEiD1 | 1KF5LsGNt57ts8YT0VZEqtzOfAZxCeBqL | 39648 |
+| grill_sweet_chicken | grill_sweet_chicken@chicken,onion | 1AZYfJaa1N4vna6ZU7tWDCHRTwJE2aLf1 | 1IFK5n3VPBrEZ9oyU3iCJqfvk1wpjA5qe | 1DPmhbXQHzNi1FdrPnkkN0dz5VDTaYZ2p | 38038 |
+| grill_forest_beef | grill_forest_beef@beef,mushroom | 1-4soBBcBWD4otjqZ5-VU-en9UiQ1r8rC | 1o8FQVvxzACmXpIjGDLKYZVRn2wbyN1H0 | 1jCo06jxbVdzChRLgWf-IJEepeKT76ebD | 38048 |
+| grill_garlic_cabbage | grill_garlic_cabbage@cabbage,garlic | 1m4Q_YH7K0QOZq3ayQrxhFmdi5qgU0dfG | 1OOGhBh3im_OOBqbLjwYLk-8oYqPCzrN4 | 1YIUraK-wLGgko5iM1sds-r9eKgsxpQw- | 42170 |
+
+| recipeId | SHA-256 源 WebP | SHA-256 PNG | SHA-256 运行 WebP | Git blob SHA-1 |
+| --- | --- | --- | --- | --- |
+| grill_fire_beef | 998ac94c9771aa96f42dcc3e93d87d8171d069776561792b0bad3edeb06dbff3 | e839ad27c1b4fe52bbab256cf412ecae5dc08db354e45c8d35c7690aa220cccc | 52a45c3e58023a7469c7977d25111c15d1b9f38c2889c00218c75921782895e3 | f15801f62ce6d962445789c88cb91d2bfa4241cd |
+| grill_sweet_chicken | 7fd08031e10efae84981d0a2278b8ba31b400b31aa953962cfb4e83b4a443533 | 915986e199d07c82b0ba00c7f9b0ba8cc023cace0a789e2133ae50e8cb625078 | 55321eea766c8e5f2c846fab79fb1a0ef7fc42101415dec4ad8ab66ce78b84b1 | 55cbd010bce5800ad2c96921e2b1c072febfa7d4 |
+| grill_forest_beef | 01fec25d6c6532cfa45712395f472241d4ee3a61a9c0f89be4c7bb0ecd0516d9 | f58c5d73a7bade7554457f439abbf1efd9e6745c45a419d7c5c1f486b2cc2cc0 | a8824738bd5e9189fa11548075320c07157ca315c0070c1857ea517f16257ad6 | 46c574af72a9155bde761ee2e61ca635b4fe7ced |
+| grill_garlic_cabbage | 9914666764a459365bf7fc308d4059f41564780500b29ca1b8509038ac6ef58b | 6d67f188524fa1d7efbd5d94f40c370b6e03ed98653eee1dc0abd7907ae6ad99 | 2f44944d3bb2791a7291bd1310d79f18b6ad9971ba40190dd3e4e3a2f1dacb2c | 83475650f16a6847acdcaeead054a934cc8639fd |
+
+Drive 原项目目录，唯一前缀 Oddpot_P3C_20261210_，未变更权限。辅助归档：
+| 文件 | Drive ID | SHA-256 |
+| --- | --- | --- |
+| PROMPTS.md | 1tejCYMui30jqESNk16Rzg1YgEMbXbGbB | c19dfd1b0da9d642816721327d8529c12655942b9ebe80c51fe6fb1f53336a46 |
+| manifest.json | 19NTFrG-D5A7ilB00KfrqFyYx49daudWK | 7b1673970dffd36f7330b4689cefdc6c9f9d1796bdb3abaffce413a0df575bcd |
+| cross_batch_review.png | 1yA44951tjYPtkQVylORMXtymIxHgBT1C | 8a5a5c2fcea4fa70ca3166693fd7f9f7b4d532fc2c38064a652df574b9fb76ed |
+
+PROMPTS.md 仅记录提供给用户的制作指导，而非外部生成器隐藏提示词。P0–P2 未变更；P3批准图可作为后续哑光补充参考，开发接入后补实机证据。
