@@ -4,11 +4,11 @@
 ## Dashboard
 | 范围 | 总数 | 母版批准 | staged 及以上 | published | 玩家实机确认 | 本批重制/排期 | 未排期 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| hearth（首章） | 42 | 12 | 12 | 4 | 4 | 4 | 26 |
+| hearth（首章） | 42 | 16 | 16 | 4 | 4 | 0 | 26 |
 | cloud（后续章节） | 13 | 0 | 0 | 0 | 0 | 0 | 13 |
-| 合计 | 55 | 12 | 12 | 4 | 4 | 4 | 39 |
+| 合计 | 55 | 16 | 16 | 4 | 4 | 0 | 39 |
 
-批准及入库覆盖率 12/55 = 21.8%；首章 12/42 = 28.6%。发布/实机确认仍为 4/55 = 7.3%，首章 4/42 = 9.5%。P1-C R2 与 P2-C R2 共八张已批准并 staged，待集中接入；距 P1–P4 16 张目标尚需八张。cloud 是现有源码配方盘点，不代表后续章节产品化或授权启动。首章优先。
+批准及入库覆盖率 16/55 = 29.1%；首章 16/42 = 38.1%。发布/实机确认仍为 4/55 = 7.3%，首章 4/42 = 9.5%。P1-C、P2-C、P3-C 共十二张已批准并 staged，待集中接入；距 P1–P4 16 张目标尚需四张。GRILL 8/10 已完成美术。cloud 是现有源码配方盘点，不代表后续章节产品化或授权启动。首章优先。
 
 ## 统计口径与更新责任
 - 从实际 main `src/cooking_formulas_p1.js`（blob 7501fb936ab5c0d6eb14eccd00b4f0f0c3cb4084）提取 kind=standard 的55条，逐一对应 `src/data.js`（blob 794d3d19bf417921462a0513061a5e3080058a8f）的 RECIPES/name 及生成菜谱 NAMED_LOOKUP；厨具/世界取 CB_FORMULAS 的 vessel/world，而非旧数据 station（蒸菜仍取 STEAM）。不计 alternate/add/其他旧动态菜谱为独立 Base，必须按实际配方相容性保留 SVG fallback，不能用标准 Base 隐瞒主料差异。这里是源码标准配方库存，不代表所有菜已在玩家当前进度解锁。
@@ -48,11 +48,15 @@
 玩家明确批准回退至低油光 R2（gen_id 02081ecb-93e2-4edd-8649-c41775a1892a），拒绝后续蘑菇重复感修订 46fa7d01-52c0-458a-a068-4d20760ee820。未再次生成或整体调色；原图 1448×1086 RGBA、1880188 bytes，SHA-256 b386e7d657a1fe3e18e7d54673ddde2c0e08054e901bc59e9d7695f279cf0b87。切分等比居中至1024 PNG（非原生独立图），512 WebP，回读实际解码 RGBA、alpha 0/255、主体长边81.64–81.84%。P0-C 实际参考及跨批对照已查看，生成器直接像素条件化未验证。保留用户接受的轻微蘑菇重复感，深底盘缘与小图辨识仍待实机验证。Drive 12/12 回读文件与本地逐字节相同，GitHub 4/4 运行文件回读与 Drive base64 完全相同。运行图共145284 bytes；素材提交 [a57e741](https://github.com/mastercook777/Oddpot-Kitchen/tree/a57e7415abf9ec5dd7fdfc6d90d84995271ac352/assets/dishes)，未接入/发布。独立许可审查未验证。
 详见 [Registry](ASSET_REGISTRY.md)；P2-C 四张冻结为 GRILL 类别补充锚点。
 
-## P3-C · 2026-12-10 整批退回
+## P3-C · 历史失败批次（2026-12-10）
 炭火椒牛串、幽光牛菌串、蒜香卷卷串、琥珀烤鸡串四张初版试片及随后两张局部重绘均未获母版批准。用户指出连续修图不成立，改为不满意即整批重新绘制。保留历史，不使用为生成参考、不跨轮拼批、不入库。以 P0-C/P2-C R2 实际批准图像为锚点，四张重新生成；注意油光、不同食材自然变形、摆盘节奏差异。P0–P2 已批准12张不动。
 
+### P3-C · 独立生图批次 APPROVED / STAGED
+2026-12-10 玩家上传独立生图聊天产出的四张 WebP 并明确授权入库；全批通过美术审图。源文件均为1254×1254 RGBA WebP（非原生PNG），源字节原样归档，实际执行主体 alpha>20 连通区域清理、等比居中1024 PNG、512 WebP q90；未生成式编辑、未调色。四张运行图实际解码 alpha 0/255、主体长边420px（82.03%）；P0/P2 八张实际批准PNG哈希与 Registry 一致，已进行同尺度、深浅底、32/48/64px并排审查。低油光与风格一致性成立；菌菇及洋葱排列稍规整属已接受小瑕疵，深底与小尺寸仍待实机验证。新聊天+哑光指导的组合经本批实际产出验证可用，但未进行有效独立控制变量实验，无法归因单个因素；外部生图聊天真实生成ID、隐藏提示词及参考图实际条件化不可核验。Drive 15/15 文件实际回读与本地逐字节一致；GitHub 4/4 运行图回读与Drive base64一致且blob哈希匹配。总157904 bytes。素材提交 [fc715e0](https://github.com/mastercook777/Oddpot-Kitchen/commit/fc715e033d985705f214ed308169c751c499d091)，未接入/发布；独立许可审查未验证。
+完整来源、Drive ID与哈希见 [Registry](ASSET_REGISTRY.md)。
+
 ## 逐菜追踪
-状态为 2026-12-09 快照。标准 formulaId = recipeId + @ + 下表标准食材（源码排序）。计划运行路径 assets/dishes/<recipeId>.webp；未入库者不宣称该文件存在。
+状态为 2026-12-10 快照。标准 formulaId = recipeId + @ + 下表标准食材（源码排序）。计划运行路径 assets/dishes/<recipeId>.webp；未入库者不宣称该文件存在。
 
 ### hearth · WOK（18）
 | Recipe ID | 菜名 | 标准食材 | 批次 | 美术 | 开发 | 实机 |
@@ -97,13 +101,13 @@
 ### hearth · GRILL（10）
 | Recipe ID | 菜名 | 标准食材 | 批次 | 美术 | 开发 | 实机 |
 | --- | --- | --- | --- | --- | --- | --- |
-| grill_fire_beef | 炭火椒牛串 | beef,chili | P3-C | rework | — | — |
+| grill_fire_beef | 炭火椒牛串 | beef,chili | P3-C | staged | — | — |
 | grill_beef | 野牛蒜香串 | beef,garlic | P2-C | staged | — | — |
-| grill_forest_beef | 幽光牛菌串 | beef,mushroom | P3-C | rework | — | — |
-| grill_garlic_cabbage | 蒜香卷卷串 | cabbage,garlic | P3-C | rework | — | — |
+| grill_forest_beef | 幽光牛菌串 | beef,mushroom | P3-C | staged | — | — |
+| grill_garlic_cabbage | 蒜香卷卷串 | cabbage,garlic | P3-C | staged | — | — |
 | grill_vegetable | 林野菌蔬串 | cabbage,mushroom,onion | P2-C | staged | — | — |
 | grill_chicken | 火椒烤鸡串 | chicken,chili | P2-C | staged | — | — |
-| grill_sweet_chicken | 琥珀烤鸡串 | chicken,onion | P3-C | rework | — | — |
+| grill_sweet_chicken | 琥珀烤鸡串 | chicken,onion | P3-C | staged | — | — |
 | grill_hearty_chicken | 咕咕烤薯串 | chicken,potato | — | backlog | — | — |
 | grill_fire_potato | 火椒烤薯串 | chili,potato | — | backlog | — | — |
 | grill_garlic_mushroom | 蒜香菌菇串 | garlic,mushroom | P2-C | staged | — | — |
