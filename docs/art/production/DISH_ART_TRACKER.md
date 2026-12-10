@@ -4,9 +4,9 @@
 ## Dashboard
 | 范围 | 总数 | 母版批准 | staged 及以上 | published | 玩家实机确认 | 本批重制/排期 | 未排期 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| hearth（首章） | 42 | 16 | 16 | 4 | 4 | 0 | 26 |
+| hearth（首章） | 42 | 16 | 16 | 4 | 4 | 4 | 22 |
 | cloud（后续章节） | 13 | 0 | 0 | 0 | 0 | 0 | 13 |
-| 合计 | 55 | 16 | 16 | 4 | 4 | 0 | 39 |
+| 合计 | 55 | 16 | 16 | 4 | 4 | 4 | 35 |
 
 批准及入库覆盖率 16/55 = 29.1%；首章 16/42 = 38.1%。发布/实机确认仍为 4/55 = 7.3%，首章 4/42 = 9.5%。P1-C、P2-C、P3-C 共十二张已批准并 staged，待集中接入；距 P1–P4 16 张目标尚需四张。GRILL 8/10 已完成美术。cloud 是现有源码配方盘点，不代表后续章节产品化或授权启动。首章优先。
 
@@ -55,6 +55,9 @@
 2026-12-10 玩家上传独立生图聊天产出的四张 WebP 并明确授权入库；全批通过美术审图。源文件均为1254×1254 RGBA WebP（非原生PNG），源字节原样归档，实际执行主体 alpha>20 连通区域清理、等比居中1024 PNG、512 WebP q90；未生成式编辑、未调色。四张运行图实际解码 alpha 0/255、主体长边420px（82.03%）；P0/P2 八张实际批准PNG哈希与 Registry 一致，已进行同尺度、深浅底、32/48/64px并排审查。低油光与风格一致性成立；菌菇及洋葱排列稍规整属已接受小瑕疵，深底与小尺寸仍待实机验证。新聊天+哑光指导的组合经本批实际产出验证可用，但未进行有效独立控制变量实验，无法归因单个因素；外部生图聊天真实生成ID、隐藏提示词及参考图实际条件化不可核验。Drive 15/15 文件实际回读与本地逐字节一致；GitHub 4/4 运行图回读与Drive base64一致且blob哈希匹配。总157904 bytes。素材提交 [fc715e0](https://github.com/mastercook777/Oddpot-Kitchen/commit/fc715e033d985705f214ed308169c751c499d091)，未接入/发布；独立许可审查未验证。
 完整来源、Drive ID与哈希见 [Registry](ASSET_REGISTRY.md)。
 
+## P4-C · 2026-12-10 领单 / requested
+用户授权继续生产。已核对 main CB_FORMULAS standard：GRILL:chicken,potato（grill_hearty_chicken）、GRILL:chili,potato（grill_fire_potato）、WOK:beef,garlic（garlic_beef）、WOK:beef,mushroom（mix_wok_beef_mushroom）。四张进入独立生图工作室待生成；管理端已制作 P0 四张+P1 两张炒菜、P2/P3 八张烧烤实际批准 PNG 的参考图集，14张源图哈希与批准记录一致；P3哑光为材质上限，按类别使用正式器皿，土豆与鸡肉靠形态色彩区分。仅提供批准参考和精炼生产指令，不使用失败图；未生成、未审核、未入库。四张批准并 staged 后达到 P1–P4 16道集中接入目标，烧烤美术10/10。
+
 ## 逐菜追踪
 状态为 2026-12-10 快照。标准 formulaId = recipeId + @ + 下表标准食材（源码排序）。计划运行路径 assets/dishes/<recipeId>.webp；未入库者不宣称该文件存在。
 
@@ -63,8 +66,8 @@
 | --- | --- | --- | --- | --- | --- | --- |
 | flame_beef | 爆炎牛魔锅 | beef,chili,garlic | P1-C | staged | — | — |
 | ember_pepper_wok | 熔心喷火牛 | beef,ember_pepper,garlic | — | backlog | — | — |
-| garlic_beef | 焦香蒜牛 | beef,garlic | — | backlog | — | — |
-| mix_wok_beef_mushroom | 菌香牛肉 | beef,mushroom | — | backlog | — | — |
+| garlic_beef | 焦香蒜牛 | beef,garlic | P4-C | requested | — | — |
+| mix_wok_beef_mushroom | 菌香牛肉 | beef,mushroom | P4-C | requested | — | — |
 | wok_beef_onion | 葱爆牛肉 | beef,onion | — | backlog | — | — |
 | wok_garlic_cabbage | 蒜香包菜 | cabbage,garlic | — | backlog | — | — |
 | veg_stir | 月光跳跳蔬 | cabbage,mushroom | P0-C | staged | published | 玩家确认 |
@@ -108,8 +111,8 @@
 | grill_vegetable | 林野菌蔬串 | cabbage,mushroom,onion | P2-C | staged | — | — |
 | grill_chicken | 火椒烤鸡串 | chicken,chili | P2-C | staged | — | — |
 | grill_sweet_chicken | 琥珀烤鸡串 | chicken,onion | P3-C | staged | — | — |
-| grill_hearty_chicken | 咕咕烤薯串 | chicken,potato | — | backlog | — | — |
-| grill_fire_potato | 火椒烤薯串 | chili,potato | — | backlog | — | — |
+| grill_hearty_chicken | 咕咕烤薯串 | chicken,potato | P4-C | requested | — | — |
+| grill_fire_potato | 火椒烤薯串 | chili,potato | P4-C | requested | — | — |
 | grill_garlic_mushroom | 蒜香菌菇串 | garlic,mushroom | P2-C | staged | — | — |
 
 ### cloud · WOK（4）
