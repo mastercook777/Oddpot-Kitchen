@@ -1293,3 +1293,7 @@ html,body,#app{height:min(100dvh,var(--nf09-view-height,100dvh));max-height:min(
 #app .cb3-atlas-grid button{min-height:108px}
 #app .cb3-craft-grid .cb3-card-art{height:clamp(90px,27vw,126px)}
 #app .v101-premium-summary .art22d-thumb,#app .v010-premium-meta .art22d-thumb{width:58px;height:58px}
+
+#app .art22d-report-row{display:flex;align-items:center;gap:6px}
+#app .art22d-report-row>.art22d-thumb{width:48px;height:48px}
+#app .art22d-report-row>div{min-width:0;flex:1}

@@ -2,6 +2,9 @@
 
 **美术生产入口：** [Art Pipeline 2.0](art/README.md) · [首批料理需求](art/production/PRODUCTION_QUEUE.md)。2D/3D/技术美术分工、沿用Drive中转；仅L0文档治理，不代表游戏版本或资产变更。
 
+## ART22D · 20张料理插画集中接入（候选）
+[规格](ART22D_DISH_INTEGRATION_SPEC.md)：P1–P4十六张批准图，菜单/备餐/图鉴/收藏/特供/便当/日报同源；待 L2。ART22C 已获玩家验收。
+
 ## ART22C · 正式菜牌与品质卡精修（候选）
 [规格](ART22C_MENU_CARD_SPEC.md)：用户认可 C 版料理图片，统一正式菜单和候选卡的五档色材、全宽品质抬头，正式菜牌恢复真实网格，保留规则和已批准图片。待完整 L2/实机验收。
 
