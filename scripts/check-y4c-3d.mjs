@@ -1215,10 +1215,11 @@ if (runWebgl('journey')) { // webgl:formal-first-day-cookware-and-camera:start
    const fixture=newCB3Trial(15742);fixture.onboarding.enabled=false;fixture.phase='menu';
    // This disposable menu fixture is post-tutorial; the actual day-one dialogue is covered above.
    fixture.nfStory={version:1,completed:['hearth.day1.opening','hearth.day1.departure','hearth.day1.research','hearth.day1.menu'],active:null};
-   const recipes=[['WOK',['chicken','garlic']],['POT',['chicken','mushroom']],['WOK',['garlic','mushroom']],['WOK',['cabbage','mushroom']]];
+   const recipes=[["WOK",["chicken","garlic"]],["POT",["chicken","mushroom"]],["WOK",["garlic","mushroom"]],["WOK",["cabbage","mushroom"]],["POT",["beef","potato"]],["WOK",["mushroom","potato"]],["POT",["chicken","onion"]],["WOK",["beef","chili","garlic"]],["GRILL",["beef","garlic"]],["GRILL",["chicken","chili"]],["GRILL",["garlic","mushroom"]],["GRILL",["cabbage","mushroom","onion"]],["GRILL",["beef","chili"]],["GRILL",["beef","mushroom"]],["GRILL",["cabbage","garlic"]],["GRILL",["chicken","onion"]],["WOK",["beef","mushroom"]],["WOK",["beef","garlic"]],["GRILL",["chili","potato"]],["GRILL",["chicken","potato"]]];
+   fixture.kitchen.grillOwned=true;
    for(const [vessel,ids] of recipes){
     const f=resolveCBFormula(ids,vessel,'hearth');assert.ok(f);
-    for(const baseTier of [1,2,3]){
+    for(const baseTier of recipes.slice(0,4).some(([type,items])=>type===vessel&&items.join(',')===ids.join(','))?[1,2,3]:[1]){
      const v=identify({recipeId:f.recipeId,vessel,ids,formula:f,cbVerdict:{baseTier}},42,'art22b-'+f.recipeId+'-'+baseTier);assert.ok(v);
      if(!fixture.cbBuild.collection.some(x=>x.variantId===v.variantId))fixture.cbBuild.collection.push(v);
     }
@@ -1253,11 +1254,11 @@ if (runWebgl('journey')) { // webgl:formal-first-day-cookware-and-camera:start
     await demo.locator('.r3-active-deck [data-edit-slot]').first().click();
     await demo.locator('.r3-picker').waitFor({state:'visible'});
     const pics=demo.locator('.r3-picker img[data-dish-base]');
-    await demo.waitForFunction(()=>{const p=[...document.querySelectorAll('.r3-picker img[data-dish-base]')];return new Set(p.map(i=>i.dataset.dishBase)).size===4&&p.every(i=>i.complete&&i.naturalWidth===512&&i.parentElement.dataset.artReady==='true')},null,{timeout:15000});
+    await demo.waitForFunction(()=>{const p=[...document.querySelectorAll('.r3-picker img[data-dish-base]')];return new Set(p.map(i=>i.dataset.dishBase)).size===20&&p.every(i=>i.complete&&i.naturalWidth===512&&i.parentElement.dataset.artReady==='true')},null,{timeout:15000});
     for(const [w,h] of [[320,568],[375,667],[390,844],[430,932]]){
      await demo.setViewportSize({width:w,height:h});
-     const actual=await pics.evaluateAll(es=>es.map(i=>{const a=i.parentElement,c=i.closest('.cb3-craft-card');return {id:i.dataset.dishBase,base:a.dataset.baseTier,rarity:a.dataset.rarity,width:i.getBoundingClientRect().width,svg:getComputedStyle(a.querySelector('svg')).display,filter:getComputedStyle(i).filter,tier:c.className.match(/cb3-tier-(\d)/)?.[1]}}));
-     assert.equal(new Set(actual.map(x=>x.id)).size,4);assert.ok(actual.every(x=>x.width>=60&&x.svg==='none'&&x.tier===x.rarity&&['1','2','3'].includes(x.base)),JSON.stringify(actual));
+     const actual=await pics.evaluateAll(es=>es.map(i=>{const a=i.parentElement,c=i.closest('.cb3-craft-card');return {id:i.dataset.dishBase,base:a.dataset.baseTier,rarity:a.dataset.rarity,width:i.getBoundingClientRect().width,full:Math.abs(i.getBoundingClientRect().width-a.getBoundingClientRect().width)<=1&&Math.abs(i.getBoundingClientRect().height-a.getBoundingClientRect().height)<=1&&getComputedStyle(i).objectFit==='contain'&&getComputedStyle(i).transform==='none',svg:getComputedStyle(a.querySelector('svg')).display,filter:getComputedStyle(i).filter,tier:c.className.match(/cb3-tier-(\d)/)?.[1]}}));
+     assert.equal(new Set(actual.map(x=>x.id)).size,20);assert.ok(actual.every(x=>x.width>=60&&x.full&&x.svg==='none'&&x.tier===x.rarity&&['1','2','3'].includes(x.base)),JSON.stringify(actual));
      assert.ok(actual.some(x=>x.base==='1'&&x.filter==='none')&&actual.some(x=>x.base==='3'&&x.filter.includes('saturate')));
      const scroll=await demo.locator('.sheet-body').evaluate(el=>({client:el.clientWidth,scroll:el.scrollWidth}));assert.ok(scroll.scroll<=scroll.client+2,JSON.stringify(scroll));
 
@@ -1272,6 +1273,44 @@ if (runWebgl('journey')) { // webgl:formal-first-day-cookware-and-camera:start
     await demo.waitForFunction(()=>{const i=document.querySelector('.r3-picker img[data-dish-base]');return i?.hidden&&getComputedStyle(i.parentElement.querySelector('svg')).display!=='none'},null,{timeout:5000});
     assert.deepEqual(errors,[]);
    }finally{await demo.close();}
+   // ART22D: actual selected decks, not mocked image HTML. Every approved recipe
+   // appears in the real active-menu and pre-opening prep sheet at all four widths.
+   const {setFormalCBDeck}=await import('../src/engine.js');
+   const forms=recipes.map(([vessel,ids])=>resolveCBFormula(ids,vessel,'hearth')).sort((a,b)=>a.vessel.localeCompare(b.vessel));
+   for(let offset=0;offset<forms.length;offset+=3){
+    const batch=forms.slice(offset,offset+3);
+    while(batch.length<3)batch.push(forms[offset-(3-batch.length)]);
+    const s=structuredClone(fixture);s.phase='menu';
+    const deck=batch.map(f=>s.cbBuild.collection.find(v=>v.formulaId===f.formulaId&&v.baseTier===1&&!v.legacySnapshot)?.variantId);
+    assert.ok(deck.every(Boolean),JSON.stringify(batch));assert.ok(setFormalCBDeck(s,deck),'real approved deck '+offset);
+    for(const f of batch)for(const id of f.ingredientIds)s.inventory[id]=20;
+    const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true});
+    const errs=[];page.on('pageerror',e=>errs.push(e.message));
+    try{
+     await page.addInitScript(s=>localStorage.setItem('oddpot-cb3-trial-v1',JSON.stringify(s)),s);
+     await page.goto(url+'?render=3d&cb3=1&title=skip',{waitUntil:'domcontentloaded'});
+     await page.waitForFunction(()=>globalThis.__oddpotBuild?.boot==='ready',null,{timeout:25000});
+     const resume=page.locator('[data-t1="continue"]');if(await resume.count()&&await resume.isVisible())await resume.click();
+     const expected=batch.map(f=>f.recipeId).sort();
+     const inspect=async selector=>{
+      await page.waitForFunction(({selector,expected})=>{const p=[...document.querySelectorAll(selector)];return p.length===expected.length&&p.map(i=>i.dataset.dishBase).sort().join(',')===expected.join(',')&&p.every(i=>i.complete&&i.naturalWidth===512&&i.parentElement.dataset.artReady==='true')},{selector,expected},{timeout:15000});
+      for(const [w,h] of [[320,568],[375,667],[390,844],[430,932]]){
+       await page.setViewportSize({width:w,height:h});
+       const rows=await page.locator(selector).evaluateAll(imgs=>imgs.map(i=>{const a=i.parentElement,ir=i.getBoundingClientRect(),ar=a.getBoundingClientRect(),style=getComputedStyle(i);return {id:i.dataset.dishBase,width:ir.width,height:ir.height,fit:style.objectFit,transform:style.transform,inside:ir.left>=ar.left-1&&ir.right<=ar.right+1&&ir.top>=ar.top-1&&ir.bottom<=ar.bottom+1};}));
+       assert.ok(rows.every(r=>r.width>=48&&r.height>=48&&r.fit==='contain'&&r.transform==='none'&&r.inside),JSON.stringify(rows));
+       const overflow=await page.locator('.sheet-body').evaluate(el=>el.scrollWidth-el.clientWidth);assert.ok(overflow<=2,'dish sheet horizontal overflow '+overflow);
+       if(w===320||w===430)await page.screenshot({path:out+'/art22d-'+(selector.includes('prep')?'prep':'menu')+'-'+offset+'-'+w+'.png'});
+      }
+     };
+     await page.locator('.ui2-room-dock [data-act="ui2-menu"]').click();
+     await inspect('.r3-active-deck img[data-dish-base]');
+     await page.locator('.sheet-close[data-act="close-sheet"]').click();
+     await page.locator('.ui2-room-dock [data-act="to-prep"]').click();
+     await page.locator('.ui2-room-dock [data-act="ui2-prep"]').click();
+     await inspect('.prep-items img[data-dish-base]');
+     assert.deepEqual(errs,[]);
+    }finally{await page.close();}
+   }
   }
  // Use the actual CB3 trial room, not the migrated legacy URL, for each other cookware.
  for(const [v,ids,action] of [['POT',['chicken','mushroom'],'gentle'],['GRILL',['beef','garlic'],'brush'],['STEAM',['cloud_rice','chicken'],'vent']]){

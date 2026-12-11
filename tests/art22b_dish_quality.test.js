@@ -6,12 +6,28 @@ import {dishBaseAsset,dishQualityMarkup,art22aDishMarkup} from '../src/plated_di
 import {resolveCBFormula} from '../src/cooking_formulas_p1.js';
 import {identify,rarityOf} from '../src/cb_build_rules.js';
 const forms=[
- ['mix_wok_chicken_garlic','WOK',['chicken','garlic'],'8bf99ef4105ea989adc742aaa0bb4f2cfd4c69c3'],
- ['chicken_stew','POT',['chicken','mushroom'],'2cff572ea038021a8a0aefd3e6a1ff148f6534ce'],
- ['mushroom_stir','WOK',['garlic','mushroom'],'be44848e2096ce6ada13917e34735530748b0e7f'],
- ['veg_stir','WOK',['cabbage','mushroom'],'ccf1d63bc16b3e1858bde60ee96795406897ad46']
+ ["mix_wok_chicken_garlic","WOK",["chicken","garlic"],"8bf99ef4105ea989adc742aaa0bb4f2cfd4c69c3"],
+ ["chicken_stew","POT",["chicken","mushroom"],"2cff572ea038021a8a0aefd3e6a1ff148f6534ce"],
+ ["mushroom_stir","WOK",["garlic","mushroom"],"be44848e2096ce6ada13917e34735530748b0e7f"],
+ ["veg_stir","WOK",["cabbage","mushroom"],"ccf1d63bc16b3e1858bde60ee96795406897ad46"],
+ ["pot_beef_potato","POT",["beef","potato"],"3c5aa1cfec88190568a8da7ccb17b9494db13f8b"],
+ ["mix_wok_mushroom_potato","WOK",["mushroom","potato"],"1fa79efd27a7fa7ac6167937b9ee7ad4b32289d2"],
+ ["onion_chicken","POT",["chicken","onion"],"6ddff8a3453fbeb99d16a7829af7746ae21a226d"],
+ ["flame_beef","WOK",["beef","chili","garlic"],"df3fef6ab1e35a890ac0372b1a17507e95b9b059"],
+ ["grill_beef","GRILL",["beef","garlic"],"b73928d48fda3cdcb839bcdef098a51de15cf725"],
+ ["grill_chicken","GRILL",["chicken","chili"],"3c412aac6b1317cf0cf78b3660d520e4a8e55ba9"],
+ ["grill_garlic_mushroom","GRILL",["garlic","mushroom"],"26be27f79c25e6fb66a1d222d1683baf56c3714d"],
+ ["grill_vegetable","GRILL",["cabbage","mushroom","onion"],"3b0b181b2d981341115c9810d7d488753025bacd"],
+ ["grill_fire_beef","GRILL",["beef","chili"],"f15801f62ce6d962445789c88cb91d2bfa4241cd"],
+ ["grill_forest_beef","GRILL",["beef","mushroom"],"46c574af72a9155bde761ee2e61ca635b4fe7ced"],
+ ["grill_garlic_cabbage","GRILL",["cabbage","garlic"],"83475650f16a6847acdcaeead054a934cc8639fd"],
+ ["grill_sweet_chicken","GRILL",["chicken","onion"],"55cbd010bce5800ad2c96921e2b1c072febfa7d4"],
+ ["mix_wok_beef_mushroom","WOK",["beef","mushroom"],"25667b4294bb1d25d816a1d5c7ff72897c7d1c69"],
+ ["garlic_beef","WOK",["beef","garlic"],"72342fdf0e60fca67649a78757c99eec8c403e57"],
+ ["grill_fire_potato","GRILL",["chili","potato"],"74e35911aa1d467b0bb199c3d147b217be7d30c9"],
+ ["grill_hearty_chicken","GRILL",["chicken","potato"],"98d69bb65ee77c4873f8b27a4b6c996702dd71e5"]
 ];
-test('ART22B four approved binary blobs, strict formula match, no recipe mutation',()=>{
+test('ART22B twenty approved binary blobs, strict formula match, no recipe mutation',()=>{
  for(const [recipeId,vessel,ids,blob] of forms){
   const f=resolveCBFormula(ids,vessel,'hearth');assert.equal(f.recipeId,recipeId);
   const v=identify({recipeId,vessel,ids,formula:f,cbVerdict:{baseTier:3}},42,'art22b-test');const before=structuredClone(v);
@@ -19,11 +35,11 @@ test('ART22B four approved binary blobs, strict formula match, no recipe mutatio
   assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),blob);
   assert.equal(bytes.toString('ascii',0,4),'RIFF');assert.equal(bytes.toString('ascii',8,12),'WEBP');
   assert.match(dishQualityMarkup(v),/data-dish-base=/);assert.match(dishQualityMarkup(v),/data-art22a-plated=/);assert.deepEqual(v,before);
-  assert.equal(dishBaseAsset({...v,ingredientIds:[...ids,'onion']}),null);
+  assert.equal(dishBaseAsset({...v,ingredientIds:[...ids,'__mismatch__']}),null);
   assert.equal(dishBaseAsset({...v,formulaId:'other'}),null);
-  assert.equal(dishBaseAsset({...v,vessel:'GRILL'}),null);
+  assert.equal(dishBaseAsset({...v,vessel:vessel==='GRILL'?'WOK':'GRILL'}),null);
   assert.equal(dishBaseAsset({...v,recipeId:'unknown'}),null);
-  assert.doesNotMatch(dishQualityMarkup({...v,ingredientIds:[...ids,'onion']}),/data-dish-base=/);
+  assert.doesNotMatch(dishQualityMarkup({...v,ingredientIds:[...ids,'__mismatch__']}),/data-dish-base=/);
  }
 });
 test('ART22B three cooking tiers and five rarity tiers use one image with truthful fallback',()=>{
@@ -35,5 +51,5 @@ test('ART22B three cooking tiers and five rarity tiers use one image with truthf
  }
  const standalone=readFileSync(new URL('../standalone.html',import.meta.url),'utf8');
  for(const [id] of forms){const bytes=readFileSync(new URL('../assets/dishes/'+id+'.webp',import.meta.url));assert.ok(standalone.includes('data:image/webp;base64,'+bytes.toString('base64')),id);}
- assert.match(standalone,/v0\.16-CB3-ART22C/);
+ assert.match(standalone,/v0\.16-CB3-ART22D/);
 });

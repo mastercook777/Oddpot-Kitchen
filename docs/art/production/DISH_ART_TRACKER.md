@@ -10,6 +10,9 @@
 
 批准及入库覆盖率 20/55 = 36.4%；首章 20/42 = 47.6%。发布/实机确认仍为 4/55 = 7.3%，首章 4/42 = 9.5%。P1–P4 共十六张已批准并 staged，达到集中接入目标；GRILL 10/10 已完成美术，尚非线上全覆盖。cloud 是现有源码配方盘点，不代表后续章节产品化或授权启动。首章优先。
 
+## ART22D 开发候选
+16张 P1–P4 待接入资产按批准 Git blob 原样导入本候选；与 P0 共20张。正式发布和玩家实机状态保持原口径，待 L2 同 SHA 证据后登记。
+
 ## 统计口径与更新责任
 - 从实际 main `src/cooking_formulas_p1.js`（blob 7501fb936ab5c0d6eb14eccd00b4f0f0c3cb4084）提取 kind=standard 的55条，逐一对应 `src/data.js`（blob 794d3d19bf417921462a0513061a5e3080058a8f）的 RECIPES/name 及生成菜谱 NAMED_LOOKUP；厨具/世界取 CB_FORMULAS 的 vessel/world，而非旧数据 station（蒸菜仍取 STEAM）。不计 alternate/add/其他旧动态菜谱为独立 Base，必须按实际配方相容性保留 SVG fallback，不能用标准 Base 隐瞒主料差异。这里是源码标准配方库存，不代表所有菜已在玩家当前进度解锁。
 - 资产状态：requested（待生产）→ wip（已领/制图）→ approved（用户明确批准并冻结）→ staged（Drive/运行资源真实回读）。rework（需重制）/blocked（技术阻塞）另记原因；backlog 为未排期，非 approved。开发状态独立为 — / integrated / published，published 需实际 L2 同 SHA 验证；玩家实机反馈独立列，不能用 CI 替代。
