@@ -33,17 +33,17 @@
 | grill_sweet_chicken | 琥珀烤鸡串 | chicken,onion |
 2026-12-10 玩家明确要求废弃本批初版及局部修改方案，整批从 P0-C/P2-C R2 批准锚点重新生成，不再微调候选、不混用不同轮次图像。独立生图聊天新版哑光批次已经玩家批准并冻结，Drive及GitHub回读完成；开发端精确复用 [fc715e0](https://github.com/mastercook777/Oddpot-Kitchen/commit/fc715e033d985705f214ed308169c751c499d091)。旧失败图不复用。
 
-## P4-C · 已领单（requested，待独立生图）
+## P4-C · 已批准 / staged
 | Recipe ID | 菜名 | 厨具/标准食材 |
 | --- | --- | --- |
 | grill_hearty_chicken | 咕咕烤薯串 | GRILL chicken,potato |
 | grill_fire_potato | 火椒烤薯串 | GRILL chili,potato |
 | garlic_beef | 焦香蒜牛 | WOK beef,garlic |
 | mix_wok_beef_mushroom | 菌香牛肉 | WOK beef,mushroom |
-2026-12-10 已核对正式标准配方，制作实际批准参考图集及本批指令，采用独立生图聊天与新版哑光指导。烧烤使用正式双耳铸铁托盘，炒菜使用花边浅陶盘；鸡肉与土豆须可辨认。尚未生成、未批准、未入库。四张审核并 staged 后，P1–P4 共16道集中接入。
+2026-12-10 已核对正式标准配方，制作实际批准参考图集及本批指令，采用独立生图聊天与新版哑光指导。烧烤使用正式双耳铸铁托盘，炒菜使用花边浅陶盘；鸡肉与土豆须可辨认。玩家已批准，Drive归档、GitHub素材暂存及回读均已核验。开发端精确复用 [0eeb40d](https://github.com/mastercook777/Oddpot-Kitchen/commit/0eeb40d2d53fe6cf96e28adce8eb75a13596d0ee)；P1–P4 共16道达到集中接入目标，GRILL 10/10 美术完成。
 
 ## Development
-ART22B 首批 DISH-QUALITY、DISH-MENU 已正式接入，保持现有逻辑/品质渲染、严格配方匹配与 SVG 回退。美术每批4道独立审图及暂存，上一批 staged 后可继续，不必逐批上线；P1–P4 累计16道新资产后集中接入（通常12–16道），连同P0目标20道。开发端按授权精确复用各批资产提交，验证严格标准配方、在线离线及正式发布；不修改研发 3D、库存或玩法。
+ART22B 首批 DISH-QUALITY、DISH-MENU 已正式接入，保持现有逻辑/品质渲染、严格配方匹配与 SVG 回退。美术每批4道独立审图及暂存，上一批 staged 后可继续，不必逐批上线；P1–P4 已累计16道新资产 staged，连同P0目标20道，现待集中接入。开发端按授权精确复用各批资产提交，验证严格标准配方、在线离线及正式发布；不修改研发 3D、库存或玩法。
 
 ## 3D Studio
 当前无新增授权模型任务，保留既有基线；未来按真实缺口登记，外部 GLB 先明确导入试验。
