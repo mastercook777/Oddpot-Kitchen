@@ -20,7 +20,7 @@ for path in ('recipe_profiles_v063.js','data.js','grill_cooking_v014b.js','grill
   logo='data:image/webp;base64,'+base64.b64encode((root/'assets'/'brand'/'oddpot-title-cozy-v1.webp').read_bytes()).decode('ascii')
   s='\n'.join('const ODDPOT_TITLE_LOGO_URL='+repr(logo)+';' if line.startswith('const ODDPOT_TITLE_LOGO_URL=') else line for line in s.splitlines())
  if path=='plated_dish_art22a.js':
-  urls={id:'data:image/webp;base64,'+base64.b64encode((root/'assets'/'dishes'/(id+'.webp')).read_bytes()).decode('ascii') for id in ('mix_wok_chicken_garlic','chicken_stew','mushroom_stir','veg_stir')}
+  urls={id:'data:image/webp;base64,'+base64.b64encode((root/'assets'/'dishes'/(id+'.webp')).read_bytes()).decode('ascii') for id in ('mix_wok_chicken_garlic','chicken_stew','mushroom_stir','veg_stir','pot_beef_potato','mix_wok_mushroom_potato','onion_chicken','flame_beef','grill_beef','grill_chicken','grill_garlic_mushroom','grill_vegetable','grill_fire_beef','grill_forest_beef','grill_garlic_cabbage','grill_sweet_chicken','mix_wok_beef_mushroom','garlic_beef','grill_fire_potato','grill_hearty_chicken')}
   s='\n'.join('const ART22B_DISH_URLS='+json.dumps(urls,separators=(',',':'))+';' if line.startswith('const ART22B_DISH_URLS=') else line for line in s.splitlines())
  if path=='nf_portrait_art.js':
   urls={id:'data:image/webp;base64,'+base64.b64encode((root/'assets'/'portraits'/(id+'_bust_neutral_v1.webp')).read_bytes()).decode('ascii') for id in ('kett','ami','boro','bobo','raccoon','rabbit','boar','otter','owl','mushroom','red_panda','dwarf','deer','hearth_appraiser')}
@@ -33,6 +33,6 @@ for path in ('recipe_profiles_v063.js','data.js','grill_cooking_v014b.js','grill
   s='const {'+names+'}=(()=>{\n'+s+'\nreturn {'+names+'};\n})();'
  code.append(s)
 script='\n'.join(code).replace('</script>','<\\/script>')
-markup='''<!doctype html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,viewport-fit=cover,user-scalable=no"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#1b3c2b"><title>怪味食堂 · v0.16-CB3-ART22C 离线版</title><style>'''+css+'''</style></head><body><div id="app"></div><script>'''+script+'''</script></body></html>'''
+markup='''<!doctype html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,viewport-fit=cover,user-scalable=no"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#1b3c2b"><title>怪味食堂 · v0.16-CB3-ART22D 离线版</title><style>'''+css+'''</style></head><body><div id="app"></div><script>'''+script+'''</script></body></html>'''
 (root/'standalone.html').write_text(markup)
 print('Standalone bytes:',len(markup.encode('utf-8')))
