@@ -4,11 +4,11 @@
 ## Dashboard
 | 范围 | 总数 | 母版批准 | staged 及以上 | published | 玩家实机确认 | 本批重制/排期 | 未排期 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| hearth（首章） | 42 | 16 | 16 | 4 | 4 | 4 | 22 |
+| hearth（首章） | 42 | 20 | 20 | 4 | 4 | 0 | 22 |
 | cloud（后续章节） | 13 | 0 | 0 | 0 | 0 | 0 | 13 |
-| 合计 | 55 | 16 | 16 | 4 | 4 | 4 | 35 |
+| 合计 | 55 | 20 | 20 | 4 | 4 | 0 | 35 |
 
-批准及入库覆盖率 16/55 = 29.1%；首章 16/42 = 38.1%。发布/实机确认仍为 4/55 = 7.3%，首章 4/42 = 9.5%。P1-C、P2-C、P3-C 共十二张已批准并 staged，待集中接入；距 P1–P4 16 张目标尚需四张。GRILL 8/10 已完成美术。cloud 是现有源码配方盘点，不代表后续章节产品化或授权启动。首章优先。
+批准及入库覆盖率 20/55 = 36.4%；首章 20/42 = 47.6%。发布/实机确认仍为 4/55 = 7.3%，首章 4/42 = 9.5%。P1–P4 共十六张已批准并 staged，达到集中接入目标；GRILL 10/10 已完成美术，尚非线上全覆盖。cloud 是现有源码配方盘点，不代表后续章节产品化或授权启动。首章优先。
 
 ## 统计口径与更新责任
 - 从实际 main `src/cooking_formulas_p1.js`（blob 7501fb936ab5c0d6eb14eccd00b4f0f0c3cb4084）提取 kind=standard 的55条，逐一对应 `src/data.js`（blob 794d3d19bf417921462a0513061a5e3080058a8f）的 RECIPES/name 及生成菜谱 NAMED_LOOKUP；厨具/世界取 CB_FORMULAS 的 vessel/world，而非旧数据 station（蒸菜仍取 STEAM）。不计 alternate/add/其他旧动态菜谱为独立 Base，必须按实际配方相容性保留 SVG fallback，不能用标准 Base 隐瞒主料差异。这里是源码标准配方库存，不代表所有菜已在玩家当前进度解锁。
@@ -55,19 +55,23 @@
 2026-12-10 玩家上传独立生图聊天产出的四张 WebP 并明确授权入库；全批通过美术审图。源文件均为1254×1254 RGBA WebP（非原生PNG），源字节原样归档，实际执行主体 alpha>20 连通区域清理、等比居中1024 PNG、512 WebP q90；未生成式编辑、未调色。四张运行图实际解码 alpha 0/255、主体长边420px（82.03%）；P0/P2 八张实际批准PNG哈希与 Registry 一致，已进行同尺度、深浅底、32/48/64px并排审查。低油光与风格一致性成立；菌菇及洋葱排列稍规整属已接受小瑕疵，深底与小尺寸仍待实机验证。新聊天+哑光指导的组合经本批实际产出验证可用，但未进行有效独立控制变量实验，无法归因单个因素；外部生图聊天真实生成ID、隐藏提示词及参考图实际条件化不可核验。Drive 15/15 文件实际回读与本地逐字节一致；GitHub 4/4 运行图回读与Drive base64一致且blob哈希匹配。总157904 bytes。素材提交 [fc715e0](https://github.com/mastercook777/Oddpot-Kitchen/commit/fc715e033d985705f214ed308169c751c499d091)，未接入/发布；独立许可审查未验证。
 完整来源、Drive ID与哈希见 [Registry](ASSET_REGISTRY.md)。
 
-## P4-C · 2026-12-10 领单 / requested
+## P4-C · 2026-12-10 领单记录
 用户授权继续生产。已核对 main CB_FORMULAS standard：GRILL:chicken,potato（grill_hearty_chicken）、GRILL:chili,potato（grill_fire_potato）、WOK:beef,garlic（garlic_beef）、WOK:beef,mushroom（mix_wok_beef_mushroom）。四张进入独立生图工作室待生成；管理端已制作 P0 四张+P1 两张炒菜、P2/P3 八张烧烤实际批准 PNG 的参考图集，14张源图哈希与批准记录一致；P3哑光为材质上限，按类别使用正式器皿，土豆与鸡肉靠形态色彩区分。仅提供批准参考和精炼生产指令，不使用失败图；未生成、未审核、未入库。四张批准并 staged 后达到 P1–P4 16道集中接入目标，烧烤美术10/10。
 
+### P4-C · APPROVED / STAGED
+玩家 2026-12-10 明确批准四张并授权入库。2026-12-11 续接核验：沿用现有素材提交 [0eeb40d](https://github.com/mastercook777/Oddpot-Kitchen/commit/0eeb40d2d53fe6cf96e28adce8eb75a13596d0ee)，不重新生成、调色或重复提交。独立生图原始1254×1254 RGBA WebP保留，按归档制作记录做主体alpha连通区清理、等比居中1024 PNG及512 WebP q90；实际回读12张图解码均RGBA、alpha 0/255，运行图主体长边420px（82.03%）。Drive 15个归档文件全部回读；四张源图SHA-256与用户原上传一致、12张图和两份辅助文件SHA-256与manifest一致，manifest自身SHA-256已登记；8张审图参考母版及两张提供的参考图集SHA-256与manifest一致。实际查看跨批对照板（深浅底、32/48/64px），哑光、器皿及食材身份符合要求；牛肉数量、蒜片排列及烧烤节奏稍规整属已批准小瑕疵，实机辨识仍待验证。GitHub四张运行图回读与Drive base64逐字节一致，blob SHA-1与本地计算一致，共174766 bytes。隐藏生成提示词、生成ID、参考实际条件化及独立许可审查未验证。未接入/发布。
+完整来源、Drive ID及哈希见 [Registry](ASSET_REGISTRY.md)。
+
 ## 逐菜追踪
-状态为 2026-12-10 快照。标准 formulaId = recipeId + @ + 下表标准食材（源码排序）。计划运行路径 assets/dishes/<recipeId>.webp；未入库者不宣称该文件存在。
+状态为 2026-12-11 快照。标准 formulaId = recipeId + @ + 下表标准食材（源码排序）。计划运行路径 assets/dishes/<recipeId>.webp；未入库者不宣称该文件存在。
 
 ### hearth · WOK（18）
 | Recipe ID | 菜名 | 标准食材 | 批次 | 美术 | 开发 | 实机 |
 | --- | --- | --- | --- | --- | --- | --- |
 | flame_beef | 爆炎牛魔锅 | beef,chili,garlic | P1-C | staged | — | — |
 | ember_pepper_wok | 熔心喷火牛 | beef,ember_pepper,garlic | — | backlog | — | — |
-| garlic_beef | 焦香蒜牛 | beef,garlic | P4-C | requested | — | — |
-| mix_wok_beef_mushroom | 菌香牛肉 | beef,mushroom | P4-C | requested | — | — |
+| garlic_beef | 焦香蒜牛 | beef,garlic | P4-C | staged | — | — |
+| mix_wok_beef_mushroom | 菌香牛肉 | beef,mushroom | P4-C | staged | — | — |
 | wok_beef_onion | 葱爆牛肉 | beef,onion | — | backlog | — | — |
 | wok_garlic_cabbage | 蒜香包菜 | cabbage,garlic | — | backlog | — | — |
 | veg_stir | 月光跳跳蔬 | cabbage,mushroom | P0-C | staged | published | 玩家确认 |
@@ -111,8 +115,8 @@
 | grill_vegetable | 林野菌蔬串 | cabbage,mushroom,onion | P2-C | staged | — | — |
 | grill_chicken | 火椒烤鸡串 | chicken,chili | P2-C | staged | — | — |
 | grill_sweet_chicken | 琥珀烤鸡串 | chicken,onion | P3-C | staged | — | — |
-| grill_hearty_chicken | 咕咕烤薯串 | chicken,potato | P4-C | requested | — | — |
-| grill_fire_potato | 火椒烤薯串 | chili,potato | P4-C | requested | — | — |
+| grill_hearty_chicken | 咕咕烤薯串 | chicken,potato | P4-C | staged | — | — |
+| grill_fire_potato | 火椒烤薯串 | chili,potato | P4-C | staged | — | — |
 | grill_garlic_mushroom | 蒜香菌菇串 | garlic,mushroom | P2-C | staged | — | — |
 
 ### cloud · WOK（4）
