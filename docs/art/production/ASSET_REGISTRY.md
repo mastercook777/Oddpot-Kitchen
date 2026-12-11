@@ -122,3 +122,30 @@ Drive 原项目目录，唯一前缀 Oddpot_P3C_20261210_，未变更权限。�
 | cross_batch_review.png | 1yA44951tjYPtkQVylORMXtymIxHgBT1C | 8a5a5c2fcea4fa70ca3166693fd7f9f7b4d532fc2c38064a652df574b9fb76ed |
 
 PROMPTS.md 仅记录提供给用户的制作指导，而非外部生成器隐藏提示词。P0–P2 未变更；P3批准图可作为后续哑光补充参考，开发接入后补实机证据。
+
+## P4-C · APPROVED / STAGED · 首轮集中接入素材齐备
+玩家 2026-12-10 明确批准四张并授权入库。2026-12-11 续接核验：沿用现有素材提交 [0eeb40d](https://github.com/mastercook777/Oddpot-Kitchen/commit/0eeb40d2d53fe6cf96e28adce8eb75a13596d0ee)，不重新生成、调色或重复提交。独立生图原始1254×1254 RGBA WebP保留，按归档制作记录做主体alpha连通区清理、等比居中1024 PNG及512 WebP q90；实际回读12张图解码均RGBA、alpha 0/255，运行图主体长边420px（82.03%）。Drive 15个归档文件全部回读；四张源图SHA-256与用户原上传一致、12张图和两份辅助文件SHA-256与manifest一致，manifest自身SHA-256已登记；8张审图参考母版及两张提供的参考图集SHA-256与manifest一致。实际查看跨批对照板（深浅底、32/48/64px），哑光、器皿及食材身份符合要求；牛肉数量、蒜片排列及烧烤节奏稍规整属已批准小瑕疵，实机辨识仍待验证。GitHub四张运行图回读与Drive base64逐字节一致，blob SHA-1与本地计算一致，共174766 bytes。隐藏生成提示词、生成ID、参考实际条件化及独立许可审查未验证。未接入/发布。
+素材分支 art/p4-c-approved-20261210；运行路径 assets/dishes/<recipeId>.webp，仅标准配方匹配，其他配方保持 SVG fallback。P0–P3 未变更。
+
+| recipeId | 厨具 / formulaId | 源 WebP Drive ID | 1024 PNG Drive ID | 512 WebP Drive ID | bytes |
+| --- | --- | --- | --- | --- | ---: |
+| mix_wok_beef_mushroom | WOK / mix_wok_beef_mushroom@beef,mushroom | 1KpD78NgbetcaQfSaUj9dxc4zTNHVvx2Y | 1VO7jJ7Y9nTeWOWypQ8kckbTGp5xNqNWe | 1BfcaOfjtjdloC1p5qVrdouoERLCBUKHE | 47272 |
+| garlic_beef | WOK / garlic_beef@beef,garlic | 1mNy_zrg5C0uGdvhJV4ZFc26M-huaMCpN | 1ZTFULH4WU5F_geOZOTZg_ndrtbpgQ3LK | 1PuMXgZCzoARtVWxoQgMupTjgtKjV9pHR | 50732 |
+| grill_fire_potato | GRILL / grill_fire_potato@chili,potato | 1pOCSxhYiay7zCGZkNX07XZHLH2ZkOzYD | 15UUn2oMPqWtGOCiOKdSo5-86OzInKkhd | 1HEun4e-Y-vbo6C6Fh-H7sRzqqy3JcjLe | 35976 |
+| grill_hearty_chicken | GRILL / grill_hearty_chicken@chicken,potato | 1lGn-6HUcl6N0uSIl0vIpi2VYrpcxbQjK | 1tP_jjK1lX4aA5gpFHoukyVREh5jXw5tN | 1I8SeIGKvEhpxjaZvR3Bu_nwHjhxVZFMr | 40786 |
+
+| recipeId | SHA-256 源 WebP | SHA-256 PNG | SHA-256 运行 WebP | Git blob SHA-1 |
+| --- | --- | --- | --- | --- |
+| mix_wok_beef_mushroom | 071c0a7ffd92a92431a2d17efd2f16645a0182fb54337eb08bc23d1e73f15bd0 | 208d41658ab4ebb0adb0880c6d8dee9195be1f6389346faebf2668dbd59930f2 | 2fb1522a450bffdeb00c7d8122a763de0d316dc24868cc6b6ed770441672a406 | 25667b4294bb1d25d816a1d5c7ff72897c7d1c69 |
+| garlic_beef | 4783f66545974c814fc2c6f4711e3f558e34b952034d598c3fdd198e74d17c66 | 743ab8efe0e64b4d1a5cd4ef201e1cd468dcb4ad167021d8c64115b5f2ea94c5 | a26fea07d24267b1567411b1fd403c7d1fa7dd60ee93753a59cddd41349dc33f | 72342fdf0e60fca67649a78757c99eec8c403e57 |
+| grill_fire_potato | 0e36980c7bcdd637a60e739f604169134f0ba83d3e407913b0957ee219e042e3 | 0b86163ce43e5e198c49e95a723c0858018ec5bb7fc272623b1d843084c4bddb | c682fe637771f9058732d5c1f5a951a1886f5030e3e8ba0dcb29ddf2a7e7f1e3 | 74e35911aa1d467b0bb199c3d147b217be7d30c9 |
+| grill_hearty_chicken | 1fd9dd88853f8cfd8431c5bd9a514fe5761c9f27d621f1f3bfd6f0ce07a82d8a | 9c2ec193c81d92215a2c65d9223a2755abdc48df78d1e95a5033557c4034391b | 9c2c8bb6265cf5d4815652f6367a0089d82c9f01656e0094281e345f6f5e026f | 98d69bb65ee77c4873f8b27a4b6c996702dd71e5 |
+
+Drive 原项目目录，唯一前缀 Oddpot_P4C_20261210_；续接未改变权限或上传新文件。辅助归档：
+| 文件 | Drive ID | SHA-256 |
+| --- | --- | --- |
+| PROMPTS.md | 12JMZ4wdj58tPDO09GeN2LW9jn8ZBxZ_b | ef76d6a968bf9e11ee337849de87a53c8554910bcf008fa758f3c4485ee1fbbb |
+| manifest.json | 17zqK-6rsCHBASr2veNJPRLO4XSoSyJE0 | 8b736133d69b934ef2fddcbe92c94e71f98223b2c2af5b4204c469bcfbc35219 |
+| cross_batch_review.png | 1U_4XX4J32nPmM5yQfcN2SFHGO81WughN | 886a0c5766f50d6eb0a2d7af264c1b52b1e0ac967afa3ef312ef786a808ab124 |
+
+PROMPTS.md 为已知制作指导，不是隐藏生成器提示词。开发端待统一接入后补发布及实机证据。
