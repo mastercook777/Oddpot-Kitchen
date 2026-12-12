@@ -1,5 +1,7 @@
 # Oddpot Kitchen · 现行开发规范（DEVOPS-03）
 唯一现行流程，覆盖旧 DEVOPS 记录及旧候选中的流程措辞；玩家当次明确限定范围优先。先读 [START_HERE](docs/START_HERE.md)，按需读 [PROJECT_STATE](docs/PROJECT_STATE.md)、[ROADMAP](docs/ROADMAP.md)、本任务规格和真实代码，不逐轮重读所有历史。
+
+本地开发、低成本验证与 Codex / GPT 续接见 [开发与交接流程](docs/CODEX_GPT_WORKFLOW.md)。
 **Narrative First（永久）：** 玩家可感知的新玩法、能力、角色或解锁必须以符合世界观的剧情/互动引出；列触发、动机、对白、解锁、首次真实操作与反馈、跳过/续读/旧档处理。入口与真实资格一致，纯工程修复例外。Scene First：场景优先、按需配置、渐进开放。美术先读 [Art Pipeline 2.0](docs/art/README.md)，按2D/3D/技术美术分类及公共资产清单，世界观见 [Narrative Bible](docs/NARRATIVE_BIBLE.md)。
 ## 1. 授权与分级
 玩家确认范围或要求落地/继续/优化/修复，即授权该范围设计、实装、测试、修复、合并、部署、验收；不逐阶段确认。重大产品方向/核心玩法重构、不可逆存档或不能自行解决的实质风险才需确认。纯文档/规划、明确实验或暂不发布按玩家限制。
