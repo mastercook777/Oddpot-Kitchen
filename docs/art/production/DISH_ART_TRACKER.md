@@ -4,14 +4,17 @@
 ## Dashboard
 | 范围 | 总数 | 母版批准 | staged 及以上 | published | 玩家实机确认 | 本批重制/排期 | 未排期 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| hearth（首章） | 42 | 20 | 20 | 4 | 4 | 0 | 22 |
+| hearth（首章） | 42 | 42 | 20 | 4 | 4 | 22 | 0 |
 | cloud（后续章节） | 13 | 0 | 0 | 0 | 0 | 0 | 13 |
-| 合计 | 55 | 20 | 20 | 4 | 4 | 0 | 35 |
+| 合计 | 55 | 42 | 20 | 4 | 4 | 22 | 13 |
 
-批准及入库覆盖率 20/55 = 36.4%；首章 20/42 = 47.6%。发布/实机确认仍为 4/55 = 7.3%，首章 4/42 = 9.5%。P1–P4 共十六张已批准并 staged，达到集中接入目标；GRILL 10/10 已完成美术，尚非线上全覆盖。cloud 是现有源码配方盘点，不代表后续章节产品化或授权启动。首章优先。
+母版审图覆盖率 42/55（76.4%），首章 42/42。完成 Drive 归档后再推进 staged 计数。发布/实机确认仍为 4/55 = 7.3%，首章 4/42 = 9.5%。P1–P4 十六张已接入 main 和 Pages；正式 L2 口径的 published 仍为 4。GRILL 10/10 已接入。P5–P10 共 22 张通过代验，GitHub 运行图已逐张回读，集中接入 ART22E 发布候选。cloud 是现有源码配方盘点，不代表后续章节产品化或授权启动。首章优先。
 
-## ART22D 开发候选
-16张 P1–P4 待接入资产按批准 Git blob 原样导入本候选；与 P0 共20张。正式发布和玩家实机状态保持原口径，待 L2 同 SHA 证据后登记。
+## ART22D · main 接入
+[PR #329](https://github.com/mastercook777/Oddpot-Kitchen/pull/329) 已合入 d9ac47f9，P1–P4 的 16 张批准 Git blob 原样接入，与 P0 共 20 张。[Pages](https://github.com/mastercook777/Oddpot-Kitchen/actions/runs/48707152358)与[公网验证](https://github.com/mastercook777/Oddpot-Kitchen/actions/runs/48707153803)通过，[同 SHA main CI](https://github.com/mastercook777/Oddpot-Kitchen/actions/runs/48707153716)在既有 STEAM WebGL 食物包络断言失败。P1–P4 记 integrated，正式 published 及玩家实机确认仍按对应门禁登记。
+
+## ART22E · P5–P10 代验通过 / 发布候选
+2026-12-12 按玩家本次授权代验，按现行配方、器皿、画风和深浅底 32/48/64 px 标准逐批审核。22 张独立 ImageGen 原图、1024 母版、512 透明 WebP、对照板和提示词已在生产机归档。GitHub 的 22 个运行资源已逐张回读，源与仓库的 Git blob 完全一致，合计 986,294 字节。已批准 P0 四张作为实际像素输入，按菜品补充相近批准图和 ART20 稀有食材原图。Drive 归档和最终 L2 发布证据另记。32 px 下部分同色食材依赖轮廓，实际菜单、换菜和备餐使用更大的图面。
 
 ## 统计口径与更新责任
 - 从实际 main `src/cooking_formulas_p1.js`（blob 7501fb936ab5c0d6eb14eccd00b4f0f0c3cb4084）提取 kind=standard 的55条，逐一对应 `src/data.js`（blob 794d3d19bf417921462a0513061a5e3080058a8f）的 RECIPES/name 及生成菜谱 NAMED_LOOKUP；厨具/世界取 CB_FORMULAS 的 vessel/world，而非旧数据 station（蒸菜仍取 STEAM）。不计 alternate/add/其他旧动态菜谱为独立 Base，必须按实际配方相容性保留 SVG fallback，不能用标准 Base 隐瞒主料差异。这里是源码标准配方库存，不代表所有菜已在玩家当前进度解锁。
@@ -66,61 +69,61 @@
 完整来源、Drive ID及哈希见 [Registry](ASSET_REGISTRY.md)。
 
 ## 逐菜追踪
-状态为 2026-12-11 快照。标准 formulaId = recipeId + @ + 下表标准食材（源码排序）。计划运行路径 assets/dishes/<recipeId>.webp；未入库者不宣称该文件存在。
+状态更新于 2026-12-12。标准 formulaId = recipeId + @ + 下表标准食材（源码排序）。计划运行路径 assets/dishes/<recipeId>.webp；未入库者不宣称该文件存在。
 
 ### hearth · WOK（18）
 | Recipe ID | 菜名 | 标准食材 | 批次 | 美术 | 开发 | 实机 |
 | --- | --- | --- | --- | --- | --- | --- |
-| flame_beef | 爆炎牛魔锅 | beef,chili,garlic | P1-C | staged | — | — |
-| ember_pepper_wok | 熔心喷火牛 | beef,ember_pepper,garlic | — | backlog | — | — |
-| garlic_beef | 焦香蒜牛 | beef,garlic | P4-C | staged | — | — |
-| mix_wok_beef_mushroom | 菌香牛肉 | beef,mushroom | P4-C | staged | — | — |
-| wok_beef_onion | 葱爆牛肉 | beef,onion | — | backlog | — | — |
-| wok_garlic_cabbage | 蒜香包菜 | cabbage,garlic | — | backlog | — | — |
+| flame_beef | 爆炎牛魔锅 | beef,chili,garlic | P1-C | staged | integrated | — |
+| ember_pepper_wok | 熔心喷火牛 | beef,ember_pepper,garlic | P8-C | approved | — | — |
+| garlic_beef | 焦香蒜牛 | beef,garlic | P4-C | staged | integrated | — |
+| mix_wok_beef_mushroom | 菌香牛肉 | beef,mushroom | P4-C | staged | integrated | — |
+| wok_beef_onion | 葱爆牛肉 | beef,onion | P5-C | approved | — | — |
+| wok_garlic_cabbage | 蒜香包菜 | cabbage,garlic | P5-C | approved | — | — |
 | veg_stir | 月光跳跳蔬 | cabbage,mushroom | P0-C | staged | published | 玩家确认 |
-| harvest_stir | 丰收三拼 | cabbage,onion,potato | — | backlog | — | — |
-| nectar_cabbage_wok | 星蜜卷卷脆蔬 | cabbage,starlit_nectar | — | backlog | — | — |
-| chili_meat | 火椒噼啪肉 | chicken,chili | — | backlog | — | — |
+| harvest_stir | 丰收三拼 | cabbage,onion,potato | P8-C | approved | — | — |
+| nectar_cabbage_wok | 星蜜卷卷脆蔬 | cabbage,starlit_nectar | P9-C | approved | — | — |
+| chili_meat | 火椒噼啪肉 | chicken,chili | P5-C | approved | — | — |
 | mix_wok_chicken_garlic | 蒜香炒鸡 | chicken,garlic | P0-C | staged | published | 玩家确认 |
-| sour_chicken_wok | 逆潮酸爆鸡 | chicken,garlic,tide_sour_pulp | — | backlog | — | — |
-| wok_chicken_mushroom | 山菌炒鸡 | chicken,mushroom | — | backlog | — | — |
-| spicy_mushroom | 火山菌菇 | chili,mushroom | — | backlog | — | — |
-| chili_potato | 爆辣脆薯 | chili,potato | — | backlog | — | — |
+| sour_chicken_wok | 逆潮酸爆鸡 | chicken,garlic,tide_sour_pulp | P9-C | approved | — | — |
+| wok_chicken_mushroom | 山菌炒鸡 | chicken,mushroom | P6-C | approved | — | — |
+| spicy_mushroom | 火山菌菇 | chili,mushroom | P6-C | approved | — | — |
+| chili_potato | 爆辣脆薯 | chili,potato | P6-C | approved | — | — |
 | mushroom_stir | 幽光菌锅舞 | garlic,mushroom | P0-C | staged | published | 玩家确认 |
-| mushroom_heart_wok | 菌心爆香 | garlic,mushroom_heart | — | backlog | — | — |
-| mix_wok_mushroom_potato | 煎菌菇土豆 | mushroom,potato | P1-C | staged | — | — |
+| mushroom_heart_wok | 菌心爆香 | garlic,mushroom_heart | P10-C | approved | — | — |
+| mix_wok_mushroom_potato | 煎菌菇土豆 | mushroom,potato | P1-C | staged | integrated | — |
 
 ### hearth · POT（14）
 | Recipe ID | 菜名 | 标准食材 | 批次 | 美术 | 开发 | 实机 |
 | --- | --- | --- | --- | --- | --- | --- |
-| mix_pot_beef_mushroom | 菌香炖牛肉 | beef,mushroom | — | backlog | — | — |
-| pot_beef_onion | 洋葱炖牛肉 | beef,onion | — | backlog | — | — |
-| pot_beef_potato | 牛肉土豆煲 | beef,potato | P1-C | staged | — | — |
-| mix_pot_garlic_cabbage | 蒜香菜汤 | cabbage,garlic | — | backlog | — | — |
-| ember_pepper_pot | 火山焖鸡 | chicken,ember_pepper,potato | — | backlog | — | — |
+| mix_pot_beef_mushroom | 菌香炖牛肉 | beef,mushroom | P7-C | approved | — | — |
+| pot_beef_onion | 洋葱炖牛肉 | beef,onion | P7-C | approved | — | — |
+| pot_beef_potato | 牛肉土豆煲 | beef,potato | P1-C | staged | integrated | — |
+| mix_pot_garlic_cabbage | 蒜香菜汤 | cabbage,garlic | P8-C | approved | — | — |
+| ember_pepper_pot | 火山焖鸡 | chicken,ember_pepper,potato | P8-C | approved | — | — |
 | chicken_stew | 咕噜菌雾鸡 | chicken,mushroom | P0-C | staged | published | 玩家确认 |
-| mushroom_heart_pot | 菌王吐息浓汤 | chicken,mushroom,mushroom_heart | — | backlog | — | — |
-| onion_chicken | 洋葱烩鸡 | chicken,onion | P1-C | staged | — | — |
-| nectar_chicken_pot | 星露蜜焖鸡 | chicken,onion,starlit_nectar | — | backlog | — | — |
-| mix_pot_chicken_potato | 鸡肉土豆煲 | chicken,potato | — | backlog | — | — |
-| pot_mushroom_onion | 洋葱菌菇汤 | mushroom,onion | — | backlog | — | — |
-| woodland_pot | 森林浓汤 | mushroom,potato | — | backlog | — | — |
-| potato_stew | 地精咕噜土豆煲 | onion,potato | — | backlog | — | — |
-| sour_potato_pot | 潮酸焖薯 | onion,potato,tide_sour_pulp | — | backlog | — | — |
+| mushroom_heart_pot | 菌王吐息浓汤 | chicken,mushroom,mushroom_heart | P10-C | approved | — | — |
+| onion_chicken | 洋葱烩鸡 | chicken,onion | P1-C | staged | integrated | — |
+| nectar_chicken_pot | 星露蜜焖鸡 | chicken,onion,starlit_nectar | P9-C | approved | — | — |
+| mix_pot_chicken_potato | 鸡肉土豆煲 | chicken,potato | P7-C | approved | — | — |
+| pot_mushroom_onion | 洋葱菌菇汤 | mushroom,onion | P7-C | approved | — | — |
+| woodland_pot | 森林浓汤 | mushroom,potato | P6-C | approved | — | — |
+| potato_stew | 地精咕噜土豆煲 | onion,potato | P5-C | approved | — | — |
+| sour_potato_pot | 潮酸焖薯 | onion,potato,tide_sour_pulp | P9-C | approved | — | — |
 
 ### hearth · GRILL（10）
 | Recipe ID | 菜名 | 标准食材 | 批次 | 美术 | 开发 | 实机 |
 | --- | --- | --- | --- | --- | --- | --- |
-| grill_fire_beef | 炭火椒牛串 | beef,chili | P3-C | staged | — | — |
-| grill_beef | 野牛蒜香串 | beef,garlic | P2-C | staged | — | — |
-| grill_forest_beef | 幽光牛菌串 | beef,mushroom | P3-C | staged | — | — |
-| grill_garlic_cabbage | 蒜香卷卷串 | cabbage,garlic | P3-C | staged | — | — |
-| grill_vegetable | 林野菌蔬串 | cabbage,mushroom,onion | P2-C | staged | — | — |
-| grill_chicken | 火椒烤鸡串 | chicken,chili | P2-C | staged | — | — |
-| grill_sweet_chicken | 琥珀烤鸡串 | chicken,onion | P3-C | staged | — | — |
-| grill_hearty_chicken | 咕咕烤薯串 | chicken,potato | P4-C | staged | — | — |
-| grill_fire_potato | 火椒烤薯串 | chili,potato | P4-C | staged | — | — |
-| grill_garlic_mushroom | 蒜香菌菇串 | garlic,mushroom | P2-C | staged | — | — |
+| grill_fire_beef | 炭火椒牛串 | beef,chili | P3-C | staged | integrated | — |
+| grill_beef | 野牛蒜香串 | beef,garlic | P2-C | staged | integrated | — |
+| grill_forest_beef | 幽光牛菌串 | beef,mushroom | P3-C | staged | integrated | — |
+| grill_garlic_cabbage | 蒜香卷卷串 | cabbage,garlic | P3-C | staged | integrated | — |
+| grill_vegetable | 林野菌蔬串 | cabbage,mushroom,onion | P2-C | staged | integrated | — |
+| grill_chicken | 火椒烤鸡串 | chicken,chili | P2-C | staged | integrated | — |
+| grill_sweet_chicken | 琥珀烤鸡串 | chicken,onion | P3-C | staged | integrated | — |
+| grill_hearty_chicken | 咕咕烤薯串 | chicken,potato | P4-C | staged | integrated | — |
+| grill_fire_potato | 火椒烤薯串 | chili,potato | P4-C | staged | integrated | — |
+| grill_garlic_mushroom | 蒜香菌菇串 | garlic,mushroom | P2-C | staged | integrated | — |
 
 ### cloud · WOK（4）
 | Recipe ID | 菜名 | 标准食材 | 批次 | 美术 | 开发 | 实机 |

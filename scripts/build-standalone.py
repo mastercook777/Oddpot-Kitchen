@@ -1,6 +1,6 @@
 from pathlib import Path
 from html import escape
-import base64,json
+import base64,json,re
 root=Path(__file__).resolve().parent.parent
 css=(root/'src/ingredient_icons_v011g.css').read_text()+'\n'+(root/'src/style.css').read_text()+'\n'+(root/'src/mobile_ux_043.css').read_text()+'\n'+(root/'src/hud_044.css').read_text()+'\n'+(root/'src/kitchen_050.css').read_text()+'\n'+(root/'src/staff_05b.css').read_text()+'\n'+(root/'src/diner_05c.css').read_text()+'\n'+(root/'src/diner_05d.css').read_text()+'\n'+(root/'src/diner_05e.css').read_text()+'\n'+(root/'src/cooking_v063.css').read_text()+'\n'+(root/'src/walkable_restaurant_v07.css').read_text()+'\n'+(root/'src/restaurant_scene_v075.css').read_text()+'\n'+(root/'src/forecast_home_v076.css').read_text()+'\n'+(root/'src/first_day_guide_v013j.css').read_text()+'\n'+(root/'src/diner_polish_v078.css').read_text()+'\n'+(root/'src/field_v08.css').read_text()+'\n'+(root/'src/field_biomes_v081.css').read_text()+'\n'+(root/'src/field_pacing_v082.css').read_text()+'\n'+(root/'src/field_touch_v083.css').read_text()+'\n'+(root/'src/combat_feedback_v084.css').read_text()
 css+='\n'+(root/'src/field_encounters_v011c.css').read_text()
@@ -20,8 +20,19 @@ for path in ('recipe_profiles_v063.js','data.js','grill_cooking_v014b.js','grill
   logo='data:image/webp;base64,'+base64.b64encode((root/'assets'/'brand'/'oddpot-title-cozy-v1.webp').read_bytes()).decode('ascii')
   s='\n'.join('const ODDPOT_TITLE_LOGO_URL='+repr(logo)+';' if line.startswith('const ODDPOT_TITLE_LOGO_URL=') else line for line in s.splitlines())
  if path=='plated_dish_art22a.js':
-  urls={id:'data:image/webp;base64,'+base64.b64encode((root/'assets'/'dishes'/(id+'.webp')).read_bytes()).decode('ascii') for id in ('mix_wok_chicken_garlic','chicken_stew','mushroom_stir','veg_stir','pot_beef_potato','mix_wok_mushroom_potato','onion_chicken','flame_beef','grill_beef','grill_chicken','grill_garlic_mushroom','grill_vegetable','grill_fire_beef','grill_forest_beef','grill_garlic_cabbage','grill_sweet_chicken','mix_wok_beef_mushroom','garlic_beef','grill_fire_potato','grill_hearty_chicken')}
-  s='\n'.join('const ART22B_DISH_URLS='+json.dumps(urls,separators=(',',':'))+';' if line.startswith('const ART22B_DISH_URLS=') else line for line in s.splitlines())
+  start=s.index('const ART22B_DISH_URLS={')
+  stop=s.index('\n};',start)+len('\n};')
+  rows=s[start:stop].splitlines()[1:-1]
+  urls={}
+  for row in rows:
+   match=re.fullmatch(r" ([a-z0-9_]+):new URL\('\.\./(assets/dishes/[a-z0-9_]+\.webp)',import\.meta\.url\)\.href,?",row)
+   if not match:
+    raise ValueError(f'Invalid dish URL row: {row}')
+   recipe_id,asset=match.groups()
+   if recipe_id in urls or Path(asset).stem!=recipe_id:
+    raise ValueError(f'Invalid dish URL mapping: {row}')
+   urls[recipe_id]='data:image/webp;base64,'+base64.b64encode((root/asset).read_bytes()).decode('ascii')
+  s=s[:start]+'const ART22B_DISH_URLS='+json.dumps(urls,separators=(',',':'))+';'+s[stop:]
  if path=='nf_portrait_art.js':
   urls={id:'data:image/webp;base64,'+base64.b64encode((root/'assets'/'portraits'/(id+'_bust_neutral_v1.webp')).read_bytes()).decode('ascii') for id in ('kett','ami','boro','bobo','raccoon','rabbit','boar','otter','owl','mushroom','red_panda','dwarf','deer','hearth_appraiser')}
   s='\n'.join('const NF02B_URLS='+json.dumps(urls,separators=(',',':'))+';' if line.startswith('const NF02B_URLS=') else line for line in s.splitlines())
@@ -33,6 +44,6 @@ for path in ('recipe_profiles_v063.js','data.js','grill_cooking_v014b.js','grill
   s='const {'+names+'}=(()=>{\n'+s+'\nreturn {'+names+'};\n})();'
  code.append(s)
 script='\n'.join(code).replace('</script>','<\\/script>')
-markup='''<!doctype html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,viewport-fit=cover,user-scalable=no"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#1b3c2b"><title>怪味食堂 · v0.16-CB3-ART22D 离线版</title><style>'''+css+'''</style></head><body><div id="app"></div><script>'''+script+'''</script></body></html>'''
+markup='''<!doctype html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,viewport-fit=cover,user-scalable=no"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#1b3c2b"><title>怪味食堂 · v0.16-CB3-ART22E 离线版</title><style>'''+css+'''</style></head><body><div id="app"></div><script>'''+script+'''</script></body></html>'''
 (root/'standalone.html').write_text(markup)
 print('Standalone bytes:',len(markup.encode('utf-8')))
