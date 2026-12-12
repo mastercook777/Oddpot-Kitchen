@@ -20,7 +20,19 @@ export function createFieldEnemyModel(T,actors,e,{group,ball,cyl,box,branch},{ba
   else if(kind==='steam_crab'){ball(body,basaltLight,0,.26,0,.37,.24,.31);ball(body,copper,0,.43,-.04,.33,.16,.27);for(let j=0;j<3;j++){const a=(j-1)*.18;ball(body,sulfur,a,.53,0,.045,.045,.065);}for(const k of [-1,1]){for(let j=0;j<3;j++){const leg=group(body,k*.25,.20,-.18+j*.18);branch(leg,[0,0,0],[k*.19,-.05,0],.045,.06,copper);branch(leg,[k*.19,-.05,0],[k*.25,-.17,.05],.025,.045,basalt);limbs.push(leg);}const claw=group(body,k*.31,.29,.24);ball(claw,copper,k*.13,0,.07,.17,.12,.14);for(const sign of [-1,1]){const tip=ball(claw,red,k*.16+sign*.065,.02,.20,.075,.09,.13);tip.rotation.y=sign*.35;}wings.push(claw);ball(body,cream,k*.12,.48,.22,.07,.08,.06);ball(body,ink,k*.12,.49,.27,.027,.032,.018);}}
   else if(kind==='gust_moth'){ball(body,cream,0,.40,0,.12,.27,.13);ball(body,blue,0,.62,.04,.14,.13,.13);for(const k of [-1,1]){const wing=group(body,k*.10,.49,0);ball(wing,blue,k*.27,.025,0,.34,.065,.26);ball(wing,cream,k*.22,.045,.025,.20,.04,.13);wings.push(wing);branch(body,[k*.045,.70,.04],[k*.14,.82,.10],.012,.018,bark);ball(body,ink,k*.055,.65,.14,.027,.03,.02);}}
   else if(kind==='pepper'){ball(body,red,0,.35,0,.23,.35,.22);branch(body,[0,.61,0],[.11,.76,0],.05,.065,green);for(const k of [-1,1])ball(body,ink,k*.08,.42,.20,.036,.045,.02);}
-  else {ball(body,cream,0,.23,0,.22,.24,.20);ball(body,kind==='sporeling'?purple:blue,0,.49,0,.36,.17,.31);for(const k of [-1,1])ball(body,ink,k*.075,.29,.19,.03,.035,.018);}
+  else if(kind==='sporeling'){
+   ball(body,cream,0,.225,.047,.185,.195,.167);
+   ball(body,barkLight,0,.428,-.028,.322,.068,.265);
+   const cap=ball(body,purple,-.012,.485,-.035,.347,.163,.276);
+   cap.rotation.z=-.10;
+   ball(body,cream,-.153,.639,-.106,.063,.025,.052).rotation.z=.16;
+   ball(body,cream,.118,.622,.041,.049,.022,.043).rotation.z=-.18;
+   for(const k of [-1,1]){
+    ball(body,purple,k*.107,.066,.097,.081,.066,.09);
+    ball(body,ink,k*.068,.282,.196,.028,.036,.018);
+   }
+  }
+  else {ball(body,cream,0,.23,0,.22,.24,.20);ball(body,blue,0,.49,0,.36,.17,.31);for(const k of [-1,1])ball(body,ink,k*.075,.29,.19,.03,.035,.018);}
   for(const k of [-1,1])if(!['pepper','sporeling','boar'].includes(kind)&&!e.isBoss)for(let j=0;j<(kind==='boar'?2:1);j++)ball(body,bark,k*.14,.075,j*.26-.08,.07,.08,.10);
   if(e.art16Leader){if(kind==='boar'){for(let j=0;j<3;j++)ball(body,gold,(j-1)*.13,.91,-.03+j*.08,.065,.045,.085);}else if(kind==='pepper'){for(const k of [-1,1])branch(body,[0,.63,0],[k*.18,.77,.02],.02,.065,gold);}else{for(let j=0;j<5;j++){const a=j*Math.PI*2/5;ball(body,gold,Math.cos(a)*.24,.62,Math.sin(a)*.21,.06,.025,.055);}}}
   p.userData.body=body;p.userData.limbs=limbs;p.userData.wings=wings;p.userData.skull=skull;const own=new Map();body.traverse(o=>{if(o.isMesh&&o.material?.emissive){if(!own.has(o.material))own.set(o.material,o.material.clone());o.material=own.get(o.material);}});p.userData.flashMats=[...own.values()];return p;
