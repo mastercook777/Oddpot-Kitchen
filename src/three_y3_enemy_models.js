@@ -1,25 +1,32 @@
 // Shared field enemy geometry: combat and read-only departure preview.
 export function createFieldEnemyModel(T,actors,e,{group,ball,cyl,box,branch},{basalt,basaltLight,red,ember,sulfur,ink,purple,cream,barkLight,gold,bark,stone2,moss,copper,green,blue}){const p=group(actors),body=group(p),kind=e.kind,limbs=[],wings=[];let skull=null;
   if(kind==='boss_ruin_warden'){
-   ball(body,basalt,0,.86,0,.75,.80,.53);
-   box(body,stone2,0,1.50,.04,.86,.45,.64);
-   box(body,barkLight,0,1.76,-.02,.45,.15,.46);
-   box(body,ink,0,1.52,.38,.60,.15,.055);
-   box(body,sulfur,0,1.52,.42,.37,.06,.035);
-   ball(body,ink,0,1.04,.46,.37,.32,.125);
-   ball(body,gold,0,1.04,.55,.22,.22,.105);
-   ball(body,cream,-.05,1.09,.625,.073,.077,.024);
+   const chest=cyl(body,basalt,0,.91,-.02,.48,.68,.93,6);
+   chest.rotation.y=Math.PI/6;chest.scale.z=.83;
+   const mask=cyl(body,stone2,0,1.46,.035,.27,.49,.51,5);
+   mask.rotation.y=Math.PI/5;mask.scale.z=.89;
+   cyl(body,basaltLight,0,1.70,-.02,.16,.29,.25,5).rotation.y=Math.PI/5;
+   ball(body,ink,0,1.41,.362,.28,.103,.089);
+   ball(body,ink,0,1.00,.43,.34,.28,.138);
+   const socket=cyl(body,copper,0,1.02,.54,.23,.26,.10,8);socket.rotation.x=Math.PI/2;
+   ball(body,gold,0,1.02,.613,.162,.176,.073);
+   const core=ball(body,cream,-.023,1.07,.671,.067,.080,.025);
+   p.userData.wardenCore=core;
    const plates=[];
    for(const k of [-1,1]){
-    const shoulder=group(body,k*.78,1.28,.045);
-    box(shoulder,basaltLight,0,0,0,.56,.43,.72).rotation.z=k*.24;
-    box(shoulder,stone2,k*.13,-.33,.15,.34,.52,.42);
-    box(shoulder,gold,k*.14,-.30,.39,.095,.33,.045);
-    box(body,basalt,k*.34,.24,.20,.49,.48,.62);
-    box(body,stone2,k*.37,.12,.38,.53,.24,.48);
+    box(body,gold,k*.117,1.428,.442,.132,.033,.03).rotation.z=k*.18;
+    const shoulder=group(body,k*.69,1.29,.005);
+    const pauldron=cyl(shoulder,basaltLight,0,0,0,.225,.363,.42,5);
+    pauldron.rotation.set(.15,k*.33,k*.64);
+    const forearm=cyl(shoulder,stone2,k*.15,-.30,.105,.16,.254,.52,6);
+    forearm.rotation.z=-k*.20;
+    box(shoulder,copper,k*.185,-.23,.322,.071,.29,.047).rotation.z=-k*.19;
+    const leg=cyl(body,basalt,k*.33,.31,.135,.19,.27,.62,6);
+    leg.rotation.z=k*.11;
+    ball(body,stone2,k*.36,.133,.30,.27,.133,.284);
     const plate=group(body,k*.17,1.04,.53);
-    box(plate,stone2,k*.13,0,0,.34,.64,.11).rotation.z=k*.19;
-    box(plate,gold,k*.235,0,.073,.07,.43,.035).rotation.z=k*.19;
+    box(plate,stone2,k*.12,0,-.012,.34,.59,.13).rotation.z=k*.24;
+    box(plate,copper,k*.215,-.014,.073,.058,.38,.035).rotation.z=k*.24;
     plates.push(plate);
    }
    p.userData.wardenPlates=plates;

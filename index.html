@@ -47,7 +47,7 @@ function refreshLabel(){
 // The title renderer is gated at startup. Other scenes remain independent.
 const rendererSpecs=[
  ['diner',()=>import('./src/three_y2_diner.js?v=cb3-art21-diner'),()=>import('./src/three_y2_diner.js?v=cb3-art21-diner-r1'),'enableY2'],
- ['forest',()=>import('./src/three_y3_forest.js?v=cb3-c1b-field'),()=>import('./src/three_y3_forest.js?v=cb3-c1b-field-r1'),'enableY3'],
+ ['forest',()=>import('./src/three_y3_forest.js?v=cb3-c1b-field-art'),()=>import('./src/three_y3_forest.js?v=cb3-c1b-field-art-r1'),'enableY3'],
  ['research',()=>import('./src/three_y4b_research.js?v=cb3-art21'),()=>import('./src/three_y4b_research.js?v=cb3-art21-r1'),'enableY4b'],
  ['departure',()=>import('./src/three_z2c3_departure.js?v=z2c12-art23-departure'),()=>import('./src/three_z2c3_departure.js?v=z2c12-art23-departure-r1'),'enableZ2c3']
 ];
@@ -116,7 +116,7 @@ async function boot(){
  try{
   if(formalTitle){document.documentElement.dataset.art21Title='3d';start3D(['title']);}
   else if(requested3d)start3D();
-  await withTimeout(import('./src/app.js?v=0.15.0-alpha.11-v016-cb3-c1b'),20000);
+  await withTimeout(import('./src/app.js?v=0.15.0-alpha.11-v016-cb3-c1b-art1'),20000);
   if(globalThis.__oddpotAppVersion!==build)throw new Error('游戏资源版本不一致，请重新加载');
   if(!appRoot.childElementCount)throw new Error('游戏界面未初始化');
   step(1,'正在读取旅厨的故事…');
