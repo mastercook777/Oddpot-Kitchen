@@ -2,8 +2,11 @@
 
 **美术生产入口：** [Art Pipeline 2.0](art/README.md) · [首批料理需求](art/production/PRODUCTION_QUEUE.md)。2D/3D/技术美术分工、沿用Drive中转；仅L0文档治理，不代表游戏版本或资产变更。
 
-## ART22E · 首章标准菜品插画（发布候选）
-P5–P10 已代验并接入，首章 42 道标准料理全部具备独立插画。见[实装规格](ART22E_HEARTH_DISH_ART_SPEC.md)和[逐菜 Tracker](art/production/DISH_ART_TRACKER.md)，正式状态以同 SHA 发布结果为准。
+## ART23 · 第一章探索模型
+[批次规格与验收](ART23_CHAPTER_ONE_ASSETS_SPEC.md)。孢子怪、菌王、神秘商人、采蜜旅人和温泉晶簇使用专属 3D 模型。正式发布状态见本批 PR 与同 SHA 验证。下一阶段回到 Narrative Foundation 与 Chapter 1A。
+
+## ART22E · 首章标准菜品插画（已发布）
+P5–P10 已接入首章 42 道标准料理。[规格](ART22E_HEARTH_DISH_ART_SPEC.md) · [PR #330](https://github.com/mastercook777/Oddpot-Kitchen/pull/330) · [公网验证](https://github.com/mastercook777/Oddpot-Kitchen/actions/runs/48947402298)。
 
 ## ART22D · 20 张料理插画（main / Pages）
 [规格](ART22D_DISH_INTEGRATION_SPEC.md) · [PR #329](https://github.com/mastercook777/Oddpot-Kitchen/pull/329) 已合入 main d9ac47f9。20 张已接入，Pages 和[同 SHA 公网验证](https://github.com/mastercook777/Oddpot-Kitchen/actions/runs/48707153803)成功。[main CI](https://github.com/mastercook777/Oddpot-Kitchen/actions/runs/48707153716)的蒸笼 WebGL 断言失败，L2 尚未完成。ART22C 已获玩家验收。

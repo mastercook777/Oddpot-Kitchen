@@ -1,6 +1,6 @@
 # ART23 · 第一章剩余美术
 
-基线为 [ART22E](https://github.com/mastercook777/Oddpot-Kitchen/pull/330) 的 `49f8ed84`。按 [ROADMAP](ROADMAP.md) 的 ART09 顺序继续核查第一章现有角色、怪物和资产。本批使用 `dev/cb3-art23-chapter-one-assets`，阶段为 L1 候选。
+基线为 [ART22E](https://github.com/mastercook777/Oddpot-Kitchen/pull/330) 的 `49f8ed84`。按 [ROADMAP](ROADMAP.md) 的 ART09 顺序继续核查第一章现有角色、怪物和资产。本批使用 `dev/cb3-art23-chapter-one-assets`，统一发布版本为 `v0.16-CB3-ART23`。
 
 ## 孢子怪
 
@@ -20,6 +20,14 @@
 - `node --test tests/v011g_boss_food.test.js tests/art16_field_ecology.test.js` 共 12 项通过。Vite 生产构建通过，告警同上。
 - Windows Chrome 软件 WebGL，390 × 844。CB3 seed 15742 的 `risk` 路线第三段 `spore_gate` 通过 `startActionField` 生成 10 HP 菌王。确认战斗渲染加载了 19 个网格及首轮孢子扇射的 3 条预警线，目视检查菌王和孢子怪同屏。浏览器未报 JS 或着色器错误。样本将主角放在交战距离内并延迟了普通敌人攻击，以便观察首领。
 
-## 接续
+## 探索奇遇
 
-- GitHub 分支为交接点。下一项继续核查第一章正式场景中仍走通用兜底的角色与道具。真机帧时、玩家美术验收、正式 CI 和公网发布待验证。达到美术批次的验收目标后，按 [AGENTS](../AGENTS.md) 同步版本及缓存并进入 L2。
+- 神秘商人（`merchant`）使用紫色帽衣和带黄铜扣的背包。采蜜旅人（`traveler`）使用草帽、绿衣和蜜罐。两者原先共用一种外形。温泉晶簇（`ecology`，`spring`）使用三簇棱晶和岩座，森林月露花丛继续使用植株模型。形体参考[既有奇遇像素资产](../src/field_pixel_herb_v011c.js)，运行模型由[探索 3D 渲染器](../src/three_y3_forest.js)程序生成。
+- 神秘商人与采蜜旅人各 13 个网格，分别为 2,340 和 2,472 个三角面，高约 0.91 世界单位。温泉晶簇 7 个网格、336 个三角面，高约 0.62。旧档节点、报价、碰撞、交互和掉落仍由原有系统处理。
+- 390 × 844 Chrome 软件 WebGL 已实景检查。正式 CB3 自然规划商人（seed 2，森林秘径）、旅人（seed 1，森林秘径）和晶簇（seed 1，热泉浅滩）。截图中三者可辨。浏览器加载了已更新的模型，旧 ART22E 试玩链接更新为 ART23，未报 JS 或着色器错误。
+
+## 验收和发布
+
+- 本批集中补齐 5 个在第一章正式 3D 中使用通用造型的对象。其余现有常见敌人、熔心椒王、餐馆常见客人和已登记食材具备各自的现行造型。云港资产沿章节路线保留。
+- 34 项本地专项、生产构建和离线包再生成通过，仍有既有 CSS 与大包告警。离线入口为现有 2D 玩法，版本同步到 `v0.16-CB3-ART23`。正式 CI、合并和同 SHA 公网结果以合并 PR 记录为准。
+- 下一产品阶段沿原路线回到 Narrative Foundation 与 Chapter 1A 三星经营回归。真机帧时和玩家主观美术体验待验证。
