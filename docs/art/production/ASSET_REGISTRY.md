@@ -149,3 +149,34 @@ Drive 原项目目录，唯一前缀 Oddpot_P4C_20261210_；续接未改变权�
 | cross_batch_review.png | 1U_4XX4J32nPmM5yQfcN2SFHGO81WughN | 886a0c5766f50d6eb0a2d7af264c1b52b1e0ac967afa3ef312ef786a808ab124 |
 
 PROMPTS.md 为已知制作指导，不是隐藏生成器提示词。开发端待统一接入后补发布及实机证据。
+
+## ART22E · P5–P10 首章标准料理
+
+2026-12-12 按玩家授权代验。真实配方、透明边缘、批准锚点及深浅底小图对照通过。内置 ImageGen 生成独立源图，按主体等比居中并输出 512 WebP q90。归档原图、母版、提示词、审图板和完整 SHA-256 在制作机按批次保存。Drive 传输仍待授权。
+
+| 批次 | recipeId | WebP bytes | SHA-256（运行 WebP） | Git blob |
+| --- | --- | ---: | --- | --- |
+| P5-C | chili_meat | 45692 | aef5e90cdb6c6a658cfe1fb9596f43153ea2cdeb8a90a2bf35e92fc6caae0219 | 543dc3ee87f49ace844e3b23b5a2ab58ac88187a |
+| P5-C | wok_garlic_cabbage | 44280 | dd17eb85ff5f07763f00a2e5b19c91c09c02c17cbe6bf1310163c9857ae9a0c0 | 71b769989388d5b8c5ff6f05003343d2ef3d88bf |
+| P5-C | wok_beef_onion | 44124 | 95dc6f407d6da3ba0c14ef3c98bf956977acac533cfdcf94a630351b01c02f64 | 439e89595811ecafe3c180effdf35fc088d1f93b |
+| P5-C | potato_stew | 40612 | 30ea84033b0a4688ad041f317515cbcf073b205e5bc4d055befdb2a68ab47f3e | 5de9d9eaf244595792aa814ef30281bdacb5387e |
+| P6-C | wok_chicken_mushroom | 45624 | 52046ae483e44c9ca34815240c77da1743c28b818623c282eaae8bb0a3d7df95 | 8dacef3d291e52dc46f09ffd1cae49738a65a95c |
+| P6-C | spicy_mushroom | 44764 | 9fd2f806bb091a8dbb620db8329a215eda0d694e0003e341b09b8863243db35a | fcf52c343f74b10ffde285032b1c9225b39b770a |
+| P6-C | chili_potato | 41328 | 65b439cedf8f0da755d18d6c1df7593c88c34cc2a878f88226257798c822345b | a5dc430bf2d58fbcae15f3a578cadf7a98f0515a |
+| P6-C | woodland_pot | 48612 | 010bee8a268b6e6ee44f7b7fe0c3f0b3b45753ace2fd05a9189068366a805eae | f4a6df9c4f7654c87f3dd114c1cb1575200bd150 |
+| P7-C | mix_pot_beef_mushroom | 49350 | 6926a108105b9af4024a2c990e1efb5ed42c30ed24e181de48ed86cb5e701bd4 | f6cebccbd48a922e16d16972232a9e7f11470525 |
+| P7-C | pot_beef_onion | 49922 | a71414d54ca633e8df53f2ca77e527a7a3f5e8ae4c9bf0a07b4a1f8c6e4771db | fbb94dc10141a3281b8c78fb417c4ce826759914 |
+| P7-C | pot_mushroom_onion | 45540 | c772fa3ba6c882bc4649845af0dee3ea7daac10c45596256787881fc18a399dd | 631cd00533fc99ceb5396c37b56514cb69133269 |
+| P7-C | mix_pot_chicken_potato | 45928 | 262b112b3c8f18b3828a1c156a8c163c759f66265c6fa169c72a694f11378078 | f504d69195be54bf78bc8930874bd058419e7b6f |
+| P8-C | harvest_stir | 43822 | 4c1a52e887d00a6da7d8307e50d1888148829e98a59fcbe6e916fb744c600676 | 2b9919250fc9a0e9e690138c4972ca15822cb5e8 |
+| P8-C | mix_pot_garlic_cabbage | 48036 | b9929dedeb047b2776b698ce478cd467201e2e35046629c0aeeb95c351f43ce6 | 285dbeec22e5b9ac88001cf21f69bd1b6aee2cee |
+| P8-C | ember_pepper_wok | 42280 | 748df7603c0d14e902fb542cef2bb27d4ed77742991e118d96eb704df00113a5 | 12a802e1d733eea0afbc0289700abafe00fc8768 |
+| P8-C | ember_pepper_pot | 45100 | 99bf15e07d740b8f15dfa52b7409c9dcf8b4e29a35b93d1a3f1738411d7c5d28 | 1feee633e279b4023d2f589df59de6eb6fee90c4 |
+| P9-C | nectar_cabbage_wok | 40624 | 7aec0826822e8740b7ef086c5496c4b41a0bdcefb38798c97b6e927458a3df1e | e330c6d283ce22d297297e5c65747ba328e5865b |
+| P9-C | nectar_chicken_pot | 45648 | 66bd646c86046cf5fdb2a1d03ef29ad7d5fc830d04623f5c86b68f2af0f20c1d | 543e18a526da7293360344c78bda56d1d53580c8 |
+| P9-C | sour_chicken_wok | 42366 | aeea9e096b326abb504b987e9aeb4b14e8b8d94b83b4f3b64a4436b484393a9d | 03ce9f30ad809eddc2d2498061864ef6997a6628 |
+| P9-C | sour_potato_pot | 44712 | a5318f3e8bd55c1e659eb3d97ff6be687c56c5a17b768dbfb9e9a237119a6ad5 | be6fa6740de1f1beb1b6da53ca5113e964c36345 |
+| P10-C | mushroom_heart_wok | 39498 | 44eb39ddd214a9499d43ecd44cf8c2cb0c7753090202d59afae8b45b3f293c1d | 39ffad69d32f8655a0c28216465f9b7f6869c26d |
+| P10-C | mushroom_heart_pot | 48432 | 22d0b4a7ca1c815726ee6068c6c4623853e6289365010141e29090498961357d | 017104277b6c623798e09e9931779dd87ab385d7 |
+
+GitHub 运行资源提交已逐批回读。P5 [8d2475d3](https://github.com/mastercook777/Oddpot-Kitchen/commit/8d2475d32b430c2423ddb74f9e00000cb3f85694)、P6 [578b0496](https://github.com/mastercook777/Oddpot-Kitchen/commit/578b049623c31cb1b1814ef716d9930cbe5ffc0a)、P7 [85943bc4](https://github.com/mastercook777/Oddpot-Kitchen/commit/85943bc486a05ab937e81f9e1e79aa74ea271d65)、P8 [97a9efbf](https://github.com/mastercook777/Oddpot-Kitchen/commit/97a9efbffc68c1bb70a5aed0db060eab8ea730fb)、P9 [f5823214](https://github.com/mastercook777/Oddpot-Kitchen/commit/f58232147c7c69b7ca617588d36150711d8c9298)、P10 [fdcbc16a](https://github.com/mastercook777/Oddpot-Kitchen/commit/fdcbc16a8edddcf09848a6c85eb5b696603d14f9)。

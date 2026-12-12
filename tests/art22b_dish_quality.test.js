@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {dishBaseAsset,dishQualityMarkup,art22aDishMarkup} from '../src/plated_dish_art22a.js';
-import {resolveCBFormula} from '../src/cooking_formulas_p1.js';
+import {CB_FORMULAS,resolveCBFormula} from '../src/cooking_formulas_p1.js';
 import {identify,rarityOf} from '../src/cb_build_rules.js';
 const forms=[
  ["mix_wok_chicken_garlic","WOK",["chicken","garlic"],"8bf99ef4105ea989adc742aaa0bb4f2cfd4c69c3"],
@@ -37,9 +37,28 @@ const forms=[
  ["mix_pot_beef_mushroom","POT",["beef","mushroom"],"f6cebccbd48a922e16d16972232a9e7f11470525"],
  ["pot_beef_onion","POT",["beef","onion"],"fbb94dc10141a3281b8c78fb417c4ce826759914"],
  ["pot_mushroom_onion","POT",["mushroom","onion"],"631cd00533fc99ceb5396c37b56514cb69133269"],
- ["mix_pot_chicken_potato","POT",["chicken","potato"],"f504d69195be54bf78bc8930874bd058419e7b6f"]
+ ["mix_pot_chicken_potato","POT",["chicken","potato"],"f504d69195be54bf78bc8930874bd058419e7b6f"],
+ ["harvest_stir","WOK",["cabbage","onion","potato"],"2b9919250fc9a0e9e690138c4972ca15822cb5e8"],
+ ["mix_pot_garlic_cabbage","POT",["cabbage","garlic"],"285dbeec22e5b9ac88001cf21f69bd1b6aee2cee"],
+ ["ember_pepper_wok","WOK",["beef","ember_pepper","garlic"],"12a802e1d733eea0afbc0289700abafe00fc8768"],
+ ["ember_pepper_pot","POT",["chicken","ember_pepper","potato"],"1feee633e279b4023d2f589df59de6eb6fee90c4"],
+ ["nectar_cabbage_wok","WOK",["cabbage","starlit_nectar"],"e330c6d283ce22d297297e5c65747ba328e5865b"],
+ ["nectar_chicken_pot","POT",["chicken","onion","starlit_nectar"],"543e18a526da7293360344c78bda56d1d53580c8"],
+ ["sour_chicken_wok","WOK",["chicken","garlic","tide_sour_pulp"],"03ce9f30ad809eddc2d2498061864ef6997a6628"],
+ ["sour_potato_pot","POT",["onion","potato","tide_sour_pulp"],"be6fa6740de1f1beb1b6da53ca5113e964c36345"],
+ ["mushroom_heart_wok","WOK",["garlic","mushroom_heart"],"39ffad69d32f8655a0c28216465f9b7f6869c26d"],
+ ["mushroom_heart_pot","POT",["chicken","mushroom","mushroom_heart"],"017104277b6c623798e09e9931779dd87ab385d7"]
 ];
 test('Versioned dish art blobs, strict standard formula match, no recipe mutation',()=>{
+ const catalog=Object.values(CB_FORMULAS);
+ const hearthStandards=catalog.filter(f=>f.world==='hearth'&&f.kind==='standard');
+ assert.equal(forms.length,hearthStandards.length);
+ assert.deepEqual(new Set(forms.map(([id])=>id)),new Set(hearthStandards.map(f=>f.recipeId)));
+ for(const formula of catalog){
+  const art=dishBaseAsset(formula);
+  if(formula.world==='hearth'&&formula.kind==='standard')assert.ok(art.endsWith('/'+formula.recipeId+'.webp'),formula.signature);
+  else assert.equal(art,null,formula.signature);
+ }
  for(const [recipeId,vessel,ids,blob] of forms){
   const f=resolveCBFormula(ids,vessel,'hearth');assert.equal(f.recipeId,recipeId);
   const v=identify({recipeId,vessel,ids,formula:f,cbVerdict:{baseTier:3}},42,'art22b-test');const before=structuredClone(v);

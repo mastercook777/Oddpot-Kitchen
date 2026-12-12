@@ -42,8 +42,20 @@
 | mix_wok_beef_mushroom | 菌香牛肉 | WOK beef,mushroom |
 2026-12-10 已核对正式标准配方，制作实际批准参考图集及本批指令，采用独立生图聊天与新版哑光指导。烧烤使用正式双耳铸铁托盘，炒菜使用花边浅陶盘；鸡肉与土豆须可辨认。玩家已批准，Drive归档、GitHub素材暂存及回读均已核验。开发端精确复用 [0eeb40d](https://github.com/mastercook777/Oddpot-Kitchen/commit/0eeb40d2d53fe6cf96e28adce8eb75a13596d0ee)；P1–P4 共16道达到集中接入目标，GRILL 10/10 美术完成。
 
+## ART22E · P5–P10 首章标准料理
+本轮按 2026-12-12 玩家授权，由开发按既有门禁代验并入库。22 张补齐首章 42 道标准料理，已通过审图及 GitHub 回读，集中接入 ART22E 候选。
+
+| 批次 | 已代验菜品 | GitHub 素材提交 |
+| --- | ---: | --- |
+| P5-C | 4 | [8d2475d3](https://github.com/mastercook777/Oddpot-Kitchen/commit/8d2475d32b430c2423ddb74f9e00000cb3f85694) |
+| P6-C | 4 | [578b0496](https://github.com/mastercook777/Oddpot-Kitchen/commit/578b049623c31cb1b1814ef716d9930cbe5ffc0a) |
+| P7-C | 4 | [85943bc4](https://github.com/mastercook777/Oddpot-Kitchen/commit/85943bc486a05ab937e81f9e1e79aa74ea271d65) |
+| P8-C | 4 | [97a9efbf](https://github.com/mastercook777/Oddpot-Kitchen/commit/97a9efbffc68c1bb70a5aed0db060eab8ea730fb) |
+| P9-C | 4 | [f5823214](https://github.com/mastercook777/Oddpot-Kitchen/commit/f58232147c7c69b7ca617588d36150711d8c9298) |
+| P10-C | 2 | [fdcbc16a](https://github.com/mastercook777/Oddpot-Kitchen/commit/fdcbc16a8edddcf09848a6c85eb5b696603d14f9) |
+
 ## Development
-ART22B 首批 DISH-QUALITY、DISH-MENU 已正式接入，保持现有逻辑/品质渲染、严格配方匹配与 SVG 回退。美术每批4道独立审图及暂存，上一批 staged 后可继续，不必逐批上线；P1–P4 已累计16道新资产 staged，连同P0目标20道，现待集中接入。开发端按授权精确复用各批资产提交，验证严格标准配方、在线离线及正式发布；不修改研发 3D、库存或玩法。
+ART22D 已合入 main 并通过同 SHA 公网验证，共 20 道；同 SHA 全量 CI 的蒸笼断言失败。ART22E 的菜单、换菜、备餐与离线包使用 42 张真实标准配方图。蒸笼验证等待实物网格落位，再读取原来的包络指标。后续章节 13 道依路线图保留在配方盘点内。
 
 ## 3D Studio
 当前无新增授权模型任务，保留既有基线；未来按真实缺口登记，外部 GLB 先明确导入试验。

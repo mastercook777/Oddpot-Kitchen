@@ -72,7 +72,50 @@ export function art22aDishMarkup(v){
 }
 
 /* ART22B — approved C illustrations, exact recipe and ingredient matching. */
-const ART22B_DISH_URLS={mix_wok_chicken_garlic:new URL('../assets/dishes/mix_wok_chicken_garlic.webp',import.meta.url).href,chicken_stew:new URL('../assets/dishes/chicken_stew.webp',import.meta.url).href,mushroom_stir:new URL('../assets/dishes/mushroom_stir.webp',import.meta.url).href,veg_stir:new URL('../assets/dishes/veg_stir.webp',import.meta.url).href,pot_beef_potato:new URL('../assets/dishes/pot_beef_potato.webp',import.meta.url).href,mix_wok_mushroom_potato:new URL('../assets/dishes/mix_wok_mushroom_potato.webp',import.meta.url).href,onion_chicken:new URL('../assets/dishes/onion_chicken.webp',import.meta.url).href,flame_beef:new URL('../assets/dishes/flame_beef.webp',import.meta.url).href,grill_beef:new URL('../assets/dishes/grill_beef.webp',import.meta.url).href,grill_chicken:new URL('../assets/dishes/grill_chicken.webp',import.meta.url).href,grill_garlic_mushroom:new URL('../assets/dishes/grill_garlic_mushroom.webp',import.meta.url).href,grill_vegetable:new URL('../assets/dishes/grill_vegetable.webp',import.meta.url).href,grill_fire_beef:new URL('../assets/dishes/grill_fire_beef.webp',import.meta.url).href,grill_forest_beef:new URL('../assets/dishes/grill_forest_beef.webp',import.meta.url).href,grill_garlic_cabbage:new URL('../assets/dishes/grill_garlic_cabbage.webp',import.meta.url).href,grill_sweet_chicken:new URL('../assets/dishes/grill_sweet_chicken.webp',import.meta.url).href,mix_wok_beef_mushroom:new URL('../assets/dishes/mix_wok_beef_mushroom.webp',import.meta.url).href,garlic_beef:new URL('../assets/dishes/garlic_beef.webp',import.meta.url).href,grill_fire_potato:new URL('../assets/dishes/grill_fire_potato.webp',import.meta.url).href,grill_hearty_chicken:new URL('../assets/dishes/grill_hearty_chicken.webp',import.meta.url).href,chili_meat:new URL('../assets/dishes/chili_meat.webp',import.meta.url).href,wok_garlic_cabbage:new URL('../assets/dishes/wok_garlic_cabbage.webp',import.meta.url).href,wok_beef_onion:new URL('../assets/dishes/wok_beef_onion.webp',import.meta.url).href,potato_stew:new URL('../assets/dishes/potato_stew.webp',import.meta.url).href,wok_chicken_mushroom:new URL('../assets/dishes/wok_chicken_mushroom.webp',import.meta.url).href,spicy_mushroom:new URL('../assets/dishes/spicy_mushroom.webp',import.meta.url).href,chili_potato:new URL('../assets/dishes/chili_potato.webp',import.meta.url).href,woodland_pot:new URL('../assets/dishes/woodland_pot.webp',import.meta.url).href,mix_pot_beef_mushroom:new URL('../assets/dishes/mix_pot_beef_mushroom.webp',import.meta.url).href,pot_beef_onion:new URL('../assets/dishes/pot_beef_onion.webp',import.meta.url).href,pot_mushroom_onion:new URL('../assets/dishes/pot_mushroom_onion.webp',import.meta.url).href,mix_pot_chicken_potato:new URL('../assets/dishes/mix_pot_chicken_potato.webp',import.meta.url).href};
+const ART22B_DISH_URLS={
+ mix_wok_chicken_garlic:new URL('../assets/dishes/mix_wok_chicken_garlic.webp',import.meta.url).href,
+ chicken_stew:new URL('../assets/dishes/chicken_stew.webp',import.meta.url).href,
+ mushroom_stir:new URL('../assets/dishes/mushroom_stir.webp',import.meta.url).href,
+ veg_stir:new URL('../assets/dishes/veg_stir.webp',import.meta.url).href,
+ pot_beef_potato:new URL('../assets/dishes/pot_beef_potato.webp',import.meta.url).href,
+ mix_wok_mushroom_potato:new URL('../assets/dishes/mix_wok_mushroom_potato.webp',import.meta.url).href,
+ onion_chicken:new URL('../assets/dishes/onion_chicken.webp',import.meta.url).href,
+ flame_beef:new URL('../assets/dishes/flame_beef.webp',import.meta.url).href,
+ grill_beef:new URL('../assets/dishes/grill_beef.webp',import.meta.url).href,
+ grill_chicken:new URL('../assets/dishes/grill_chicken.webp',import.meta.url).href,
+ grill_garlic_mushroom:new URL('../assets/dishes/grill_garlic_mushroom.webp',import.meta.url).href,
+ grill_vegetable:new URL('../assets/dishes/grill_vegetable.webp',import.meta.url).href,
+ grill_fire_beef:new URL('../assets/dishes/grill_fire_beef.webp',import.meta.url).href,
+ grill_forest_beef:new URL('../assets/dishes/grill_forest_beef.webp',import.meta.url).href,
+ grill_garlic_cabbage:new URL('../assets/dishes/grill_garlic_cabbage.webp',import.meta.url).href,
+ grill_sweet_chicken:new URL('../assets/dishes/grill_sweet_chicken.webp',import.meta.url).href,
+ mix_wok_beef_mushroom:new URL('../assets/dishes/mix_wok_beef_mushroom.webp',import.meta.url).href,
+ garlic_beef:new URL('../assets/dishes/garlic_beef.webp',import.meta.url).href,
+ grill_fire_potato:new URL('../assets/dishes/grill_fire_potato.webp',import.meta.url).href,
+ grill_hearty_chicken:new URL('../assets/dishes/grill_hearty_chicken.webp',import.meta.url).href,
+ chili_meat:new URL('../assets/dishes/chili_meat.webp',import.meta.url).href,
+ wok_garlic_cabbage:new URL('../assets/dishes/wok_garlic_cabbage.webp',import.meta.url).href,
+ wok_beef_onion:new URL('../assets/dishes/wok_beef_onion.webp',import.meta.url).href,
+ potato_stew:new URL('../assets/dishes/potato_stew.webp',import.meta.url).href,
+ wok_chicken_mushroom:new URL('../assets/dishes/wok_chicken_mushroom.webp',import.meta.url).href,
+ spicy_mushroom:new URL('../assets/dishes/spicy_mushroom.webp',import.meta.url).href,
+ chili_potato:new URL('../assets/dishes/chili_potato.webp',import.meta.url).href,
+ woodland_pot:new URL('../assets/dishes/woodland_pot.webp',import.meta.url).href,
+ mix_pot_beef_mushroom:new URL('../assets/dishes/mix_pot_beef_mushroom.webp',import.meta.url).href,
+ pot_beef_onion:new URL('../assets/dishes/pot_beef_onion.webp',import.meta.url).href,
+ pot_mushroom_onion:new URL('../assets/dishes/pot_mushroom_onion.webp',import.meta.url).href,
+ mix_pot_chicken_potato:new URL('../assets/dishes/mix_pot_chicken_potato.webp',import.meta.url).href,
+ harvest_stir:new URL('../assets/dishes/harvest_stir.webp',import.meta.url).href,
+ mix_pot_garlic_cabbage:new URL('../assets/dishes/mix_pot_garlic_cabbage.webp',import.meta.url).href,
+ ember_pepper_wok:new URL('../assets/dishes/ember_pepper_wok.webp',import.meta.url).href,
+ ember_pepper_pot:new URL('../assets/dishes/ember_pepper_pot.webp',import.meta.url).href,
+ nectar_cabbage_wok:new URL('../assets/dishes/nectar_cabbage_wok.webp',import.meta.url).href,
+ nectar_chicken_pot:new URL('../assets/dishes/nectar_chicken_pot.webp',import.meta.url).href,
+ sour_chicken_wok:new URL('../assets/dishes/sour_chicken_wok.webp',import.meta.url).href,
+ sour_potato_pot:new URL('../assets/dishes/sour_potato_pot.webp',import.meta.url).href,
+ mushroom_heart_wok:new URL('../assets/dishes/mushroom_heart_wok.webp',import.meta.url).href,
+ mushroom_heart_pot:new URL('../assets/dishes/mushroom_heart_pot.webp',import.meta.url).href
+};
 const ART22B_DISH_FORMS=Object.freeze({
  mix_wok_chicken_garlic:['WOK','chicken,garlic'],
  chicken_stew:['POT','chicken,mushroom'],
@@ -105,7 +148,17 @@ const ART22B_DISH_FORMS=Object.freeze({
  mix_pot_beef_mushroom:['POT','beef,mushroom'],
  pot_beef_onion:['POT','beef,onion'],
  pot_mushroom_onion:['POT','mushroom,onion'],
- mix_pot_chicken_potato:['POT','chicken,potato']
+ mix_pot_chicken_potato:['POT','chicken,potato'],
+ harvest_stir:['WOK','cabbage,onion,potato'],
+ mix_pot_garlic_cabbage:['POT','cabbage,garlic'],
+ ember_pepper_wok:['WOK','beef,ember_pepper,garlic'],
+ ember_pepper_pot:['POT','chicken,ember_pepper,potato'],
+ nectar_cabbage_wok:['WOK','cabbage,starlit_nectar'],
+ nectar_chicken_pot:['POT','chicken,onion,starlit_nectar'],
+ sour_chicken_wok:['WOK','chicken,garlic,tide_sour_pulp'],
+ sour_potato_pot:['POT','onion,potato,tide_sour_pulp'],
+ mushroom_heart_wok:['WOK','garlic,mushroom_heart'],
+ mushroom_heart_pot:['POT','chicken,mushroom,mushroom_heart']
 });
 export function dishBaseAsset(v){
  const id=v?.recipeId;
