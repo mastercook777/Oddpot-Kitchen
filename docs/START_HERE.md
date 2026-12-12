@@ -1,9 +1,11 @@
 # Oddpot Kitchen · START_HERE
 
+Codex 本地开发和 GPT 接手见[开发与交接流程](CODEX_GPT_WORKFLOW.md)。按现有任务的 PR 或 dev 分支接续。
+
 **美术生产入口：** [Art Pipeline 2.0](art/README.md) · [首批料理需求](art/production/PRODUCTION_QUEUE.md)。2D/3D/技术美术分工、沿用Drive中转；仅L0文档治理，不代表游戏版本或资产变更。
 
-## ART22E · 首章标准菜品插画（发布候选）
-P5–P10 已代验并接入，首章 42 道标准料理全部具备独立插画。见[实装规格](ART22E_HEARTH_DISH_ART_SPEC.md)和[逐菜 Tracker](art/production/DISH_ART_TRACKER.md)，正式状态以同 SHA 发布结果为准。
+## ART22E · 首章 42 道标准菜品插画（已发布）
+`v0.16-CB3-ART22E` 已合入 main `49f8ed84`。P5–P10 补齐首章 42 道标准料理图，922 项 Node 检查、main Release Gate 和同 SHA 公网验证通过。公网 42 张 WebP 哈希一致。真机试玩反馈待记录，母版在本机归档。[实装规格](ART22E_HEARTH_DISH_ART_SPEC.md) · [发布证据 #330](https://github.com/mastercook777/Oddpot-Kitchen/pull/330) · [正式试玩](https://mastercook777.github.io/Oddpot-Kitchen/?render=3d&cb3=1&build=cb3-art22e)
 
 ## ART22D · 20 张料理插画（main / Pages）
 [规格](ART22D_DISH_INTEGRATION_SPEC.md) · [PR #329](https://github.com/mastercook777/Oddpot-Kitchen/pull/329) 已合入 main d9ac47f9。20 张已接入，Pages 和[同 SHA 公网验证](https://github.com/mastercook777/Oddpot-Kitchen/actions/runs/48707153803)成功。[main CI](https://github.com/mastercook777/Oddpot-Kitchen/actions/runs/48707153716)的蒸笼 WebGL 断言失败，L2 尚未完成。ART22C 已获玩家验收。
@@ -20,8 +22,8 @@ P5–P10 已代验并接入，首章 42 道标准料理全部具备独立插画�
 ## ART22 · 功能界面场景化（发布候选）
 [规格](ART22_FUNCTIONAL_SURFACES_SPEC.md)：真实菜牌/手记/木架与伙伴名册/营业账本、成长页材料化，正式 CB3 范围；保留实际 Cost、菜位、工艺、库存、交易、解锁与旧入口。ART20/21 料理研发已获阶段验收冻结。候选等待完整 L2 同 SHA 发布验证及玩家主观美术验收。通过后按 ROADMAP 核查剩余角色、怪物与资产，不扩章节。
 
-## DEVOPS-04 · DevOps 2.0（设计稿，待实施）
-[规格：风险分级测试与快速交付](DEVOPS_04_DEVOPS_2_0_SPEC.md)。玩家已看到 ART21 顶对齐补丁；#310 已合并，公网验证 48074496270 success，main CI 48074496562 撰写时仍运行，以实际 Actions 为准。下一工程候选：拆 WebGL、快速专项、保守风险分流、可追踪构建身份；尚未切换现行 AGENTS / DEVOPS-03，不改游戏或 CI。
+## DEVOPS-04 · DevOps 2.0（候选）
+[规格](DEVOPS_04_DEVOPS_2_0_SPEC.md) · [PR #312](https://github.com/mastercook777/Oddpot-Kitchen/pull/312) 包含 WebGL 分组切换、严格小改分流及公网构建身份，现与 main 冲突。恢复工程任务时先在线核对基线和 PR 状态。正式发布当前执行 DEVOPS-03。
 
 ## ART21 · 首启体验与资源管线（发布候选）
 [规格](ART21_FIRST_IMPRESSION_SPEC.md)：玩家确认 ART20 作为美术基线；采用原始三人主视觉、双尺寸 WebP、同源 Three.js r170、实际首帧后淡出 Loading、异常静态标题、真实角色立绘解码复用。原玩法、存档和 ART20 外景不变。PR #309，完整 L2 及玩家真机/国内网络实际体验待验证。
