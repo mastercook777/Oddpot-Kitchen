@@ -3,7 +3,7 @@ import {makeSkillFluidLayer} from './three_y5c2_fluid_fx.js?v=y5c2';
 // Native 3D effects derived only from authoritative simulation state.
 const clamp=x=>Math.max(0,Math.min(1,x));
 import {meleeProfile,meleeWindupProgress} from './field_combat_feedback_v084.js?v=0.8.4';
-import {hazardPhase} from './field_rules_v011a.js';
+import {hazardPhase} from './field_rules_v011a.js?v=cb3-c1b';
 const polar=(p,r,a)=>({x:p.x+r*Math.cos(a),y:p.y+r*Math.sin(a)});
 const direction=(a,b)=>Math.atan2(b.y-a.y,b.x-a.x);
 const valid=p=>Number.isFinite(p?.x)&&Number.isFinite(p?.y);
@@ -12,12 +12,18 @@ export function fieldTelegraphs3D(f){
  const circle=(p,r,q,color,kind='circle')=>{if(valid(p))out.push({kind,p,r,q,color,points:Array.from({length:40},(_,i)=>polar(p,r,i*Math.PI/20))});};
  const sector=(p,r,a,half,q,color,kind='sector')=>{if(valid(p))out.push({kind,p,r,q,color,points:[p,...Array.from({length:25},(_,i)=>polar(p,r,a-half+i*half/12))]});};
  const lane=(a,b,width,q,color,kind='lane')=>{if(!valid(a)||!valid(b))return;const t=direction(a,b),h=width/2,points=[...Array.from({length:13},(_,i)=>polar(b,h,t-Math.PI/2+i*Math.PI/12)),...Array.from({length:13},(_,i)=>polar(a,h,t+Math.PI/2+i*Math.PI/12))];out.push({kind,p:a,end:b,width,q,color,points});};
+ const ruinLane=(z,q,active=false)=>{
+  const h=z.width/2,points=[{x:z.x-h,y:z.y},{x:z.x+h,y:z.y},{x:z.x+h,y:z.end.y},{x:z.x-h,y:z.end.y}];
+  out.push({kind:active?'activeZone':'ruinLane',p:z,end:z.end,points,q,color:'#ffac60'});
+ };
  for(const e of f.enemies||[]){
   if(e.hp<=0)continue;
   const origin=e.attackOrigin||e,aim=e.aim||f.pos,a=valid(origin)&&valid(aim)?direction(origin,aim):0,q=meleeWindupProgress(e),p=meleeProfile(e.kind);
   if(e.warning>0){
    if(e.isBoss&&e.bossAttack){const b=e.bossAttack,t=valid(b.origin)&&valid(b.aim)?direction(b.origin,b.aim):a,c=e.kind==='boss_spore'?'#e5a9f3':'#ff9b52';
-    if(b.kind==='burst')circle(b.aim,.8,q,c,'bossBurst');
+    if(b.kind==='ruinLanes')for(const z of b.shapes)ruinLane(z,q);
+    else if(b.kind==='ruinPulses')for(const z of b.shapes)circle(z,z.radius,q,'#ffac60','bossBurst');
+    else if(b.kind==='burst')circle(b.aim,.8,q,c,'bossBurst');
     else if(b.kind==='charge')lane(b.origin,b.end,1.2,q,c,'bossCharge');
     else if(b.kind==='fan'||b.kind==='ring'){const spread=b.kind==='ring'?Array.from({length:7},(_,i)=>(i+1)*Math.PI/4):e.kind==='boss_spore'?[-.55,0,.55]:[-.27,0,.27];for(const d of spread)lane(polar(b.origin,.38,t+d),polar(b.origin,1.5,t+d),.09,q,c,'aim');}
    }else if(e.ecologyAttack?.end&&e.kind==='boar')lane(e.ecologyAttack.origin,e.ecologyAttack.end,.96,q,'#ff9c64','charge');
@@ -27,12 +33,15 @@ export function fieldTelegraphs3D(f){
   }
   if(p&&e.strikeFx?.ttl>0){const z=e.strikeFx;sector(z,p.reach,Math.atan2(z.dy,z.dx),p.arcDeg*Math.PI/360,clamp(z.ttl/(z.duration||.28)),p.accent,'strike');}
  }
- for(const h of f.hazards||[]){const v=hazardPhase(h,f.elapsed,f.biome);if(v.warning||v.active)circle({x:h.x+.5,y:h.y+.5},v.radius,v.warningProgress,v.source==='spore'?'#deb2ff':'#ffb35d',v.active?'hazardActive':'hazard');}
- for(const z of f.bossZones||[])if(z.life>0)circle(z,z.radius,clamp(z.life/.25),z.source==='spore'?'#d7a6f4':'#ff9e56','activeZone');
+ for(const h of f.hazards||[]){const v=hazardPhase(h,f.elapsed,f.biome);if(v.warning||v.active)circle({x:h.x+.5,y:h.y+.5},v.radius,v.warningProgress,v.source==='spore'?'#deb2ff':v.source==='ruin'?'#ffee90':'#ffb35d',v.active?'hazardActive':'hazard');}
+ for(const z of f.bossZones||[])if(z.life>0){
+  if(z.kind==='ruinLane')ruinLane(z,clamp(z.life/.43),true);
+  else circle(z,z.radius,clamp(z.life/.25),z.source==='spore'?'#d7a6f4':'#ff9e56','activeZone');
+ }
  return out;
 }
 // Soft world-space energy: exact simulation footprint, no solid flat polygon.
-export function telegraphVisual(d){const active=['strike','hazardActive','activeZone'].includes(d.kind),lane=['charge','bossCharge','aim'].includes(d.kind);return {active,lane,progress:clamp(d.q||0),height:d.kind==='strike'?.32:lane?.11:.065};}
+export function telegraphVisual(d){const active=['strike','hazardActive','activeZone'].includes(d.kind),lane=['charge','bossCharge','aim','ruinLane'].includes(d.kind);return {active,lane,progress:clamp(d.q||0),height:d.kind==='strike'?.32:lane?.11:.065};}
 export function makeTelegraphLayer(T,scene,sine){
  const root=new T.Group(),pool=[];scene.add(root);
  const arrowGeo=new T.ConeGeometry(.105,.34,3);arrowGeo.rotateX(Math.PI/2);
@@ -77,7 +86,7 @@ export function fieldFx3D(f){
  for(const z of f.projectiles||[])add('orb',z.x,z.y,{alpha:1,h:.28,color:z.source==='spore'?'#c7a4f1':'#ff9d4c',r:.12,dx:z.vx||0,dy:z.vy||0});
  for(const z of f.playerProjectiles||[]){const q=clamp(z.time/z.duration);add('orb',z.x,z.y,{alpha:1,h:.30+Math.sin(q*Math.PI)*.48,color:z.empowered?'#d8f5ac':'#eab577',r:z.empowered?.22:.16,dx:(z.targetX-z.fromX)||0,dy:(z.targetY-z.fromY)||0});}
  for(const z of f.impactFx||[]){const q=clamp(z.ttl/(z.duration||.2));if(q<=0)continue;if(z.kind==='burst'&&z.strong&&f.skillOrigin?.type==='POT'&&f.skillOrigin?.delay&&f.skillFx>0&&Math.hypot(z.x-f.skillOrigin.x,z.y-f.skillOrigin.y)<.001)continue;add(z.kind==='contact'?'spark':'wave',z.x,z.y,{dx:z.dx||0,dy:z.dy||0,r:z.kind==='contact'?(z.strong?.55:.36):(z.radius||.6)*Math.min(1,(1-q)*3),alpha:q,h:.25,color:z.color||(z.strong?'#c8efd1':'#ffe7a4')});}
- for(const z of f.bossZones||[])if(z.life>0)add('burst',z.x,z.y,{r:z.radius,alpha:clamp(z.life/.25),h:.12,color:'#c6a4e7'});
+ for(const z of f.bossZones||[])if(z.life>0&&z.kind!=='ruinLane')add('burst',z.x,z.y,{r:z.radius,alpha:clamp(z.life/.25),h:.12,color:'#c6a4e7'});
  for(const e of f.enemies||[])if(e.hp>0&&(e.ecologyRush||e.rush))add('dust',e.x,e.y,{r:.45,alpha:.65,h:.07,dx:(e.ecologyRush||e.rush)?.end?.x-e.x||0,dy:(e.ecologyRush||e.rush)?.end?.y-e.y||0,color:'#c8b28a'});
  return out;
 }

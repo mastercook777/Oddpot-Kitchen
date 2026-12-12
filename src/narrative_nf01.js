@@ -1,4 +1,5 @@
-import {nfStoryJoinCrew,nfProgressive,nfPrepRecommendation,nfFieldCompanionAvailable,nfBoarEscort,nfBoarJoin,ldCrewProfile,resolveLDLife,REGULAR_GUESTS,LD_CREW,nfMarketNextEncounter,nfMarketMeet,NF04D_MARKET_ORDER,firstStarAvailable,totalBusinessDay} from './engine.js?v=nf10b';
+import {nfStoryJoinCrew,nfProgressive,nfPrepRecommendation,nfFieldCompanionAvailable,nfBoarEscort,nfBoarJoin,ldCrewProfile,resolveLDLife,REGULAR_GUESTS,LD_CREW,nfMarketNextEncounter,nfMarketMeet,NF04D_MARKET_ORDER,firstStarAvailable,totalBusinessDay} from './engine.js?v=cb3-c1b';
+import {RUINS_BRIEFING,ruinsQualified} from './hearth_ruins_c1b.js?v=c1b';
 // Narrative presentation is not an alternative transaction engine.
 // All eight scenes are grounded in the already available Living Days offer.
 const NF01_VOICES=Object.freeze({
@@ -115,12 +116,18 @@ const nfLesson=(id,eligible,lines,priority=94)=>({id:'hearth.day1.'+id,priority,
 // NF05A: read the actual appraisal result; narrative never awards stars.
 export function nfWanweiEnabled(s){return nfProgressive(s)&&s.nfStory.wanwei===true;}
 export function nfWanweiPages(s){
- if(!nfWanweiEnabled(s)||!s.nfStory.completed.includes('hearth.day1.opening'))return [];
- const pages=[{title:'师傅的旧食谱',source:'留在食堂的旧物',text:'几张熟悉的菜谱旁，是师傅密密麻麻的批注。油渍遮住了几行字，等有空再仔细看看。'}];
+ const pages=[];
+ if(nfWanweiEnabled(s)&&s.nfStory.completed.includes('hearth.day1.opening')){
+ pages.push({title:'师傅的旧食谱',source:'留在食堂的旧物',text:'几张熟悉的菜谱旁，是师傅密密麻麻的批注。油渍遮住了几行字，等有空再仔细看看。'});
  if(s.nfStory.completed.includes('hearth.wanwei.oldfriend'))pages.push({title:'评鉴师的旧识',source:'口述线索 · 未验证',text:'边境公会的评鉴师认识师傅，曾与他交流古食谱。他认可师傅的厨艺，但没有找到足以证实其历史想法的证据，也不知道师傅去了哪里。'});
  if(s.nfStory.completed.includes('hearth.wanwei.emblem'))pages.push({title:'页角的旧徽记',source:'实物抄录 · 含义待考',text:'旧食谱残页的纹样与评鉴师见过的公会旧印相似。师傅似乎在研究不同地方的食材与做法是否有关联。评鉴师认为值得比对档案，但目前尚无证据说明徽记的来历，也不能确定师傅的去向。'});
  if(s.nfStory.completed.includes('hearth.wanwei.archive'))pages.push({title:'公会旧档抄本',source:'档案目录 · 待实地核实',text:'评鉴师在旧档案中找到与残页相似的印记，以及镇外一处旧设施的记载。原文残缺，无法确定设施用途。通过三星万味会宴后，公会才会为正式调查提供支持。'});
  if(s.nfStory.completed.includes('hearth.wanwei.investigation'))pages.push({title:'镇外旧址调查线索',source:'公会认可 · 尚未调查',text:'小馆已通过三星评鉴，公会认可主厨的经营能力，愿意协助调查镇外旧址。旧址用途和师傅是否曾到访仍待实地核实。下一阶段须实际完成冒险调查；星章本身不是开启装置的钥匙。'});
+ }
+ const q=s.hearthRuins;
+ if(q?.inscription)pages.push({title:'导流刻铭',source:'旧址实物 · 现场抄录',text:'两柱交替接地，可让守卫露出核心。守卫停机后，门座仍可按刻铭恢复供能。'});
+ if(q?.stable)pages.push({title:'恢复镇外通路',source:'现场验证',text:'守卫已停机，门座的光在恢复供能后稳定下来。'});
+ if(q?.crossed)pages.push({title:'另一侧的落脚台',source:'主厨亲历',text:'亲自越过通路后，在另一侧踏到坚实的石台。往返装置仍在亮。这里的地名，以及师傅是否来过，均待调查。'});
  return pages;
 }
 const nfAppraiserLine=text=>({speaker:'评鉴师',sprite:'appraiser',actorId:'hearth_appraiser',text});
@@ -188,6 +195,34 @@ const NF03_EVENTS=Object.freeze([
  nfAppraiserLine('还不能确定。先把旧档里的位置线索记好，等调查路线准备妥当，再去亲眼确认。星章是信誉，不是打开什么机关的钥匙。'),
  nfKett('明白。小馆是我回来的地方，下一步就是弄清镇外旧址究竟是什么。')
  ]},
+ {id:RUINS_BRIEFING,priority:63,eligible:s=>ruinsQualified(s)&&s.phase==='field'&&!s.field&&
+  (!nfWanweiEnabled(s)||s.nfStory.completed.includes('hearth.wanwei.investigation')),
+  instance:()=>RUINS_BRIEFING,lines:()=>[
+   nfAppraiserLine('我把公会档案上的位置描出来了。你手里的三星让公会愿意担保，你现在可以去镇外旧址勘查。'),
+   nfKett('我从整装台选旧址路线。备上厨具和便当，先看看有没有能核对的刻铭。'),
+   nfAppraiserLine('那里有一圈旧排流渠。就算见到熟悉的徽记，也先记录，再动手。如今谁都说不准那装置通往哪里。')
+  ]},
+ ...[
+  ['court',s=>s.field.room===0,[
+   '看，档案上的双闸还在。两条维修道分别通往西闸和东闸，先开哪边都行。',
+   '闸门附近有动静。绕着断墙走，别被两边的怪物夹住。']],
+  ['channels',s=>s.field.room===1,[
+   '石板亮起来了。光从一列移到另一列，等它暗下去再过。沿边上的维修道也能绕开一部分。',
+   '那块石碑的记号和抄本一样。我得走近把导流顺序记下来。']],
+  ['arena',s=>s.field.room===2&&!s.hearthRuins?.bossDefeated,[
+   '门座的能量全流进那具守卫了。它壳上那几道光，就是刻铭里的回路。',
+   '两边的接地柱能让它露核。打一轮就换边，脚下的预警亮起时先躲。']],
+  ['cleared',s=>s.field.room===2&&s.hearthRuins?.bossDefeated&&!s.hearthRuins.stable,[
+   '守卫停了。柱子还亮着，说明门座本来就有电，只是一直在给它供能。',
+   '按刻铭把供能导回门座。先看看装置能不能撑住，别急着往里走。']],
+  ['stable',s=>s.field.room===2&&s.hearthRuins?.stable&&!s.hearthRuins.crossed,[
+   '这次光没有断。刻铭说对面也有一座落脚台，我过去看看，再沿原路回来。']],
+  ['crossed',s=>s.field.room===3&&s.hearthRuins?.crossed,[
+   '脚下是实地，背后的光也还在。师傅说别处确实存在，我现在亲眼见到了。',
+   '先把见闻记进手记，再试一次返程。现在还不知道这里叫什么，也不能断定师傅走的是哪条路。']]
+ ].map(([key,ready,lines])=>({id:'hearth.ruins.'+key,priority:110,
+  eligible:s=>s.phase==='field'&&s.field?.isRuins&&s.field.action&&!s.field.settled&&ready(s),
+  instance:()=> 'hearth.ruins.'+key,lines:()=>lines.map(nfKett)})),
  nfLesson('departure',s=>s.phase==='field'&&!s.field,()=>[
   '今天先去晨露森林。采集路线比较安稳，狩猎路线则有机会找到更多肉类。先从这两条里选一条吧！',
   '还得挑一件顺手的厨具当武器。选好路线和装备，再按正式出发。']),
@@ -312,6 +347,7 @@ export function nfStoryActive(s,registry=NF03_EVENTS){
  return {id:e.id,key:'story:'+a.key,cursor:a.cursor,lines,ready:false,story:true,final:a.cursor===lines.length-1};
 }
 export function nfStorySchedule(s,registry=NF03_EVENTS){
+ if(!s.nfStory&&s.phase==='field'&&!s.field&&ruinsQualified(s))s.nfStory={version:1,completed:[],active:null};
  if(!nfStoryValid(s))return null;
  if(s.nfVisit?.storyAppraiser&&s.nfVisit.stage==='leave')return null;
  const existing=nfStoryActive(s,registry);if(existing)return existing;

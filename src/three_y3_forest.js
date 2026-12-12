@@ -1,6 +1,7 @@
 import {makeIngredientArt,ART20_INGREDIENT_IDS} from './ingredient_art_art20.js?v=cb3-art20';
 import {makeLD02Weather} from './three_ld02_weather.js?v=cb3-ld02d';
-import {createFieldEnemyModel} from './three_y3_enemy_models.js?v=art23';
+import {ruinsDoorReady,ruinsShellClosed} from './hearth_ruins_c1b.js?v=c1b';
+import {createFieldEnemyModel} from './three_y3_enemy_models.js?v=cb3-c1b';
 import {createRecovery,sharedThree,visibleHost} from './three_y6a_recovery.js?v=art21-r170';
 import {makeLandscapeY5d,landscapeSeed,makeOrganicCanopy,makeArtRock,makeArtShrub,makeNeedleCanopy,vegetationKind} from './three_y5d_landscape.js?v=art16';
 // Y3a: read-only 3D forest. No physics, inventory or combat simulation.
@@ -12,14 +13,15 @@ import {createWeaponRig} from './three_y3b_weapon_pose.js?v=z2c4-nf04d4';
 import {skillMotion,applyArm} from './three_y3d_pose.js?v=y5c3';
 import {nfBoarThrustPose,nfBoarGait} from './field_v04.js?v=art16';
 import {enemyHitVisual,pickupVisual} from './three_y3b_feedback.js';
-import {makeFieldFx3D,makeTelegraphLayer} from './three_y3c_fx.js?v=art16';
-import {fieldTilePath,hazardPhase} from './field_rules_v011a.js';
+import {makeFieldFx3D,makeTelegraphLayer} from './three_y3c_fx.js?v=cb3-c1b';
+import {fieldTilePath,hazardPhase} from './field_rules_v011a.js?v=cb3-c1b';
 const ANGLE=Math.PI*55/180, SINE=Math.sin(ANGLE), COS=Math.cos(ANGLE);
 export const FOREST_ZONES=Object.freeze({herb_path:'meadow',glow_mushroom:'glow',old_tree_edge:'roots',forest_garden:'garden',forest_secret:'glow',spore_gate:'roots',spore_roots:'roots'});
 export const SPRING_ZONES=Object.freeze({hot_spring_shallows:'spring',steam_crack:'steam',ember_edge:'ember',steam_lake:'oasis',spring_market:'spring',ember_gate:'ember',ember_side:'ember'});
 const THEMES={spring:{floor:'#bca68a',hue:.10,soil:'#dbc59d',sky:'#97b4aa',light:'#fff1c7',leaf:['#9ca899','#b6bbab','#d1c5a4','#9eaa9e'],grass:['#96a995','#c2b89d','#9eab9c']},steam:{floor:'#777b7d',hue:.58,soil:'#a9a7a0',sky:'#738486',light:'#e8f1ec',leaf:['#747c80','#929a99','#a7acaa','#5c686b'],grass:['#8d9895','#a8aaa4','#798b8b']},ember:{floor:'#654943',hue:.035,soil:'#a26c50',sky:'#594247',light:'#ffca98',leaf:['#5a4140','#794d43','#965b48','#614a45'],grass:['#b27d59','#97674d','#7f5650']},oasis:{floor:'#9eaa94',hue:.16,soil:'#c8c4a6',sky:'#83aea9',light:'#e3ffe8',leaf:['#85b2ad','#a8d9ce','#799e9b','#c2cfc4'],grass:['#8ab3a4','#a7c1a1','#b8cfb9']},meadow:{floor:'#809768',hue:.245,soil:'#a79a72',sky:'#536f58',light:'#ffe3ab',leaf:['#3e674a','#527b4b','#67894e','#83a45f'],grass:['#7e9b5a','#96ab6a','#607e4e']},glow:{floor:'#426b68',hue:.47,soil:'#6d8c82',sky:'#294d56',light:'#b9ebe0',leaf:['#2d625c','#387a70','#599184','#73aaa0'],grass:['#599184','#74b4a0','#3a7774']},roots:{floor:'#65605e',hue:.76,soil:'#9c8676',sky:'#434453',light:'#e6c4c9',leaf:['#494854','#5a5361','#706277','#88748b'],grass:['#7e747f','#a297a1','#5d5968']},garden:{floor:'#8b9d61',hue:.20,soil:'#b59b69',sky:'#657c55',light:'#fff0b6',leaf:['#557b39','#689345','#80a452','#a0b868'],grass:['#99af63','#b4bc75','#75944d']}};
+THEMES.ruins={floor:'#69746d',sky:'#283537',light:'#ffdfad',leaf:[],grass:[]};
 export function forestTheme(f){return FOREST_ZONES[f?.biome?.zoneId]||null;}
-export function field3DTheme(f){return forestTheme(f)||SPRING_ZONES[f?.biome?.zoneId]||null;}
+export function field3DTheme(f){return f?.isRuins?'ruins':forestTheme(f)||SPRING_ZONES[f?.biome?.zoneId]||null;}
 export function springVentVisual(hz,elapsed,biome){const p=hazardPhase(hz,elapsed,biome),start=p.source==='spore'?3.15:3.45;return {...p,jet:p.active?Math.sin(Math.PI*Math.min(1,(p.phase-start)/(4.2-start)))*(biome?.style==='ember'?1.12:1.48):0};}
 export function ventParticlePose(phase,j,t){const active=phase.active,warn=phase.warning,life=(j*.173+t*(active?1.9:.72))%1,spread=(active?.10+.22*life:.06+.055*life),a=j*2.399+t*.7;return {x:Math.cos(a)*spread,y:.09+life*(active?.52+phase.jet*.92:warn?.26+.32*phase.warningProgress:.12),z:Math.sin(a)*spread,scale:(.08+.19*life)*(active?1:warn?.64:.35),opacity:Math.sin(Math.PI*life)*(active?.74:warn?.43:.16)};}
 export function y3Eligible(s){const f=s?.field;return s?.phase==='field'&&!!f?.action&&f.worldVersion==='0.11-B1'&&!!field3DTheme(f)&&s.activeWorld!=='cloud';}
@@ -79,6 +81,8 @@ function createForest(T){
  const scene=new T.Scene();scene.background=new T.Color('#536f58');
  const ortho=new T.OrthographicCamera(-4,4,5,-5,.1,65),perspective=new T.PerspectiveCamera(22,1,.1,160),rounded=roundedFactory(T);let camera=ortho,projectionFrame=null,profileId='a';const projected=new T.Vector3();
  const material=(color,roughness=.86,metalness=0)=>new T.MeshStandardMaterial({color,roughness,metalness});
+ const passageGlass=new T.MeshStandardMaterial({color:'#71cbbc',emissive:'#46dcbc',emissiveIntensity:1.2,roughness:.56,transparent:true,opacity:.78});
+ const passageEdge=new T.MeshBasicMaterial({color:'#c5fff1'});
  const bark=material('#77543b'),barkLight=material('#a17a52'),dark=material('#3f5142'),stone=material('#92948a'),stone2=material('#717e72'),moss=material('#7e9b53'),cream=material('#f4dfad'),copper=material('#bd854d',.45,.38),iron=material('#526b65',.43,.4),red=material('#b96043'),green=material('#59875a'),gold=material('#e5b960'),blue=material('#7a99ad'),purple=material('#9678a6'),ink=material('#3a3931');
  const leaves=['#3e674a','#527b4b','#67894e','#83a45f'].map(c=>material(c));
  const grasses=['#7e9b5a','#96ab6a','#607e4e'].map(c=>material(c));
@@ -127,11 +131,51 @@ function createForest(T){
   for(let j=0;j<3;j++){const a=j*2.399+i;const x=Math.cos(a)*.26,z=Math.sin(a)*.26;ball(p,moss,x,.075,z,.14,.045,.12,false);}
   treeCrowns.push({crown,x:o.x+.5,y:o.y+.5,h});
  }
- function rebuild(f,key){if(terrain)scene.remove(terrain);for(const r of uniqueTerrain)r.dispose();uniqueTerrain=[];terrain=group(scene);treeCrowns=[];vents=[];pools=[];mapKey=key;
+ function buildRuinsHall(f){
+  const slab=new T.BoxGeometry(.96,.14,.96/SINE),wall=new T.BoxGeometry(.97,.79,.97/SINE),capstone=new T.BoxGeometry(.91,.17,.91/SINE);
+  const tileMat=material('#ffffff'),wallMat=material('#ffffff');
+  const floor=new T.InstancedMesh(slab,tileMat,f.worldW*f.worldH),walls=new T.InstancedMesh(wall,wallMat,f.obstacles.length),caps=new T.InstancedMesh(capstone,wallMat,f.obstacles.length);
+  const at=new T.Matrix4(),color=new T.Color();
+  const colors=[['#68736c','#707972','#616f68'],['#557376','#486367','#537d7f'],['#726e68','#7d766a','#65666b'],['#6a777a','#53666d','#658087']][f.room];
+  for(let y=0;y<f.worldH;y++)for(let x=0;x<f.worldW;x++){
+   const i=y*f.worldW+x;
+   floor.setMatrixAt(i,at.makeTranslation(x+.5,-.072,(y+.5)/SINE));
+   floor.setColorAt(i,color.set(colors[(x*19+y*13)%colors.length]));
+  }
+  for(const [i,o] of f.obstacles.entries()){
+   walls.setMatrixAt(i,at.makeTranslation(o.x+.5,.395,(o.y+.5)/SINE));
+   walls.setColorAt(i,color.set(i%5===0?'#78817b':'#4e5a58'));
+   caps.setMatrixAt(i,at.makeTranslation(o.x+.5,.875,(o.y+.5)/SINE));
+   caps.setColorAt(i,color.set(i%7===0?'#9b9077':'#74867f'));
+  }
+  floor.receiveShadow=true;walls.castShadow=true;walls.receiveShadow=true;
+  caps.castShadow=true;caps.receiveShadow=true;
+  terrain.add(floor,walls,caps);
+  uniqueTerrain.push(slab,wall,capstone,tileMat,wallMat,floor,walls,caps);
+  if(f.room===2){
+   const dais=group(terrain);place(dais,f.bossSpawn.x,f.bossSpawn.y);
+   cyl(dais,copper,0,.01,0,1.62,1.62,.03,8);
+   cyl(dais,iron,0,.024,0,1.48,1.48,.027,8);
+   for(const k of [-1,1])box(dais,copper,k*1.4,.034,.5,.06,.025,1.8);
+  }
+  for(const h of f.hazards){
+   const plate=group(terrain);place(plate,h.x+.5,h.y+.5);
+   box(plate,iron,0,.025,0,.85,.055,.83/SINE);
+   for(const x of [-.23,0,.23])box(plate,copper,x,.06,0,.055,.025,.68);
+  }
+  for(const x of [1.15,f.worldW-1.15]){
+   const lamp=group(terrain,x,0,2.2/SINE);
+   box(lamp,stone2,0,.39,0,.31,.78,.35);
+   ball(lamp,gold,0,.82,0,.15,.11,.15,false);
+  }
+ }
+ function rebuild(f,key){if(terrain)scene.remove(terrain);for(const r of uniqueTerrain)r.dispose();uniqueTerrain=[];terrain=group(scene);treeCrowns=[];vents=[];pools=[];ambient=null;mapKey=key;
   style=field3DTheme(f)||'meadow';theme=THEMES[style];zone=f.biome?.zoneId||'herb_path';scene.background.set(theme.sky);sun.color.set(theme.light);hemi.color.set(style==='glow'||style==='oasis'?'#c7f2eb':style==='ember'?'#ffd5b3':'#f0ead1');leaves.forEach((m,i)=>m.color.set(theme.leaf[i]));grasses.forEach((m,i)=>m.color.set(theme.grass[i]));element.dataset.biome=zone;element.dataset.theme=style;element.dataset.region=isSpring()?'spring':'forest';
-  meadowCanopies=[];meadowLeaf=[];shrubGeo=null;if(!isSpring()){meadowCanopies=[0,1,2].map(v=>makeOrganicCanopy(T,v,false,style));meadowLeaf=[0,1,2].map(()=>new T.MeshStandardMaterial({color:'#ffffff',vertexColors:true,roughness:.90,side:T.DoubleSide}));shrubGeo=makeArtShrub(T,0,style);needleGeo=makeNeedleCanopy(T,0,false);uniqueTerrain.push(...meadowCanopies,...meadowLeaf,shrubGeo,needleGeo);}
+  meadowCanopies=[];meadowLeaf=[];shrubGeo=null;if(!f.isRuins&&!isSpring()){meadowCanopies=[0,1,2].map(v=>makeOrganicCanopy(T,v,false,style));meadowLeaf=[0,1,2].map(()=>new T.MeshStandardMaterial({color:'#ffffff',vertexColors:true,roughness:.90,side:T.DoubleSide}));shrubGeo=makeArtShrub(T,0,style);needleGeo=makeNeedleCanopy(T,0,false);uniqueTerrain.push(...meadowCanopies,...meadowLeaf,shrubGeo,needleGeo);}
   const mw=f.worldW,mh=f.worldH,goal=(f.nodes||[]).find(n=>n.key==='target');
   const route=goal?fieldTilePath(f,f.spawn||f.pos,goal,{avoidHazards:true}):[];
+  if(f.isRuins){landscape=null;buildRuinsHall(f);element.dataset.landscape='c1b-ruins';}
+  else{
   layoutSeed=landscapeSeed(f);landscape=makeLandscapeY5d(T,terrain,f,style,route,SINE);uniqueTerrain.push(...landscape.resources);
   element.dataset.landscape='y5d';for(const [k,v] of Object.entries(landscape.stats))element.dataset['landscape'+k[0].toUpperCase()+k.slice(1)]=String(v);
   // Hot spring/oasis obstacle basins are already rendered by the new layer.
@@ -156,11 +200,34 @@ function createForest(T){
   // Retain themed landmark behind map; groundcover is instanced by Y5d.
   if(style==='roots'){const p=group(terrain,mw*.5,0,-1.05/SINE);branch(p,[-1.8,.04,0],[-.55,1.9,0],.30,.46,oldBark);branch(p,[1.8,.04,0],[.55,1.9,0],.30,.46,oldBark);branch(p,[-.55,1.9,0],[.55,1.9,0],.33,.33,oldBark);for(let j=0;j<5;j++)ball(p,cap,-1+j*.5,1.90,0,.23,.12,.19);}
   const dustGeo=new T.SphereGeometry(.018,6,4),dustMat=new T.MeshBasicMaterial({color:'#fff2bc',transparent:true,opacity:.52,depthWrite:false});ambient=new T.InstancedMesh(dustGeo,dustMat,32);uniqueTerrain.push(dustGeo,dustMat,ambient);terrain.add(ambient);
+  }
   // No stale nodes or enemies survive a segment change.
   for(const pool of [nodePool,enemyPool])for(const item of pool.values()){actors.remove(item);for(const m of [...(item.userData.flashMats||[]),...(item.userData.ownedMats||[])])m.dispose();for(const g of item.userData.ownedGeos||[])g.dispose();}nodePool.clear();enemyPool.clear();
  }
  function node(n){const root=group(actors),p=group(root);const id=n.id||'mushroom',ownedGeos=[];
-  if(n.type==='event'){
+  if(n.type==='ruin'){
+   const gate=['gate','return','exit'].includes(n.key);
+   if(gate){
+    box(p,stone2,0,.105,0,1.45,.21,.76);
+    for(const k of [-1,1]){
+     box(p,iron,k*.59,.59,0,.32,.98,.58);
+     box(p,copper,k*.59,.76,.30,.08,.47,.045);
+    }
+    box(p,stone2,0,1.16,0,1.49,.24,.62);
+    const glow=group(p);
+    box(glow,passageGlass,0,.62,.035,.85,.92,.08);
+    for(const k of [-1,1])box(glow,passageEdge,k*.38,.60,.091,.038,.82,.029);
+    box(glow,passageEdge,0,.175,.22,.79,.035,.31);
+    const shimmer=ball(glow,passageEdge,0,.59,.094,.15,.05,.017,false);
+    p.userData.portalLight=glow;
+    p.userData.portalShimmer=shimmer;
+   }else{
+    box(p,stone2,0,.112,0,.62,.225,.58);
+    box(p,iron,0,.36,0,.34,.48,.36);
+    const grip=box(p,copper,0,.615,0,.37,.10,.105);grip.rotation.z=-.28;
+    p.userData.portalLight=ball(p,gold,0,.45,.19,.07,.08,.027,false);
+   }
+  }else if(n.type==='event'){
    if(n.kind==='ecology'&&n.region==='spring'){
     ball(p,basaltLight,0,.08,0,.33,.09,.26);
     for(const [x,z,h,lean] of [[0,0,.53,-.09],[-.177,.035,.33,.36],[.16,-.047,.37,-.36]]){
@@ -243,8 +310,15 @@ function createForest(T){
    for(const [j,o] of v.bubbles.entries()){const q=ventParticlePose(p,j,f.elapsed+i*.19);o.position.set(q.x,q.y,q.z);o.quaternion.copy(camera.quaternion);o.scale.set(q.scale*2.5,q.scale*3.2,1);o.material.uniforms.opacity.value=q.opacity;o.material.uniforms.time.value=f.elapsed;}
    v.dropMat.opacity=p.active?.85:p.warning?.48:0;for(const [j,o] of v.drops.entries()){const u=(j*.137+f.elapsed*2.6)%1,a=j*2.399;o.visible=p.active||p.warning;o.position.set(Math.cos(a)*u*.34,.06+Math.sin(Math.PI*u)*(p.active?.35+p.jet*.8:.13),Math.sin(a)*u*.34);o.scale.set(.022,.036+.035*(1-u),.022);}}
   for(const [i,o] of pools.entries()){o.scale.setScalar(.24+((t*.28+i*.17)%1)*.28);o.material.opacity=.45*(1-((t*.28+i*.17)%1));}
-  sync(nodePool,(f.nodes||[]).filter(n=>!n.claimed),node,(p,n)=>{place(p,n.x,n.y);const v=pickupVisual(n,t),u=p.userData;u.item.position.y=v.bob;u.ring.material.opacity=v.opacity;u.outer.material.opacity=v.opacity*.30;u.outer.scale.setScalar(v.radius*(1.20+.06*Math.sin(t*3+n.x)));});
-  sync(enemyPool,(f.enemies||[]).filter(e=>e.hp>0||e.deathFx>0),enemy,(p,e)=>{place(p,e.x,e.y);const body=p.userData.body,v=enemyHitVisual(e);p.rotation.y=Math.atan2(f.pos.x-e.x,(f.pos.y-e.y)/SINE);body.position.y=e.moving?Math.abs(Math.sin(t*10+e.x))*.035:0;body.scale.set(v.sx,v.sy,v.sz);body.rotation.z=v.tilt*(e.hitResponse?.dx||1);const wind=e.warning>0?Math.max(0,Math.min(1,1-e.warning/(e.windupTotal||1))):0,rush=!!(e.ecologyRush||e.rush),stride=e.moving?Math.sin(t*(rush?19:9)+e.x):0;body.rotation.x=-v.tilt*(e.hitResponse?.dy||0)+(rush?.19:wind*.14);body.scale.y*=1-wind*.13;for(const [i,l] of p.userData.limbs.entries())l.rotation.x=stride*(i%3===0?1:-1)*(rush?.62:.33);for(const [i,l] of p.userData.wings.entries())l.rotation.z=(i===0?-1:1)*(e.moving?.25+Math.abs(stride)*.60:wind*.70);if(p.userData.skull)p.userData.skull.rotation.x=rush?.34:wind*.34;if(e.kind==='chicken')body.position.y+=Math.abs(stride)*.055+wind*.08;if(e.kind==='sporeling'||e.kind==='pepper')body.scale.x*=1+wind*.12;for(const m of p.userData.flashMats){m.emissive.set('#fff1c7');m.emissiveIntensity=v.flash*.85;}});
+  sync(nodePool,(f.nodes||[]).filter(n=>!n.claimed||n.type==='ruin'),node,(p,n)=>{place(p,n.x,n.y);const v=pickupVisual(n,t),u=p.userData;u.item.position.y=n.type==='ruin'?0:v.bob;
+   if(u.item.userData.portalLight){
+    const doorReady=n.key==='exit'&&ruinsDoorReady(f);
+    u.item.userData.portalLight.visible=['gate','return'].includes(n.key)?f.ruinsStable:n.key==='exit'?doorReady:!n.claimed;
+    if(u.item.userData.portalShimmer)u.item.userData.portalShimmer.position.y=.60+Math.sin(t*2.3)*.31;
+   }
+   u.ring.material.opacity=n.claimed?0:v.opacity;u.outer.material.opacity=n.claimed?0:v.opacity*.30;u.outer.scale.setScalar(v.radius*(1.20+.06*Math.sin(t*3+n.x)));});
+  sync(enemyPool,(f.enemies||[]).filter(e=>e.hp>0||e.deathFx>0),enemy,(p,e)=>{place(p,e.x,e.y);const body=p.userData.body,v=enemyHitVisual(e);
+   if(p.userData.wardenPlates){const opened=!ruinsShellClosed(f,e);p.userData.wardenPlates.forEach((o,i)=>{const side=i*2-1;o.position.x=side*(opened?.36:.17);o.rotation.y=side*(opened?.50:0);});}p.rotation.y=Math.atan2(f.pos.x-e.x,(f.pos.y-e.y)/SINE);body.position.y=e.moving?Math.abs(Math.sin(t*10+e.x))*.035:0;body.scale.set(v.sx,v.sy,v.sz);body.rotation.z=v.tilt*(e.hitResponse?.dx||1);const wind=e.warning>0?Math.max(0,Math.min(1,1-e.warning/(e.windupTotal||1))):0,rush=!!(e.ecologyRush||e.rush),stride=e.moving?Math.sin(t*(rush?19:9)+e.x):0;body.rotation.x=-v.tilt*(e.hitResponse?.dy||0)+(rush?.19:wind*.14);body.scale.y*=1-wind*.13;for(const [i,l] of p.userData.limbs.entries())l.rotation.x=stride*(i%3===0?1:-1)*(rush?.62:.33);for(const [i,l] of p.userData.wings.entries())l.rotation.z=(i===0?-1:1)*(e.moving?.25+Math.abs(stride)*.60:wind*.70);if(p.userData.skull)p.userData.skull.rotation.x=rush?.34:wind*.34;if(e.kind==='chicken')body.position.y+=Math.abs(stride)*.055+wind*.08;if(e.kind==='sporeling'||e.kind==='pepper')body.scale.x*=1+wind*.12;for(const m of p.userData.flashMats){m.emissive.set('#fff1c7');m.emissiveIntensity=v.flash*.85;}});
   const p=f.companion;companion.root.visible=p?.id==='raccoon';element.dataset.nfCompanion=companion.root.visible?'raccoon':p?.id==='boar'?'boar':'';
   if(companion.root.visible){place(companion.root,p.x,p.y);companion.update(t,{facing:y3Facing(p.facing),moving:p.moving,working:false});matePan.visible=!!p.swing;const a=p.swing;if(a){const u=a.time,rig=companion.rig;rig.arms[1].rotation.x=u<.22?-.25-1.9*(u/.22):u<.34?-2.15+2.9*((u-.22)/.12):.75*(1-Math.min(1,(u-.34)/.22));rig.arms[1].rotation.z=u<.22?.4:.65;rig.body.rotation.z=u<.22?-.14:.18*(1-Math.min(1,(u-.22)/.34));rig.body.rotation.x=u<.22?-.13:.22*(1-Math.min(1,(u-.22)/.34));}}else matePan.visible=false;
   const rescue=f.nfRescue,boarMate=p?.id==='boar'?p:null,boar=rescue||boarMate;rescuedBoar.root.visible=!!boar;element.dataset.nfRescue=rescue?.status||'';mateFork.visible=!!boarMate&&!rescue;element.dataset.nfBoarPhase='';element.dataset.nfBoarGripError='';element.dataset.nfBoarAxis='';element.dataset.nfBoarGait='';if(boar){

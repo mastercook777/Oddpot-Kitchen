@@ -4,6 +4,11 @@ export const FIELD_HAZARD_RADIUS = 0.55;
 // Drawing and damage MUST use the same thresholds and phase offset.
 export function hazardPhase(hazard, elapsed, biome = {}) {
   const style = typeof biome === 'string' ? biome : biome?.style;
+  if(style==='ruins'){
+    const phase=(Number(elapsed||0)+((hazard.x+hazard.y)%2)*2.1)%4.2;
+    const active=phase>=3.15,warning=phase>=2.15&&!active;
+    return {phase,active,warning,source:'ruin',radius:.64,warningProgress:warning?phase-2.15:active?1:0};
+  }
   const spore = style === 'roots';
   const period = 4.2;
   const phase = ((Number(elapsed || 0) + (hazard.x % 2) * 1.7) % period + period) % period;

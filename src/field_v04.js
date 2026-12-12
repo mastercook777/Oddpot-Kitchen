@@ -1,14 +1,15 @@
+import {RUINS_WARDEN,ruinsEnemies,ruinsObjective,ruinsProgress,ruinsShellClosed} from './hearth_ruins_c1b.js?v=c1b';
 import {beginFieldHit,stepFieldHit,queueFieldImpact} from './field_hit_response_v011h.js?v=0.12.0-alpha.1';
 import {createEcologyEnemies,ecologyEngagedEnemies,stepEcologyEnemy} from './field_ecology_v011b2.js?v=art16';
-import {stepMiniBoss,stepBossZones} from './field_bosses_v011g.js';
+import {stepMiniBoss,stepBossZones} from './field_bosses_v011g.js?v=cb3-c1b';
 // v0.4 real-time forest encounter. The underlying kitchen inventory remains
 // governed by engine.settleField; this file only mutates the expedition bag.
 import {ING} from './data.js?v=0.15.0-alpha.3';
 import {steamPulseStats,steamPulseTargets,startSteamMist,steamMistContains,stepSteamMist,STEAM_COMBAT} from './field_steam_v015e.js?v=0.15.0-alpha.5';
 import {fieldHarvestTargetSuffix} from './field_target_v012f.js?v=0.13.0-alpha.9';
 import {meleeProfile,meleeAttackWouldHit} from './field_combat_feedback_v084.js?v=0.8.4';
-import {clamp, rand, settleField,addFieldBag,resolveSpecialFieldEvent,nfBoarSpawn,nfBoarContact,nfBoarRescuePending} from './engine.js?v=art16';
-import {hazardPhase,fieldTilePath} from './field_rules_v011a.js';
+import {clamp, rand, settleField,addFieldBag,resolveSpecialFieldEvent,nfBoarSpawn,nfBoarContact,nfBoarRescuePending} from './engine.js?v=cb3-c1b';
+import {hazardPhase,fieldTilePath} from './field_rules_v011a.js?v=cb3-c1b';
 import {fieldEnemySpawnCandidates} from './field_world_v011b1.js?v=art16';
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 export const FORK_FLAME={range:2.7,halfAngle:35*Math.PI/180,damage:2};
@@ -33,14 +34,14 @@ export function startActionField(s){
  const random=i=>(Math.imul(1664525,((encounterSeed+i*7919)>>>0))+1013904223)>>>0;
  const base=profile.enemyCount||1,shift=((random(3)>>>12)%3)-1;
  const count=Math.min(4,Math.max(risk?1:1,base+shift+(risk&&wave>1?1:0)));
- const positions=f.worldVersion==='0.11-B1'?fieldEnemySpawnCandidates(f,encounterSeed,count+4):[
+ const positions=f.isRuins?[]:f.worldVersion==='0.11-B1'?fieldEnemySpawnCandidates(f,encounterSeed,count+4):[
   {x:6.85,y:6.6},{x:2.1,y:3.3},{x:7.1,y:2.9},{x:1.8,y:6.3},
   {x:6.9,y:4.25},{x:2.8,y:7.1},{x:5.8,y:2.4},{x:1.6,y:4.6}
  ];
- f.enemies=[];
- const ecology=f.worldVersion==='0.11-B1'&&!f.legacyField;
+ f.enemies=f.isRuins?ruinsEnemies(s):[];
+ const ecology=!f.isRuins&&f.worldVersion==='0.11-B1'&&!f.legacyField;
  if(ecology){f.encounterVersion='0.11-B2';f.ecologyStats={movingSeconds:0,damageTaken:0,collected:0,discarded:0,carriedIn:Object.values(f.bag||{}).reduce((n,v)=>n+v,0)};f.enemies=createEcologyEnemies(f,encounterSeed);}
- for(let i=0;!ecology&&i<count;i++){
+ for(let i=0;!f.isRuins&&!ecology&&i<count;i++){
   const pick=mix[((random(i+19)>>>8)+i)%mix.length],kind=pick||'chicken';
   const candidates=positions.slice();
   if(!candidates.length)continue;
@@ -60,7 +61,7 @@ export function startActionField(s){
   f.enemies.push({id:kind+'-'+i+'-'+wave,kind,x:p.x,y:p.y,hp,maxHp:hp,
    cooldown:1.55+((random(i+81)>>>8)%10)*.12,phase:i});
  }
- if(f.segmentIndex===3&&f.dangerCommitment&&!f.legacyField){
+ if(!f.isRuins&&f.segmentIndex===3&&f.dangerCommitment&&!f.legacyField){
   const hot=f.region==='spring',cloud=f.region==='cloud',p=f.bossSpawn||{x:4.5,y:1.8};
   f.enemies.push({id:cloud?'gust_king':hot?'ember_king':'spore_king',kind:cloud?'boss_gust':hot?'boss_ember':'boss_spore',
    isBoss:true,x:p.x,y:p.y,hp:10,maxHp:10,cooldown:2.5,
@@ -71,6 +72,7 @@ export function startActionField(s){
  // A target is always safely reachable before enemy engagement. Additional
  // meat from a combat-only reward sits near the high-risk side branch.
  f.nodes=f.nodes.map(n=>({...n,x:n.x+.5,y:n.y+.5,type:n.type==='danger'?'combat':n.type}));
+ if(f.isRuins)pushMsg(f,ruinsObjective(s));
  return true;
 }
 function nf08PrepareRescueActor(s){
@@ -84,6 +86,10 @@ function blocked(f,p,r=.20){return p.x<r||p.y<r||p.x>f.worldW-r||p.y>f.worldH-r|
 export function addBag(f,id,n){return addFieldBag(f,id,n)}
 function damageEnemy(s,e,amount=1,kind='wok',origin=s.field.pos){
  const f=s.field;if(!e||e.hp<=0)return false;
+ if(ruinsShellClosed(f,e)){
+  if(f.actionMessageTTL<=0)pushMsg(f,'护壳挡住攻击 · 靠近接地柱');
+  return false;
+ }
  e.hp=Math.max(0,e.hp-amount);e.hurtFx=.36;
  beginFieldHit(f,e,kind,origin);
  f.popFx??=[];f.popFx.push({x:e.x,y:e.y,text:'-'+amount,ttl:.72,color:'#ffeab4'});
@@ -93,6 +99,11 @@ function damageEnemy(s,e,amount=1,kind='wok',origin=s.field.pos){
  if(e.isBoss){
   e.rush=null;e.bossAttack=null;e.warning=0;
   f.bossZones=(f.bossZones||[]).filter(z=>z.ownerId!==e.id);
+  if(e.kind===RUINS_WARDEN){
+   ruinsProgress(s).bossDefeated=true;
+   pushMsg(f,'回路守卫停机 · 到门座修复装置');
+   return true;
+  }
   const ingredient=e.kind==='boss_gust'?'gale_core':e.kind==='boss_ember'?'ember_pepper':'mushroom_heart';
   const first=!s.bossCleared?.[e.id];f.bossDefeated=e.id;
   f.nodes.push({key:'boss-reward-'+f.segmentIndex,id:ingredient,n:first?2:1,
@@ -355,7 +366,7 @@ export function stepActionField(s,axisX,axisY,dt){
  f.moving=len>.08; if(f.moving)f.facing={x:dx,y:dy};
  // Hot springs vent on a visible, deterministic cycle. The warning pool can
  // be crossed safely if the player pays attention; forest has no vent pulse.
- if((f.region==='spring'||f.biome?.style==='roots')&&f.hp>0){
+ if((f.isRuins||f.region==='spring'||f.biome?.style==='roots')&&f.hp>0){
   for(const vent of f.hazards){
    const phase=hazardPhase(vent,f.elapsed,f.biome);
    if(phase.active&&Math.hypot(f.pos.x-(vent.x+.5),f.pos.y-(vent.y+.5))<phase.radius){
@@ -363,8 +374,9 @@ export function stepActionField(s,axisX,axisY,dt){
    }
   }
  }
+ if(f.isRuins&&f.finished)return null;
  const b=f.bento;
- const risk=/risk/.test(f.route);
+ const risk=f.isRuins||/risk/.test(f.route);
  const boost=b&&((b.kind==='risk_move'&&risk)||(b.kind==='danger_speed'&&risk))?(b.enhanced?.07:.05):0;
  const speed=2.8*(1+boost);
  const beforeMove={...f.pos};
@@ -473,7 +485,7 @@ export function stepActionField(s,axisX,axisY,dt){
  nfStepCompanion(s,dt);
  if(f.nfRescue?.status==='waiting'&&clearLineOfFire(f,f.pos,f.nfRescue)&&nfBoarContact(s))return 'nf_rescue';
  if(f.nfRescue?.status==='escort')nfStepCompanion(s,dt,f.nfRescue);
- const nearby=f.nodes.find(n=>!n.claimed&&dist(f.pos,n)<.86&&n.type!=='combat');
+ const nearby=f.nodes.find(n=>!n.claimed&&dist(f.pos,n)<.86&&!['combat','ruin'].includes(n.type));
  if(nearby){if(nearby.type==='event'){
   f.activeEvent=nearby.key;pushMsg(f,nearby.kind==='merchant'?'遇见神秘商人':nearby.kind==='traveler'?'遇见采蜜旅人':nearby.kind==='ecology'?'发现一处奇异馈赠':'遇见流浪调味师：你要如何处理？');event='field_event';
  }else {
@@ -482,5 +494,6 @@ export function stepActionField(s,axisX,axisY,dt){
  }}else{f.harvestNode=null;f.harvestProgress=0;}
  // Combat side reward is claimable once nearby hostile units have been defeated.
  for(const n of f.nodes){if(n.type==='combat'&&!n.claimed&&dist(f.pos,n)<.90){const alive=f.enemies.some(e=>e.hp>0&&dist(e,n)<3);if(!alive){if(gather(f,n))event='harvest'}else if(f.actionMessageTTL<=0)pushMsg(f,'食材被怪物看守。可以战斗，也可以绕开。')}}
+ if(f.isRuins&&s.hearthRuins.bossDefeated&&!f.ruinsVictoryReported){f.ruinsVictoryReported=true;return 'ruins_boss';}
  return event;
 }

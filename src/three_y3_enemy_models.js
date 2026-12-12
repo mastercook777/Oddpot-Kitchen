@@ -1,6 +1,30 @@
 // Shared field enemy geometry: combat and read-only departure preview.
 export function createFieldEnemyModel(T,actors,e,{group,ball,cyl,box,branch},{basalt,basaltLight,red,ember,sulfur,ink,purple,cream,barkLight,gold,bark,stone2,moss,copper,green,blue}){const p=group(actors),body=group(p),kind=e.kind,limbs=[],wings=[];let skull=null;
-  if(e.kind==='boss_ember'){ball(body,basalt,0,.48,0,.60,.48,.48);ball(body,red,0,.73,.27,.38,.35,.29);for(let j=0;j<7;j++){const a=j*.9;const spike=cyl(body,j%2?ember:sulfur,Math.cos(a)*.33,1.04+Math.abs(Math.sin(a))*.12,Math.sin(a)*.29,0,.12,.46,5);spike.rotation.z=Math.cos(a)*.32;}for(const k of [-1,1]){const arm=group(body,k*.54,.45,0);ball(arm,basaltLight,0,-.08,0,.22,.30,.20);ball(arm,ember,0,-.24,.13,.16,.13,.15);limbs.push(arm);ball(body,ink,k*.15,.77,.53,.055,.07,.025);ball(body,sulfur,k*.15,.79,.55,.025,.03,.015);}for(let j=0;j<4;j++)box(body,ember,(j-1.5)*.17,.40,.43,.065,.19,.035);}
+  if(kind==='boss_ruin_warden'){
+   ball(body,basalt,0,.86,0,.75,.80,.53);
+   box(body,stone2,0,1.50,.04,.86,.45,.64);
+   box(body,barkLight,0,1.76,-.02,.45,.15,.46);
+   box(body,ink,0,1.52,.38,.60,.15,.055);
+   box(body,sulfur,0,1.52,.42,.37,.06,.035);
+   ball(body,ink,0,1.04,.46,.37,.32,.125);
+   ball(body,gold,0,1.04,.55,.22,.22,.105);
+   ball(body,cream,-.05,1.09,.625,.073,.077,.024);
+   const plates=[];
+   for(const k of [-1,1]){
+    const shoulder=group(body,k*.78,1.28,.045);
+    box(shoulder,basaltLight,0,0,0,.56,.43,.72).rotation.z=k*.24;
+    box(shoulder,stone2,k*.13,-.33,.15,.34,.52,.42);
+    box(shoulder,gold,k*.14,-.30,.39,.095,.33,.045);
+    box(body,basalt,k*.34,.24,.20,.49,.48,.62);
+    box(body,stone2,k*.37,.12,.38,.53,.24,.48);
+    const plate=group(body,k*.17,1.04,.53);
+    box(plate,stone2,k*.13,0,0,.34,.64,.11).rotation.z=k*.19;
+    box(plate,gold,k*.235,0,.073,.07,.43,.035).rotation.z=k*.19;
+    plates.push(plate);
+   }
+   p.userData.wardenPlates=plates;
+  }
+  else if(e.kind==='boss_ember'){ball(body,basalt,0,.48,0,.60,.48,.48);ball(body,red,0,.73,.27,.38,.35,.29);for(let j=0;j<7;j++){const a=j*.9;const spike=cyl(body,j%2?ember:sulfur,Math.cos(a)*.33,1.04+Math.abs(Math.sin(a))*.12,Math.sin(a)*.29,0,.12,.46,5);spike.rotation.z=Math.cos(a)*.32;}for(const k of [-1,1]){const arm=group(body,k*.54,.45,0);ball(arm,basaltLight,0,-.08,0,.22,.30,.20);ball(arm,ember,0,-.24,.13,.16,.13,.15);limbs.push(arm);ball(body,ink,k*.15,.77,.53,.055,.07,.025);ball(body,sulfur,k*.15,.79,.55,.025,.03,.015);}for(let j=0;j<4;j++)box(body,ember,(j-1.5)*.17,.40,.43,.065,.19,.035);}
   else if(kind==='boss_spore'){
    ball(body,purple,0,.47,-.025,.46,.43,.42);
    ball(body,barkLight,0,.666,.284,.365,.237,.263);

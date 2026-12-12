@@ -26,6 +26,7 @@ import {ensureChapterProgress,firstStarAvailable,firstStarRequested,requestFirst
 export {ensureChapterProgress,firstStarAvailable,firstStarRequested,requestFirstStar,FOURTH_TABLE_COST};
 import {ensureSecondAppraisal,secondStarAvailable,secondStarRequested,requestSecondStar,scoreSecondStar} from './restaurant_second_star_v013d.js';
 export {ensureSecondAppraisal,secondStarAvailable,secondStarRequested,requestSecondStar};
+import {HEARTH_RUINS_ROUTE,ruinsAvailable,ruinsProgress,setRuinsRoom} from './hearth_ruins_c1b.js?v=c1b';
 import {ensureThirdAppraisal,thirdStarAvailable,thirdStarRequested,requestThirdStar,feastSeats,scoreThirdStar,FEAST_GUESTS} from './restaurant_third_star_v015.js';
 export {ensureThirdAppraisal,thirdStarAvailable,thirdStarRequested,requestThirdStar};
 export const PHASES=['forecast','field','research','menu','prep','service','report','upgrade'];
@@ -992,6 +993,15 @@ export function fieldBranchChoices(f){
    ]:zones.safe;
 }
 export function enterField(s,route,companionId=null){
+ if(route===HEARTH_RUINS_ROUTE){
+  if(s.phase!=='field'||s.field||!ruinsAvailable(s)||(companionId!==null&&!nfFieldCompanionAvailable(s,companionId)))return false;
+  const q=ruinsProgress(s);
+  s.route=route;
+  s.field={isRuins:true,route,hp:3,bag:{},bagStacks:[],capacity:s.bagSlots||8,weapon:fieldWeaponSnapshot(s),
+   ...(companionId?{companionId}:{}),bento:s.bento?.day===kitchenDayKey(s)?clone(s.bento):null};
+  setRuinsRoom(s,q.arenaReached?2:0);
+  return true;
+ }
  if(s.phase!=='field'||s.field||!(activeWorld(s)==='cloud'?['cloud_safe','cloud_risk']:['safe','risk','spring_safe','spring_risk']).includes(route))return false;
  if(route.startsWith('spring_')&&!nfSpringUnlocked(s))return false;
  if(companionId!==null&&!nfFieldCompanionAvailable(s,companionId))return false;
@@ -1016,7 +1026,7 @@ export function enterField(s,route,companionId=null){
 export function completeFieldSegment(s){
  const f=s.field;
  if(s.phase!=='field'||!f||f.settled||f.finished||f.segmentStatus!=='active')return false;
- if(!f.nodes?.some(n=>n.key==='target'&&n.claimed))return false;
+ if(f.isRuins||!f.nodes?.some(n=>n.key==='target'&&n.claimed))return false;
  if(f.segmentIndex===3){
   if(f.dangerCommitment&&f.enemies?.some(e=>e.isBoss&&e.hp>0))return false;
   return settleField(s,'completed');

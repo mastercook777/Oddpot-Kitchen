@@ -5,7 +5,7 @@ import {a21AtlasReady,a21Sprite,a21Tile} from './hearth_assets_v016a21.js?v=0.16
 import {fieldHitPose,fieldAttackPose} from './field_hit_response_v011h.js?v=0.12.0-alpha.1';
 import {drawFieldHitEffects} from './field_effects_v011e2.js?v=art16';
 import {drawEcologyWarning} from './field_ecology_v011b2.js?v=art16';
-import {drawPixelMiniBoss,drawMiniBossWarning,drawBossZones} from './field_bosses_v011g.js';
+import {drawPixelMiniBoss,drawMiniBossWarning,drawBossZones} from './field_bosses_v011g.js?v=cb3-c1b';
 import {isHybridFieldArt,drawHybridFieldGround,drawHybridFieldObstacle,drawHybridFieldHazard,drawHybridFieldAtmosphere} from './field_hybrid_biomes_v011f.js?v=0.12.0-alpha.1';
 import {drawFieldImpact,drawFieldProjectile,drawFieldSwipe,drawFieldSkillWave,drawFieldBurst,drawFieldCollection,drawFieldDeath,drawFieldActorIndicators,drawFieldNodeMarkers} from './field_effects_v011e2.js?v=art16';
 import {nfBoarThrustPose,nfBoarGait} from './field_v04.js?v=art16';
@@ -13,7 +13,7 @@ import {fieldWokPose,fieldPotPose} from './field_pose_v083.js?v=0.8.5';
 import {drawPixelWok,drawPixelPot,drawPixelFork,drawForkThrustFx,drawForkFlameFx} from './field_cookware_v014c.js?v=y5c2';
 import {drawPixelSteamBasket,drawSteamMistField,drawSteamPulse} from './field_steam_visuals_v015e.js?v=0.15.0-alpha.7';
 import {drawCloudPortProps,drawCloudCrystalTable,drawCloudSteamerStation} from './cloud_diner_assets_v015e.js?v=0.15.0-alpha.7';
-import {hazardPhase,fieldTilePath} from './field_rules_v011a.js';
+import {hazardPhase,fieldTilePath} from './field_rules_v011a.js?v=cb3-c1b';
 import {fieldCamera} from './field_camera_v011b1.js';
 import {drawExpandedLandscape,drawExpandedObstacle} from './field_world_render_v011b1.js';
 import {isHerbPixelSlice,drawHerbPixelGround,drawHerbPixelObstacle,drawHerbPixelNode,drawHerbPixelHazard,drawHerbPixelEnemy,drawHerbPixelProjectile} from './field_pixel_herb_v011c.js?v=cb3-art20';
@@ -246,7 +246,9 @@ export function drawField(canvas,s,clock){const size=setCanvas(canvas);if(!size|
  if(!three){c.fillStyle=isHybridMeadow(f)?'#75896f':isHerbPixelSlice(f)?'#485e4c':springs?'#9c674c':'#305a40';c.fillRect(0,0,w,h);}
  c.save();c.translate(left+shakeX,top+shakeY);c.scale(sc,sc);
  const herbPixelArt=isHerbPixelSlice(f),herbHybridArt=isHybridMeadow(f),fieldHybridArt=isHybridFieldArt(f),fieldSpriteArt=herbPixelArt||fieldHybridArt,smoothFx=!['pixel','legacy'].includes(f.artPreviewMode);
- if(!three){if(herbHybridArt)drawHybridMeadowGround(c,f);
+ if(!three){if(f.isRuins){
+  for(let y=0;y<f.worldH;y++)for(let x=0;x<f.worldW;x++)rect(c,x,y,.96,.96,(x+y)%3===0?'#6c7a72':'#596d68');
+ }else if(herbHybridArt)drawHybridMeadowGround(c,f);
  else if(fieldHybridArt)drawHybridFieldGround(c,f);
  else if(herbPixelArt)drawHerbPixelGround(c,f);
  else if(camera.expanded)drawExpandedLandscape(c,f,clock);else drawBiomeLandscape(c,f,clock);}
@@ -294,8 +296,16 @@ export function drawField(canvas,s,clock){const size=setCanvas(canvas);if(!size|
   circle(c,0,5,16,'#292a30');circle(c,-4,-6,14,'#443d42');
   line(c,-5,-10,1,4,'#df7546',4);
  }else if(springs){circle(c,0,3,15,'#8c5940');circle(c,-5,-4,14,'#625d59');circle(c,5,-6,9,'#817875');rect(c,-4,-18,8,3,'#be9a78')}
+ else if(f.isRuins){rect(c,-sc*.46,-sc*.49,sc*.92,sc*.96,'#3c4c4e');rect(c,-sc*.37,-sc*.47,sc*.74,sc*.20,'#87928a');}
  else tree(c,0,0);c.restore()}
- if(!three)for(const n of f.nodes){if(n.claimed)continue;
+ if(!three)for(const n of f.nodes){if(n.claimed&&n.type!=='ruin')continue;
+   if(n.type==='ruin'){
+    const gate=['gate','exit','return'].includes(n.key);
+    rect(c,n.x-.24,n.y-.19,.48,.37,'#3b4b4e');
+    if(gate){for(const x of [-.34,.22])rect(c,n.x+x,n.y-.65,.13,.74,'#a5a498');rect(c,n.x-.34,n.y-.66,.69,.12,'#cfad70');}
+    circle(c,n.x,n.y-.21,.10,(n.claimed?'#717d72':gate&&f.ruinsStable?'#96e9d9':'#e9be77'));
+    continue;
+   }
    if(n.type==='event'&&n.offer){drawHerbPixelNode(c,n,clock,false,sc);continue;}
    if(fieldSpriteArt){if(smoothFx)drawHerbPixelNode(c,n,clock,false,sc);else drawHerbPixelNode(c,n,clock);continue;}
    if(n.type==='event'){

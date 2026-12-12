@@ -1,5 +1,7 @@
 // G: readable mini-boss patterns and pixel bodies. Damage/drops stay owned
 // by field_v04. Callbacks use its real collision and damage protections.
+import {RUINS_WARDEN,ruinWardenPhase,ruinWardenLanes,ruinWardenPulses,ruinZoneHits} from './hearth_ruins_c1b.js?v=c1b';
+const RUIN_WARDEN_PATTERNS=[{kind:'ruinLanes',windup:1.30},{kind:'ruinPulses',windup:1.24}];
 export const MINI_BOSS_PATTERNS=Object.freeze({
  boss_spore:[{kind:'fan',windup:.85},{kind:'burst',windup:1.0},{kind:'ring',windup:1.05}],
  boss_ember:[{kind:'fan',windup:.85},{kind:'charge',windup:.95},{kind:'burst',windup:1.0}],
@@ -37,27 +39,35 @@ export function stepMiniBoss(f,e,dt,{blocked,hurt}){
    for(let i=0;i<8;i++){const theta=i*Math.PI/4;if(Math.cos(theta-safe)>.84)continue;f.bossZones.push({ownerId:e.id,x:e.x+Math.cos(theta)*1.65,y:e.y+Math.sin(theta)*1.65,radius:.38,life:.50,source:'gust'});}
   }else if(gust&&a.kind==='lightning'){
    f.bossZones??=[];for(const offset of [-.9,0,.9])f.bossZones.push({ownerId:e.id,x:a.aim.x+Math.cos(angle+Math.PI/2)*offset,y:a.aim.y+Math.sin(angle+Math.PI/2)*offset,radius:.34,life:.42,source:'gust'});
+  }else if(a.kind==='ruinLanes'||a.kind==='ruinPulses'){
+   f.bossZones??=[];
+   for(const shape of a.shapes)f.bossZones.push({...shape,kind:a.kind==='ruinLanes'?'ruinLane':'ruinPulse',ownerId:e.id,life:.43,source:'ruin'});
   }else if(a.kind==='fan')for(const offset of spore?[-.55,0,.55]:[-.27,0,.27])fire(angle+offset,spore?1.9:3.1);
   else if(a.kind==='ring')for(let i=1;i<8;i++)fire(angle+i*Math.PI/4,1.7);
   else if(a.kind==='burst'){
    f.bossZones??=[];f.bossZones.push({ownerId:e.id,x:a.aim.x,y:a.aim.y,radius:.8,life:.25,source:gust?'gust':spore?'spore':'pepper'});
   }else if(a.kind==='charge')e.rush={end:{...a.end},origin:{...a.origin}};
-  e.cooldown=2.2;e.bossAttack=e.rush?a:null;return;
+  e.cooldown=e.kind===RUINS_WARDEN?(ruinWardenPhase(e)===2?1.25:1.95):2.2;e.bossAttack=e.rush?a:null;return;
  }
  const dx=f.pos.x-e.x,dy=f.pos.y-e.y,d=Math.hypot(dx,dy);
- if(d<3.6&&d>.85){const speed=.47*(e.slowTime>0?.45:1),next={x:e.x+dx/d*speed*dt,y:e.y+dy/d*speed*dt};if(!blocked(f,next,.18)){e.x=next.x;e.y=next.y;}}
- if(d>=4||e.cooldown>0)return;
- const pattern=MINI_BOSS_PATTERNS[e.kind]||MINI_BOSS_PATTERNS.boss_spore;
+ if(e.kind!==RUINS_WARDEN&&d<3.6&&d>.85){const speed=.47*(e.slowTime>0?.45:1),next={x:e.x+dx/d*speed*dt,y:e.y+dy/d*speed*dt};if(!blocked(f,next,.18)){e.x=next.x;e.y=next.y;}}
+ if((d>=4&&e.kind!==RUINS_WARDEN)||e.cooldown>0)return;
+ const pattern=e.kind===RUINS_WARDEN?RUIN_WARDEN_PATTERNS:MINI_BOSS_PATTERNS[e.kind]||MINI_BOSS_PATTERNS.boss_spore;
  const phase=e.kind==='boss_gust'&&e.hp<e.maxHp*.5?[pattern[1],pattern[2],pattern[0]]:pattern;
  const attack=phase[(e.attackCycle||0)%phase.length];e.attackCycle=(e.attackCycle||0)+1;
  const origin={x:e.x,y:e.y},aim={...f.pos};
  e.bossAttack={...attack,origin,aim};if(attack.kind==='charge')e.bossAttack.end=bossChargeEnd(f,origin,aim,blocked);
- e.aim=aim;e.attackOrigin=origin;e.warning=attack.windup;e.windupTotal=attack.windup;
+ if(e.kind===RUINS_WARDEN){
+  const phase=ruinWardenPhase(e);
+  e.bossAttack.windup=attack.windup-(phase===2?.27:0);
+  e.bossAttack.shapes=attack.kind==='ruinLanes'?ruinWardenLanes(f,aim):ruinWardenPulses(f,aim,phase);
+ }
+ e.aim=aim;e.attackOrigin=origin;e.warning=e.bossAttack.windup;e.windupTotal=e.bossAttack.windup;
 }
 export function stepBossZones(f,dt,hurt){
  f.bossZones=(f.bossZones||[]).filter(z=>z.life>0&&f.enemies.some(e=>e.id===z.ownerId&&e.hp>0));
  for(const z of f.bossZones){
-  if(!f.finished&&Math.hypot(f.pos.x-z.x,f.pos.y-z.y)<z.radius)hurt(1,z.source,{x:z.x,y:z.y});
+  if(!f.finished&&ruinZoneHits(z,f.pos))hurt(1,z.source,{x:z.x,y:z.y});
   z.life=Math.max(0,z.life-dt);
  }
 }
@@ -69,7 +79,13 @@ export function drawPixelMiniBoss(c,e,time,sc){
  else if(e.hurtFx>0&&Math.floor(e.hurtFx*20)%2===0)c.globalAlpha=.6;
  c.scale(1.8,1.8);c.translate(-18,-22);
  const r=(x,y,w,h,col)=>bossRect(c,x,y,w,h,col),step=Math.round(Math.sin(time*4)*1),dark='#293b39';
- if(e.kind==='boss_gust'){
+ if(e.kind===RUINS_WARDEN){
+  r(12,2,15,26,'#232d32');r(9,5,21,14,'#557272');r(2,12,11,15,'#263a40');r(26,12,11,15,'#263a40');
+  r(4,15,7,12,'#648182');r(28,15,7,12,'#648182');
+  r(9,26,8,11,'#3e555b');r(22,26,8,11,'#3e555b');
+  r(14,7,11,5,'#213139');r(17,8,5,3,'#edbb61');r(15,15,9,10,'#295759');r(17,17,5,6,'#f4ce79');
+  r(6,19,3,5,'#d39656');r(30,19,3,5,'#d39656');
+ }else if(e.kind==='boss_gust'){
   // A winged storm creature, clearly distinct from the mushroom and basalt bosses.
   r(7,31+step,8,5,dark);r(23,31-step,8,5,dark);
   r(8,32+step,7,3,'#91bfd3');r(24,32-step,6,3,'#91bfd3');
@@ -115,7 +131,9 @@ export function drawMiniBossWarning(c,e){
  if(e.hp<=0||!e.bossAttack)return;const a=e.bossAttack;
  c.save();c.lineCap='round';const col=e.kind==='boss_gust'?'#d2eaf4':e.kind==='boss_spore'?'#cbd3b2':'#eed09d',q=Math.max(0,Math.min(1,1-(e.warning||0)/a.windup));
  c.strokeStyle=col;c.lineWidth=.065;c.fillStyle=e.kind==='boss_gust'?'#a8d5ee2d':e.kind==='boss_spore'?'#bcb3d42d':'#e89b6a2d';
- if(e.kind==='boss_gust'&&a.kind==='wall'){
+ if(e.kind===RUINS_WARDEN){
+  for(const z of a.shapes)drawRuinsZone(c,z,a.kind==='ruinLanes',.28+q*.56);
+ }else if(e.kind==='boss_gust'&&a.kind==='wall'){
   const theta=Math.atan2(a.aim.y-a.origin.y,a.aim.x-a.origin.x),nx=-Math.sin(theta)*.87,ny=Math.cos(theta)*.87,dx=Math.cos(theta)*3,dy=Math.sin(theta)*3;
   c.beginPath();c.moveTo(a.origin.x+nx,a.origin.y+ny);c.lineTo(a.origin.x+nx+dx,a.origin.y+ny+dy);c.lineTo(a.origin.x-nx+dx,a.origin.y-ny+dy);c.lineTo(a.origin.x-nx,a.origin.y-ny);c.closePath();c.fill();c.stroke();
  }else if(e.kind==='boss_gust'&&a.kind==='vortex'){
@@ -136,6 +154,11 @@ export function drawMiniBossWarning(c,e){
  }
  c.restore();
 }
+function drawRuinsZone(c,z,lane,opacity){
+ c.save();c.globalAlpha=opacity;c.fillStyle='#e8934d';c.strokeStyle='#ffe4ae';c.lineWidth=.075;c.beginPath();
+ if(lane)c.rect(z.x-z.width/2,z.y,z.width,z.end.y-z.y);else c.arc(z.x,z.y,z.radius,0,Math.PI*2);
+ c.fill();c.stroke();c.restore();
+}
 export function drawBossZones(c,f){
- for(const z of f.bossZones||[]){if(z.life<=0)continue;c.save();c.globalAlpha=Math.min(.8,z.life/.25);c.beginPath();c.arc(z.x,z.y,z.radius,0,Math.PI*2);c.strokeStyle=z.source==='gust'?'#d2eaf4':z.source==='spore'?'#d4c0dd':'#f1c08e';c.lineWidth=.10;c.stroke();c.restore();}
+ for(const z of f.bossZones||[]){if(z.life<=0)continue;if(z.source==='ruin'){drawRuinsZone(c,z,z.kind==='ruinLane',Math.min(.9,z.life/.25));continue;}c.save();c.globalAlpha=Math.min(.8,z.life/.25);c.beginPath();c.arc(z.x,z.y,z.radius,0,Math.PI*2);c.strokeStyle=z.source==='gust'?'#d2eaf4':z.source==='spore'?'#d4c0dd':'#f1c08e';c.lineWidth=.10;c.stroke();c.restore();}
 }
