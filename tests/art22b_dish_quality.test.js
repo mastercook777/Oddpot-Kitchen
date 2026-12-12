@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
+import {expectedOfflineTitle} from '../scripts/published-build.mjs';
 import {dishBaseAsset,dishQualityMarkup,art22aDishMarkup} from '../src/plated_dish_art22a.js';
 import {CB_FORMULAS,resolveCBFormula} from '../src/cooking_formulas_p1.js';
 import {identify,rarityOf} from '../src/cb_build_rules.js';
@@ -90,5 +91,5 @@ test('ART22B three cooking tiers and five rarity tiers use one image with truthf
  }
  const standalone=readFileSync(new URL('../standalone.html',import.meta.url),'utf8');
  for(const [id] of forms){const bytes=readFileSync(new URL('../assets/dishes/'+id+'.webp',import.meta.url));assert.ok(standalone.includes('data:image/webp;base64,'+bytes.toString('base64')),id);}
- assert.match(standalone,/v0\.16-CB3-ART22E/);
+ assert.ok(standalone.includes('<title>'+expectedOfflineTitle()+'</title>'));
 });

@@ -1,6 +1,6 @@
 import {makeIngredientArt,ART20_INGREDIENT_IDS} from './ingredient_art_art20.js?v=cb3-art20';
 import {makeLD02Weather} from './three_ld02_weather.js?v=cb3-ld02d';
-import {createFieldEnemyModel} from './three_y3_enemy_models.js?v=art16';
+import {createFieldEnemyModel} from './three_y3_enemy_models.js?v=art23';
 import {createRecovery,sharedThree,visibleHost} from './three_y6a_recovery.js?v=art21-r170';
 import {makeLandscapeY5d,landscapeSeed,makeOrganicCanopy,makeArtRock,makeArtShrub,makeNeedleCanopy,vegetationKind} from './three_y5d_landscape.js?v=art16';
 // Y3a: read-only 3D forest. No physics, inventory or combat simulation.
@@ -160,8 +160,45 @@ function createForest(T){
   for(const pool of [nodePool,enemyPool])for(const item of pool.values()){actors.remove(item);for(const m of [...(item.userData.flashMats||[]),...(item.userData.ownedMats||[])])m.dispose();for(const g of item.userData.ownedGeos||[])g.dispose();}nodePool.clear();enemyPool.clear();
  }
  function node(n){const root=group(actors),p=group(root);const id=n.id||'mushroom',ownedGeos=[];
-  if(n.type==='event'){if(n.kind==='ecology'){for(let i=0;i<5;i++)ball(p,i%2?gold:purple,Math.cos(i*1.26)*.18,.32,Math.sin(i*1.26)*.18,.13,.18,.11);cyl(p,green,0,.18,0,.07,.11,.34);}
-   else{ball(p,blue,0,.31,0,.25,.29,.18);ball(p,cream,0,.64,.02,.22,.21,.20);ball(p,bark,0,.79,0,.31,.10,.27);box(p,barkLight,0,.32,-.20,.34,.40,.16);}}
+  if(n.type==='event'){
+   if(n.kind==='ecology'&&n.region==='spring'){
+    ball(p,basaltLight,0,.08,0,.33,.09,.26);
+    for(const [x,z,h,lean] of [[0,0,.53,-.09],[-.177,.035,.33,.36],[.16,-.047,.37,-.36]]){
+     const crystal=group(p,x,.095,z);crystal.rotation.z=lean;
+     cyl(crystal,blue,0,h*.34,0,.096,.118,h*.68,5);
+     cyl(crystal,cream,0,h*.84,0,.017,.096,h*.32,5);
+    }
+   }else if(n.kind==='ecology'){
+    for(let i=0;i<5;i++)ball(p,i%2?gold:purple,Math.cos(i*1.26)*.18,.32,Math.sin(i*1.26)*.18,.13,.18,.11);
+    cyl(p,green,0,.18,0,.07,.11,.34);
+   }else if(n.kind==='merchant'||n.kind==='traveler'){
+    const merchant=n.kind==='merchant',coat=merchant?purple:moss;
+    p.rotation.y=merchant?-.31:.22;
+    ball(p,coat,0,.33,0,.21,.26,.166);
+    ball(p,cream,0,.625,.053,.172,.162,.157);
+    for(const k of [-1,1]){
+     ball(p,bark,k*.095,.064,.058,.084,.066,.118);
+     ball(p,coat,k*.203,.347,.061,.061,.107,.074).rotation.z=k*.19;
+     ball(p,ink,k*.065,.649,.194,.019,.024,.015);
+    }
+    if(merchant){
+     ball(p,purple,0,.778,.023,.209,.128,.178);
+     ball(p,ink,0,.742,.069,.213,.042,.173);
+     box(p,bark,-.14,.345,-.194,.32,.384,.195);
+     box(p,barkLight,-.14,.533,-.205,.335,.086,.223);
+     box(p,gold,-.163,.366,.153,.045,.223,.032).rotation.z=-.34;
+    }else{
+     ball(p,barkLight,0,.763,.062,.274,.043,.215);
+     ball(p,barkLight,0,.822,.039,.169,.087,.151);
+     cyl(p,moss,0,.788,.043,.151,.165,.042,14);
+     ball(p,gold,.221,.286,.158,.086,.104,.082);
+     cyl(p,bark,.221,.383,.158,.049,.045,.044,10);
+    }
+   }else{
+    ball(p,blue,0,.31,0,.25,.29,.18);ball(p,cream,0,.64,.02,.22,.21,.20);
+    ball(p,bark,0,.79,0,.31,.10,.27);box(p,barkLight,0,.32,-.20,.34,.40,.16);
+   }
+  }
   else if(ART20_INGREDIENT_IDS.includes(id)){const item=makeIngredientArt(T,id);item.root.scale.setScalar(1.65);p.add(item.root);ownedGeos.push(...item.geometries);p.userData.art20Materials=[...item.materials];}
   else if(id.includes('mushroom')){for(let i=0;i<3;i++){const x=(i-1)*.18,z=(i%2)*.09;cyl(p,cream,x,.17,z,.055,.07,.28);ball(p,id==='mushroom_heart'?purple:red,x,.33,z,.17,.115,.16);ball(p,cream,x-.06,.40,z,.04,.018,.04);}}
   else if(id==='cabbage'||id==='sky_moss'){for(let i=0;i<6;i++){const a=i*1.05,o=ball(p,i%2?green:moss,Math.cos(a)*.12,.17,Math.sin(a)*.12,.19,.14,.15);o.rotation.z=Math.sin(a)*.45;}ball(p,green,0,.25,0,.16,.13,.16);}
