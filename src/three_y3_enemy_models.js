@@ -1,6 +1,25 @@
 // Shared field enemy geometry: combat and read-only departure preview.
 export function createFieldEnemyModel(T,actors,e,{group,ball,cyl,box,branch},{basalt,basaltLight,red,ember,sulfur,ink,purple,cream,barkLight,gold,bark,stone2,moss,copper,green,blue}){const p=group(actors),body=group(p),kind=e.kind,limbs=[],wings=[];let skull=null;
   if(e.kind==='boss_ember'){ball(body,basalt,0,.48,0,.60,.48,.48);ball(body,red,0,.73,.27,.38,.35,.29);for(let j=0;j<7;j++){const a=j*.9;const spike=cyl(body,j%2?ember:sulfur,Math.cos(a)*.33,1.04+Math.abs(Math.sin(a))*.12,Math.sin(a)*.29,0,.12,.46,5);spike.rotation.z=Math.cos(a)*.32;}for(const k of [-1,1]){const arm=group(body,k*.54,.45,0);ball(arm,basaltLight,0,-.08,0,.22,.30,.20);ball(arm,ember,0,-.24,.13,.16,.13,.15);limbs.push(arm);ball(body,ink,k*.15,.77,.53,.055,.07,.025);ball(body,sulfur,k*.15,.79,.55,.025,.03,.015);}for(let j=0;j<4;j++)box(body,ember,(j-1.5)*.17,.40,.43,.065,.19,.035);}
+  else if(kind==='boss_spore'){
+   ball(body,purple,0,.47,-.025,.46,.43,.42);
+   ball(body,barkLight,0,.666,.284,.365,.237,.263);
+   ball(body,barkLight,0,.874,-.055,.696,.083,.569);
+   ball(body,purple,0,.977,-.065,.728,.261,.591).rotation.z=-.08;
+   ball(body,purple,-.12,1.11,-.13,.42,.169,.353).rotation.z=-.12;
+   ball(body,cream,-.22,1.267,-.18,.112,.025,.078).rotation.z=.075;
+   ball(body,cream,.356,1.155,.107,.096,.025,.071).rotation.z=-.14;
+   ball(body,cream,-.427,1.23,.06,.079,.023,.064).rotation.z=.22;
+   ball(body,bark,0,.407,.379,.185,.193,.092);
+   ball(body,gold,0,.409,.456,.108,.125,.064);
+   ball(body,cream,-.019,.43,.508,.045,.066,.020);
+   for(const k of [-1,1]){
+    ball(body,bark,k*.305,.125,.187,.159,.125,.237).rotation.y=k*.22;
+    ball(body,bark,k*.514,.515,.018,.205,.262,.282).rotation.z=k*.22;
+    ball(body,moss,k*.57,.637,.103,.160,.107,.181).rotation.z=k*.22;
+    ball(body,ink,k*.14,.726,.521,.066,.042,.034).rotation.z=k*.15;
+   }
+  }
   else if(e.isBoss){ball(body,purple,0,.46,0,.56,.46,.47);cyl(body,cream,0,.60,0,.21,.24,.60);ball(body,barkLight,0,.87,0,.73,.12,.66);ball(body,red,0,.99,0,.76,.27,.69);ball(body,purple,0,1.18,-.07,.34,.10,.30);for(let i=0;i<7;i++){let a=i*.90;ball(body,cream,Math.cos(a)*.49,1.15,Math.sin(a)*.45,.09,.025,.09);}for(const k of [-1,1]){ball(body,red,k*.57,.43,0,.18,.28,.20);ball(body,ink,k*.14,.70,.39,.06,.065,.035);}}
   else if(kind==='chicken'){ball(body,cream,0,.27,0,.27,.24,.24);ball(body,cream,0,.53,.16,.18,.17,.17);for(let j=0;j<3;j++)ball(body,red,0,.68+j*.025,.10+j*.07,.045,.075,.045);for(let j=0;j<3;j++){const tail=ball(body,cream,(j-1)*.07,.40,-.26,.07,.20,.16);tail.rotation.x=-.6;}ball(body,gold,0,.50,.32,.10,.055,.08);for(const k of [-1,1]){const wing=group(body,k*.24,.30,0);ball(wing,cream,0,0,0,.11,.15,.19);wings.push(wing);ball(body,ink,k*.08,.56,.29,.025,.028,.018);}}
   else if(kind==='boar'){
