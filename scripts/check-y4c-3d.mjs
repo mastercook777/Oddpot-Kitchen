@@ -1215,7 +1215,7 @@ if (runWebgl('journey')) { // webgl:formal-first-day-cookware-and-camera:start
    const fixture=newCB3Trial(15742);fixture.onboarding.enabled=false;fixture.phase='menu';
    // This disposable menu fixture is post-tutorial; the actual day-one dialogue is covered above.
    fixture.nfStory={version:1,completed:['hearth.day1.opening','hearth.day1.departure','hearth.day1.research','hearth.day1.menu'],active:null};
-   const recipes=[["WOK",["chicken","garlic"]],["POT",["chicken","mushroom"]],["WOK",["garlic","mushroom"]],["WOK",["cabbage","mushroom"]],["POT",["beef","potato"]],["WOK",["mushroom","potato"]],["POT",["chicken","onion"]],["WOK",["beef","chili","garlic"]],["GRILL",["beef","garlic"]],["GRILL",["chicken","chili"]],["GRILL",["garlic","mushroom"]],["GRILL",["cabbage","mushroom","onion"]],["GRILL",["beef","chili"]],["GRILL",["beef","mushroom"]],["GRILL",["cabbage","garlic"]],["GRILL",["chicken","onion"]],["WOK",["beef","mushroom"]],["WOK",["beef","garlic"]],["GRILL",["chili","potato"]],["GRILL",["chicken","potato"]]];
+   const recipes=[["WOK",["chicken","garlic"]],["POT",["chicken","mushroom"]],["WOK",["garlic","mushroom"]],["WOK",["cabbage","mushroom"]],["POT",["beef","potato"]],["WOK",["mushroom","potato"]],["POT",["chicken","onion"]],["WOK",["beef","chili","garlic"]],["GRILL",["beef","garlic"]],["GRILL",["chicken","chili"]],["GRILL",["garlic","mushroom"]],["GRILL",["cabbage","mushroom","onion"]],["GRILL",["beef","chili"]],["GRILL",["beef","mushroom"]],["GRILL",["cabbage","garlic"]],["GRILL",["chicken","onion"]],["WOK",["beef","mushroom"]],["WOK",["beef","garlic"]],["GRILL",["chili","potato"]],["GRILL",["chicken","potato"]],["WOK",["chicken","chili"]],["WOK",["cabbage","garlic"]],["WOK",["beef","onion"]],["POT",["onion","potato"]],["WOK",["chicken","mushroom"]],["WOK",["chili","mushroom"]],["WOK",["chili","potato"]],["POT",["mushroom","potato"]],["POT",["beef","mushroom"]],["POT",["beef","onion"]],["POT",["mushroom","onion"]],["POT",["chicken","potato"]]];
    fixture.kitchen.grillOwned=true;
    for(const [vessel,ids] of recipes){
     const f=resolveCBFormula(ids,vessel,'hearth');assert.ok(f);
@@ -1254,11 +1254,11 @@ if (runWebgl('journey')) { // webgl:formal-first-day-cookware-and-camera:start
     await demo.locator('.r3-active-deck [data-edit-slot]').first().click();
     await demo.locator('.r3-picker').waitFor({state:'visible'});
     const pics=demo.locator('.r3-picker img[data-dish-base]');
-    await demo.waitForFunction(()=>{const p=[...document.querySelectorAll('.r3-picker img[data-dish-base]')];return new Set(p.map(i=>i.dataset.dishBase)).size===20&&p.every(i=>i.complete&&i.naturalWidth===512&&i.parentElement.dataset.artReady==='true')},null,{timeout:15000});
+    await demo.waitForFunction(count=>{const p=[...document.querySelectorAll('.r3-picker img[data-dish-base]')];return new Set(p.map(i=>i.dataset.dishBase)).size===count&&p.every(i=>i.complete&&i.naturalWidth===512&&i.parentElement.dataset.artReady==='true')},recipes.length,{timeout:15000});
     for(const [w,h] of [[320,568],[375,667],[390,844],[430,932]]){
      await demo.setViewportSize({width:w,height:h});
      const actual=await pics.evaluateAll(es=>es.map(i=>{const a=i.parentElement,c=i.closest('.cb3-craft-card');return {id:i.dataset.dishBase,base:a.dataset.baseTier,rarity:a.dataset.rarity,width:i.getBoundingClientRect().width,full:Math.abs(i.getBoundingClientRect().width-a.getBoundingClientRect().width)<=1&&Math.abs(i.getBoundingClientRect().height-a.getBoundingClientRect().height)<=1&&getComputedStyle(i).objectFit==='contain'&&getComputedStyle(i).transform==='none',svg:getComputedStyle(a.querySelector('svg')).display,filter:getComputedStyle(i).filter,tier:c.className.match(/cb3-tier-(\d)/)?.[1]}}));
-     assert.equal(new Set(actual.map(x=>x.id)).size,20);assert.ok(actual.every(x=>x.width>=60&&x.full&&x.svg==='none'&&x.tier===x.rarity&&['1','2','3'].includes(x.base)),JSON.stringify(actual));
+     assert.equal(new Set(actual.map(x=>x.id)).size,recipes.length);assert.ok(actual.every(x=>x.width>=60&&x.full&&x.svg==='none'&&x.tier===x.rarity&&['1','2','3'].includes(x.base)),JSON.stringify(actual));
      assert.ok(actual.some(x=>x.base==='1'&&x.filter==='none')&&actual.some(x=>x.base==='3'&&x.filter.includes('saturate')));
      const scroll=await demo.locator('.sheet-body').evaluate(el=>({client:el.clientWidth,scroll:el.scrollWidth}));assert.ok(scroll.scroll<=scroll.client+2,JSON.stringify(scroll));
 
@@ -1328,8 +1328,18 @@ if (runWebgl('journey')) { // webgl:formal-first-day-cookware-and-camera:start
    const c=p.locator('canvas[data-research-stage="live"][data-research-room="art17"][data-cookware="'+v+'"]');await c.waitFor({state:'visible',timeout:20000});assertART20Range(JSON.parse(await c.getAttribute('data-art20-range-contact')));assert.ok(Number(await c.getAttribute('data-art20-range-axis-error'))<.0001);assert.ok(Number(await c.getAttribute('data-art20-range-screen-slope'))<.0001);await p.waitForTimeout(800);if(v==='STEAM')assert.equal(await c.getAttribute('data-research-steam-lid-open'),'true');await p.screenshot({path:out+'/art19-live-before-'+v+'.png'});
    if(v==='GRILL'){for(const id of ids)await p.locator('[data-grill-thread="'+id+'"]').click();await p.locator('[data-grill-lane="middle"]').click();}
    else for(const id of ids)await p.locator('[data-live-drop="'+id+'"]').click();
-   await p.waitForFunction(()=>document.querySelector('canvas[data-research-stage="live"]')?.dataset.researchTrayFlights==='[]',null,{timeout:10000});
-   if(['POT','STEAM'].includes(v)){await p.waitForFunction(()=>document.querySelector('canvas[data-research-stage="live"]')?.dataset.researchFoodRadius!==undefined,null,{timeout:10000});const radius=Number(await c.getAttribute('data-research-food-radius'));console.log('ACTUAL '+v+' FOOD RADIUS',radius);assert.ok(radius>0&&radius<=.82,v+' portion envelope '+radius);}
+   if(['POT','STEAM'].includes(v)){
+    // An empty tray-flight list and radius 0 also describe the frame before any drop is painted.
+    await p.waitForFunction(()=>{
+     const state=document.querySelector('canvas[data-research-stage="live"]')?.dataset;
+     return state?.researchTray==='[]'&&state.researchTrayFlights==='[]'&&Number(state.researchFoodRadius)>0;
+    },null,{timeout:10000});
+    const radius=Number(await c.getAttribute('data-research-food-radius'));
+    console.log('ACTUAL '+v+' FOOD RADIUS',radius);
+    assert.ok(radius>0&&radius<=.82,v+' portion envelope '+radius);
+   }else{
+    await p.waitForFunction(()=>document.querySelector('canvas[data-research-stage="live"]')?.dataset.researchTrayFlights==='[]',null,{timeout:10000});
+   }
    if(v==='STEAM')await p.waitForFunction(()=>document.querySelector('canvas[data-research-stage="live"]')?.dataset.researchSteamLidOpen==='false',null,{timeout:10000});
    await p.screenshot({path:out+'/art19-live-settled-'+v+'.png'});
    await p.locator('[data-act="live-action:'+action+'"]').click();assert.ok(await p.locator('[data-act="live-action:'+action+'"]').isDisabled());await p.screenshot({path:out+'/art19-live-action-'+v+'.png'});

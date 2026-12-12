@@ -25,9 +25,21 @@ const forms=[
  ["mix_wok_beef_mushroom","WOK",["beef","mushroom"],"25667b4294bb1d25d816a1d5c7ff72897c7d1c69"],
  ["garlic_beef","WOK",["beef","garlic"],"72342fdf0e60fca67649a78757c99eec8c403e57"],
  ["grill_fire_potato","GRILL",["chili","potato"],"74e35911aa1d467b0bb199c3d147b217be7d30c9"],
- ["grill_hearty_chicken","GRILL",["chicken","potato"],"98d69bb65ee77c4873f8b27a4b6c996702dd71e5"]
+ ["grill_hearty_chicken","GRILL",["chicken","potato"],"98d69bb65ee77c4873f8b27a4b6c996702dd71e5"],
+ ["chili_meat","WOK",["chicken","chili"],"543dc3ee87f49ace844e3b23b5a2ab58ac88187a"],
+ ["wok_garlic_cabbage","WOK",["cabbage","garlic"],"71b769989388d5b8c5ff6f05003343d2ef3d88bf"],
+ ["wok_beef_onion","WOK",["beef","onion"],"439e89595811ecafe3c180effdf35fc088d1f93b"],
+ ["potato_stew","POT",["onion","potato"],"5de9d9eaf244595792aa814ef30281bdacb5387e"],
+ ["wok_chicken_mushroom","WOK",["chicken","mushroom"],"8dacef3d291e52dc46f09ffd1cae49738a65a95c"],
+ ["spicy_mushroom","WOK",["chili","mushroom"],"fcf52c343f74b10ffde285032b1c9225b39b770a"],
+ ["chili_potato","WOK",["chili","potato"],"a5dc430bf2d58fbcae15f3a578cadf7a98f0515a"],
+ ["woodland_pot","POT",["mushroom","potato"],"f4a6df9c4f7654c87f3dd114c1cb1575200bd150"],
+ ["mix_pot_beef_mushroom","POT",["beef","mushroom"],"f6cebccbd48a922e16d16972232a9e7f11470525"],
+ ["pot_beef_onion","POT",["beef","onion"],"fbb94dc10141a3281b8c78fb417c4ce826759914"],
+ ["pot_mushroom_onion","POT",["mushroom","onion"],"631cd00533fc99ceb5396c37b56514cb69133269"],
+ ["mix_pot_chicken_potato","POT",["chicken","potato"],"f504d69195be54bf78bc8930874bd058419e7b6f"]
 ];
-test('ART22B twenty approved binary blobs, strict formula match, no recipe mutation',()=>{
+test('Versioned dish art blobs, strict standard formula match, no recipe mutation',()=>{
  for(const [recipeId,vessel,ids,blob] of forms){
   const f=resolveCBFormula(ids,vessel,'hearth');assert.equal(f.recipeId,recipeId);
   const v=identify({recipeId,vessel,ids,formula:f,cbVerdict:{baseTier:3}},42,'art22b-test');const before=structuredClone(v);
@@ -41,6 +53,14 @@ test('ART22B twenty approved binary blobs, strict formula match, no recipe mutat
   assert.equal(dishBaseAsset({...v,recipeId:'unknown'}),null);
   assert.doesNotMatch(dishQualityMarkup({...v,ingredientIds:[...ids,'__mismatch__']}),/data-dish-base=/);
  }
+ const ids=["beef","chili"];
+ const formula=resolveCBFormula(ids,"WOK","hearth");
+ assert.equal(formula.recipeId,"chili_meat");
+ assert.equal(formula.kind,"alternate");
+ const alternate=identify({recipeId:formula.recipeId,vessel:"WOK",ids,formula,cbVerdict:{baseTier:1}},42,"art22e-alternate");
+ assert.equal(dishBaseAsset(alternate),null);
+ assert.match(dishQualityMarkup(alternate),/data-art22a-plated="WOK"/);
+ assert.doesNotMatch(dishQualityMarkup(alternate),/data-dish-base=/);
 });
 test('ART22B three cooking tiers and five rarity tiers use one image with truthful fallback',()=>{
  const [recipeId,vessel,ids]=forms[0];const f=resolveCBFormula(ids,vessel,'hearth');
@@ -51,5 +71,5 @@ test('ART22B three cooking tiers and five rarity tiers use one image with truthf
  }
  const standalone=readFileSync(new URL('../standalone.html',import.meta.url),'utf8');
  for(const [id] of forms){const bytes=readFileSync(new URL('../assets/dishes/'+id+'.webp',import.meta.url));assert.ok(standalone.includes('data:image/webp;base64,'+bytes.toString('base64')),id);}
- assert.match(standalone,/v0\.16-CB3-ART22D/);
+ assert.match(standalone,/v0\.16-CB3-ART22E/);
 });
