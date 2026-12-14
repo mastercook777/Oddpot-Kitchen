@@ -93,3 +93,18 @@ test('ART22B three cooking tiers and five rarity tiers use one image with truthf
  for(const [id] of forms){const bytes=readFileSync(new URL('../assets/dishes/'+id+'.webp',import.meta.url));assert.ok(standalone.includes('data:image/webp;base64,'+bytes.toString('base64')),id);}
  assert.ok(standalone.includes('<title>'+expectedOfflineTitle()+'</title>'));
 });
+
+// ART23A: steam is one vector layer, not three blurred DOM strokes.
+test('Dish steam avoids CSS blur and generic italic children across quality tiers',()=>{
+ const [recipeId,vessel,ids]=forms[0],formula=resolveCBFormula(ids,vessel,'hearth');
+ const craft=identify({recipeId,vessel,ids,formula,cbVerdict:{baseTier:3}},42,'art23a-steam');
+ for(const baseTier of [1,2,3]){
+  const markup=dishQualityMarkup({...craft,baseTier});
+  assert.match(markup,/<span class="art22b-steam"><\/span>/);
+  assert.doesNotMatch(markup,/<span class="art22b-steam"><i>/);
+ }
+ const css=readFileSync(new URL('../src/formal_ui_v2.css',import.meta.url),'utf8');
+ const steam=css.match(/\.art22b-steam\{([^}]+)\}/)?.[1];
+ assert.ok(steam);assert.match(steam,/data:image\/svg\+xml/);assert.match(steam,/stroke='%23fff5df'/);assert.doesNotMatch(steam,/filter\s*:/);
+ assert.doesNotMatch(css,/\.art22b-steam i\b/);
+});
