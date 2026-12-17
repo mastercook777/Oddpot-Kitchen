@@ -1,0 +1,865 @@
+import {specialEncounterHtml} from './field_encounter_ui_v011c.js';
+import {ingredientIconHtml} from './ingredient_icons_v011g.js';
+import {joystickVector} from './controls_v041.js?v=0.5.5';
+import {ING,RECIPES,FORECAST,ROUTES,CUSTOMERS} from './data.js?v=0.15.0-alpha.11';
+import {LIVE_ACTIONS,LIVE_STYLES,LIVE_AFFINITY,liveRecipeId,reviewLiveCook,liveHeatSummary} from './cooking_v063.js?v=0.15.0-alpha.11';
+import {RECIPE_PROFILES} from './recipe_profiles_v063.js?v=0.15.0-alpha.3';
+import {livePanMotion} from './cook_motion_v063.js?v=0.6.3';
+import {walkServiceHero} from './walkable_restaurant_v07.js?v=0.15.0-alpha.7';
+import {PHASES,newGame,save,load,beginLiveResearch,threadGrillIngredient,placeGrillSkewer,grillCookPreview,dropLiveIngredient,performLiveAction,finishLiveResearch,stepLiveResearch,liveCookPreview,ensureRecipeVariants,activeRecipeVariant,chooseRecipeVariant,recipeCraftSnapshot,availableBento,prepareBento,today,serviceDayPlan,tableSeatState,enterField,settleField,discardFieldStack,fieldBagSlotsUsed,completeFieldSegment,chooseFieldBranch,selectFieldWeapon,fieldWeaponChoices,selectedFieldWeaponType,skipField,purchase,startCook,moveTile,beat,finishCook,synergyFor,canMenu,selectMenuRecipe,chapterRecipeAvailable,recipeAtlasRegion,recipeResearchAccess,recipeCookware,cookwareOwned,crewRoleName,redeemFerrySupply,ferrySupplyAvailable,FERRY_SUPPLY_PACKS,managedFreightStatus,configureManagedFreight,claimManagedFreight,MANAGED_FREIGHT_FOCUS,MANAGED_FREIGHT_DAYS,prepDish,createService,tick,expedite,walkableSpecial,activateWalkableSpecial,advanceWalkableInteraction,closeService,nextPhase,advanceDay,buyUpgrade,buyKitchenUpgrade,kitchenUpgradeCost,buyCookwareUpgrade,cookwareUpgradeCost,configureKitchenSlot,kitchenPreview,kitchenRefitCost,kitchenHasMenuCoverage,ensureKitchen,ensureCrew,CREW_ROLES,hireCrew,assignCrew,feedCrew,activeCrewMeal,crewEffects,CAMPAIGNS,ensureManagement,selectedCampaign,chooseCampaign,setCrewDuty,crewWage,crewPromotion,promoteCrew,buyBagUpgrade,bagUpgradePrice,canUse,setServicePaused,resumeBreak,breakPrep,setFlame,tossWok,previewHeat,moveExplorer,interactExplorer,sootheGuest,newRecipeLead,currentServiceEvent,chooseServiceEvent,swapBreakMenu,serviceGoalResult,serviceSupplyStatus,prepStockForecast,premiumMenuOptions,premiumMenuActive,recipeAvailableServings,setPremiumMenu,REGULAR_GUESTS,guestBookEntries,ensureDailyMarket,DAILY_STAPLE_MIN_PURCHASES,expandDiningRoom,ROOM_EXPANSION_COST,roomExpansionAvailable,totalBusinessDay,firstChallenge,tableCapacity,ensureChapterProgress,firstStarAvailable,firstStarRequested,requestFirstStar,secondStarAvailable,secondStarRequested,requestSecondStar,ensureSecondAppraisal,thirdStarAvailable,thirdStarRequested,requestThirdStar,activeWorld,portalAvailable,travelPortal,FOURTH_TABLE_COST,THIRD_KITCHEN_BUNDLE_COST,thirdKitchenBundleAvailable,buyThirdKitchenBundle,GRILL_COST,grillAvailable,buyGrill,STEAMER_COST,steamerAvailable,buySteamer} from './engine.js?v=0.15.0-alpha.11';
+import {startActionField,stepActionField,useFieldSkill,resolveFieldEvent} from './field_v04.js?v=0.15.0-alpha.7';
+import {drawField,drawDiner} from './scenes_v04.js?v=0.16-a21';
+import {drawGuestPortraits} from './guest_portraits_v104.js?v=0.10.4';
+import {crewAppearance} from './pixels_v041.js?v=0.15.0-alpha.7';
+import {drawCrewPortraits} from './crew_portraits_v012d.js?v=0.15.0-alpha.7';
+import {firstDayGuide} from './first_day_guide_v013j.js';
+
+let game=load()||newGame();
+let flashUntil=0;
+let message='今天会有怎样的客人上门呢？';
+let overlay='',bookTab='recipes',recipeType='WOK',bookRegion='current',tileSelected=null,selectedOrderId=null;let servicePanel='';
+let selectedIngredients=activeWorld(game)==='cloud'?['cloud_rice','chicken']:['chicken','chili'],selectedMethod='stir';
+let walking=null,drag=null,selectedRegion=activeWorld(game)==='cloud'?'cloud':'forest';let livePanPointer=null;
+const stick={x:0,y:0,pointer:null,originX:0,originY:0};const keys=new Set();let lastFrame=0,lastSave=0;let gameClock=0;let serviceTickAt=0;const touched=new Map();
+const app=document.getElementById('app');
+const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+const b=(act,text,klass='',disabled=false)=>`<button class="game-btn ${klass}" data-act="${act}" ${disabled?'disabled':''}>${text}</button>`;
+const recipeIds=Object.keys(game.recipes);
+const phaseLabels={forecast:'开店前',field:'野外取材',research:'料理研发',menu:'今晚菜单',prep:'开店准备',service:'正在营业',report:'今日收工',upgrade:'扩建食堂'};
+const journey=['forecast','field','research','menu','prep','service','report','upgrade'];
+const meal=r=>`${r.emoji} ${r.name}`;
+const onlyName=id=>ING[id]?.name||id;
+const cookName=type=>({WOK:'炒锅',POT:'炖锅',STEAM:'云汽蒸笼',GRILL:'烤架'}[type]||type);
+const itemCount=()=>Object.keys(game.recipes).length;
+const ingredientChoices=()=>Object.entries(ING).filter(([id])=>activeWorld(game)==='cloud'?
+ ['cloud_rice','sky_moss','storm_egg','sour_bell','gale_core','chicken','onion'].includes(id)||(game.inventory[id]||0)>0:
+ !['cloud_rice','sky_moss','storm_egg','sour_bell','gale_core'].includes(id)||(game.inventory[id]||0)>0);
+
+function hud(){
+ const home=game.phase==='forecast';
+ const step=journey.indexOf(game.phase);
+ return `<div class="hud ${home?'v076-home-hud':''}"><div class="brand"><span class="logo" aria-hidden="true">🍳</span><div><strong>怪味食堂</strong><small>第 ${totalBusinessDay(game)} 天 · ${tableCapacity(game)} 座</small></div></div><div class="hud-meta"><span aria-label="金币">🪙 ${game.coins}</span><span aria-label="声望">⭐ ${game.reputation}</span></div><button class="hud-gear" data-act="settings" aria-label="设置">⚙</button></div><div class="day-strip ${home?'v076-home-day':''}" aria-label="当前阶段：${phaseLabels[game.phase]}"><b>${phaseLabels[game.phase]}</b><div class="v014-journey" aria-hidden="true">${journey.slice(0,7).map((phase,i)=>`<i class="${i===step?'current':i<step?'passed':''}"></i>`).join('')}</div><span class="day-phase">${step<5?'☀ 白天':'☾ 夜晚'}</span></div>`;
+}
+function toast(){return `<div class="game-toast" role="status"><span>${esc(message)}</span></div>`}
+function playablePhase(){return game.phase==='service'||(game.phase==='field'&&!!game.field?.action)}
+function sceneNotice(){return `<div class="ingame-notice" role="status" id="ingame-notice" ${performance.now()>flashUntil?'hidden':''}>${esc(message.slice(0,28))}</div>`}
+function guideMarkup(){
+ const guide=firstDayGuide(game);
+ if(!guide||game.onboarding.seen?.includes(game.phase))return '';
+ return `<aside class="v013j-guide" aria-label="第一天引导"><div><strong>✦ ${esc(guide.title)}</strong><small>${esc(guide.action)}</small></div><button type="button" data-act="guide-ack" aria-label="收起这一步引导">✓</button><button type="button" data-act="guide-skip" aria-label="跳过全部新手引导">跳过</button></aside>`;
+}
+function shell(stage,dock){
+ const walk=game.phase==='service'&&game.service?.walkable,home=game.phase==='forecast';
+ return `<div class="game-shell ${activeWorld(game)==='cloud'?'world-cloud':''} ${walk?'v075-game-shell':''} ${home?'v076-home-shell':''} ${game.phase==='field'&&game.field?.action?'is-field-playing':''}">${hud()}${guideMarkup()}<main class="stage ${game.phase}${game.cook?' wok-active':''}">${stage}${playablePhase()?sceneNotice():''}</main>${playablePhase()||home?'':toast()}${walk||home?'':`<nav class="dock">${dock}</nav>`}${overlayMarkup()}</div>`;
+}
+function earnedPromotions(){
+ return Object.keys(CREW_ROLES).map(role=>({role,name:crewRoleName(game,role),promotion:crewPromotion(game,role)}))
+  .filter(x=>x.promotion?.ready);
+}
+const stationName=(type,recipe)=>recipe?.method==='steam'?'云汽蒸笼':type==='GRILL'?'烤架':type==='WOK'?'炒锅':'炖锅';
+function reportPromotionBanner(){
+ const ready=earnedPromotions();
+ if(!ready.length)return '';
+ return '<section class="v12e-promotion-alert" aria-label="员工可晋升"><strong>🌟 员工达到晋升条件！</strong><span>'+
+  ready.map(x=>esc(x.name)+' 可晋升 Lv.'+x.promotion.level+' · 培训 '+x.promotion.cost+' 金币'+(game.coins<x.promotion.cost?'（金币不足）':'')).join('、')+
+  '</span><button type="button" data-act="crew">👩‍🍳 现在安排晋升 ›</button><small>晋升消耗真实金币，工资与效率从下次营业起生效。</small></section>';
+}
+function overlayMarkup(){if(!overlay)return '';
+ let body='';
+ if(overlay==='book'){
+  if(bookTab==='guests'){
+   const entries=guestBookEntries(game),met=entries.filter(x=>x.seen).length;
+   const descriptions={adventurer:'从矿井带来猛烈的胃口，格外偏爱辛辣肉香。',family:'雨林的小菌帽一家，温和暖汤最容易打动他们。',regular:'会跳动的史莱姆街坊，喜欢清爽有弹性的菜。',critic:'飘过灵界只为寻找难忘味道的鉴味师。',stargazer:'背着星光行囊的旅人，喜欢清爽、甜香与菌菇风味。',gardener:'长着嫩枝鹿角的田园食客，偏爱真正的蔬食与温和清爽的料理。'};
+   body=`<h2>👥 客人图鉴</h2><p class="sheet-lead">已认识 ${met}/${entries.length} 类食客 · 只有真实到店才会解锁资料。满意用餐 2 次的具名熟客可尝试隐藏菜。</p>
+   <div class="v102-guest-list">${entries.map(g=>`<article class="v102-guest-card ${g.seen?'':'unknown'}">
+     <div class="v102-guest-icon v104-portrait-frame" aria-hidden="true">${g.seen?`<canvas class="v104-guest-portrait" width="64" height="80" data-guest-portrait="${g.segment}"></canvas>`:'<span class="v104-guest-unknown">?</span>'}</div>
+     <div class="v102-guest-detail"><strong>${g.seen?esc(g.name):'未遇见的食客'}</strong>
+       ${g.seen?`<small>${esc(descriptions[g.segment]||'这位食客的故事正在被记录。')}</small><small>偏好 · ${g.likes.map(esc).join(' / ')}</small>`:'<small>等真正的客人来到餐厅，再了解他们。</small>'}
+       ${g.seen&&g.segment==='critic'?'<span class="v102-guest-status ready">可品尝隐藏菜 · 鉴味师</span>':''}
+       ${g.seen&&g.guestId?`<div class="v102-regular-info"><span>${g.met?`熟客代表 · ${esc(g.guestName)}`:'熟客代表 · 尚未结识'}</span><small>真实用餐 ${g.visits} 次 · 满意用餐 ${Math.min(2,g.happyMeals)}/2</small><span class="v102-guest-status ${g.premiumEligible?'ready':''}">${g.premiumEligible?'✓ 已获隐藏菜资格':'继续积累好评，解锁隐藏菜'}</span></div>`:''}
+     </div></article>`).join('')}</div>`;
+  }else{
+  ensureRecipeVariants(game);
+  const shown=Object.entries(RECIPES).filter(([id,r])=>recipeCookware(r)===recipeType&&(game.recipes[id]||RECIPE_PROFILES[id]||r.station==='GRILL'&&ensureKitchen(game).grillOwned||recipeAtlasRegion(id)==='cloud')&&(bookRegion==='all'||recipeAtlasRegion(id)===(bookRegion==='current'?activeWorld(game):bookRegion)));
+  body=`<h2>📖 料理工艺图鉴</h2><p class="sheet-lead">已解锁 ${itemCount()} 道料理 · 每道菜可收藏不同做法。<b>当前默认工艺已经影响实际营业；点击版本可以更换。</b></p><div class="v102-book-tabs v015-region-tabs" role="tablist" aria-label="按地区查看菜谱">${[['current','当前地区'],['hearth','边境'],['cloud','云港'],['all','全部']].map(([id,label])=>'<button type="button" data-book-region="'+id+'" aria-selected="'+(bookRegion===id)+'" class="'+(bookRegion===id?'active':'')+'">'+label+'</button>').join('')}</div><div class="v102-book-tabs v015-cook-tabs" role="tablist" aria-label="按厨具查看菜谱">${['WOK','POT','STEAM','GRILL'].map(type=>`<button type="button" data-recipe-type="${type}" aria-selected="${recipeType===type}" class="${recipeType===type?'active':''}">${cookName(type)}</button>`).join('')}</div><div class="book-list v063-book-list">${shown.map(([id,r])=>{const learned=!!game.recipes[id],variants=game.recipeVariants?.[id]||[],active=game.activeVariantIds?.[id],access=recipeResearchAccess(game,id);
+    return `<div class="v063-book-entry"><button class="book-item" data-book="${id}"><span class="book-icon">${learned?r.emoji:'❔'}</span><div><strong>${learned?esc(r.name):'未发现的料理'}</strong><small>${learned?`${r.ids.map(onlyName).join(' + ')} · ${stationName(r.station,r)} · 已知 ${variants.length} 种工艺${chapterRecipeAvailable(game,id)?'':' · 仅原食堂上架'}`:(r.method==='steam'?'云汽蒸笼 · ':r.station==='GRILL'?'烤架 · ':'')+esc(r.hint)}</small></div><span class="v015-atlas-action ${access.ready?'ready':'locked'}">${access.ready?'立即研发':'查看'}</span></button><small class="v015-atlas-status ${access.ready?'ready':''}">${esc(access.reason)} · ${r.ids.map(item=>esc(ING[item]?.name||item)+' ×'+(game.inventory[item]||0)).join(' / ')}</small>${learned?`<div class="v063-variant-list">${variants.map(v=>`<button data-choose-variant="${id}::${v.variantId}" class="v063-variant-chip ${active===v.variantId?'active':''}">${active===v.variantId?'✓ ':''}${esc(v.styleLabel||LIVE_STYLES[v.style]||'标准工艺')} · 品质 ${v.quality} · ${recipeCraftSnapshot(game,id,v)?.price}币 / ${r.time+(recipeCraftSnapshot(game,id,v)?.timeDelta||0)}秒${v.secondaryTrait?' · '+esc(v.secondaryTrait):''}</button>`).join('')}</div>`:''}</div>`}).join('')}</div>`;
+  }
+  body=`<div class="v102-book-tabs" role="tablist" aria-label="图鉴分类"><button type="button" role="tab" data-book-tab="recipes" aria-selected="${bookTab==='recipes'}" class="${bookTab==='recipes'?'active':''}">📖 菜谱</button><button type="button" role="tab" data-book-tab="guests" aria-selected="${bookTab==='guests'}" class="${bookTab==='guests'?'active':''}">👥 客人</button></div>`+body;
+ }else if(overlay==='field-bag'){
+  const f=game.field;
+  body=`<h2>🎒 野外背包 · ${fieldBagSlotsUsed(f)}/${f.capacity||8} 格</h2>
+  <p class="sheet-lead">每格最多 3 份；同种材料可以占多格。点击具体格子丢弃，本次携带材料会减少，仓库不受影响。</p>
+  <div class="book-list">${f.bagStacks.map(st=>`<button class="book-item" data-discard="${st.stackId}"><span class="book-icon">${ingredientIconHtml(st.ingredientId,28)}</span><div><strong>${ING[st.ingredientId].name} ×${st.quantity}</strong><small>${ING[st.ingredientId].acquisitionPolicy==='BOSS_ONLY'?'★ Mini Boss 专属':'点击丢弃这一格'}</small></div><span>✕</span></button>`).join('')||'背包是空的'}</div>`;
+ }else if(overlay==='stock'){
+  const market=ensureDailyMarket(game),canShop=['forecast','field','research','menu','prep'].includes(game.phase)&&(!game.field||game.field.settled);
+  // Render actual market offers, never the four historical SHOP_STAPLE IDs.
+  const offers=Object.entries(market.goods);
+  const stockLine=([id,offer])=>{
+   const ing=ING[id],owned=game.inventory[id]||0;
+   return `<div class="stock-line" data-market-id="${id}"><span>${ingredientIconHtml(id,24)} ${ing.name}</span><b>×${owned}</b><small>${offer.price} 金币/份 · 今日剩余 ${offer.stock}/${offer.initialStock}</small><div class="v093-buy-actions">${b('buy:'+id,offer.stock?'买 1 份':'售罄','small',!canShop||offer.stock<1||game.coins<offer.price)}${b('buy:'+id+':3','买 3 份','small',!canShop||offer.stock<3||game.coins<offer.price*3)}</div></div>`;
+  };
+  // Other warehouse inventory is reference only, not a fifth "missing" shop slot.
+  const elsewhere=Object.entries(ING).filter(([id])=>!market.goods[id]);
+  body=`<h2>食材采购</h2><p class="sheet-lead">每天从 8 种普通食材随机上架 4 种，四种均有当日限额；售罄后次日换货。野外也可获取普通食材。</p>
+  <h3>第 ${totalBusinessDay(game)} 天 · 今日上架 ${offers.length} 种</h3>${activeWorld(game)==='cloud'?`<section class="v015-ferry" aria-label="航运委托三选一"><strong>🪁 航运委托 ×${game.ferryCredits||0}</strong><small>原店真实成交获得 · 每个云港营业日可消耗 1 张，三选一接收 <b>8 份边境进口食材</b>，搭配云港材料研发融合料理。</small><div class="v015-ferry-packs">${Object.entries(FERRY_SUPPLY_PACKS).map(([id,pack])=>`<div class="v015-ferry-pack"><div><b>${esc(pack.name)}</b><small>${esc(pack.desc)}</small><div class="v015-ferry-ingredients">${Object.entries(pack.items).map(([item,n])=>`<span>${ingredientIconHtml(item,19)} ${esc(ING[item]?.name||item)} ×${n}<em>现有${game.inventory[item]||0}</em></span>`).join('')}</div></div><button type="button" data-act="ferry-supply:${id}" ${!ferrySupplyAvailable(game)?'disabled':''}>兑换这批 · 共 8 份</button></div>`).join('')}</div>${!ferrySupplyAvailable(game)?`<small class="v015-ferry-locked">${game.ledger?.some(x=>x.id===`ferry-supply-${game.cycle}-${game.day}`)?'今日已兑换，下一云港营业日可再领取。':(game.ferryCredits||0)<1?'需要先返回边境食堂真正营业，获得委托。':'当前阶段暂不能兑换。'}</small>`:''}</section>`:''}${managedFreightPanel()}<div class="stock-list" aria-label="今日可采购食材">${offers.map(stockLine).join('')}</div>
+  <details class="v013e-warehouse-details"><summary>查看其他仓库库存（非今日商品）</summary><div class="stock-list">${elsewhere.map(([id,ing])=>`<div class="detail-row">${ingredientIconHtml(id,20)} ${ing.name} · 库存 ×${game.inventory[id]||0}</div>`).join('')}</div></details>`;
+ }else if(overlay==='premium'){
+  const options=premiumMenuOptions(game),active=premiumMenuActive(game)?game.premiumMenu:null;
+  body=`<h2>✨ 隐藏菜单</h2><p class="sheet-lead">每日仅选一款稀有菜，最多两份。只有鉴味师和关系深厚的熟客会获知，且不保证一定购买。食材将被保留，正式制作时才扣除。</p>
+   ${active?`<div class="v010-premium-selected"><strong>今晚：${esc(RECIPES[active.recipeId]?.name||'隐藏菜')}</strong><small>供应 ${active.limit} 份 · ${Math.round(recipeCraftSnapshot(game,active.recipeId).price*1.7)} 金币/份</small><button data-premium-clear>撤下</button></div>`:''}
+   <div class="v010-premium-options">${options.length?options.map(x=>`<div class="v010-premium-option">
+    <div class="v010-premium-meta"><span>${x.recipe.emoji}</span><div><strong>${esc(x.name)}</strong><small>${stationName(x.recipe.station)} · 品质 ${x.quality} · ${x.price} 金币/份 · 可做 ${x.stock} 份</small></div></div>
+    <div class="v010-premium-actions"><button data-premium-set="${x.id}:1" ${x.stock<1?'disabled':''}>限量 1 份</button><button data-premium-set="${x.id}:2" ${x.stock<2?'disabled':''}>限量 2 份</button></div>
+   </div>`).join(''):'<p class="sheet-lead">暂时没有已研发的稀有料理。尝试击败食材首领，研发特别菜谱。</p>'}</div>`;
+ }else if(overlay.startsWith('menu:')){
+  const slot=Number(overlay.split(':')[1]);body=`<h2>更换第 ${slot+1} 道上架菜</h2><p class="sheet-lead">本章可上架的已研发菜；两厨位只能覆盖两种厨具。“可做份数”按当前库存计算。</p><div class="book-list">${Object.keys(game.recipes).filter(id=>chapterRecipeAvailable(game,id)).map(id=>{const r=RECIPES[id],craft=recipeCraftSnapshot(game,id),isPremium=game.premiumMenu?.recipeId===id&&premiumMenuActive(game),count=recipeAvailableServings(game,id,{ignorePremium:!!isPremium}),owned=cookwareOwned(game,r),next=[...game.menu];next[slot]=id;const tooMany=new Set(next.filter(x=>game.recipes[x]&&chapterRecipeAvailable(game,x)).map(x=>recipeCookware(RECIPES[x]))).size>ensureKitchen(game).slots.length;return `<button ${!owned||tooMany?'disabled':''} data-menu-pick="${slot}:${id}" class="book-item v101-menu-option"><span class="book-icon">${r.emoji}</span><div><strong>${esc(r.name)} · ${cookName(recipeCookware(r))}</strong><small>${r.time+(craft?.timeDelta||0)}秒 · ${craft?.price}金币 · ${craft?.ingredientIds.map(onlyName).join(' + ')}</small><span class="v101-serving-tag ${count===0?'shortage':''}">${!owned?'未购买厨具 · ':tooMany?'超出厨位种类 · ':count===0?'缺料 · ':''}可做 ${count} 份${isPremium?' · 选为日常将撤下隐藏菜':''}</span></div><span>›</span></button>`}).join('')||'<p class="sheet-lead">还没有可上架的本地料理；先探索并研发。</p>'}</div>`;
+ }else if(overlay==='bento'){
+  const prepared=game.bento?.day===game.cycle+'-'+game.day;
+  const possibilities=availableBento(game);
+  body=`<h2>🍱 今日探索便当</h2><p class="sheet-lead">出发前制作一份便当，扣除真实食材。菜谱决定能力、合适工艺能强化；当天研发的新菜明天才能带出门。</p>
+  ${prepared?`<div class="detail-row">✅ 已准备 ${esc(RECIPES[game.bento.recipeId]?.name||'便当')} · ${esc(game.bento.styleLabel)}</div>`:
+  `<div class="book-list">${possibilities.map(item=>`<button class="book-item" data-bento="${item.recipeId}" ${item.canPrepare?'':'disabled'}>
+     <span class="book-icon">${RECIPES[item.recipeId].emoji}</span><div><strong>${esc(item.name)} · ${esc(item.craft?.styleLabel||'标准工艺')}</strong>
+     <small>${esc(item.description)}${item.enhanced?' · ✨ 工艺契合':''} · 食材 ${item.craft?.ingredientIds.map(x=>ingredientIconHtml(x,20)).join('')||''}</small></div>
+     <span>${item.canPrepare?'准备':'缺料'}</span></button>`).join('')||'<p class="sheet-lead">尚未掌握特色便当菜谱。可以先探索研发，次日再带上。</p>'}</div>`}`;
+ }else if(overlay==='crew'){
+   const crew=ensureCrew(game),eff=crewEffects(game);
+   const identity=(role,level)=>{
+    const kind=activeWorld(game)==='cloud'?'cloud_'+role:role,look=crewAppearance(kind,level);
+    return '<div class="v12d-staff-identity"><canvas class="v12d-staff-portrait" width="68" height="82" data-crew-portrait="'+kind+'" data-level="'+look.level+'" role="img" aria-label="'+(crewRoleName(game,role)||'员工')+' '+esc(look.label)+'像素形象"></canvas><div class="v12d-staff-profile"><strong>'+esc(look.label)+'</strong><small>'+esc(look.uniform)+'</small></div><span class="v12d-tier" aria-label="职业阶级 '+look.level+'">Lv.'+look.level+'</span></div>';
+   };
+   const row=role=>{
+    const person=crew[role],def={...CREW_ROLES[role],name:crewRoleName(game,role)},meal=activeCrewMeal(game,role),promotion=crewPromotion(game,role);
+    if(!person.hired)return '<div class="staff-person">'+identity(role,1)+'<div class="staff-person-head"><b>'+(['waiter','waiter2'].includes(role)?'🧺':'🍳')+' '+def.name+' · '+def.job+'</b><span>入职 '+def.hireCost+' 金币</span></div>'+b('hire:'+role,'雇佣 '+def.name+(role==='waiter2'?' · 需云港首星':''),'primary',game.coins<def.hireCost||role==='waiter2'&&(activeWorld(game)!=='cloud'||!(game.cloudProgress?.stars||0)))+'</div>';
+    const isCook=!['waiter','waiter2'].includes(role);const current=isCook?'优先：'+(['左','右','中'][person.station]||'未指定')+'厨位 · 空闲时自动支援 · 每单 -'+(eff[role]?.seconds||0)+'秒':(role==='waiter2'?'第二条独立送餐线路 · ':'取菜及传菜 · ')+'顾客耐心 +'+(eff[role]?.patience||0)+'秒';
+    const duty=game.phase==='prep'?'<div class="v12c-duty"><button data-act="duty:'+role+':on" class="'+(person.onDuty?'active':'')+'">✓ 今晚上岗</button><button data-act="duty:'+role+':off" class="'+(!person.onDuty?'active':'')+'">◌ 今晚休息</button></div>':'';
+    const promote=promotion?'<div class="v12c-progress"><span>实际工作经验 '+person.xp+'/'+promotion.requiredXP+' · 晋升工资 '+promotion.nextWage+'/晚</span><i style="width:'+Math.min(100,Math.floor(person.xp/promotion.requiredXP*100))+'%"></i></div><button class="v12c-promote" data-act="promote:'+role+'" '+(promotion.ready&&game.coins>=promotion.cost&&['prep','upgrade','report'].includes(game.phase)?'':'disabled')+'>晋升 Lv.'+promotion.level+' · 培训 '+promotion.cost+' 金币 '+(promotion.ready?'✓':'· 经验不足')+'</button>':'<div class="v12c-progress">⭐ 已达满级 · 总工作量 '+person.xp+'</div>';
+    const options=person.onDuty&&!meal&&game.phase==='prep'?'<div class="staff-feed-list">'+Object.keys(game.recipes).filter(id=>chapterRecipeAvailable(game,id)).map(id=>'<button data-feed="'+role+':'+id+'" '+(!canUse(game,recipeCraftSnapshot(game,id).ingredientIds)?'disabled':'')+'>'+RECIPES[id].emoji+' '+RECIPES[id].name+'<small>品质 '+recipeCraftSnapshot(game,id).quality+'</small></button>').join('')+'</div>':'';
+    return '<div class="staff-person">'+identity(role,person.level)+'<div class="staff-person-head"><b>'+(['waiter','waiter2'].includes(role)?'🧺':'🍳')+' '+def.name+' · '+def.job+' Lv.'+person.level+'</b><span>工资 '+crewWage(role,person.level)+'/晚</span></div><div class="staff-buff">'+(person.onDuty?current:'今晚休息：无工资，无岗位加成')+' · 员工餐羁绊 '+person.meals+'/3</div>'+duty+promote+(isCook&&game.phase==='prep'&&person.onDuty?'<div class="staff-assign">'+[0,2,1].filter(i=>i<ensureKitchen(game).slots.length).map(i=>'<button data-assign="'+role+':'+i+'" class="'+(person.station===i?'active':'')+'" aria-pressed="'+(person.station===i)+'" '+(crew[role==='helper'?'helper2':'helper']?.hired&&crew[role==='helper'?'helper2':'helper'].station===i?'disabled':'')+'>'+(['左','右','中'][i])+'</button>').join('')+'</div>':'')+'<p>'+(meal?'今日员工餐：'+esc(RECIPES[meal.recipeId].name)+' · 品质 '+meal.quality:person.onDuty&&game.phase==='prep'?'可提供员工餐，临时强化当晚表现':'本次不安排员工餐')+'</p>'+options+'</div>';
+   };
+   body='<h2>👩‍🍳 食堂伙伴</h2><p class="sheet-lead">'+(activeWorld(game)==='cloud'?'云港可在首枚星章后再聘一名跑堂，双跑堂各自认领一盘并行送餐、各计工资与经验；':'')+'每位帮厨按本人实际完成的订单获得经验；增加厨位必须配备人手才能真正出餐。开门前直接选择左、中、右优先站位；已选位置不可重复安排。营业时，空闲帮厨仍会自动走到缺人的炉台支援。</p><div class="staff-roster">'+row('helper')+row('waiter')+(crew.helper2.hired?row('helper2'):'')+(activeWorld(game)==='cloud'?row('waiter2'):'')+'</div>';
+ }else if(overlay==='settings'){
+  body=`<h2>⚙ 游戏设置</h2><p class="sheet-lead">ODDPOT · v0.15.0-alpha.11 · 单机本地存档</p>${b('guide-replay','重看第一轮引导','secondary')}${b('reset','重置存档，从第 1 天重新开始','danger')}<p class="sheet-lead">切到后台时营业会自动暂停。更换设备不会同步存档。</p>`;
+ }else if(overlay==='details'){
+  const r=game.report;body=r?`<h2>营业账本详情</h2><p class="sheet-lead">本日订单由真实食材库存、工位工作秒数和顾客等待事件计算。</p><div class="book-list">${Object.entries(r.byDish).map(([id,d])=>`<div class="detail-row">${RECIPES[id].emoji} ${RECIPES[id].name}：售出 ${d.count} 份 · 满意 ${Math.round(d.totalSat/d.count)}</div>`).join('')}<div class="detail-row">左厨位占用 ${r.congestion.WOK||0} 秒 / 右厨位 ${r.congestion.POT||0} 秒${r.congestion.CENTER!==undefined?' / 中厨位 '+r.congestion.CENTER+' 秒':''}</div><div class="detail-row">食材耗用估值 ${r.cost} · 宣传 ${r.finance?.marketingCost||0} · 工资 ${r.finance?.wage||0} · 招待支出 ${r.hospitalityCost||0} · 收入 ${r.revenue} · 经营利润 ${r.profit} · 现金净变动 ${r.finance?.cashChange??'旧版无记录'}</div></div>`:'';
+ }
+ return `<div class="sheet-backdrop" data-act="close-sheet"></div><section class="sheet ${overlay==='book'?'v104-book-sheet':''}" role="dialog" aria-modal="true" aria-label="游戏面板"><div class="sheet-header"><span class="sheet-handle"></span>${b('close-sheet','✕','sheet-close')}</div><div class="sheet-body">${body}</div></section>`;
+}
+
+function restaurantView(interactive=false){
+ const v=game.service;
+ if(v?.walkable||!v)return `<div class="diner-world v075-world"><canvas id="diner-canvas" class="diner-canvas" aria-label="怪味食堂可移动餐厅场景"></canvas>${interactive&&v?.walkable?`<div id="diner-stick" class="diner-float-stick" aria-hidden="true"><div id="diner-stick-knob" class="diner-float-knob"></div></div><button id="diner-special" data-act="hero-special" class="diner-special" type="button" hidden aria-label="主动使用主厨技能"></button>`:''}</div>`;
+ const table=(i)=>{
+  const seats=tableSeatState(v,i),orders=seats.filter(Boolean),active=orders.length>0;
+  const seatHtml=seats.map((o,j)=>`<span class="seat-hit-target seat-${j}" data-seat-index="${j}" aria-label="${i+1}桌第${j+1}位${o?CUSTOMERS[o.segment]?.name:'空位'}"></span>`).join('');
+  return `<button class="diner-table two-seat ${active?'occupied':''} ${orders.some(o=>o.id===selectedOrderId)?'selected':''}" data-seat="${i}" ${interactive?'':'disabled'} aria-label="${i+1}号双人餐桌：${orders.length}位顾客">
+     ${seatHtml}<span class="wood-table"></span>
+     <span class="seat-label">${i+1}号桌 · ${orders.length}/2 位</span>
+   </button>`;
+ };
+ const st=position=>{const job=v?.stations[position],slot=(v?.kitchenSnapshot||ensureKitchen(game).slots)[['WOK','POT','CENTER'].indexOf(position)],r=job?RECIPES[v.orders.find(o=>o.id===job.orderId)?.recipeId]:null;return `<button class="diner-station" data-station="${position}" ${interactive?'':'disabled'}><span class="station-object">${slot.type==='GRILL'?'🍢':slot.type==='WOK'?'🍳':'🍲'}</span><strong>${cookName(slot.type)} Lv.${slot.level}</strong><small>${r?`${r.emoji} ${job.left}s`:'待命'}</small></button>`};
+ return `<div class="diner-world"><canvas id="diner-canvas" class="diner-canvas"></canvas><div class="diner-top"><div class="shop-sign">ODDPOT · ${activeWorld(game)==='cloud'?'云港浮空食堂':'边境小食堂'}</div><div class="tiny-window">🌙</div></div><div class="diner-kitchen">${st('WOK')}<div class="cook-avatar"><span>👩‍🍳</span><small>主厨</small></div>${st('POT')}</div><div class="service-counter"><i></i>出餐柜台<i></i></div><div class="diner-tables">${table(0)}${table(1)}${v?.tableCount>=3?table(2):''}${v?.tableCount>=4?table(3):''}</div><div class="diner-floor"><span>🪴</span><span class="diner-entry">🚪<small>欢迎光临</small></span><span>🪴</span></div>${v?`<div class="scene-corner">已服务 ${v.orders.filter(o=>o.status==='served').length}/${v.orders.length}</div>`:''}${interactive&&v?.walkable?`<div id="diner-stick" class="diner-float-stick" aria-hidden="true"><div id="diner-stick-knob" class="diner-float-knob"></div></div><button id="diner-special" data-act="hero-special" class="diner-special" type="button" hidden aria-label="主动使用主厨技能"></button>`:''}</div>`;
+}
+function sceneTag(title,sub=''){return `<div class="scene-tag"><strong>${title}</strong>${sub?`<small>${sub}</small>`:''}</div>`}
+function starInvite(){
+ const progress=ensureChapterProgress(game);
+ if(activeWorld(game)==='cloud')return `<div class="v12-star-invite"><strong>☁ 云港浮岛 · ${game.cloudProgress?.stars?'首枚港口星章':'新章'}</strong><small>当地目标：探索带回食材，再向云港食客真实售出 6 份当地料理 · ${game.cloudProgress?.servedLocal||0}/6${game.cloudProgress?.stars?' ✓':''}。云汽蒸笼可购入并升级，亦可作为探索控场武器。</small></div>`;
+ if(progress.stars>=3)return `<div class="v12-star-invite"><strong>✦✦✦ 万味会宴完成</strong><small>云港浮岛已开放。可在预告或成长页进入传送门。</small></div>`;
+ if(progress.stars===2){const active=thirdStarRequested(game),ready=thirdStarAvailable(game);
+  return `<div class="v12-star-invite"><strong>✦✦ 万味会宴 · 第三星</strong><small>菌帽一家、芽角鹿客、幽灵鉴味师三席真实到店；至少两席满意完成、售出6单且利润不亏。${ready?'今晚可报名':'明天可再申请'}</small>${ready?`<button type="button" data-act="third-star-request" aria-pressed="${active}">${active?'已预约今晚 · 取消评鉴':'申请今晚会宴'}</button>`:''}</div>`;}
+ if(progress.stars===1){
+  const p=ensureSecondAppraisal(game),active=secondStarRequested(game);
+  const stage=p.stage;
+  const label=stage===1?'繁忙之夜':'拿手之夜';
+  const details=stage===1?'真实上菜、等位流失与经营利润 · 目标70分':'真实满意、工艺、菜品销售种类及协作 · 目标84分';
+  const ready=secondStarAvailable(game);
+  const locked=(game.dining?.tableCount||2)<4?'需先扩到第四桌':totalBusinessDay(game)<7?'营业满7天后开放':p.lastAttemptDay===game.cycle+'-'+game.day?'今天已经评鉴，明天可再报名':'可在开门前报名';
+  return `<div class="v12-star-invite"><strong>✦ 万味评鉴会 · 第二星第${stage}/2夜 · ${label}</strong><small>${details} · ${ready?'已开放':locked}</small>${ready?`<button type="button" data-act="second-star-request" aria-pressed="${active}">${active?'已预约今晚 · 取消评鉴':'申请今晚评鉴'}</button>`:''}</div>`;
+ }
+ if(totalBusinessDay(game)<4)return '';
+ const requested=firstStarRequested(game);
+ return `<div class="v12-star-invite"><strong>✦ 万味评鉴会 · 首星试评</strong><small>接待、满意、菜品匹配与工艺共同评分 · 总分至少72，接待至少三分之二 · 失败次日可再申请</small><button type="button" data-act="first-star-request" aria-pressed="${requested}">${requested?'已预约今晚 · 取消评鉴':'申请今晚评鉴'}</button></div>`;
+}
+function portalPanel(){
+ if(!portalAvailable(game))return '';
+ const cloud=activeWorld(game)==='cloud',selection=game.portalSelection||{},roles=['helper','waiter','helper2'].filter(role=>game.crew?.[role]?.hired);
+ const types=['WOK','POT',...(game.kitchen?.grillOwned?['GRILL']:[])];
+ return `<section class="v12-star-invite" aria-label="云港传送门"><strong>🌀 ${cloud?'返回边境食堂':'云港浮岛 · 第一扇传送门'}</strong><small>${cloud?'原食堂的真实营业可积累航运委托；当前有 '+(game.ferryCredits||0)+' 张。':'当地伙伴阿岚将值守新店。原店员工继续留守，首次进入可带走一类厨具经验。'}</small>${!cloud&&!game.worlds?.cloud?`<div class="portal-picks"><small>厨具经验：${types.map(type=>`<button data-act="portal-tool:${type}" aria-pressed="${(selection.tool||types.find(t=>game.kitchen.mastery[t]>1)||'WOK')===type}">${cookName(type)} Lv.${game.kitchen.mastery[type]}</button>`).join('')}</small></div>`:''}<button data-act="portal-travel">${cloud?'返回原食堂':'进入云港浮岛'}</button></section>`;
+}
+function managedFreightPanel(){
+ if(activeWorld(game)!=='cloud')return '';
+ const st=managedFreightStatus(game),pending=st.pending;
+ const routes=Object.entries(MANAGED_FREIGHT_FOCUS).map(([id,pack])=>
+  '<div class="v015-ferry-pack"><b>'+esc(pack.name)+(st.enabled&&st.focus===id?' ✓':'')+'</b>'+
+  '<small>'+Object.entries(pack.items).map(([ing,n])=>esc(ING[ing].name)+'×'+n).join(' · ')+'</small>'+
+  '<button data-act="managed-freight:'+id+'" '+(!st.canConfigure?'disabled':'')+'>'+(st.enabled&&st.focus===id?'当前航线':'选择并启用')+'</button></div>').join('');
+ const freight=pending?'<div class="v015-ferry-pack"><strong>📦 第 '+pending.seq+' 批货已抵港</strong><small>'+
+   Object.entries(pending.items).map(([id,n])=>esc(ING[id].name)+'×'+n).join('、')+
+   ' · 合计 '+pending.total+' 份</small><button data-act="managed-freight-claim" '+(!st.canClaim?'disabled':'')+'>领入云港仓库</button></div>':
+   '<small class="v015-ferry-locked">'+(!st.keeper?'请先回原食堂雇佣留守伙伴。':!st.enabled?'请选择一条航线开通托运。':
+   st.days<MANAGED_FREIGHT_DAYS?'下一批还需 '+st.remainingDays+' 晚真实云港营业。':
+   st.oldCoins<st.fee?'旧世界余额不足10金币，无法发车。':'船期已到，需原世界库存中有对应食材才会发车。')+'</small>';
+ return '<section class="v015-ferry" aria-label="旧世界留守航运"><strong>⛵ 旧餐厅留守商船</strong>'+
+ '<small>每完成两晚云港营业自动调拨一批，最多6份，且只积压一批。从旧世界真扣仓库食材与10金币运费，不会自动生成食材或收入。</small>'+
+ '<small>旧店 '+(st.keeper?'有员工留守':'尚无员工')+' · 航期 '+st.days+'/'+MANAGED_FREIGHT_DAYS+
+ ' · 旧店金币 '+st.oldCoins+' · '+(st.enabled?'已启用':'未启用')+'</small>'+
+ '<div class="v015-ferry-packs">'+routes+'</div>'+
+ (st.enabled?'<button data-act="managed-freight:off" '+(!st.canConfigure?'disabled':'')+'>暂停后续发车</button>':'')+freight+'</section>';
+}
+function forecast(){
+ const plan=serviceDayPlan(game);
+ const stock=Object.values(game.inventory).reduce((sum,n)=>sum+n,0);
+ const market=ensureDailyMarket(game);
+ const bentoReady=game.bento?.day===game.cycle+'-'+game.day;
+ const title=firstChallenge(game)?'爆炎厨王踢馆':plan.pressure;
+ const brief=firstChallenge(game)?'评委会关注辛辣与爆香。':'达成目标，积累食堂口碑。';
+ if(activeWorld(game)!=='cloud'){
+  const milestone=starInvite()+portalPanel();
+  return [`
+   <div class="v076-home v016-home${milestone?' has-milestone':''}">
+    <section class="v016-notice" aria-label="今日营业目标">
+     <div><strong>${esc(title)}</strong><span> · ${esc(plan.goal.label)}</span></div>
+     <small>预计 ${plan.count} 位客人 · 食材 ${stock} 份</small>
+    </section>
+    <section class="v076-preview v016-scene" aria-label="边境食堂 · 点击场景中的物件">
+     ${restaurantView(false)}
+     <div class="v076-home-shortcuts v016-world-actions" aria-label="场景互动">
+      <button type="button" class="v016-stock" data-act="stock" aria-label="打开食材柜和采购">食材柜</button>
+      <button type="button" class="v016-book" data-act="book" aria-label="翻开料理图鉴">料理笔记</button>
+      <button type="button" class="v016-bento" data-act="bento">便当${bentoReady?' ✓':''}</button>
+      <button type="button" class="v016-crew" data-act="crew">伙伴</button>
+      <button type="button" class="v076-home-primary v016-door" data-act="to-field">出门取材 <span aria-hidden="true">↗</span></button>
+     </div>
+    </section>
+    ${milestone?'<div class="v016-milestone">'+milestone+'</div>':''}
+    <div class="v016-foot"><span>边境食堂 · 开店前</span><span>点击场景物件互动</span></div>
+   </div>`,'' ];
+ }
+ return [`
+ <div class="v076-home">
+  <section class="v076-mission" aria-label="今日营业目标">
+    <div class="v076-mission-meta"><span>店门口的今日告示</span><span>预计 ${plan.count} 位客人</span></div>
+    <h1>${esc(title)}</h1>
+    <p><span aria-hidden="true">🎯</span> ${esc(plan.goal.label)}</p>
+    <details><summary>看看今晚的安排</summary><small>${brief}</small></details>
+  </section>
+  ${starInvite()}${portalPanel()}
+  <section class="v076-preview" aria-label="餐厅当前布局">
+    ${restaurantView(false)}
+  </section>
+  <section class="v076-home-controls" aria-label="开店前可用操作">
+    <div class="v076-home-resources"><strong>今天先备料</strong><span>🎒 ${stock} 份 · 市场 ${Object.keys(market.goods).length} 款</span></div>
+    <div class="v076-home-shortcuts">
+      <button type="button" data-act="stock"><span aria-hidden="true">🧺</span> 采购</button>
+      <button type="button" data-act="bento"><span aria-hidden="true">🍱</span> 便当${bentoReady?' ✓':''}</button>
+      <button type="button" data-act="book"><span aria-hidden="true">📖</span> 图鉴</button>
+    </div>
+    <button type="button" class="v076-home-primary" data-act="to-field">${activeWorld(game)==='cloud'?'☁️':'🌲'} 出门取材 <span aria-hidden="true">→</span></button>
+  </section>
+ </div>`,'' ];
+}
+function bossHint(region){
+ if(region==='cloud')return {boss:'风暴之王',name:ING.gale_core.name,qty:1,icon:ingredientIconHtml('gale_core',20)};
+ const hot=region==='spring',ingredient=hot?'ember_pepper':'mushroom_heart',boss=hot?'熔壳椒王':'孢冠菇王';
+ const first=!game.bossCleared?.[hot?'ember_king':'spore_king'];
+ return {boss,name:ING[ingredient].name,qty:first?2:1,icon:ingredientIconHtml(ingredient,20)};
+}
+function field(){
+ const f=game.field;
+ if(!f){
+  const activeRoutes=activeWorld(game)==='cloud'?[{id:'cloud_safe',name:'顺风采集',emoji:'☁️',subtitle:'云谷米、浮苔叶与酸铃果'},{id:'cloud_risk',name:'雷羽狩猎',emoji:'⚡',subtitle:'雷羽巢缘 · 高风险取得雷羽蛋'}]:selectedRegion==='forest'?ROUTES:[{id:'spring_safe',name:'采集路线',emoji:'♨',subtitle:'热泉水岸 · 土豆、洋葱和火椒优先'},{id:'spring_risk',name:'狩猎路线',emoji:'🌋',subtitle:'熔岩兽群 · 椒怪、蟹群与战斗战利品'}];
+  const lowStock=[...new Set((game.menu||[]).flatMap(id=>RECIPES[id]?.ids||[]))].filter(id=>(game.inventory[id]||0)<6);
+  const stockHint=lowStock.length?'当前菜单库存偏低（少于6份）：'+lowStock.map(id=>ING[id].name).join('、'):'当前菜单食材储备相对充足';
+  return [
+ `<div class="forest-scene route-scene ux-route">${activeWorld(game)==='cloud'?cloudBackdrop():forestBackdrop()}<div class="route-panel">
+   <div class="route-intro"><span class="ux-kicker">${activeWorld(game)==='cloud'?'云港浮岛 · 空中航线':'食堂外的两条路'}</span><h2>今天去哪找食材？</h2></div>
+   <div class="v013h-supply-hint" aria-label="经营备料提示">🎒 ${esc(stockHint)}<details><summary>取材规则</summary><small>各生态有不同的主要产物；路线选择不保证指定食材掉落。</small></details></div>
+   <div class="ux-field-label"><strong>探索区域</strong></div>
+   <div class="region-tabs" role="group" aria-label="探索区域">${activeWorld(game)==='cloud'?'<button class="current" disabled>云港浮岛</button>':`<button data-region="forest" class="${selectedRegion==='forest'?'current':''}" aria-pressed="${selectedRegion==='forest'}">晨露森林</button><button data-region="spring" class="${selectedRegion==='spring'?'current':''}" aria-pressed="${selectedRegion==='spring'}">热泉峡谷</button>`}</div>
+   <div class="ux-field-label"><strong>带一件厨具</strong></div>
+   <div class="v08-weapon-picks">${fieldWeaponChoices(game).map(({type,level,slotIndex,fitted})=>`<button class="v08-weapon-pick ${selectedFieldWeaponType(game)===type?'chosen':''}" data-weapon="${type}" aria-pressed="${selectedFieldWeaponType(game)===type}">${type==='STEAM'?'♨️ 蒸笼控场':type==='GRILL'?'🍢 烤叉':type==='WOK'?'🛡️ 炒锅剑盾':'🍲 炖锅投弹'} · Lv${level}<small>${fitted?`${slotIndex===0?'左':slotIndex===1?'右':'中'}厨位装配`:'背包备用'} · ${type==='STEAM'?(level>1?'云汽脉冲 1.9 格 · 减速雾域 3.4 秒':'云汽脉冲 1.6 格 · 减速雾域 2.8 秒'):type==='GRILL'?(level>1?'前刺 0.72 秒 · 喷焰 3.0 格':'前刺 0.88 秒 · 喷焰 2.7 格'):type==='WOK'?(level>1?'挥击 0.62 秒 · 格挡 0.70 秒':'挥击 0.70 秒 · 格挡 0.45 秒'):(level>1?'投弹 0.30 秒 · 爆炸半径 0.75 格':'投弹 0.38 秒 · 爆炸半径 0.65 格')}</small></button>`).join('')}</div>
+   <div class="ux-field-label"><strong>选择路线出发</strong></div>
+   <div class="route-options">${activeRoutes.map(r=>`<button class="route-card ${/risk/.test(r.id)?'route-risk':'route-safe'}" data-route="${r.id}"><span class="route-emoji" aria-hidden="true">${r.emoji}</span><div><strong>${r.name}</strong><small>${r.subtitle}${/risk/.test(r.id)&&activeWorld(game)!=='cloud'?` · 第三段挑战${bossHint(selectedRegion).boss}，为奖励留背包格`:''}</small></div><span class="route-risk-label">${/risk/.test(r.id)?'战斗':'采集'}</span><b aria-hidden="true">›</b></button>`).join('')}</div>
+  </div></div>`,
+ `<div class="dock-head"><span>${activeWorld(game)==='cloud'?'三段航路 · 可随时返港':'三段路 · 可随时回店'}</span><span>背包 ${game.bagSlots||8} 格</span></div><div class="action-row">${b('bento','🍱 便当','secondary')}${b('skip-field','先去研发','secondary wide')}</div>`]
+ }
+ if(f.segmentStatus==='choice'){
+  const boss=bossHint(f.region),slots=fieldBagSlotsUsed(f),full=slots>=f.capacity;
+  return [`<div class="forest-scene v08-branch-scene"><div class="v08-branch-panel"><small>第 ${f.segmentIndex}/3 段探索完成</small><h2>${f.region==='cloud'?'继续穿过风道，还是返港？':'继续深入，还是回饭店？'}</h2>
+  <p>背包 ${slots}/${f.capacity} 格 · 生命 ${f.hp}/3 · ${f.weapon?.type||'WOK'} Lv${f.weapon?.level||1}</p>
+  ${f.dangerCommitment&&f.region!=='cloud'?`<div class="v082-boss-promise">⚔️ 第三段必遇 ${boss.boss} · ${boss.icon}${boss.name} ×${boss.qty}</div>`:''}
+  <div class="v08-branch-cards">${f.choices.map(c=>`<button class="v08-branch-card" data-branch="${c.choiceId}">
+  <strong>${c.danger?'⚔️':'🌿'} ${c.name}</strong><span>${c.description}</span>
+  <small>${c.danger?`狩猎深入 · 最终挑战 ${boss.boss}，击败可拾取 ${boss.name}`:'🌱 采集为主 · 普通食材与奇遇'}</small>
+  </button>`).join('')}</div>
+  ${full?`<div class="v082-bag-warning">🎒 背包已满！Boss 奖励需要空格。可从背包丢弃一格材料。</div><button class="v082-manage-bag" data-act="field-bag">整理背包</button>`:`<p class="v082-bag-reminder">🎒 建议为后续稀有食材保留至少 1 格。</p>`}
+  <button type="button" class="v08-home-choice" data-act="retreat">🏠 带着收获回饭店</button></div></div>`, ''];
+ }
+ const readyToFinish=f.nodes?.some(n=>n.key==='target'&&n.claimed)&&!(f.segmentIndex===3&&f.enemies?.some(e=>e.isBoss&&e.hp>0));
+ const bag=Object.entries(f.bag).map(([id,n])=>`${ING[id].name}${n}`).join(' · ')||'空';
+ const event=f.activeEvent&&f.nodes.find(n=>n.key===f.activeEvent);
+ return [`<div class="forest-scene action-forest"><canvas id="forest-canvas" class="forest-canvas"></canvas><div class="floating-joystick" id="field-stick" aria-hidden="true"><div class="floating-joystick-knob" id="field-stick-knob"></div></div><div class="action-hud" aria-label="探索状态"><span class="field-hp" aria-label="体力">${'♥'.repeat(f.hp)}${'♡'.repeat(3-f.hp)}</span><button data-act="field-bag" class="field-bag-chip" aria-label="查看野外背包">背包 <b id="field-bag-count">${fieldBagSlotsUsed(f)}/${f.capacity||8}</b></button><span class="field-clock" id="field-clock">${f.segmentIndex||1}/3 · ${Math.floor(f.elapsed)}s</span></div><div class="field-action-notice" id="field-action-notice" hidden></div>${f.weapon?.type==='WOK'?`<div class="v082-shield-status" id="v082-shield-status" aria-label="锅盖被动防御状态">${f.shieldCharge!==false?'🛡 防御就绪':'🛡 蓄能 '+Math.ceil(f.shieldCooldown||0)+'s'}</div>`:''}${f.bento?`<div class="v063-field-bento">🍱 ${esc(RECIPES[f.bento.recipeId]?.name||"便当")} · <span id="v063-bento-effect">${f.bento.used?"已触发":"待触发"}</span></div>`:""}<button data-act="skill" class="field-skill" aria-label="${f.weapon?.type==='GRILL'?'扇形火焰':f.weapon?.type==='POT'?'高压洋葱炸弹':'锅盖反击'}"><span class="skill-glyph" aria-hidden="true">${f.weapon?.type==='GRILL'?'🍢':f.weapon?.type==='WOK'?'🛡':ingredientIconHtml('onion',25)}</span><span class="skill-caption">${f.weapon?.type==='GRILL'?'喷焰':f.weapon?.type==='POT'?'汤锅':'反击'}</span><span class="skill-cooldown" id="skill-cooldown" hidden></span></button>${event?(event.offer?specialEncounterHtml(game,event):`<div class="field-event"><strong>野外遭遇 · 流浪调味师</strong><p>你在野外遇见流浪调味师。本次机会只有一次，要交换还是继续赶路？</p><button data-event="trade">蘑菇 ×1 → 火椒 ×1（野外背包）</button><button data-event="forage">深入调查：损失生命，争取两份材料</button><button data-event="leave">绕开，保留现有收获</button></div>`):''}</div>`,
+ `<div class="action-field-dock field-compact-dock"><span class="field-touch-tip">按住场景 · 拖动移动</span>${readyToFinish?b('finish-segment',f.segmentIndex===3?'探索结束 · 返回':'结束本区 · 选择下一站','primary'):''}${b('retreat','撤离回店','secondary')} </div>`]
+}
+
+function forestBackdrop(){return `<div class="forest-cloud c1">🌲</div><div class="forest-cloud c2">🌲</div><div class="forest-cloud c3">🍄</div><div class="forest-cloud c4">🌿</div><div class="forest-cloud c5">🦬</div>`}
+function cloudBackdrop(){return `<div class="forest-cloud c1">☁️</div><div class="forest-cloud c2">🪁</div><div class="forest-cloud c3">☁️</div><div class="forest-cloud c4">⚡</div><div class="forest-cloud c5">🪽</div>`}
+function researchReceipt(){
+ const result=game.lastCook,ok=!!result?.sellable;
+ const profile=RECIPE_PROFILES[result?.recipeId];
+ const record=game.recipeVariants?.[result?.recipeId]?.find(v=>v.variantId===result?.variantId);
+ const craft=ok?recipeCraftSnapshot(game,result.recipeId,record):null;
+ const recipe=RECIPES[result?.recipeId];
+ const review=reviewLiveCook(result);
+ const guests=craft?Object.entries(craft.guestFitDelta).filter(([,n])=>n!==0).map(([id,n])=>`${CUSTOMERS[id]?.name||id} ${n>0?'+':''}${n}`).join(' · '):'';
+ const crew=profile?.crewSpecific?.style===result.style?`${crewRoleName(game,profile.crewSpecific.role)}专项适配（受岗位及原有上限限制）`:'使用菜品原有员工餐风味收益';
+ const bento=profile?.bentoSpecific?`可制作「${esc(recipe?.name)}」探索便当${profile.bentoSpecific.preferredStyle===result.style?' · 本工艺特别契合':''}；次日出发前制作`:'当前无专属探索便当';
+ return [`<div class="v063-receipt ${ok?'pass':'failed'}">
+    <div class="v063-receipt-head"><span>${ok?recipe?.emoji||'🍽️':'🍲'}</span>
+      <div class="v063-receipt-kicker">${ok?'✨ 料理研发成功':'⚠ 本次研发失败'}</div>
+      <h2>${esc(ok?result.recipeName:result.status)}</h2>
+      <small>${ok?(result.firstDiscovery?'🎉 全新菜谱首次发现':result.newTechnique?'📖 新工艺已写入图鉴':'已有工艺再次尝试'):'本锅无法加入菜单或收藏'}</small>
+    </div>
+    <div class="v063-receipt-scroll">
+      ${ok?`<div class="v063-receipt-tags"><b>${esc(result.styleLabel)}</b><span>${esc(result.secondaryTrait||'自然烹制')}</span><span>${esc(result.affinityLabel)}</span></div>
+      <div class="v063-receipt-metrics"><div><small>完成品质</small><b>${result.quality}</b><small>${review.atReachableMax?'已达当前上限':'当前上限 '+review.maxQuality}</small></div><div><small>每单制作</small><b>${recipe.time+(craft?.timeDelta||0)}s</b><small>基础 ${recipe.time}s${craft.timeDelta?` · ${craft.timeDelta>0?'+':''}${craft.timeDelta}s`:' · 无变化'}</small></div><div class="v014-value-gain"><small>每份售价</small><b>${craft.price} 🪙</b><small>基础 ${recipe.price} · ${craft.price>recipe.price?`+${craft.price-recipe.price}`:craft.price<recipe.price?craft.price-recipe.price:'无变化'}</small></div></div>`:''}
+      <details class="v014-craft-details"><summary>查看操作复盘与更多用途</summary><section><strong>🥘 操作复盘</strong><p>${result.ids.map(id=>ingredientIconHtml(id,20)+' '+esc(ING[id].name)).join(' + ')} · ${result.vessel==='GRILL'?'烤架':result.vessel==='WOK'?'炒锅':'深锅'} · ${result.duration.toFixed(1)} 秒</p>
+       <small class="v103-recap-legend">● 绿：判定有效　◆ 黄：可优化　✕ 红：确实失误</small>
+       <div class="v103-recap-steps">${review.steps.map(step=>`<div class="v103-recap-step ${step.grade}"><span class="v103-recap-dot" aria-hidden="true">${step.grade==='good'?'✓':step.grade==='bad'?'✕':'!'}</span><time>${step.time.toFixed(1)}s</time><div><strong>${esc(step.label)}</strong><small>${esc(step.detail)}</small></div></div>`).join('')}</div>
+      </section>
+      <section><strong>🌡 熟度与结果</strong><div class="v063-receipt-line">${result.doneness.map(d=>`<span>${ingredientIconHtml(d.id,20)} ${esc(d.label)}</span>`).join('')}</div>
+        <p>${esc(result.reason)} · 食材估值 ${result.ingredientCost||0} 金币（已消耗真实库存）</p></section>
+      ${ok?`<section><strong>📋 这次工艺的实际用途</strong>
+        <p>🍽️ 营业：${guests?`客群匹配 ${esc(guests)}`:'采用菜谱的基础客群匹配'}；${craft.timeDelta!==0?`工序 ${craft.timeDelta>0?'+':''}${craft.timeDelta}s`:'不额外改变制作时间'}；${craft.price!==recipe.price?`价格由 ${recipe.price} 调整为 ${craft.price} 金币`:'保持菜谱原价'}。</p>
+        <p>👩‍🍳 员工餐：${esc(crew)}。</p><p>🍱 探索：${esc(bento)}。</p>
+        <small>工艺永久掌握，但每次做成实物仍需实际原料。</small></section>`:
+        `<section class="v063-receipt-warning"><strong>为什么不能上架？</strong><p>${esc(result.reason)}。本锅原料已消耗；尝试晚一些起锅或调整下料顺序。</p></section>`}</details>
+    </div>
+ </div>`,
+ `<div class="v063-receipt-dock"><div class="action-row">${b('receipt-retry','↶ 再试一道','secondary') }${b('receipt-finish','📖 回研发','primary wide')}</div>
+    <div class="action-row">${ok?b('book','查看工艺图鉴','secondary'):''}${b('receipt-menu','去经营上架 →','secondary')}</div></div>`]
+}
+
+function grillResearch(c){
+ const p=grillCookPreview(game),placed=!!c.lane,threaded=c.skewer.length===c.ids.length;
+ const state=p.items.some(x=>x.state==='焦糊')?'焦糊':p.items.length&&p.items.every(x=>x.state==='熟透')?'双面熟透':placed?'继续烤制':'等待入炉';
+ const reel=c.skewer.map((id,i)=>`<span class="v014c-bead" style="--i:${i}">${ingredientIconHtml(id,30)}</span>`).join('');
+ return [`<section class="v014c-grill-scene" aria-label="烤架研发">
+  <header class="v014c-grill-head"><div><small>手工烤串 · ${placed?'火候操作':threaded?'选择火位':'穿串中'}</small><strong>${placed?'🔥 '+({edge:'边火',middle:'均火',flame:'猛火'}[c.lane]):'🍢 亲手穿串'}</strong></div><b id="v014c-clock">${placed?c.elapsed.toFixed(1)+'s':'未入炉'}</b></header>
+  <div class="v014c-hearth ${placed?'lit '+c.lane:''}" aria-label="烤炉">
+   <div class="v014c-coals" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+   <div class="v014c-rail"><div class="v014c-skewer ${placed?'cooking':''} ${c.actions.some(a=>a.type==='turn')?'turned':''}"><i class="v014c-stick"></i>${reel||'<span class="v014c-empty">轻点食材，依次穿到烤叉上</span>'}<i class="v014c-handle"></i></div></div>
+   <div class="v014c-brush ${c.actions.some(a=>a.type==='brush')?'brushed':''}" aria-hidden="true">🖌️</div>
+  </div>
+  <div class="v014c-gauges" id="v014c-gauges">${p.items.map(x=>`<div class="v014c-gauge" data-grill-id="${x.id}" data-heat-tone="${x.tone}"><span>${ingredientIconHtml(x.id,22)}</span><div><b>${ING[x.id].name}</b><small data-grill-state="${x.id}">${placed?x.state:'待烤'}</small></div><div class="v014c-faces"><i data-grill-front="${x.id}" style="--fill:${placed?x.frontProgress:0}%"></i><i data-grill-back="${x.id}" style="--fill:${placed?x.backProgress:0}%"></i></div></div>`).join('')}</div>
+  <div class="v014c-status" id="v014c-status">${placed?state:threaded?'选一个火位，把烤串摆上炉台':`已穿 ${c.skewer.length}/${c.ids.length}`}</div>
+  ${!placed?`<div class="v014c-tray">${c.ids.map(id=>`<button type="button" data-grill-thread="${id}" ${c.skewer.includes(id)?'disabled':''}><span>${ingredientIconHtml(id,27)}</span><b>${ING[id].name}</b><small>${c.skewer.includes(id)?'已穿串':'轻点穿串'}</small></button>`).join('')}</div>`:''}
+ </section>`,!placed?`<div class="v014c-dock"><div class="v014c-lanes">${[['edge','边火','慢烤'],['middle','均火','平衡'],['flame','猛火','快烤']].map(([id,name,tag])=>`<button type="button" data-grill-lane="${id}" ${threaded?'':'disabled'}><strong>${name}</strong><small>${tag}</small></button>`).join('')}</div></div>`:
+ `<div class="v014c-dock"><div class="action-row">${b('live-action:turn','↻ 翻面',c.actions.some(a=>a.type==='turn')?'chosen':'secondary',c.actions.some(a=>a.type==='turn'))}${b('live-action:brush','🖌 刷料',c.actions.some(a=>a.type==='brush')?'chosen':'secondary',!c.actions.some(a=>a.type==='turn')||c.actions.some(a=>a.type==='brush'))}</div><div class="action-row">${b('live-finish','🍽 出炉鉴定','primary wide',c.elapsed<1.2)}</div></div>`];
+}
+
+function research(){const c=game.cook;
+ if(!c&&game.researchReceipt&&game.lastCook?.events)return researchReceipt();
+ if(c?.mode==='v014c-grill')return grillResearch(c);
+ if(!c||c.mode==='v063-live'){
+  if(c){
+   const p=liveCookPreview(game),heat=liveHeatSummary(p.indicators),acts=LIVE_ACTIONS[c.vessel],order=c.dropped.map(d=>d.id),icons=c.dropped.map(d=>`<span class="v063-food-icon" data-live-icon="${d.id}">${ingredientIconHtml(d.id,40)}</span>`).join('');
+   return [`<div class="v063-live-scene">
+     <div class="v063-live-head"><b>${c.vessel==='STEAM'?'♨️ 云汽蒸笼 · 封笼排汽':c.vessel==='GRILL'?'🍢 烤架 · 双面火候':c.vessel==='WOK'?'🍳 炒锅 · 连续实时':'🍲 深锅 · 连续实时'}</b><span id="v063-clock">${p.elapsed.toFixed(1)}s / 19s</span></div>
+     <div class="v063-live-pan ${c.vessel==='GRILL'?'grill':c.vessel==='POT'?'pot':''}" data-live-pan="true">
+       <div class="v063-bowl">${c.vessel==='POT'?'<div class="v063-broth"></div>':''}</div>
+       <div class="v063-pan-glow" aria-hidden="true"></div>
+       <div class="v063-pan-ripple" aria-hidden="true"></div>
+       <div class="v063-food-layer">${icons||'<span class="v063-pan-hint">轻点下方食材下锅</span>'}</div>
+       <div class="v063-action-indicator" aria-live="off"></div>
+       <div class="v063-steam">♨</div></div>
+     <div class="v063-live-msg v103-heat-status" id="v103-heat-status" data-heat-tone="${heat.tone}"><span aria-hidden="true">🌡</span><b id="v103-heat-label">${heat.label}</b><small id="v103-heat-detail">${heat.details}</small></div>
+     <div class="v063-live-tray">${c.ids.map(id=>{const d=p.indicators.find(x=>x.id===id);return `<button class="v063-drop ${d.dropped?'added':''}" data-live-drop="${id}" data-heat-tone="${d.tone}" ${d.dropped?'disabled':''}><span>${ingredientIconHtml(id,28)}</span><b>${ING[id].name}</b><small data-live-status="${id}">${d.state}</small>${c.vessel==='GRILL'?`<i class="v014b-sides">正面 ${d.frontProgress||0}% · 反面 ${d.backProgress||0}%</i>`:''}<i class="v103-heat-meter" aria-hidden="true"><i data-heat-fill="${id}" style="width:${d.progress}%"></i></i></button>`}).join('')}</div>
+   </div>`,
+   `<div class="v063-live-actions"><div class="action-row">${acts.map(a=>b('live-action:'+a.id,a.emoji+' '+a.name,c.actions.some(x=>x.type===a.id)?'chosen':'secondary',!c.dropped.length||c.actions.some(x=>x.type===a.id)||c.vessel==='STEAM'&&(c.dropped.length<c.ids.length||a.id==='vent'&&!c.actions.some(x=>x.type==='seal'))||c.vessel==='GRILL'&&(c.dropped.length<c.ids.length||a.id==='brush'&&!c.actions.some(x=>x.type==='turn')))).join('')}</div><div class="action-row">${b('live-finish','🍽️ 起锅鉴定','primary wide',!c.dropped.length||c.elapsed<1.2)}</div></div>`];
+  }
+  const candidate=selectedIngredients.length>=2?liveRecipeId(selectedIngredients,selectedMethod==='steam'?'STEAM':selectedMethod==='grill'?'GRILL':selectedMethod==='stir'?'WOK':'POT'):null;
+   const featured=candidate&&(activeWorld(game)!=='cloud'||chapterRecipeAvailable(game,candidate))?candidate:null;
+  const r=featured?RECIPES[featured]:null;
+  const last=game.lastCook&&game.lastCook.events?game.lastCook:null;
+  return [`<div class="v063-setup">
+    <div class="v063-setup-title"><strong>🔥 做一道自己的菜</strong><small>挑锅具和 2–3 种食材，亲手决定火候</small></div>
+    <div class="v063-vessels"><button class="v063-vessel ${selectedMethod==='stir'?'chosen':''}" data-act="method:stir">🍳 炒锅<br><small>翻炒 · 颠勺</small></button><button class="v063-vessel ${selectedMethod==='stew'?'chosen':''}" data-act="method:stew">🍲 深锅<br><small>轻搅 · 收汁</small></button>${ensureKitchen(game).steamerOwned?`<button class="v063-vessel ${selectedMethod==='steam'?'chosen':''}" data-act="method:steam">♨️ 云汽蒸笼<br><small>封笼 · 排汽</small></button>`:''}${ensureKitchen(game).grillOwned?`<button class="v063-vessel ${selectedMethod==='grill'?'chosen':''}" data-act="method:grill">🍢 烤架<br><small>翻面 · 刷香料</small></button>`:''}</div>
+    <div class="v063-label">选 2–3 种食材 <small>${selectedIngredients.length}/3</small></div>
+    <div class="v063-food-picker">${ingredientChoices().map(([id,ing])=>`<button data-ingredient="${id}" class="${selectedIngredients.includes(id)?'picked':''}" ${!game.inventory[id]&&!selectedIngredients.includes(id)?'disabled':''}><span>${ingredientIconHtml(id,24)}</span><b>${ing.name}</b><small>×${game.inventory[id]||0}</small></button>`).join('')}</div>
+    <div class="v063-recipe-clue">${r?`这道可能是 <strong>${esc(r.name)}</strong> · ${r.method==='steam'?'蒸笼':r.station==='GRILL'?'烤架':r.station==='WOK'?'炒锅':'深锅'}${game.recipes[featured]?`<small>已有版本 ${recipeCraftSnapshot(game,featured).price} 金币 · ${r.time+(recipeCraftSnapshot(game,featured).timeDelta||0)} 秒；起锅后看新工艺差异</small>`:'<small>第一次做成后才能上架</small>'}`:selectedMethod==='grill'?'烤架有十道精选搭配；选对食材，翻面让正反两面熟透。':activeWorld(game)==='cloud'?'云港需要本地食材搭配进口食材；原店旧菜不能在这里直接研发。':'换个食材组合，看看会做出什么菜。'}</div>
+    ${last?`<div class="v063-last-result ${last.sellable?'ok':'fail'}"><b>${last.sellable?'✅ 研发成功':'❌ 研发失败'}：${esc(last.recipeName||'料理')}</b><small>${last.sellable?`${esc(last.styleLabel)} · ${esc(last.affinityLabel)} · 品质 ${last.quality}`:esc(last.reason)}${last.sellable?' · 已记入工艺图鉴':' · 原料已消耗，未收录'}</small></div>`:''}
+  </div>`,`<div class="action-row">${b('start-research','🔥 亲手下料，开始研发','primary wide',selectedIngredients.length<2||!canUse(game,selectedIngredients)||(activeWorld(game)==='cloud'&&!featured))}${b('book','📖 工艺图鉴','secondary')}${b('to-menu','去上架 →','secondary')}</div>`];
+ }
+ 
+ if(c){const heat=previewHeat(c);const board=c.tiles.map((t,i)=>`<button class="wok-tile ${t?'filled':''} ${tileSelected===i?'active':''} ${t&&heat[i]>ING[t.id].hi?'too-hot':''}" data-tile="${i}">${t?`<span>${ingredientIconHtml(t.id,28)}</span><b>${t.heat}</b><small>→${heat[i]}</small>`:`<small>${[1,2,1,2,3,2,1,2,1][i]}</small>`}</button>`).join('');return [
+ `<div class="wok-scene"><div class="wok-caption">🔥 ${c.method==='stir'?'爆炒':'焖煮'} · 第 ${Math.min(c.beats+1,3)} / 3 拍 · <b>${c.beats===3?'可以出锅':'拖动或点击换位'}</b></div><div class="wok-rim"><div class="wok-grid">${board}</div></div><div class="wok-ingredients">${c.tiles.filter(Boolean).map(t=>`<div>${ingredientIconHtml(t.id,28)} <strong>${t.heat}</strong><small>理想 ${ING[t.id].lo}–${ING[t.id].hi}</small></div>`).join('')}</div><div class="wok-explainer">${c.beats===3?'三拍完成！现在出锅看看发现了什么。':'每拍可换位或颠锅一次。火候累积，避免生熟不均与焦化。'}</div></div>`,
+ `<div class="fire-modes">${[-1,0,1].map(v=>b(`flame:${v}`,v===-1?'小火':v===0?'标准':'猛火',c.flame===v?'chosen':'',c.beats===3)).join('')}</div><div class="action-row">${b('toss','↻ 颠锅','secondary',c.beats===3)}${c.beats===3?b('finish','🍽 起锅鉴定！','primary wide'):b('heat','🔥 加热一拍','primary wide')}</div>`];}
+ const recipeCount=Object.keys(RECIPES).length;
+ return [`<div class="research-scene"><div class="research-board"><div class="cauldron">🍳</div><div class="research-label">自由搭配食材，解锁新的料理</div><div class="ingredients-board">${Object.entries(ING).map(([id,ing])=>`<button class="ingredient-tile ${selectedIngredients.includes(id)?'picked':''}" data-ingredient="${id}" ${!game.inventory[id]&&!selectedIngredients.includes(id)?'disabled':''}><span>${ingredientIconHtml(id,24)}</span><strong>${ing.name}</strong><small>×${game.inventory[id]||0}</small></button>`).join('')}</div><div class="selected-caption">已下料：${selectedIngredients.map(id=>ingredientIconHtml(id,22)).join(' + ')} ${selectedIngredients.length}/3</div><div class="hint-glow">📖 已掌握 ${itemCount()}/${recipeCount} 道菜 · ${recipeCount-itemCount()} 道等待发现</div></div></div>`,
+ `<div class="action-row method-pick">${b('method:stir','🔥 爆炒',selectedMethod==='stir'?'chosen':'secondary')}${b('method:stew','🍲 焖煮',selectedMethod==='stew'?'chosen':'secondary')}${b('book','📖 图鉴','secondary')}</div><div class="action-row">${b('start-research','开锅实验','primary wide',selectedIngredients.length<2||!canUse(game,selectedIngredients))}${b('to-menu','去上架 →','secondary')}</div>`]
+}
+function menu(){const syn=synergyFor(game.menu);const wok=game.menu.filter(id=>recipeCookware(RECIPES[id])==='WOK').length,pot=game.menu.filter(id=>recipeCookware(RECIPES[id])==='POT').length,steam=game.menu.filter(id=>recipeCookware(RECIPES[id])==='STEAM').length,grill=game.menu.filter(id=>recipeCookware(RECIPES[id])==='GRILL').length;
+ return [`<div class="menu-scene"><div class="menu-title">🪧 今晚的三道菜</div><div class="menu-blackboard">${game.menu.map((id,i)=>{const r=RECIPES[id],craft=recipeCraftSnapshot(game,id),count=recipeAvailableServings(game,id);if(!r)return `<button class="menu-line" data-edit-slot="${i}"><span class="menu-num">0${i+1}</span><strong>＋ 选择本地料理</strong></button>`;return `<button class="menu-line" data-edit-slot="${i}" aria-label="替换第 ${i+1} 道菜：${esc(r?.name||'未选择')}，售价 ${craft?.price}，制作 ${r?.time+(craft?.timeDelta||0)} 秒，可做 ${count} 份"><span class="menu-num">0${i+1}</span><span class="menu-icon">${r?.emoji||'❔'}</span><div><strong>${r?.name||'未选择'}</strong><span class="v014-menu-value"><b>🪙 ${craft?.price}</b><em>⏱ ${r?.time+(craft?.timeDelta||0)} 秒</em><i class="${count===0?'shortage':''}">可做 ${count} 份</i></span><small>${esc(activeRecipeVariant(game,id)?.styleLabel||'标准工艺')}</small></div><span class="menu-switch" aria-hidden="true">⇄</span></button>`}).join('')}</div><div class="synergy-box">✨ ${syn?`主共鸣：${syn}`:'当前没有主共鸣'}</div><button type="button" class="v010-premium-entry" data-act="premium"><span>✨ 隐藏菜</span><strong>${premiumMenuActive(game)?esc(RECIPES[game.premiumMenu.recipeId]?.name)+' · 限'+game.premiumMenu.limit+'份':'未设置 · 可选稀有料理'}</strong><span>›</span></button><details class="v014-menu-notes"><summary>客人口味与厨房安排</summary><p>${esc(today(game).hint)}</p><div class="menu-balance"><div>🍳 炒锅 <strong>${wok} 道</strong></div><div>🍲 炖锅 <strong>${pot} 道</strong></div>${steam?`<div>♨️ 蒸笼 <strong>${steam} 道</strong></div>`:''}${grill?`<div>🍢 烤架 <strong>${grill} 道</strong></div>`:''}</div><small>可做份数按单道菜计算；多道菜共用的食材不可相加。</small></details></div>`,
+ `<div class="action-row">${b('book','📖 图鉴','secondary')}${b('to-prep','菜单定好了 →','primary wide',!canMenu(game))}</div>`]
+}
+// The pre-opening stock check is deliberately small, unlike the full stock
+// sheet. It forecasts a three-dish split of expected visitors, never a
+// guaranteed number of orders or a forced purchase before opening.
+function prepInventoryCheck(){
+ const f=prepStockForecast(game),risky=f.shortageCount>0;
+ const visible=f.shortages.slice(0,2);
+ const summary=risky?`预计 ${f.shortageCount} 种原料偏紧`:'按今晚客流估算，备货较充足';
+ const detail=risky?
+  visible.map(x=>`${ingredientIconHtml(x.id,18)} ${esc(ING[x.id]?.name||x.id)} ${x.have}/${x.needed}`).join(' · ')+(f.shortageCount>2?` 等${f.shortageCount}种`:''):
+  `预计 ${f.guestCount} 位客人 · 已预制 ${f.coveredByPrep} 份`;
+ const action=risky&&f.purchasableCount===0?'查看':'采购';
+ return `<section class="v095-stock-check ${risky?'v095-stock-risk':'v095-stock-good'}" aria-label="开业前库存估算">
+ <div class="v095-stock-copy"><strong>${risky?'⚠️':'✓'} ${esc(summary)}</strong><small>${detail}</small></div>
+ <button type="button" data-act="stock" class="v095-stock-action" aria-label="查看库存与今日采购">${action} ›</button>
+ </section>`;
+}
+function preOpenMarketing(){
+ const campaign=selectedCampaign(game),m=ensureManagement(game),wage=Object.entries(ensureCrew(game)).reduce((n,[role,c])=>n+(c.hired&&c.onDuty?crewWage(role,c.level):0),0);
+ return '<details class="v014-marketing"><summary>📣 揽客：'+esc(campaign.name)+' · '+(campaign.cost?'🪙'+campaign.cost:'免费')+'</summary><section class="v12c-marketing" aria-label="今晚揽客计划"><div class="v12c-marketing-title"><b>选择今晚的揽客方式</b><span>工资 '+wage+' · 欠薪 '+m.wageDebt+'</span></div><div class="v12c-campaigns">'+Object.values(CAMPAIGNS).map(c=>'<button type="button" data-act="promo:'+c.id+'" aria-pressed="'+(campaign.id===c.id)+'" class="'+(campaign.id===c.id?'selected':'')+'" '+(c.stars&&(activeWorld(game)==='cloud'?game.cloudProgress?.stars||0:game.chapterProgress?.stars||0)<c.stars?'disabled':'')+'><b>'+esc(c.name)+'</b><small>'+(c.cost?'🪙'+c.cost:'免费')+' · +'+c.guests.length+'客</small></button>').join('')+'</div><small class="v12c-marketing-note">'+esc(campaign.desc)+' · 开门时才扣费；真实成交后才有收入。</small></section></details>';
+}
+function prep(){
+ const k=ensureKitchen(game),preview=kitchenPreview(game);
+ const slotCards=k.slots.map((slot,i)=>`<div class="kitchen-config-slot"><span><b>${['左厨位','右厨位','中厨位'][i]}</b><small>Lv.${slot.level}${slot.level===2?' · 制作 -2秒':''}</small></span><div class="kitchen-choice"><button data-act="kitchen:${i}:WOK" class="${slot.type==='WOK'?'active':''}" aria-pressed="${slot.type==='WOK'}">炒锅</button><button data-act="kitchen:${i}:POT" class="${slot.type==='POT'?'active':''}" aria-pressed="${slot.type==='POT'}">炖锅</button>${k.steamerOwned?`<button data-act="kitchen:${i}:STEAM" class="${slot.type==='STEAM'?'active':''}" aria-pressed="${slot.type==='STEAM'}">蒸笼</button>`:''}${k.grillOwned?`<button data-act="kitchen:${i}:GRILL" class="${slot.type==='GRILL'?'active':''}" aria-pressed="${slot.type==='GRILL'}">烤架</button>`:''}</div></div>`).join('');
+ const dayPlan=serviceDayPlan(game),availableUpgrades=earnedPromotions();
+ const pressure=preview.pressure.map(p=>`${cookName(p.type)} ${p.menu}菜 / ${p.capacity}位`).join('　');
+ return [`<div class="scene-bg diner-bg">${restaurantView(false)}<div class="prep-card kitchen-prep-card"><h2>厨房排布 · 备餐</h2><div class="kitchen-config-head">${preview.valid?'设备覆盖菜单':'缺少：'+preview.risk.map(t=>cookName(t)).join(' / ')}</div><div class="kitchen-config-slots">${slotCards}</div><p class="kitchen-pressure">${pressure}</p><p class="kitchen-refit">本日首次换锅免费 · 后续每次 ${kitchenRefitCost(game)||12} 金币</p><button class="staff-open-prep ${availableUpgrades.length?'v12e-staff-ready':''}" data-act="crew">👩‍🍳 排班、工资与晋升 <span>${availableUpgrades.length?availableUpgrades.length+'人可晋升 ✦':Object.values(ensureCrew(game)).filter(x=>x.hired).length+'/'+(k.thirdUnlocked?'3':'2')+' 人 ›'}</span></button><div class="service-day-brief"><b>${dayPlan.pressure}${dayPlan.starred?' · ✦ 星章口碑热潮':''}</b><span>预计 ${dayPlan.count} 人 · ${dayPlan.goal.label}${dayPlan.starred?' · 高峰可能等位':''}</span></div>${premiumMenuActive(game)?`<div class="v101-premium-summary" aria-label="今晚隐藏菜单"><span aria-hidden="true">✨</span><div><strong>隐藏菜 · ${esc(RECIPES[game.premiumMenu.recipeId]?.name)}</strong><small>限量 ${game.premiumMenu.limit} 份 · 食材已预留</small></div></div>`:''}${starInvite()}${preOpenMarketing()}${prepInventoryCheck()}<div class="prep-divider">开业前预制</div><div class="prep-items">${game.menu.map(id=>`<button class="prep-item" data-act="prep:${id}" ${!canUse(game,recipeCraftSnapshot(game,id).ingredientIds)?'disabled':''}>${RECIPES[id].emoji} ${RECIPES[id].name}<span>已备 ${game.prep[id]||0} · ＋1</span></button>`).join('')}</div></div></div>`,
+ `<div class="dock-head"><span>${preview.valid?'厨房就绪，可开业': '先给菜单配置所需锅具'}</span><span>金币 ${game.coins}</span></div><div class="action-row">${b('crew','员工','secondary')}${b('open','开门迎客','primary wide',!preview.valid)}</div>`]
+}
+function serviceLegacy(){const v=game.service;if(!v)return ['<div class="empty">餐厅正在准备...</div>',b('open','开业','primary')];
+ const served=v.orders.filter(o=>o.status==='served').length;
+ const events=v.events.slice(-2).reverse().map(e=>e.type==='served'?`😋 ${RECIPES[e.recipeId]?.name} 获赞 ${e.sat}分`:e.type==='left'?'😟 客人久等离开':e.type==='guest_care'?'💛 招待了等待的客人':e.type==='started'?'🍳 后厨开始制作':'').filter(Boolean);
+ const selected=v.orders.find(o=>o.id===selectedOrderId);
+ const situation=serviceSupplyStatus(game),goal=serviceGoalResult(v),reached=goal?.value??0;
+ const remaining=Math.max(0,(goal?.target??0)-reached);
+ const shortage=situation.shortages[0];
+ const shortageText=shortage?`缺 ${shortage.missing.map(x=>`${ING[x.id].name}×${x.amount}`).join('、')} · ${RECIPES[shortage.recipeId]?.name} 等料`:
+ situation.lastProblem?`缺料退单：${(situation.lastProblem.missing||[]).map(id=>ING[id]?.name||id).join('、')}`:'';
+ const status=`第 ${Math.min(v.wave+1,3)}/3 波 · 营业 ${v.time}s · ${served}/${v.orders.length} 已送达`;
+ const operationalHud=`<div class="service-operational-hud"><div class="service-demand-line"><b>${esc(v.scenario||'食堂营业')}</b><span>到店 ${situation.arrived}/${v.orders.length} · 待做 ${situation.queued} · 烹饪 ${situation.cooking}</span></div><div class="service-goal-progress ${goal?.success?'complete':''}"><span>🎯 ${esc(goal?.label||'经营目标')}</span><strong>${reached}/${goal?.target||1}${goal?.success?' ✓':''}</strong><i style="--fill:${Math.min(100,Math.round(100*reached/Math.max(1,goal?.target||1)))}%"></i></div>${shortageText?`<div class="service-stock-warning" role="status">⚠ ${esc(shortageText)}</div>`:v.goalCelebrated&&v.events.findLast(e=>e.type==='goal_reached'&&v.time-e.t<=4)?`<div class="service-goal-celebration">★ 今日任务完成！口碑奖励将在日报结算</div>`:''}</div>`;
+ return [`<div class="scene-bg diner-bg service-scene">${restaurantView(true)}<div class="service-mini-hud"><strong>第 ${Math.min(v.wave+1,3)}/3 波</strong><span>${v.time}s</span><span>上菜 ${served}/${v.orders.length}</span>${v.paused?'<b class="paused-chip">暂停</b>':''}</div>${operationalHud}${v.breakAt&&currentServiceEvent(game)&&servicePanel==='event'?`<div class="management-card"><strong>${currentServiceEvent(game).title}</strong><p>${currentServiceEvent(game).description}</p>${currentServiceEvent(game).choices.map(ch=>`<button data-choice="${ch.id}"><b>${ch.label}</b><small>${ch.detail}</small></button>`).join('')}</div>`:''}${v.breakAt&&servicePanel==='swap'?`<div class="management-card"><strong>换一道下一波招牌菜</strong><p>下一波到店客人才会按照新菜单点单，当前桌位不受影响。</p>${game.menu.map((id,i)=>`<div class="break-choice-line">${i+1}·${RECIPES[id].name} <select data-swap-slot="${i}">${Object.keys(game.recipes).filter(r=>chapterRecipeAvailable(game,r)&&v.kitchenSnapshot.some(k=>k.type===recipeCookware(RECIPES[r]))).map(r=>`<option value="${r}" ${r===id?'selected':''}>${RECIPES[r].name}</option>`).join('')}</select><button data-apply-swap="${i}">替换</button></div>`).join('')}</div>`:''}${v.breakAt&&servicePanel==='prep'?`<div class="management-card"><strong>补一份应急餐点</strong><p>现在扣除食材；下一波同款订单可直接上桌，卖不完会计入报损。</p>${game.menu.map(id=>`<button data-breakprep="${id}" ${!canUse(game,recipeCraftSnapshot(game,id).ingredientIds)?'disabled':''}>${RECIPES[id].name} · 预制 1 份</button>`).join('')}</div>`:''}</div>`,
+ v.done?`<div class="dock-head"><span>✅ 今晚营业结束</span></div><div class="action-row">${b('close','📊 查看经营反馈','primary wide')}</div>`:
+ v.breakAt?`<div class="dock-head"><span>第 ${v.breakAt} 波结束 · 本波只能选一项应急决策</span></div><div class="break-toolbar">${b('show-management','经营事件','primary',v.breakUsed)}${b('show-swap','临时换菜','secondary',v.breakUsed)}${b('show-prep','备菜','secondary',v.breakUsed)}${b('resume-break','继续迎客 ▶','primary')}</div>`:
+ `<div class="dock-head"><span>${selected&&['queued','cooking'].includes(selected.status)?`${CUSTOMERS[selected.segment].name} · ${RECIPES[selected.recipeId]?.name||'挑选菜品'} · 剩余 ${Math.max(0,selected.patience-(v.time-selected.arrival))}s` :v.walkable?'靠近厨位自动烹饪 · 出餐台自动取菜':'点餐桌查看订单 · 厨房自动制作'}</span><span>${v.walkable?'⚡ '+(v.hero?.energy??6)+' / '+(v.hero?.maxEnergy??6):'招待 '+(v.treatUsed?'已用':'1次')}</span></div><div class="action-row">${selected&&selected.status==='queued'?b(`priority:${selected.id}`,'↑ 优先出餐','secondary'):b('clear-table','选择客人','secondary')}${selected&&!v.walkable?b(`soothe:${selected.id}`,'💛 招待客人','secondary',v.treatUsed||game.coins<5):''}${b('toggle-service',v.paused?'▶ 继续营业':'Ⅱ 暂停','primary wide')}</div>`]
+}
+function service(){
+ const v=game.service;if(!v?.walkable)return serviceLegacy();
+ const waiting=v.orders.filter(o=>o.status==='waiting'&&o.arrival<=v.time).length;
+ const complete=v.orders.filter(o=>o.status==='served').length;
+ const total=v.orders.length,goal=serviceGoalResult(v);
+ const event=v.breakAt?currentServiceEvent(game):null;
+ const choices=event?event.choices.map(ch=>{
+  const costs={kitchen:6,assist:8,publicity:5};
+  const cost=costs[ch.id]||0,disabled=game.coins<cost;
+  return '<button class="v075-event-choice" data-choice="'+esc(ch.id)+'" '+(disabled?'disabled':'')+'><strong>'+esc(ch.label)+'</strong><small>'+esc(ch.detail)+(cost?' · 🪙'+cost:'')+'</small></button>'
+ }).join(''):'';
+ const modal=event?'<div class="v075-event-shade" role="dialog" aria-modal="true" aria-label="突发经营事件"><div class="v075-event-card"><div class="v075-event-kicker">⚡ 第 '+v.breakAt+' 波事件</div><h2>'+esc(event.title)+'</h2><p>'+esc(event.description)+'</p><div class="v075-event-options">'+choices+'</div><small>选择后将自动继续营业</small></div></div>':'';
+ const paused=v.paused&&!v.breakAt&&!v.done?'<div class="v075-pause-screen"><strong>⏸ 已暂停</strong><button data-act="toggle-service">▶ 继续营业</button></div>':'';
+ const end=v.done?'<div class="v075-finish"><h2>🌙 今日打烊</h2><p>成功上菜 '+complete+' / '+total+' · 厨房已经收工</p><button data-act="close">📊 查看经营日报</button></div>':'';
+ const warn=serviceSupplyStatus(game);
+ return [`<div class="scene-bg diner-bg service-scene v075-service">${restaurantView(true)}
+  <div class="v075-status" aria-label="餐厅营业状态">
+    <span id="v075-wave">🌙 第 ${Math.min(v.wave+1,3)}/3 波</span>
+    <span id="v075-served">🍽️ ${complete}/${total}${waiting?' · 等位 '+waiting:''}</span>
+    <span id="v075-energy">⚡ ${v.hero?.energy??6}/${v.hero?.maxEnergy??6}</span>
+    <button type="button" data-act="toggle-service" ${v.breakAt||v.done?'disabled':''} aria-label="${v.paused?'继续营业':'暂停营业'}">${v.paused?'▶':'Ⅱ'}</button>
+  </div>
+  <div id="v075-notification" class="v075-notification" ${warn.shortages.length?'':'hidden'}>⚠ 原料不足，部分订单可能无法制作</div>
+  ${goal?'<div class="v075-goal">🎯 '+esc(goal.label)+' · <b id="v075-goal">'+goal.value+'/'+goal.target+'</b></div>':''}
+  ${modal}${paused}${end}</div>`,''];
+}
+function report(){const r=game.report;const lead=newRecipeLead(game);if(!r)return ['',''];return [`<div class="report-scene" aria-label="今日营业结算"><h2 class="report-header">${r.secondRating?.passed&&r.secondRating.stage===2?'✦✦ 获得第二枚万味星章！':r.secondRating?.passed?'✦ 二星首夜通过！':r.secondRating?'✦ 二星评鉴未达标':r.rating?.passed?'✦ 获得万味星章！':r.rating?'✦ 评鉴结束，下次再试':r.won?'🏆 击败爆炎厨王！':r.challenge?'🔥 爆炎厨王：挑战结束':'🌙 打烊啦，看看大家怎么说'}</h2><div class="report-stats"><div><small>今晚收入</small><b>🪙 ${r.revenue}</b></div><div><small>贡献利润</small><b>${r.profit}</b></div><div><small>成功上菜</small><b>${r.served}/${r.totalOrders||7}</b></div><div><small>平均满意</small><b>${r.sat}</b></div></div>${reportPromotionBanner()}${r.managedFreight?`<div class="v015-ferry"><strong>⛵ 旧店留守商船出发</strong><small>实际装运 ${r.managedFreight.total} 份边境食材，旧仓和运费已扣除。可在下一次云港采购中签收。</small></div>`:''}${r.salvage?.recovered?`<div class="v063-craft-report" aria-label="离席熟菜回收复盘"><strong>♻️ 熟菜回收与再利用</strong><span>回收 ${r.salvage.recovered} 份 · 再次上桌 ${r.salvage.reused} 份 · 打烊丢弃 ${r.salvage.expired} 份</span><small>只回收已出锅且未送到客人的普通料理，沿用原材料成本；不能跨营业日保存。</small></div>`:''}${r.orderedByDish&&Object.keys(r.orderedByDish).length?`<div class="v063-craft-report"><strong>📋 今日实际点单 / 售出</strong>${Object.entries(r.orderedByDish).sort((a,b)=>b[1]-a[1]).map(([id,n])=>`<div class="v063-craft-row"><b>${esc(RECIPES[id]?.name||id)}</b><small>点单 ${n} · 售出 ${r.byDish?.[id]?.count||0}${n>(r.byDish?.[id]?.count||0)?' · 留意缺料、等待或退单':''}</small></div>`).join('')}</div>`:''}${r.ferryEarned?`<div class="v015-ferry"><strong>🪁 获得航运委托 ×1</strong><small>来自原食堂今天的真实上菜；可在云港每日接收一批边境食材，研发跨世界料理。</small></div>`:''}${ratingReceipt(r)}${secondRatingReceipt(r)}${r.finance?`<div class="v12c-finance"><strong>🪙 经营账本 · 真实收支</strong><span>营业收入 ${r.revenue} · 食材估值 ${r.cost} · 宣传 ${r.finance.marketingCost} · 工资 ${r.finance.wage}</span><span>其他营业支出 ${(r.eventExpense||0)+(r.hospitalityCost||0)} · 经营利润 <b>${r.profit}</b></span><span>本日现金净变动（含采购与投资）<b>${r.finance.cashChange>=0?'+':''}${r.finance.cashChange}</b></span><small>${CAMPAIGNS[r.finance.campaignId]?.name||'自然营业'}：新增 ${r.finance.promotionGuests} 客 · 到店 ${r.finance.marketingArrived||0} · 成交 ${r.finance.marketingServed||0} 单 · 销售 ${r.finance.marketingRevenue||0} 金币</small><small>已付工资 ${r.finance.paid} · 结算后欠薪 ${r.finance.debt}</small></div>`:''}${r.kitchen?`<div class="kitchen-report"><strong>厨房复盘</strong>${r.kitchen.slots.map((slot,i)=>`<span>${['左','右','中'][i]} ${cookName(slot.type)} Lv.${slot.level} · ${r.kitchen.stats?.[['WOK','POT','CENTER'][i]]?.count||0} 单 · 节约 ${r.kitchen.stats?.[['WOK','POT','CENTER'][i]]?.secondsSaved||0} 秒</span>`).join('')}</div>`:''}${r.byCraft&&Object.keys(r.byCraft).length?`<div class="v063-craft-report"><strong>🥘 本晚工艺表现（实际销售）</strong>${Object.values(r.byCraft).map(x=>`<div class="v063-craft-row"><b>${esc(RECIPES[x.recipeId]?.name||'料理')} · ${esc(x.styleLabel)}</b><small>售出 ${x.count} 份 · 评价 ${Math.round(x.totalSat/x.count)} · 实收 ${x.revenue} 金币${x.revenue!==x.baseRevenue? '（相比基础 '+(x.revenue-x.baseRevenue>0?'+':'')+(x.revenue-x.baseRevenue)+'）':''}</small></div>`).join('')}</div>` :''}${r.staff?.crew&&(r.staff.crew.helper.hired||r.staff.crew.waiter.hired||r.staff.crew.helper2?.hired)?`<div class="staff-report"><b>员工今日贡献</b>${r.staff.crew.helper.hired?`<span>帮厨：参与 ${r.staff.stats.helperOrders} 单 · 实省 ${r.staff.stats.helperSeconds} 秒</span>`:''}${r.staff.crew.helper2?.hired?`<span>${crewRoleName(game,'helper2')}：参与 ${r.staff.stats.helper2Orders||0} 单 · 实省 ${r.staff.stats.helper2Seconds||0} 秒</span>`:''}${r.staff.crew.waiter.hired?`<span>跑堂：照顾 ${r.staff.stats.waiterOrders} 桌 · 额外耐心 ${r.staff.stats.waiterBonus} 秒 · 延误挽回 ${r.staff.stats.waiterSaved} 单</span>`:''}<small>员工餐食材成本 ${r.staff.foodCost} 金币（计入利润）</small></div>`:''}${r.growth?`<div class="v12c-growth-report"><b>🌟 员工成长</b>${Object.entries(r.growth.earned).map(([role,n])=>`<span>${crewRoleName(game,role)} · 工作经验 +${n} · Lv.${(game.crew?.[role]?.level||r.growth.after[role].level)}（累计 ${r.growth.after[role].xp}）</span>`).join('')}</div>`:''}${r.regularGuests?.length?`<div class="v010-regular-report">👥 今天认识或再见了：${r.regularGuests.slice(0,3).map(g=>esc(g.name)+(g.happyMeals>=2?' · 熟客':'')).join('、')}</div>`:''}${r.premium?.recipeId?`<div class="v010-premium-report"><strong>✨ 隐藏菜 · ${esc(RECIPES[r.premium.recipeId]?.name||'稀有料理')}</strong><span>限量 ${r.premium.limit} 份 · 接单 ${r.premium.ordered} · 完成 ${r.premium.sold} · 实收 ${r.premium.revenue} 金币</span></div>`:''}<div class="daily-goal-result"><b>今日任务：${r.goal?.label||'完成营业'}</b><span>${r.goal?`${r.goal.value}/${r.goal.target} · ${r.goal.success?'达成！口碑 +2':'未达成，下次再试'}`:'常规营业'}</span></div><div class="guest-verdict"><strong>💬 今日食客点评</strong><p>${r.suggested}</p></div>${r.guestReviews?.length?`<div class="guest-feedback-list"><strong>真实食客回访</strong>${r.guestReviews.slice(0,3).map(x=>`<div class="review-line"><span>${RECIPES[x.recipeId]?.name||'今日料理'}</span><span>“${esc(x.text)}” · ${x.sat}分</span></div>`).join('')}</div>`:''}${r.choices?.length?`<div class="v04-choices"><small>店长今日决策</small>${r.choices.map(c=>`<span>${c.type==='menu_swap'?`临时换菜：${RECIPES[c.before].name} → ${RECIPES[c.after].name}`:`第${c.wave}波：${({sign:activeWorld(game)==='cloud'?'码头主食推荐':'辣味招牌',kitchen:'整理后厨',steady:'稳定营业',soup:activeWorld(game)==='cloud'?'云织清润推荐':'温和推荐',assist:'临时帮厨',publicity:'试吃宣传'})[c.choice]||c.choice}`}</span>`).join('')}</div>`:''}${r.challenge?`<div class="boss-mini">厨王赛得分 <b>${r.challenge.score}</b> / 对手 70　${r.won?'🏆 获得猛火掌控':'未达标，下轮仍可挑战'}</div>`:''}${r.queue?`<section class="v12e-queue-report" aria-label="门外真实等位"><strong>🚪 门外等位与接待</strong><span>峰值 ${r.queue.peak} 位 · 等位后入店 ${r.queue.waited} 位 · 等位流失 ${r.queue.abandoned} 位</span><small>平均成功等位 ${r.queue.waited?Math.round(r.queue.waitSeconds/r.queue.waited):0} 秒 · 未入座 ${r.unseated} 位${r.queue.peak===0?' · 今晚没有形成排队':''}</small></section>`:''}<div class="v09-growth-report"><b>🏠 经营成长 · 第 ${r.absoluteDay||totalBusinessDay(game)} 天</b><span>食堂 ${r.tableCount||2} 桌 / ${(r.tableCount||2)*2} 席 · 今日等位高峰 ${r.queuePeak||0} 人 · 未能入座 ${r.unseated||0} 人</span><span>累计营业额 ${game.history.reduce((n,x)=>n+x.revenue,0)} 金币 · 累计招待 ${game.history.reduce((n,x)=>n+x.served,0)} 人</span></div><div class="recipe-lead"><small>🔎 顾客带来的研发灵感</small><strong>${lead?`“${lead.hint}”`:'目前的菜谱已经全部解锁！'}</strong>${lead?`<span>可尝试 ${lead.ingredients.map(id=>ingredientIconHtml(id,22)).join(' + ')}</span>`:''}</div></div>`,
+ `<div class="action-row">${b('details','📊 账本','secondary')}${b('to-upgrade','🌅 结束本日 →','primary wide')}</div>`]}
+function secondRatingReceipt(r){
+ const q=r?.secondRating;if(!q)return '';
+ const first=q.stage===1;
+ const detail=first?'接待 '+q.served+'/'+q.total+'（'+q.coverage+'%） · 等位流失 '+q.queueAbandoned+' · 经营利润 '+q.profit:
+  '满意 '+q.satisfaction+' · 工艺 '+q.craft+' · 实际售出 '+q.diversity+' 道不同料理 · 团队协作 '+q.teamwork;
+ const tip=q.passed?(first?'第一夜已通过，明天可申请第二夜。':'芽角鹿客将来访，田园品鉴已开放。'):
+  ('下次改善：'+({coverage:'提前备料并及时出餐',queueScore:'减少等位顾客流失',earnings:'调整售价与实际成本',satisfaction:'改进菜品口味和等待体验',craft:'提升真实烹饪品质',diversity:'至少卖出两道不同菜',teamwork:'提高实际服务协作'}[q.weakest]||'优化本夜经营')+'；只需重试本夜。');
+ return `<div class="v12-rating-result" aria-label="第二星评鉴结果"><strong>✦ 第${q.stage}/2夜 · ${q.passed?'通过':'未通过'} · ${q.score}/${q.target}分</strong><span>${detail}</span><small>${tip}</small></div>`;
+}
+function thirdRatingReceipt(r){
+ const q=r?.thirdRating;if(!q)return '';
+ return `<div class="v12-rating-result" aria-label="第三星万味会宴结果"><strong>${q.passed?'✦✦✦ 第三星获得 · 云港传送门开启':'✦✦ 万味会宴未通过'}</strong><span>评鉴认可 ${q.recognized}/3 · 真实上菜 ${q.served}/6 · 经营利润 ${q.profit}</span>${q.verdicts.map(v=>`<small>${esc(CUSTOMERS[v.segment]?.name||v.segment)}：${esc(v.reason)}${v.sat===null?'':` · 满意 ${v.sat}`}${v.recipeId?` · ${esc(RECIPES[v.recipeId]?.name||v.recipeId)}`:''}</small>`).join('')}<small>${q.passed?'从明天的预告进入云港。':'正常营业收入与经验已结算，明天可重试。'}</small></div>`;
+}
+function ratingReceipt(r){
+ if(!r?.rating)return '';
+ const q=r.rating;
+ const focus={coverage:'让更多真实到店的客人吃上饭',satisfaction:'改善等待与口味满意',fit:'调整菜单以符合客人口味',craft:'研发或选用更好的料理工艺'}[q.weakest]||'查看营业明细';
+ return `<div class="v12-rating-result"><strong>${q.passed?'✦ 获得第一枚万味星章':'✦ 首星试评未通过'} · ${q.score} 分</strong><span>实际接待 ${q.served}/${q.total}（${q.coverage}%） · 平均满意 ${q.satisfaction}</span><span>菜品匹配 ${q.fit} · 出品工艺 ${q.craft}</span><small>通过需总分至少 ${q.target}、接待至少三分之二。${q.passed?'新客将于下次营业来访，第四桌扩建已解锁。':'下次可改善：'+focus+'。明天可再次申请。'}</small></div>`;
+}
+function roomUpgradePanel(){
+ const count=game.dining?.tableCount||2,stars=activeWorld(game)==='cloud'?(game.cloudProgress?.stars||0):ensureChapterProgress(game).stars;
+ const cost=count===2?ROOM_EXPANSION_COST:FOURTH_TABLE_COST;
+ const description=count>=4?'四张双人桌已经开放，八位客人可以真实入座。':
+  count===3?(stars?'首枚星章已授予 · 可扩建右后侧第四桌':'获得第一枚万味星章后可解锁第四桌'):
+  '解锁条件：营业至少3天 · 声望达到2';
+ return `<div class="v09-room-upgrade"><strong>🪑 ${count} 桌 · ${tableCapacity(game)} 席</strong><span>${description}</span>${count<4?b('expand-room',count===2?'扩建第三桌 · '+cost+' 金币':'扩建第四桌 · '+cost+' 金币','primary wide',!roomExpansionAvailable(game)):''}</div>`;
+}
+function upgrade(){
+ const k=ensureKitchen(game);
+ return [`<div class="scene-bg diner-bg">${restaurantView(false)}<div class="upgrade-card kitchen-upgrade-card"><h2>🏠 食堂又能长大一点</h2>${roomUpgradePanel()}<div class="v13a-bundle-panel" aria-label="第三厨位与第二帮厨组合扩建"><strong>${k.thirdUnlocked?`✓ 中央厨位与${crewRoleName(game,'helper2')}已到岗`:`🔥 后厨扩编 · 中央厨位＋${crewRoleName(game,'helper2')}`}</strong><small>${k.thirdUnlocked?'中央炉可独立接单；下一次备餐配置锅具、员工餐及两名帮厨的岗位。':`同时增加真实第三炉与帮厨${crewRoleName(game,'helper2')}；首星和第四桌后解锁。`}</small>${k.thirdUnlocked?'<span>已完成扩建</span>':b('third-kitchen-bundle','扩建＋雇佣 · '+THIRD_KITCHEN_BUNDLE_COST+' 金币','primary wide',!thirdKitchenBundleAvailable(game))}</div>${(activeWorld(game)==='cloud'?game.cloudProgress?.stars||0:game.chapterProgress?.stars||0)>=2?`<div class="v014b-grill-unlock"><strong>🍢 双面烤架与烤叉</strong><small>${k.grillOwned?'已拥有 · 备餐时任意厨位可装烤架，探索可选烤叉':'十道精选烤菜 · 任意厨位真实接单 · 探索新增穿刺武器'}</small>${k.grillOwned?'<span>已购入</span>':b('buy-grill','购入组合 · '+GRILL_COST+' 金币','secondary',!grillAvailable(game))}</div>`:''}<div class="upgrade-feature">📊 累计收入 ${(game.history||[]).reduce((n,x)=>n+x.revenue,0)} · 招待 ${(game.history||[]).reduce((n,x)=>n+x.served,0)} 位</div><h3 class="v014-upgrade-label">升级厨具</h3>${['WOK','POT',...(k.grillOwned?['GRILL']:[]),...(activeWorld(game)==='cloud'&&k.steamerOwned?['STEAM']:[])].map(type=>{const level=k.mastery[type],cost=cookwareUpgradeCost(game,type),name=type==='WOK'?'炒锅':type==='POT'?'炖锅':type==='STEAM'?'云汽蒸笼':'烤架';const gain=type==='WOK'?'挥击 0.70→0.62 秒 · 格挡 0.45→0.70 秒':type==='POT'?'投弹 0.38→0.30 秒 · 爆炸 0.65→0.75 格':type==='STEAM'?'云汽涌流 1.6→1.9 格 · 凝雾结界 2.8→3.4 秒':'前刺 0.88→0.72 秒 · 喷焰 2.7→3.0 格';return `<div class="kitchen-upgrade-row"><div><strong>${name} · 全店共享 Lv.${level}</strong><small>${level>=2?'✓ 已生效 · 每单 -2 秒 · '+gain:'每单 -2 秒 · '+gain}</small></div>${b(`upgrade-kitchen:${type}`,cost===null?'已满级':`${cost} 金币升级`, 'secondary',cost===null||game.coins<cost)}</div>`}).join('')}<div class="upgrade-feature">🎒 背包 ${game.bagSlots||8}/12 格 · ${bagUpgradePrice(game)===null?'已满级':`扩容 ${bagUpgradePrice(game)} 金币`}</div>${b('upgrade-bag','增加背包 2 格','secondary',bagUpgradePrice(game)===null||game.coins<bagUpgradePrice(game))}<details class="v014-upgrade-notes"><summary>升级规则</summary><p>厨位决定产能，厨具等级全店共享。换装同类厨具不会重复收费。${game.tech?'猛火掌控已解锁':'赢得厨王赛后解锁猛火掌控'}。</p></details></div></div>`,
+ `<div class="action-row">${b('next-day','开始营业第 '+(totalBusinessDay(game)+1)+' 天','primary wide')}</div>`]
+}
+function render(){
+ if(walking&&(!game.field||game.phase!=='field')){clearInterval(walking);walking=null;}
+ // Restoring horizontal chip position prevents the target selector from snapping
+ // back to the first ingredient on every tap; same for an open reference sheet.
+ const prevTargetScroll=app.querySelector('.target-scroller')?.scrollLeft||0;
+ const prevSheetScroll=app.querySelector('.sheet-body')?.scrollTop||0;
+ const prevMarketingOpen=app.querySelector('.v014-marketing')?.open||false;
+ const stageScrollSelector='.route-panel,.v063-setup,.menu-scene,.kitchen-prep-card,.report-scene,.kitchen-upgrade-card';
+ const prevStageScroll=app.querySelector('.stage')?.classList.contains(game.phase)?app.querySelector(stageScrollSelector)?.scrollTop||0:0;
+ const [stage,dock]=({forecast,field,research,menu,prep,service,report,upgrade}[game.phase])();
+ app.innerHTML=shell(stage,dock);
+ if(game.phase==='upgrade'&&portalAvailable(game))app.querySelector('.upgrade-card')?.insertAdjacentHTML('afterbegin',portalPanel());
+ if(game.phase==='upgrade'&&activeWorld(game)==='cloud')app.querySelector('.upgrade-card')?.insertAdjacentHTML('afterbegin',`<section class="v014b-grill-unlock"><strong>♨️ 云汽蒸笼 · 云港特有厨具</strong><small>${game.cloudProgress?.explored?'使用深锅厨位，但通过封笼与排汽研发独立的蒸制菜谱。':'先完成一次云港探索并带回食材，才能向港口匠人订制。'}</small>${game.kitchen.steamerOwned?'<span>已购入 · 探索可携带，成长页还可升至 Lv2</span>':b('buy-steamer','购入蒸笼 · '+STEAMER_COST+' 金币','secondary',!steamerAvailable(game))}</section>`);
+ if(prevMarketingOpen&&game.phase==='prep')app.querySelector('.v014-marketing')?.setAttribute('open','');
+ if(game.phase==='report'){
+  const scene=app.querySelector('.report-scene');
+  if(game.report?.thirdRating){scene.querySelector('.report-header').textContent=game.report.thirdRating.passed?'✦✦✦ 获得第三枚万味星章！':'✦ 万味会宴结束';scene.querySelector('.report-stats').insertAdjacentHTML('afterend',thirdRatingReceipt(game.report));}
+  const detailClasses=['v12c-finance','kitchen-report','v063-craft-report','staff-report','v12c-growth-report','v010-regular-report','v010-premium-report','guest-feedback-list','v04-choices','v12e-queue-report','v09-growth-report'];
+  const more=document.createElement('details');more.className='v014-report-more';
+  const summary=document.createElement('summary');summary.textContent='翻看完整经营记录';more.append(summary);
+  for(const name of detailClasses){const block=scene.querySelector('.'+name);if(block)more.append(block);}
+  scene.append(more);
+  const hero=scene.querySelector('.report-stats');
+  for(const name of ['recipe-lead','guest-verdict','daily-goal-result']){const block=scene.querySelector('.'+name);if(block)hero.insertAdjacentElement('afterend',block);}
+ }
+ if(overlay==='book'&&bookTab==='guests')drawGuestPortraits(app);
+ if(overlay==='crew')drawCrewPortraits(app);
+ const target=app.querySelector('.target-scroller');if(target)target.scrollLeft=prevTargetScroll;
+ const sheet=app.querySelector('.sheet-body');if(sheet)sheet.scrollTop=prevSheetScroll;
+ const scroller=app.querySelector(stageScrollSelector);if(scroller)scroller.scrollTop=prevStageScroll;
+ // Preserve the on-screen floating stick when a second finger uses the skill.
+ if(stick.pointer!==null){const pad=app.querySelector('#field-stick, #diner-stick'),knob=app.querySelector('#field-stick-knob, #diner-stick-knob');if(pad){pad.classList.add('active');pad.style.left=stick.originX+'px';pad.style.top=stick.originY+'px';}if(knob)knob.style.transform=`translate(${stick.x*54}px,${stick.y*54}px)`;}
+ save(game);
+}
+function note(txt){message=txt;flashUntil=performance.now()+1900;render()}
+function stepMove(dx,dy){const result=moveExplorer(game,dx,dy);if(result.ok)message=result.message;render();return result.ok}
+function findPath(x,y){const f=game.field;if(!f)return [];const start=[f.x,f.y];const seen=new Set([start.join(',')]);let paths=[[...start,[]]];while(paths.length){const [cx,cy,path]=paths.shift();if(cx===x&&cy===y)return path;for(const [dx,dy] of [[0,-1],[1,0],[0,1],[-1,0]]){const nx=cx+dx,ny=cy+dy,key=`${nx},${ny}`;if(nx<0||ny<0||nx>=f.worldW||ny>=f.worldH||seen.has(key)||f.obstacles.some(o=>o.x===nx&&o.y===ny))continue;seen.add(key);paths.push([nx,ny,[...path,[dx,dy]]]);}}return []}
+function walkTo(x,y){if(walking)clearInterval(walking);const path=findPath(x,y);if(!path.length){note('点击可到达的地图格，或用方向键行走。');return}walking=setInterval(()=>{const step=path.shift();if(!step||game.phase!=='field'||!game.field||game.field.settled){clearInterval(walking);walking=null;return}const old=game.field.nodes.filter(n=>n.claimed).length;stepMove(...step);if(game.phase!=='field'||game.field.nodes.filter(n=>n.claimed).length>old||!path.length){clearInterval(walking);walking=null;}},130)}
+function action(act){
+ if(act==='guide-ack'){game.onboarding.seen??=[];if(!game.onboarding.seen.includes(game.phase))game.onboarding.seen.push(game.phase);render();return}
+ if(act==='guide-skip'){game.onboarding.enabled=false;render();return}
+ if(act==='guide-replay'){game.onboarding={enabled:true,replay:true,seen:[]};overlay='';render();return}
+ if(act==='first-star-request'){note(requestFirstStar(game,!firstStarRequested(game))?(firstStarRequested(game)?'万味评鉴会已预约今晚营业。':'已取消今晚评鉴，可继续准备。'):'今日尚不能申请评鉴。');return}
+ if(act==='second-star-request'){note(requestSecondStar(game,!secondStarRequested(game))?(secondStarRequested(game)?'第二星当前主题已预约今晚。':'已取消今晚评鉴。'):'今天尚不能申请第二星评鉴。');return}
+ if(act==='third-star-request'){note(requestThirdStar(game,!thirdStarRequested(game))?(thirdStarRequested(game)?'万味会宴已预约今晚。':'已取消今晚会宴。'):'今天尚不能申请第三星。');return}
+ if(act.startsWith('portal-crew:')){game.portalSelection??={};game.portalSelection.crew=act.slice(12);render();return}
+ if(act.startsWith('portal-tool:')){game.portalSelection??={};game.portalSelection.tool=act.slice(12);render();return}
+ if(act==='portal-travel'){
+  const destination=activeWorld(game)==='cloud'?'hearth':'cloud';
+  if(travelPortal(game,destination,game.portalSelection)){selectedRegion=destination==='cloud'?'cloud':'forest';selectedIngredients=destination==='cloud'?['cloud_rice','chicken']:['chicken','chili'];selectedMethod='stew';overlay='';note(destination==='cloud'?'🌀 云港浮岛到了！先探索当地材料，再为今晚备菜。':'🌀 回到边境食堂。');}
+  else note('只能在预告或日结后的成长阶段、没有未完成探索时穿越。');return;
+ }
+ if(act==='hero-special'){if(activateWalkableSpecial(game)){message='主厨技能发动！';render()}return}
+ if(act==='close-sheet'){overlay='';render();return}
+ if(act==='crew'){overlay='crew';render();return}
+ if(act.startsWith('promo:')){note(chooseCampaign(game,act.slice(6))?'揽客方案已选好，将于开门时生效。':'该活动尚未解锁或不能更改。');return}
+ if(act.startsWith('duty:')){const [,role,enabled]=act.split(':');note(setCrewDuty(game,role,enabled==='on')?'已调整今晚排班。':'排班未变化。');return}
+ if(act.startsWith('promote:')){note(promoteCrew(game,act.slice(8))?'员工成功晋升！新形象立即可见，效率与新工资从下次营业起生效。':'经验不足、资金不足或暂不能晋升。');return}
+ if(act.startsWith('hire:')){note(hireCrew(game,act.slice(5))?'伙伴加入食堂！':'需要足够金币；云港第二跑堂需先取得当地首枚星章。');return}
+ if(act==='field-bag'){if(game.phase==='field'&&game.field){releaseStick();overlay='field-bag';render()}return}
+ if(act==='book'){bookTab='recipes';overlay='book';render();return}
+ if(act==='stock'||act==='premium'||act==='settings'||act==='details'||act==='bento'){overlay=act;render();return}
+ if(act==='managed-freight-claim'){const st=managedFreightStatus(game),box=st.pending;note(claimManagedFreight(game)?'到港物资入库：'+Object.entries(box.items).map(([id,n])=>ING[id].name+'×'+n).join('、'):'当前无待收货物，或尚不可签收。');return}
+ if(act.startsWith('managed-freight:')){const id=act.slice('managed-freight:'.length);note(configureManagedFreight(game,id)?(id==='off'?'后续发车暂停；已出货物仍可领取。':'已开通 '+MANAGED_FREIGHT_FOCUS[id].name+'，两晚云港营业后尝试真实旧仓调拨。'):'需要在云港、安全营业阶段且旧店已有真实雇员。');return}
+ if(act==='ferry-supply'||act.startsWith('ferry-supply:')){const id=act.split(':')[1]||'staple',pack=Object.hasOwn(FERRY_SUPPLY_PACKS,id)?FERRY_SUPPLY_PACKS[id]:null;note(redeemFerrySupply(game,id)?'已兑 '+pack.name+'：'+Object.entries(pack.items).map(([item,n])=>ING[item].name+'×'+n).join('、')+'，合计8份入云港仓库。':'今天已兑换、委托不足或当前阶段不可领取。');return}
+ if(act==='reset'){if(confirm('清空本设备的 v0.4 试玩存档？')){localStorage.removeItem('oddpot-history-pre3d-v016x3');game=newGame();selectedIngredients=['chicken','chili'];overlay='';note('新旅程开始，祝你研究出奇味料理！')}return}
+ if(act.startsWith('buy:')){const [,id,n]=act.split(':'),count=n?Number(n):1;
+  note(purchase(game,id,count)?'已采购 '+count+' 份，食材进入仓库。':'金币不足、当日售罄或当前阶段不能采购。');return}
+ if(act==='to-field'){nextPhase(game,'field');note('想做什么菜，就去寻找那道菜缺少的食材。');return}
+ if(act==='skip-field'){skipField(game);note('跳过探索，直接开始今天的料理研发。');return}
+ if(act==='skill'){if(useFieldSkill(game)){message=game.field.actionMessage;render()}return}
+ if(act==='finish-segment'){releaseStick();if(completeFieldSegment(game))note(game.phase==='research'?'探索结束，收获已入库！':'本区完成，请选择前进或回饭店。');else note('尚未达成采集目标，或 Mini Boss 仍在战斗。');return}
+ if(act==='retreat'){releaseStick();if(walking){clearInterval(walking);walking=null}const result=settleField(game);note(result?'已带着背包回店，收获已入库！':'本次探索已结算。');return}
+ if(act.startsWith('method:')){selectedMethod=act.slice(7);render();return}
+ if(act==='receipt-retry'||act==='receipt-finish'){if(act==='receipt-retry'&&game.lastCook?.ids){selectedIngredients=[...game.lastCook.ids];selectedMethod=game.lastCook.vessel==='STEAM'?'steam':game.lastCook.vessel==='GRILL'?'grill':game.lastCook.vessel==='POT'?'stew':'stir';}game.researchReceipt=false;note(act==='receipt-retry'?'保留食材组合，再来一锅。':'研发成果已收好，可以继续研究。');return}
+ if(act==='receipt-menu'){game.researchReceipt=false;nextPhase(game,'menu');note('将研发出的工艺用于今晚的餐馆经营。');return}
+ if(act==='start-research'){note(beginLiveResearch(game,selectedIngredients,selectedMethod==='steam'?'STEAM':selectedMethod==='grill'?'GRILL':selectedMethod==='stir'?'WOK':'POT')?(selectedMethod==='grill'?'依次穿串，再选火位。':'开锅！轻点食材投入锅中，再按自己的时机掌勺。'):'请选择 2–3 种有库存的食材，蒸笼需先购入。');return}
+ if(act.startsWith('live-action:')){note(performLiveAction(game,act.slice(12))?(game.cook?.mode==='v014c-grill'?'烤串已经'+(act.endsWith('turn')?'翻面':'刷料')+'。':'掌勺成功，锅内风味正在变化。'):'这个动作尚不可用。');return}
+ if(act==='live-finish'){const r=finishLiveResearch(game);note(r?.sellable?'🎉 '+r.recipeName+' · '+r.styleLabel+' · '+r.affinityLabel+' · 品质 '+r.quality+'！已加入工艺图鉴。':'🍲 '+(r?.reason||'锅还没热起来')+'。本次失败不能上架。');return}
+ if(act.startsWith('flame:')){setFlame(game,Number(act.slice(6)));render();return}
+ if(act==='toss'){note(tossWok(game)?'↻ 颠锅成功，食材沿锅边移动一格。':'本拍已经换过位置，不能再颠锅。');return}
+ if(act==='heat'){if(beat(game))note('食材正在受热！观察实际热量与下一拍预测。');return}
+ if(act==='finish'){const r=finishCook(game);note(r?.sellable?`🎉 ${RECIPES[r.recipeId].name} 研发成功，品质 ${r.quality}！已写入图鉴。`:`料理还没成功：${r?.reason||'火候不足'}。试试其他食材位置或火力。`);return}
+ if(act==='to-menu'){nextPhase(game,'menu');note('把今天的发现写在店门前的菜单上。');return}
+ if(act==='to-prep'){if(canMenu(game)){nextPhase(game,'prep');note('安排员工和预制餐点，营业时靠近厨位工作、到餐桌上菜。')}return}
+ if(act.startsWith('kitchen:')){const [,i,type]=act.split(':');note(configureKitchenSlot(game,Number(i),type)?`设备已改为${type==='GRILL'?'烤架':type==='WOK'?'炒锅':'炖锅'}；订单将按新配置分流。`:'配置未更改，或改装金币不足。');return}
+ if(act.startsWith('prep:')){note(prepDish(game,act.slice(5))?'备好一份餐点，稍后可直接上桌。':'食材不足，备餐失败。');return}
+ if(act==='open'){if(game.coins<selectedCampaign(game).cost){note('金币不足以支付宣传费用，请选自然营业。');return}if(!kitchenHasMenuCoverage(game)){note('菜单里的料理没有对应锅具，请先调整厨房。');return}nextPhase(game,'service');if(!createService(game,{walkable:true})){game.phase='prep';note('厨房未就绪，暂不能开业');return}setServicePaused(game,false);servicePanel='';selectedOrderId=null;note('开门营业！到锅边做菜，再去出餐台取菜、送到餐桌。');return}
+ if(act==='toggle-service'){setServicePaused(game,!game.service.paused);serviceTickAt=performance.now();note(game.service.paused?'已暂停营业。':'开始迎客！到厨位工作，出餐台取菜再送到桌边。');return}
+ if(act==='resume-break'){servicePanel='';resumeBreak(game);serviceTickAt=performance.now();note('下一波开始，注意哪一口锅更忙。');return}
+ if(act==='show-management'){servicePanel='event';render();return}
+ if(act==='show-swap'){servicePanel='swap';render();return}
+ if(act==='show-prep'){servicePanel='prep';render();return}
+ if(act.startsWith('breakprep:')){note(breakPrep(game,act.slice(10))?'休整时额外预制了一份菜，等待时间会降低。':'只能在本次休整备餐一次，且需要实际食材。');return}
+ if(act.startsWith('priority:')){note(expedite(game,act.slice(9))?'已把该客人的订单排到同工位队列前面。':'这单已经开工，不能再插队。');return}
+ if(act.startsWith('soothe:')){note(sootheGuest(game,act.slice(7))?'💛 花费 5 金币招待客人，延长其耐心 9 秒。':'今晚的招待机会已用或该客人已经离开。');return}
+ if(act==='clear-table'){selectedOrderId=null;note('点餐桌查看客人的实时订单，再决定是否优先出餐。');return}
+ if(act==='close'){const r=closeService(game);note(r?'日报已经生成。今天的客人会告诉你该研发什么新菜。':'请先完成本晚营业。');return}
+ if(act==='to-upgrade'){nextPhase(game,'upgrade');note('所有食材与新菜都会保留到下一天。');return}
+ if(act.startsWith('upgrade-kitchen:')){const i=Number(act.split(':')[1]);note(buyCookwareUpgrade(game,act.split(':')[1])?'该类厨具全店永久升到 Lv.2！所有同类厨位和探索装备都共享。':'金币不足或此类厨具已升级。');return}
+ if(act==='upgrade'){note(buyUpgrade(game)?'厨位升级成功。':'已经升级或金币不足。');return}
+ if(act==='upgrade-bag'){note(buyBagUpgrade(game)?`背包扩容完成！下次探索可带 ${game.bagSlots} 格。`:'金币不足或已经升满背包。');return}
+ if(act==='third-kitchen-bundle'){note(buyThirdKitchenBundle(game)?`中央厨位和新帮厨${crewRoleName(game,'helper2')}同时加入！下一营业日可在员工面板安排上岗。`:'需要首星、第四桌和足够金币；这个组合只可购买一次。');return}
+  if(act==='expand-room'){note(expandDiningRoom(game)?`扩建完成！餐厅现有 ${tableCapacity(game)} 个真实座位。`:'请先满足当前桌位的星章、营业进度和金币条件。');return}
+ if(act==='buy-grill'){note(buyGrill(game)?'烤架与烤叉已到店！备餐时把中央工位配置为烤架。':'需要第二星、中央厨位和足够金币。');return}
+ if(act==='buy-steamer'){note(buySteamer(game)?'云汽蒸笼已购入！备餐时把一个厨位设为蒸笼，就能供应蒸菜。':'先完成一次云港探索并准备足够金币。');return}
+ if(act==='next-day'){advanceDay(game);note('🌅 新的一天！客人偏好与探索路线在变化。');return}
+}
+app.addEventListener('click',e=>{
+ const thread=e.target.closest('[data-grill-thread]');if(thread){if(threadGrillIngredient(game,thread.dataset.grillThread))note('穿上 '+ING[thread.dataset.grillThread].name+'，继续摆串。');return}
+ const lane=e.target.closest('[data-grill-lane]');if(lane){if(placeGrillSkewer(game,lane.dataset.grillLane))note('烤串入炉！留意两面火候。');return}
+ const drop=e.target.closest('[data-live-drop]');if(drop){if(dropLiveIngredient(game,drop.dataset.liveDrop))note('食材入锅！正在连续受热。');return}
+ const variant=e.target.closest('[data-choose-variant]');if(variant){const value=variant.dataset.chooseVariant,cut=value.indexOf('::');if(cut>0){const id=value.slice(0,cut),variantId=value.slice(cut+2);if(chooseRecipeVariant(game,id,variantId))note('已设为默认工艺，它的真实售价、时间和顾客适配会在营业时生效。')}return}
+ const tile=e.target.closest('[data-tile]');if(tile&&game.cook){const i=+tile.dataset.tile;if(tileSelected===null){if(game.cook.tiles[i]){tileSelected=i;note('再点一次目的格，交换或移动食材。');}}else{const from=tileSelected;tileSelected=null;note(moveTile(game,from,i)?'已翻动锅内食材。':'本拍换位机会已用完。')}return}
+ const discard=e.target.closest('[data-discard]');if(discard){const ok=discardFieldStack(game,discard.dataset.discard);overlay='';note(ok?'已丢弃本次探索的食材格，仓库库存未受影响。':'无法丢弃该材料。');return}
+ const ev=e.target.closest('[data-event]');if(ev){resolveFieldEvent(game,ev.dataset.event);releaseStick();message=game.field.actionMessage;render();return}
+ const ch=e.target.closest('[data-choice]');if(ch){if(chooseServiceEvent(game,ch.dataset.choice)){if(game.service?.walkable)resumeBreak(game);servicePanel='';releaseStick();note(game.service.decisionFlash+'，已继续营业。')}else note('目前条件不足或已经处理过本波事件。');return}
+ const bp=e.target.closest('[data-breakprep]');if(bp){servicePanel='';note(breakPrep(game,bp.dataset.breakprep)?game.service.decisionFlash+'，下波同款订单将优先出餐。':'原料不足或本波应急机会已用。');return}
+ const swap=e.target.closest('[data-apply-swap]');if(swap){const slot=Number(swap.dataset.applySwap),id=app.querySelector(`[data-swap-slot="${slot}"]`)?.value;const ok=swapBreakMenu(game,slot,id);servicePanel='';note(ok?game.service.decisionFlash+'，只影响尚未入店的顾客。':'无法换菜：只能一次，或与现有菜相同。');return}
+ const bento=e.target.closest('[data-bento]');if(bento){note(prepareBento(game,bento.dataset.bento)?'🍱 便当已制作，出门探索时自动生效。':'无法制作：材料不足或今天已经带了便当。');return}
+ const feed=e.target.closest('[data-feed]');if(feed){const [role,id]=feed.dataset.feed.split(':');if(feedCrew(game,role,id)){note(`${crewRoleName(game,role)}吃下${RECIPES[id].name}，今晚能力已提升。`);}else note('已经吃过员工餐，或者材料不足。');return}
+ const assign=e.target.closest('[data-assign]');if(assign){const [role,index]=assign.dataset.assign.includes(':')?assign.dataset.assign.split(':'):['helper',assign.dataset.assign];note(assignCrew(game,Number(index),role)?crewRoleName(game,role)+'的优先站位已设置。营业空闲时仍会动态支援。':'站位未变更或已有员工选择，请先安排空闲位置。');return}
+ const a=e.target.closest('[data-act]');if(a){if(!a.disabled)action(a.dataset.act);return}
+ const region=e.target.closest('[data-region]');if(region){selectedRegion=region.dataset.region;render();return}
+ const weapon=e.target.closest('[data-weapon]');if(weapon){if(selectFieldWeapon(game,weapon.dataset.weapon))render();return}
+ const branch=e.target.closest('[data-branch]');if(branch){
+  releaseStick();const result=chooseFieldBranch(game,branch.dataset.branch);
+  if(result)startActionField(game);note(result?'继续前进！新的区段开始。':'无法进入该分支');return;
+ }
+ const route=e.target.closest('[data-route]');if(route){const entered=enterField(game,route.dataset.route);if(entered)startActionField(game);if(entered){message='出发！';flashUntil=0;render()}else note('无法进入路线');return}
+ const item=e.target.closest('[data-ingredient]');if(item){const id=item.dataset.ingredient;if(selectedIngredients.includes(id))selectedIngredients=selectedIngredients.filter(i=>i!==id);else if(selectedIngredients.length<3)selectedIngredients=[...selectedIngredients,id];else message='一锅最多放三种食材。';render();return}
+ const tab=e.target.closest('[data-book-tab]');if(tab){bookTab=tab.dataset.bookTab==='guests'?'guests':'recipes';render();return}
+ const regionTab=e.target.closest('[data-book-region]');if(regionTab){bookRegion=['current','hearth','cloud','all'].includes(regionTab.dataset.bookRegion)?regionTab.dataset.bookRegion:'current';render();return}
+ const typeTab=e.target.closest('[data-recipe-type]');if(typeTab){recipeType=typeTab.dataset.recipeType;render();return}
+ const book=e.target.closest('[data-book]');if(book){const id=book.dataset.book,r=RECIPES[id],access=recipeResearchAccess(game,id);if(!r)return;if(!access.ready){note(access.reason);return}selectedIngredients=[...r.ids];selectedMethod=r.method;if(beginLiveResearch(game,r.ids,access.type)){overlay='';note('已载入'+r.name+'，请亲自下料并掌握工艺。');}else note('研发条件已变化，请核对当前材料和厨具。');return}
+ const special=e.target.closest('[data-premium-set]');if(special){const [id,n]=special.dataset.premiumSet.split(':');const ok=setPremiumMenu(game,id,Number(n));overlay=ok?'':overlay;note(ok?'已准备隐藏菜（只有合资格食客可能点单），真实稀有原料已预留。':'库存不足或菜谱尚未研发。');return}
+ const clear=e.target.closest('[data-premium-clear]');if(clear){if(setPremiumMenu(game,null)){overlay='';note('已撤下今晚的隐藏菜。')}return}
+ const slot=e.target.closest('[data-edit-slot]');if(slot){overlay=`menu:${slot.dataset.editSlot}`;render();return}
+ const pick=e.target.closest('[data-menu-pick]');if(pick){const [slot,id]=pick.dataset.menuPick.split(':');if(!selectMenuRecipe(game,Number(slot),id)){note('当前厨具未购买，或菜单超出厨位可覆盖的种类。');return}if(game.premiumMenu?.recipeId===id)setPremiumMenu(game,null);overlay='';note(`已上架 ${RECIPES[id].name}。`);return}
+ const seat=e.target.closest('[data-seat]');if(seat){const id=+seat.dataset.seat,seatTarget=e.target.closest('[data-seat-index]');const seats=tableSeatState(game.service,id);const o=seatTarget?seats[Number(seatTarget.dataset.seatIndex)]:seats.find(Boolean);selectedOrderId=o?.id||null;note(o?`${CUSTOMERS[o.segment].name}：${o.recipeId?'点了'+RECIPES[o.recipeId].name:'正在挑选菜单'}。`:'这把椅子目前空着。');return}
+ const station=e.target.closest('[data-station]');if(station){const pos=station.dataset.station,v=game.service,idx=['WOK','POT','CENTER'].indexOf(pos),slot=(v?.kitchenSnapshot||ensureKitchen(game).slots)[idx];if(!slot)return;const queue=v?v.queued.filter(id=>RECIPES[v.orders.find(o=>o.id===id)?.recipeId]?.station===slot.type).length:0;note(`${['左','右','中'][idx]}厨位：${cookName(slot.type)} Lv.${slot.level}，同类候餐 ${queue} 单。`);return}
+ // Realtime field uses the thumb joystick; no grid click-to-walk.
+ 
+});
+// Mobile skills are explicitly tapped, even while the left thumb moves.
+app.addEventListener('pointerdown',e=>{
+ const btn=e.target.closest('#diner-special');
+ if(!btn||btn.disabled||game.phase!=='service'||!game.service?.walkable)return;
+ e.preventDefault();
+ if(activateWalkableSpecial(game)){message='主厨技能发动！';render()}
+},{passive:false});
+// Second-finger skill must work while the first finger owns the floating
+// joystick. Mobile browsers do not always synthesize a click for multitouch.
+app.addEventListener('pointerdown',e=>{const skill=e.target.closest('.field-skill');if(!skill||skill.disabled||game.phase!=='field'||!game.field?.action)return;
+ e.preventDefault();if(useFieldSkill(game)){message=game.field.actionMessage;flashUntil=0;}
+},{passive:false});
+app.addEventListener('pointerdown',e=>{const a=e.target.closest('[data-tile]');if(a&&game.cook&&game.cook.tiles[+a.dataset.tile])drag={i:+a.dataset.tile,x:e.clientX,y:e.clientY};},{passive:true});
+app.addEventListener('pointerup',e=>{if(!drag)return;const from=drag;drag=null;if(Math.hypot(e.clientX-from.x,e.clientY-from.y)<25)return;const to=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-tile]');if(to){tileSelected=null;note(moveTile(game,from.i,+to.dataset.tile)?'拖动翻炒成功。':'本拍只能换位一次。')}},{passive:true});
+document.addEventListener('keydown',e=>{if(((game.phase==='field'&&game.field&&!game.field.activeEvent)||(game.phase==='service'&&game.service?.walkable))&&!overlay){const map={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0],w:[0,-1],s:[0,1],a:[-1,0],d:[1,0]};if(map[e.key]){e.preventDefault();keys.add(e.key)}}});
+setInterval(()=>{if(document.hidden||overlay)return;if(game.phase==='service'&&game.service&&!game.service.walkable&&!game.service.paused&&!game.service.done&&!game.service.breakAt){tick(game,1);serviceTickAt=performance.now();if(game.service.done)message='今晚的顾客已经全部处理完毕，可以查看日报。';else if(game.service.breakAt){servicePanel='event';message='突发经营事件！请选择应对方案，或改菜单、备菜。';}render()}},750);
+document.addEventListener('keyup',e=>keys.delete(e.key));
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(walking){clearInterval(walking);walking=null}if(game.phase==='service'&&game.service&&!game.service.paused){game.service.paused=true;game.service.clockAccumulator=0;releaseStick();message='已自动暂停营业，返回后继续。'}save(game)}else if(game.phase==='service'&&game.service?.walkable){render()}});
+render();
+
+// The simulation and visual rendering are decoupled: canvas runs each frame,
+// the rules tick at a fixed delta, and HTML overlays rerender only on decisions.
+function analogAxis(){let x=stick.x,y=stick.y;for(const key of keys){if(['ArrowLeft','a'].includes(key))x-=1;if(['ArrowRight','d'].includes(key))x+=1;if(['ArrowUp','w'].includes(key))y-=1;if(['ArrowDown','s'].includes(key))y+=1;}const l=Math.hypot(x,y);return l>1?[x/l,y/l]:[x,y]}
+// Render progress derives from authoritative service seconds; a paused night
+// cannot loop arrival or plate animations through an unrelated wall clock.
+function restaurantSimTime(now){const v=game.service;if(!v)return gameClock;if(v.walkable)return v.time+(v.clockAccumulator||0);if(v.paused||v.breakAt||v.done)return v.time;return v.time+Math.max(0,Math.min(1,(now-(serviceTickAt||now))/750));}
+function frame(now){const delta=Math.min(.045,(now-(lastFrame||now))/1000);lastFrame=now;gameClock+=delta;
+ if(game.phase==='field'&&game.field?.action&&game.field.segmentStatus!=='choice'&&!document.hidden&&!overlay){
+  const [dx,dy]=analogAxis(),evt=stepActionField(game,dx,dy,delta);
+  if(evt==='harvest'&&game.field?.nodes?.some(n=>n.key==='target'&&n.claimed)){releaseStick();render();}
+  if(evt==='field_event'){message='在野外遇见流浪调味师：选择交换、调查或离开。';releaseStick();render()}
+  else if(game.phase!=='field'){releaseStick();message='探索结束：只损失本次背包收获，原仓库安全。';render()}
+  else {const f=game.field;const hp=app.querySelector('.field-hp');if(hp){hp.textContent='♥'.repeat(f.hp)+'♡'.repeat(3-f.hp);hp.classList.toggle('taking-hit',(f.hitFlash||0)>0);}
+   const count=app.querySelector('#field-bag-count');if(count)count.textContent=fieldBagSlotsUsed(f)+'/'+(f.capacity||8);
+   const timer=app.querySelector('#field-clock');if(timer)timer.textContent=(f.segmentIndex||1)+'/3 · '+Math.floor(f.elapsed)+'s';const bento=app.querySelector('#v063-bento-effect');if(bento&&f.bento)bento.textContent=f.bento.used?'已触发':'待触发';
+   const skill=app.querySelector('[data-act="skill"]');const cooldown=app.querySelector('#skill-cooldown');if(skill){skill.disabled=f.skillCd>0;skill.style.setProperty('--cooldown',(f.skillCd/6.5*100).toFixed(2)+'%');if(cooldown){cooldown.hidden=f.skillCd<=0;cooldown.textContent=f.skillCd>0?Math.ceil(f.skillCd)+'s':'';}}
+   const shieldStatus=app.querySelector('#v082-shield-status');if(shieldStatus){
+    shieldStatus.hidden=f.weapon?.type!=='WOK';
+    shieldStatus.textContent=f.shieldCharge!==false?'🛡 防御就绪':'🛡 蓄能 '+Math.ceil(f.shieldCooldown||0)+'s';
+    shieldStatus.classList.toggle('charging',f.shieldCharge===false);
+   }
+   const fieldNote=app.querySelector('#field-action-notice');if(fieldNote){fieldNote.hidden=!(f.actionMessageTTL>0);if(!fieldNote.hidden)fieldNote.textContent=f.elapsed<2?'移动 · 自动采集 / 攻击':f.actionMessage.slice(0,22);};
+  }
+ }
+ if(game.phase==='service'&&game.service?.walkable){
+   const v=game.service,h=v.hero;
+   const canMove=!document.hidden&&!overlay&&!v.paused&&!v.breakAt&&!v.done&&!game.cook;
+   if(canMove){
+     const [dx,dy]=analogAxis();walkServiceHero(h,dx,dy,delta,game);
+     advanceWalkableInteraction(game,delta);
+     v.clockAccumulator=(v.clockAccumulator||0)+delta;
+     if(v.clockAccumulator>=1){
+       v.clockAccumulator-=1;
+       tick(game,1);
+       serviceTickAt=now;
+       if(v.breakAt){v.clockAccumulator=0;releaseStick();message='突发经营事件：请选择一项应对方案';render();}
+       else if(v.done){message='今晚营业结束，查看营业日报';render();}
+       else render();
+     }
+   }else if(h)h.moving=false;
+   const skill=app.querySelector('#diner-special'),info=canMove?walkableSpecial(game):null;
+   if(skill){
+     skill.hidden=!info;
+     if(info){skill.textContent=info.icon+' ⚡'+info.energy;skill.disabled=!info.available;
+       skill.setAttribute('aria-label',info.kind==='burst'?'全力烹饪，消耗2点精力':'紧急安抚，消耗1点精力')}
+   }
+ }
+ if(['v063-live','v014c-grill'].includes(game.cook?.mode)&&!document.hidden&&!overlay){
+  const auto=stepLiveResearch(game,delta);
+  if(auto){message=auto.sellable?'自动出锅：'+auto.recipeName+' · '+auto.styleLabel:'自动出锅失败：'+auto.reason;render();}
+  else if(game.cook?.mode==='v014c-grill'){
+   const p=grillCookPreview(game),clock=app.querySelector('#v014c-clock');if(clock)clock.textContent=p.lane?p.elapsed.toFixed(1)+'s':'未入炉';
+   const finish=app.querySelector('[data-act="live-finish"]');if(finish)finish.disabled=p.elapsed<1.2;
+   for(const item of p.items){
+    const row=app.querySelector('[data-grill-id="'+item.id+'"]');if(row)row.dataset.heatTone=item.tone;
+    const state=app.querySelector('[data-grill-state="'+item.id+'"]');if(state&&p.lane)state.textContent=item.state;
+    for(const [face,value] of [['front',item.frontProgress],['back',item.backProgress]]){
+     const bar=app.querySelector('[data-grill-'+face+'="'+item.id+'"]');if(bar)bar.style.setProperty('--fill',value+'%');
+    }
+   }
+   const status=app.querySelector('#v014c-status');if(status&&p.lane)status.textContent=p.items.some(x=>x.state==='焦糊')?'焦糊！快出炉':p.items.every(x=>x.state==='熟透')?'双面熟透 · 可以出炉':'烤制中 · 留意正反面';
+  }
+  else{
+   const c=game.cook,clock=app.querySelector('#v063-clock');if(clock)clock.textContent=c.elapsed.toFixed(1)+'s / 19s';
+   const finish=app.querySelector('[data-act="live-finish"]');if(finish)finish.disabled=c.elapsed<1.2||!c.dropped.length;
+   const indicators=liveCookPreview(game)?.indicators||[];
+   for(const item of indicators){
+     const node=app.querySelector('[data-live-status="'+item.id+'"]');
+     if(node){node.textContent=item.state;node.closest('[data-heat-tone]')?.setAttribute('data-heat-tone',item.tone);const sides=node.closest('.v063-drop')?.querySelector('.v014b-sides');if(sides)sides.textContent='正面 '+(item.frontProgress||0)+'% · 反面 '+(item.backProgress||0)+'%';}
+     const fill=app.querySelector('[data-heat-fill="'+item.id+'"]');if(fill)fill.style.width=item.progress+'%';
+   }
+   const summary=liveHeatSummary(indicators),cue=app.querySelector('#v103-heat-status');
+   if(cue){cue.dataset.heatTone=summary.tone;
+     const label=app.querySelector('#v103-heat-label'),detail=app.querySelector('#v103-heat-detail');
+     if(label)label.textContent=summary.label;if(detail)detail.textContent=summary.details;
+   }
+   const pan=app.querySelector('.v063-live-pan');
+   if(pan){
+     const motion=livePanMotion(c,{width:pan.clientWidth||310,height:pan.clientHeight||180});
+     const bowl=pan.querySelector('.v063-bowl');
+     if(bowl)bowl.style.transform='translate(-50%,-50%) translateY('+motion.panLift.toFixed(1)+'px) rotate('+motion.panRotation.toFixed(1)+'deg)';
+     // One authoritative motion pose per real dropped ingredient:
+     // never append animated clones, duplicate sprites or trailing frames.
+     for(const food of motion.items){
+       const node=pan.querySelector('[data-live-icon="'+food.id+'"]');if(!node)continue;
+       node.style.transform='translate(-50%,-50%) translate('+food.x.toFixed(1)+'px,'+food.y.toFixed(1)+'px) rotate('+food.rotation.toFixed(1)+'deg) scale('+food.scale.toFixed(3)+')';
+     }
+     const glow=pan.querySelector('.v063-pan-glow');
+     if(glow)glow.style.opacity=motion.glow.toFixed(3);
+     const ripple=pan.querySelector('.v063-pan-ripple');
+     if(ripple){ripple.style.opacity=motion.ripple.toFixed(3);ripple.style.transform='translate(-50%,-50%) scale('+(1+motion.ripple*.36).toFixed(3)+')';}
+     const broth=pan.querySelector('.v063-broth');
+     if(broth)broth.style.transform='scale('+motion.brothScale.toFixed(3)+')';
+     const steam=pan.querySelector('.v063-steam');
+     if(steam)steam.style.transform='translateY(-'+((motion.steam-1)*12).toFixed(1)+'px) scale('+motion.steam.toFixed(2)+')';
+     const label=pan.querySelector('.v063-action-indicator');
+     if(label){label.textContent=motion.actionLabel||'';label.style.opacity=motion.actionOpacity.toFixed(3);}
+   }
+  }
+ }
+ const notice=app.querySelector('#ingame-notice');if(notice&&now>flashUntil)notice.hidden=true;
+ const forest=app.querySelector('#forest-canvas');if(forest)drawField(forest,game,gameClock);
+ const diner=app.querySelector('#diner-canvas');if(diner)drawDiner(diner,game,gameClock,restaurantSimTime(now));
+ if(now-lastSave>1400&&(game.phase==='field'||['v063-live','v014c-grill'].includes(game.cook?.mode)||game.phase==='service'&&game.service?.walkable)){save(game);lastSave=now}
+ requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+// Safari selection may start on the *lower dock* when a thumb lands beside
+// its instruction text. Both the playfield and the unused dock background are
+// gameplay joystick surfaces, but none of their actionable buttons are.
+function fieldGestureSurface(target){
+ if(!target?.closest)return false;
+ if(target.closest('button,select,input,textarea,[contenteditable="true"],.field-event,.sheet,.modal'))return false;
+ return !!target.closest('.action-forest,.action-field-dock');
+}
+function playingFieldGestures(){return game.phase==='field'&&!!game.field?.action&&!game.field.finished&&game.field.segmentStatus!=='choice'&&!overlay;}
+function clearThumbSelection(){
+ const selected=window.getSelection?.();
+ if(selected&&!selected.isCollapsed)selected.removeAllRanges();
+}
+// Only cancel iOS native gestures while the expedition joystick owns a finger.
+// Never steal touches from the two bottom action buttons or a dialog.
+app.addEventListener('touchstart',e=>{
+ if(!playingFieldGestures()||!fieldGestureSurface(e.target))return;
+ if(e.cancelable)e.preventDefault();
+ clearThumbSelection();
+},{passive:false});
+app.addEventListener('touchmove',e=>{
+ if(!playingFieldGestures()||stick.pointer===null)return;
+ if(e.cancelable)e.preventDefault();
+},{passive:false});
+app.addEventListener('selectstart',e=>{
+ if(game.phase==='field'&&game.field?.action&&!e.target.closest?.('input,textarea,[contenteditable="true"]'))e.preventDefault();
+});
+app.addEventListener('contextmenu',e=>{
+ if(game.phase==='field'&&game.field?.action&&!e.target.closest?.('input,textarea,[contenteditable="true"]'))e.preventDefault();
+});
+app.addEventListener('dragstart',e=>{
+ if(game.phase==='field'&&game.field?.action)e.preventDefault();
+});
+document.addEventListener('selectionchange',()=>{
+ if(playingFieldGestures()&&stick.pointer!==null)clearThumbSelection();
+});
+// Floating analog: anchored at finger-down anywhere on the forest canvas.
+// Pointer capture stays on #app, which does not get replaced during scene updates.
+function releaseStick(){
+ stick.pointer=null;stick.x=stick.y=0;
+ const el=app.querySelector('#field-stick, #diner-stick');if(el){el.classList.remove('active');el.style.left='-100px';el.style.top='-100px';}
+ const knob=app.querySelector('#field-stick-knob, #diner-stick-knob');if(knob)knob.style.transform='translate(0px,0px)';
+}
+function updateStick(e){
+ const v=joystickVector(stick.originX,stick.originY,e.clientX,e.clientY,54,9);
+ stick.x=v.x;stick.y=v.y;
+ const knob=app.querySelector('#field-stick-knob, #diner-stick-knob');
+ if(knob)knob.style.transform=`translate(${v.knobX}px,${v.knobY}px)`;
+}
+app.addEventListener('pointerdown',e=>{
+ const serviceReady=game.phase==='service'&&game.service?.walkable&&!game.service.paused&&!game.service.breakAt&&!game.service.done;
+ const fieldReady=game.phase==='field'&&game.field?.action&&!game.field.finished&&!game.field.activeEvent&&game.field.segmentStatus!=='choice';
+ if(!(serviceReady||fieldReady)||overlay||stick.pointer!==null)return;
+ // The scene is the input surface. Do not steal events from active buttons or dialogs.
+ if(!(serviceReady?e.target.closest('.diner-world'):fieldGestureSurface(e.target))||e.target.closest('.field-event,button,select,[data-seat],[data-station]'))return;
+ e.preventDefault();clearThumbSelection();stick.pointer=e.pointerId;stick.originX=e.clientX;stick.originY=e.clientY;
+ const pad=app.querySelector('#field-stick, #diner-stick');if(pad){pad.classList.add('active');pad.style.left=e.clientX+'px';pad.style.top=e.clientY+'px';}
+ try{app.setPointerCapture(e.pointerId)}catch{}
+ updateStick(e);
+},{passive:false});
+app.addEventListener('pointermove',e=>{
+ if(stick.pointer!==e.pointerId)return;e.preventDefault();updateStick(e);
+},{passive:false});
+for(const name of ['pointerup','pointercancel','lostpointercapture'])app.addEventListener(name,e=>{if(stick.pointer===e.pointerId)releaseStick();});
+window.addEventListener('blur',releaseStick);
+
+// Cooking gestures are optional alternatives to the two action buttons.
+app.addEventListener('pointerdown',e=>{
+ const pan=e.target.closest('[data-live-pan]');
+ if(!pan||game.cook?.mode!=='v063-live')return;
+ livePanPointer={id:e.pointerId,x:e.clientX,y:e.clientY,travel:0,lastX:e.clientX,lastY:e.clientY};
+},{passive:true});
+app.addEventListener('pointermove',e=>{
+ if(!livePanPointer||livePanPointer.id!==e.pointerId)return;
+ livePanPointer.travel+=Math.hypot(e.clientX-livePanPointer.lastX,e.clientY-livePanPointer.lastY);
+ livePanPointer.lastX=e.clientX;livePanPointer.lastY=e.clientY;
+},{passive:true});
+app.addEventListener('pointerup',e=>{
+ const p=livePanPointer;if(!p||p.id!==e.pointerId)return;
+ livePanPointer=null;
+ const dx=e.clientX-p.x,dy=e.clientY-p.y;
+ const type=game.cook?.vessel==='WOK'?(dy<-38&&Math.abs(dx)<145?'toss':p.travel>75?'flip':null):
+   (p.travel>95&&Math.hypot(dx,dy)<80?'gentle':dy>45?'reduce':null);
+ if(type&&performLiveAction(game,type))note('掌勺动作已记录，看看出锅会有什么新风味。');
+},{passive:true});
