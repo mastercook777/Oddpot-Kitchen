@@ -1,5 +1,8 @@
 # Oddpot Kitchen · START_HERE
 
+## ART24 · 炉边的山谷
+[标题升级与验证](ART24_TITLE_SPEC.md) · [主游戏](https://mastercook777.github.io/Oddpot-Kitchen/?render=3d&cb3=1&build=cb3-art24)。合并与公网结果见同 SHA Actions。后续回到首章经营回归。
+
 **美术生产入口：** [Art Pipeline 2.0](art/README.md) · [首批料理需求](art/production/PRODUCTION_QUEUE.md)。2D/3D/技术美术分工、沿用Drive中转；仅L0文档治理，不代表游戏版本或资产变更。
 
 ## ART23 · 第一章探索模型
