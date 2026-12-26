@@ -1,3 +1,4 @@
+import {fileURLToPath} from 'node:url';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -123,7 +124,7 @@ test('restaurant tick and walking are driven by one RAF time source, old interva
 });
 test('all production JS files have valid ESM parse, mainline builds with its actual new modules',()=>{
  for(const path of ['../src/restaurant_scene_v075.js','../src/scenes_v04.js','../src/walkable_restaurant_v07.js','../src/app.js']){
-  const loc=new URL(path,import.meta.url).pathname;
+  const loc=fileURLToPath(new URL(path,import.meta.url));
   const result=spawnSync(process.execPath,['--check',loc],{encoding:'utf8'});
   assert.equal(result.status,0,path+': '+result.stderr);
  }

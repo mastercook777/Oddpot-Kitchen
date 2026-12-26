@@ -1,0 +1,180 @@
+/* 师傅的铜勺 — a brass gauge set into the live counter. */
+#app .game-shell .cb3-live-workbench .hl-listen.r3-research-feedback {
+ --copper:#dcab6a;
+ --cream:#fff2cf;
+ --gold:#ffda75;
+ display:flex;
+ justify-content:flex-start;
+ align-items:center;
+ flex:none;
+ height:58px; min-height:58px; max-height:none;
+ padding:4px 10px; gap:8px;
+ background:
+  radial-gradient(ellipse at 50% 8%, #42644e,transparent 80%),
+  linear-gradient(#28453f,#1e3933) !important;
+ border-block:1px solid #c8975e !important;
+ box-shadow:inset 0 3px 4px #0d292857,inset 0 -2px #132f29 !important;
+ color:var(--cream) !important;
+ text-align:start;
+ font-size:14px;
+ font-weight:600;
+}
+#app .game-shell .cb3-live-workbench .hl-listen[data-focus=true] {
+ background:radial-gradient(ellipse at 50% 20%,#306c69,#174440) !important;
+ border-color:#fce99a !important;
+}
+#app .hl-listen>svg,
+#app .hl-review svg {flex:none;width:32px;height:32px;filter:drop-shadow(0 2px 1px #190f063d)}
+#app .hl-listen .hl-maxim {flex:auto;display:grid;gap:3px;line-height:1.27;white-space:normal}
+#app .hl-listen .hl-maxim>b {color:var(--cream);font-size:14px}
+#app .hl-listen .hl-maxim>span {color:#e4dfbf;font-size:13px;font-weight:500}
+#app .hl-listen>button[data-act=hearth-spoon] {
+ flex:0 0 72px;
+ display:grid;place-items:center;
+ height:42px; min-height:42px;
+ padding:2px 6px;
+ background:linear-gradient(#ffeab3 0,#edbb6e 76%,#d89850);
+ color:#553722;
+ border-radius:9px;
+ border:1px solid #f7d395;
+ box-shadow:inset 0 0 0 2px #bf8b53,inset 0 0 0 3px #fbe1a7,0 2px 0 #5d412c;
+ line-height:1.2;
+ font-size:15px;
+ font-weight:800;
+ touch-action:manipulation;
+}
+#app .hl-listen>button[data-act=hearth-spoon]:focus-visible {outline:3px solid #fff3b0;outline-offset:2px}
+#app .hl-listen>button[data-act=hearth-spoon]:active:not(:disabled){transform:translateY(2px)}
+#app .hl-listen>button[data-act=hearth-spoon]:disabled {opacity:1;color:#c5d1bb;background:#233d38;border-color:#74907c;box-shadow:inset 0 2px 3px #112d24}
+#app .hl-listen[data-focus=true]>button[data-act=hearth-spoon]:disabled {color:#ffe3a0;border-color:#efcb89;background:#30594a}
+#app .hl-listen .hl-beats {flex:1;display:grid;gap:5px;min-width:0}
+#app .hl-listen .hl-beat {display:grid;grid-template-columns:2.3em 1fr 3.3em;align-items:center;column-gap:9px;font-size:14px}
+#app .hl-listen .hl-beat>b {font:inherit;color:var(--cream)}
+#app .hl-listen .hl-beat>span {color:#e0e2cc;font-size:13px;text-align:center}
+#app .hl-listen .hl-beat>i {
+ display:block;position:relative;height:10px;
+ border:1px solid #b99b65;border-radius:4px;
+ background:repeating-linear-gradient(90deg,transparent 0 9.5%,#ffe1a13d 9.5% 10%),linear-gradient(to right,#132924 68%,#f2ba48 68%,#e99732);
+ box-shadow:inset 0 1px 3px #492c1680;
+}
+#app .hl-listen .hl-beat>i::after {content:'';position:absolute;left:68%;top:-3px;bottom:-3px;background:#ffdf83;border-radius:3px;width:2px}
+#app .hl-listen .hl-beat s {
+ position:absolute;top:50%;width:8px;height:14px;
+ background:#fff1cb;border:1px solid #664424;border-radius:50%;
+ transform:translate(-50%,-50%);box-shadow:0 2px 3px #0006;z-index:1;
+}
+#app .hl-listen .hl-beat[data-moment=gold] span {color:var(--gold);font-weight:900}
+#app .hl-listen .hl-beat[data-moment=gold] i {box-shadow:0 0 7px #fed8748c}
+#app .hl-listen .hl-beat[data-moment=gold] s {background:#fffaeb;box-shadow:0 0 0 2px #ffdf81}
+#app .hl-listen .hl-beat[data-moment=late] span,
+#app .hl-listen .hl-beat[data-moment=burnt] span {color:#ffc89a}
+#app .hl-listen .hl-beat[data-used=true] i {opacity:.64}
+
+#app .cb3-result-body .hl-review {
+ display:grid;grid-template-columns:auto 1fr;align-items:center;gap:6px;
+ padding:8px 12px;border-radius:8px;
+ background:linear-gradient(110deg,#26463a,#345744);
+ color:#fff2d3;box-shadow:inset 0 0 0 1px #dcb27a;
+}
+#app .cb3-result-body .hl-review>b {display:flex;align-items:center;gap:5px;color:#ffdfa0;font-size:14px}
+#app .cb3-result-body .hl-review svg {width:20px;height:20px}
+#app .cb3-result-body .hl-review small {color:#efe4c6;justify-self:end;font-size:13px}
+#app .cb3-result-body .hl-review>div {grid-column:1/-1;display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap;font-size:13px}
+#app .cb3-result-body .hl-review span[data-moment=gold] {color:#ffe084}
+
+@media (max-width:360px),(max-height:650px){
+ #app .game-shell .cb3-live-workbench .hl-listen.r3-research-feedback {height:52px;min-height:52px;padding:3px 6px;gap:5px}
+ #app .hl-listen>svg {width:19px;height:19px}
+ #app .hl-listen>button[data-act=hearth-spoon]{flex-basis:58px;padding:1px;font-size:14px}
+ #app .hl-listen .hl-maxim>span {font-size:12px}
+ #app .hl-listen .hl-beat {font-size:13px}
+}
+@media(max-width:340px){
+ #app .hl-listen>svg {display:none}
+}
+
+/* A two-ingredient recipe needs two full-width compartments, not a vacant
+   third. Keep the physical bowls in their true order above the controls. */
+#app .game-shell.art18-research .cb3-live-workbench:has(.hl-listen) .v063-live-tray:has(>button:nth-child(2):last-child) {
+ grid-template-columns:repeat(2,minmax(0,1fr))!important;
+}
+#app .game-shell.art18-research .cb3-live-workbench:has(.hl-listen) .v063-live-tray .v063-drop {
+ border-radius:7px!important;
+ box-shadow:inset 0 -3px #94673333,inset 0 1px #fff3cd!important;
+}
+#app .game-shell.art18-research .cb3-live-workbench:has(.hl-listen) .v063-live-tray .v063-drop :is(b,small),
+#app .game-shell.art18-research .cb3-live-workbench:has(.hl-listen) .v103-heat-status :is(b,small),
+#app .game-shell.art18-research .cb3-live-workbench:has(.hl-listen) .v014c-gauge :is(b,small) {
+ font-size:12px!important;
+}
+#app .game-shell.art18-research .cb3-live-workbench:has(.hl-listen) .v063-live-tray:not(:has(>button:nth-child(3))) .v063-drop b {
+ font-size:14px!important;
+}
+#app .game-shell.art18-research .cb3-live-workbench:has(.hl-listen) .v063-drop .v103-heat-meter {
+ border-radius:3px;
+ overflow:hidden;
+}
+#app .game-shell.art18-research .cb3-live-workbench:has(.hl-listen) .v014c-tray button {max-width:none}
+#app .game-shell.art18-research .cb3-live-workbench:has(.hl-listen) .v014c-gauges:empty {display:none}
+
+/* Draw the 2D fallback on the existing, interactive pan. It is also present
+   while WebGL starts, and remains available if a graphics context is lost. */
+#app .game-shell.art18-research .cb3-live-workbench .hl-listen+.v063-live-pan:not([data-y4b-active]) {
+ container-type:size;
+ background:
+  radial-gradient(ellipse at 50% 55%,#ffad3b99,transparent 52%),
+  repeating-linear-gradient(176deg,#61352416 0 1px,transparent 2px 6px),
+  repeating-linear-gradient(0deg,#663f2e 0 3px,#ae7446 3px 6px,#8a5735 9px 52px,#754633 55px)!important;
+}
+#app .game-shell.art18-research .cb3-live-workbench .hl-listen+.v063-live-pan:not([data-y4b-active])::before {
+ content:'';
+ position:absolute;top:54%;left:50%;transform:translate(-50%,-50%);
+ width:90cqmin;height:78cqmin;
+ border-radius:9px;
+ border:2px solid #dbab68;
+ box-shadow:0 7px #704931,0 13px 8px #321e1877,inset 0 0 0 4px #544435;
+ background:
+  radial-gradient(circle at 6% 8%,#ffd291 0 1%,transparent 1.5%),
+  radial-gradient(circle at 94% 92%,#ffd291 0 1%,transparent 1.5%),
+  radial-gradient(circle at 94% 8%,#ffd291 0 1%,transparent 1.5%),
+  radial-gradient(circle at 6% 92%,#ffd291 0 1%,transparent 1.5%),
+  linear-gradient(145deg,#536456,#203531);
+}
+#app .game-shell.art18-research .cb3-live-workbench .hl-listen+.v063-live-pan .v063-bowl {
+ width:76cqmin;height:70cqmin;
+ background:radial-gradient(ellipse at 36% 36%,#7e8a72,#3f5147 39%,#25382e 73%,#5c5b49);
+ border:5px solid #dab06e;
+ box-shadow:inset 0 0 0 2px #ffe1a1,inset 3px 9px 28px #1c191366,0 7px 0 #302c23,0 17px 14px #1417128f;
+}
+#app .game-shell .hl-listen+.v063-live-pan .v063-bowl::before,
+#app .game-shell .hl-listen+.v063-live-pan .v063-bowl::after {
+ content:'';position:absolute;top:47%;width:14%;height:7%;
+ background:linear-gradient(90deg,#e2ac5c 18%,#376458 20%,#2a493e 87%,#dfa95e 88%);
+ border:1px solid #5d442c;border-radius:4px;
+ box-shadow:inset 0 3px #fff4d33b,0 4px 0 #362f22;
+}
+#app .game-shell .hl-listen+.v063-live-pan .v063-bowl::before {right:101%}
+#app .game-shell .hl-listen+.v063-live-pan .v063-bowl::after {left:101%}
+#app .game-shell .hl-listen[data-vessel=STEAM]+.v063-live-pan .v063-bowl {
+ border-color:#c19056;
+ background:repeating-linear-gradient(0deg,#d2a66a 0 3px,#efce94 3px 16px);
+}
+#app .game-shell .hl-listen+.v063-live-pan .v063-pan-hint {font-size:14px;color:#ffedbd;text-shadow:0 2px 2px #382810}
+#app .game-shell .hl-listen[data-vessel=STEAM]+.v063-live-pan .v063-pan-hint {color:#473022;text-shadow:0 1px #ffe9bd}
+#app .game-shell .hl-listen+.v063-live-pan .v063-food-icon {filter:drop-shadow(1px 4px 3px #211b17a3)}
+#app .game-shell .hl-listen+.v063-live-pan .v063-steam {right:9%;top:7%;color:#ffebc0}
+
+/* The same real plated-dish fallback is used when loading, in 2D, and after
+   context loss. Do not interfere with the retained receipt host's bounds. */
+#app .cb3-result-world .r43-hero .v063-receipt-head>span>.art22b-dish {
+ position:absolute;
+ inset:0;
+ background:radial-gradient(ellipse at 48% 46%,#fcf0c9,#dcbc80 95%);
+}
+#app .cb3-result-world .r43-hero .v063-receipt-head>span[data-y4b-active]>.art22b-dish {display:none}
+#app .cb3-result-world .r43-hero .v063-receipt-head>span>.art22b-dish :is(img,svg) {
+ width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;
+}
+#app .cb3-result-world .r43-hero .v063-receipt-head>span>.art22b-dish .art22b-base {
+ transform:scale(1.06);
+}

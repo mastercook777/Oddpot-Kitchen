@@ -13,6 +13,6 @@ test('hero atelier uses real model factories, four views and no save API',()=>{
  assert.match(html,/new T\.WebGLRenderer/);
  assert.match(html,/document\.hidden/);
  assert.doesNotMatch(html,/localStorage|sessionStorage|indexedDB/);
- const script=html.match(/<script type="module">([\s\S]*?)<\/script>/)[1].replace(/^import .*;\n/gm,'');
+ const script=html.match(/<script type="module">([\s\S]*?)<\/script>/)[1].replace(/^import .*;\r?\n/gm,'');
  assert.doesNotThrow(()=>new Function(script));
 });

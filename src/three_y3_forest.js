@@ -1,8 +1,9 @@
 import {makeIngredientArt,ART20_INGREDIENT_IDS} from './ingredient_art_art20.js?v=cb3-art20';
 import {makeLD02Weather} from './three_ld02_weather.js?v=cb3-ld02d';
 import {createFieldEnemyModel} from './three_y3_enemy_models.js?v=art23';
+import {makeHearthCover} from './three_hearth_cover.js?v=hl1';
 import {createRecovery,sharedThree,visibleHost} from './three_y6a_recovery.js?v=art21-r170';
-import {makeLandscapeY5d,landscapeSeed,makeOrganicCanopy,makeArtRock,makeArtShrub,makeNeedleCanopy,vegetationKind} from './three_y5d_landscape.js?v=art16';
+import {makeLandscapeY5d,landscapeSeed,makeOrganicCanopy,makeArtRock,makeArtShrub,makeNeedleCanopy,vegetationKind} from './three_y5d_landscape.js?v=hl1';
 // Y3a: read-only 3D forest. No physics, inventory or combat simulation.
 import {roundedFactory} from './three_y1_models.js?v=y1';
 import {makeLivingCrew} from './three_ld01_crew.js?v=nf04d2';
@@ -10,10 +11,10 @@ import {makeChefY2} from './three_y2b_chef.js?v=z2c12-nf04d4';
 import {makeBladeTrail} from './three_y3d_trail.js?v=y5c3';
 import {createWeaponRig} from './three_y3b_weapon_pose.js?v=z2c4-nf04d4';
 import {skillMotion,applyArm} from './three_y3d_pose.js?v=y5c3';
-import {nfBoarThrustPose,nfBoarGait} from './field_v04.js?v=art16';
-import {enemyHitVisual,pickupVisual} from './three_y3b_feedback.js';
-import {makeFieldFx3D,makeTelegraphLayer} from './three_y3c_fx.js?v=art16';
-import {fieldTilePath,hazardPhase} from './field_rules_v011a.js';
+import {nfBoarThrustPose,nfBoarGait} from './field_v04.js?v=hl1';
+import {hearthEnemyPose,hearthHeroMotion,pickupVisual} from './three_y3b_feedback.js?v=hl1';
+import {makeFieldFx3D,makeTelegraphLayer} from './three_y3c_fx.js?v=hl1';
+import {fieldTilePath,hazardPhase} from './field_rules_v011a.js?v=hl1';
 const ANGLE=Math.PI*55/180, SINE=Math.sin(ANGLE), COS=Math.cos(ANGLE);
 export const FOREST_ZONES=Object.freeze({herb_path:'meadow',glow_mushroom:'glow',old_tree_edge:'roots',forest_garden:'garden',forest_secret:'glow',spore_gate:'roots',spore_roots:'roots'});
 export const SPRING_ZONES=Object.freeze({hot_spring_shallows:'spring',steam_crack:'steam',ember_edge:'ember',steam_lake:'oasis',spring_market:'spring',ember_gate:'ember',ember_side:'ember'});
@@ -135,7 +136,10 @@ function createForest(T){
   layoutSeed=landscapeSeed(f);landscape=makeLandscapeY5d(T,terrain,f,style,route,SINE);uniqueTerrain.push(...landscape.resources);
   element.dataset.landscape='y5d';for(const [k,v] of Object.entries(landscape.stats))element.dataset['landscape'+k[0].toUpperCase()+k.slice(1)]=String(v);
   // Hot spring/oasis obstacle basins are already rendered by the new layer.
-  if(!isSpring())(f.obstacles||[]).forEach((o,i)=>tree(terrain,o,i));
+  if(!isSpring())(f.obstacles||[]).forEach((o,i)=>{if(!o.coverKind)tree(terrain,o,i);});
+  const cover=makeHearthCover(T,f,SINE);
+  element.dataset.hearthCover=cover?.name||'';
+  if(cover){terrain.add(cover);uniqueTerrain.push(cover.geometry,cover.material);}
   // Only existing hazard cells: never introduce collision or an extra damage tile.
   for(const hz of f.hazards||[]){
    const p=group(terrain);place(p,hz.x+.5,hz.y+.5);
@@ -229,7 +233,7 @@ function createForest(T){
  },draw(canvas,f,t,w,h,cam,sx,sy,weatherId=null,id='a'){
   if(element.parentElement!==canvas.parentElement)canvas.parentElement.insertBefore(element,canvas);
   const rw=Math.max(1,Math.round(w*Math.min(devicePixelRatio||1,1.35))),rh=Math.max(1,Math.round(h*Math.min(devicePixelRatio||1,1.35)));if(rw!==lastW||rh!==lastH){renderer.setSize(rw,rh,false);lastW=rw;lastH=rh;}
-  const key=[f.worldW,f.worldH,f.biome?.zoneId,f.biome?.encounterSeed,f.segmentIndex,(f.obstacles||[]).map(o=>o.x+','+o.y).join(';')].join('|');if(key!==mapKey)rebuild(f,key);
+  const key=[f.worldW,f.worldH,f.biome?.zoneId,f.biome?.encounterSeed,f.biome?.hearthCover,f.segmentIndex,(f.obstacles||[]).map(o=>o.x+','+o.y).join(';')].join('|');if(key!==mapKey)rebuild(f,key);
   const v=y3CameraFrame(cam,w,h,sx,sy),pose=y3CameraPose(v,id),center=pose.center;projectionFrame=v;profileId=pose.id;camera=pose.fov?perspective:ortho;
   if(f.biome?.generation==='art16'){sun.target.position.set(center.x,0,center.z);sun.position.set(center.x-5,15,center.z-4);}else{sun.target.position.set(6,0,10);sun.position.set(-4,13,3);}
   if(pose.fov){camera.fov=pose.fov;camera.aspect=pose.aspect;}else{camera.left=-pose.halfW;camera.right=pose.halfW;camera.top=pose.halfH;camera.bottom=-pose.halfH;}
@@ -244,7 +248,17 @@ function createForest(T){
    v.dropMat.opacity=p.active?.85:p.warning?.48:0;for(const [j,o] of v.drops.entries()){const u=(j*.137+f.elapsed*2.6)%1,a=j*2.399;o.visible=p.active||p.warning;o.position.set(Math.cos(a)*u*.34,.06+Math.sin(Math.PI*u)*(p.active?.35+p.jet*.8:.13),Math.sin(a)*u*.34);o.scale.set(.022,.036+.035*(1-u),.022);}}
   for(const [i,o] of pools.entries()){o.scale.setScalar(.24+((t*.28+i*.17)%1)*.28);o.material.opacity=.45*(1-((t*.28+i*.17)%1));}
   sync(nodePool,(f.nodes||[]).filter(n=>!n.claimed),node,(p,n)=>{place(p,n.x,n.y);const v=pickupVisual(n,t),u=p.userData;u.item.position.y=v.bob;u.ring.material.opacity=v.opacity;u.outer.material.opacity=v.opacity*.30;u.outer.scale.setScalar(v.radius*(1.20+.06*Math.sin(t*3+n.x)));});
-  sync(enemyPool,(f.enemies||[]).filter(e=>e.hp>0||e.deathFx>0),enemy,(p,e)=>{place(p,e.x,e.y);const body=p.userData.body,v=enemyHitVisual(e);p.rotation.y=Math.atan2(f.pos.x-e.x,(f.pos.y-e.y)/SINE);body.position.y=e.moving?Math.abs(Math.sin(t*10+e.x))*.035:0;body.scale.set(v.sx,v.sy,v.sz);body.rotation.z=v.tilt*(e.hitResponse?.dx||1);const wind=e.warning>0?Math.max(0,Math.min(1,1-e.warning/(e.windupTotal||1))):0,rush=!!(e.ecologyRush||e.rush),stride=e.moving?Math.sin(t*(rush?19:9)+e.x):0;body.rotation.x=-v.tilt*(e.hitResponse?.dy||0)+(rush?.19:wind*.14);body.scale.y*=1-wind*.13;for(const [i,l] of p.userData.limbs.entries())l.rotation.x=stride*(i%3===0?1:-1)*(rush?.62:.33);for(const [i,l] of p.userData.wings.entries())l.rotation.z=(i===0?-1:1)*(e.moving?.25+Math.abs(stride)*.60:wind*.70);if(p.userData.skull)p.userData.skull.rotation.x=rush?.34:wind*.34;if(e.kind==='chicken')body.position.y+=Math.abs(stride)*.055+wind*.08;if(e.kind==='sporeling'||e.kind==='pepper')body.scale.x*=1+wind*.12;for(const m of p.userData.flashMats){m.emissive.set('#fff1c7');m.emissiveIntensity=v.flash*.85;}});
+  const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches||false;
+  sync(enemyPool,(f.enemies||[]).filter(e=>e.hp>0||e.deathFx>0),enemy,(p,e)=>{
+   place(p,e.x,e.y);
+   const {body,limbs,wings,skull,flashMats}=p.userData,v=hearthEnemyPose(e,f.pos,t,SINE);
+   p.rotation.y=v.yaw;body.position.y=reduced?0:v.bob;
+   body.scale.set(v.sx,v.sy,v.sz);body.rotation.set(v.pitch,0,reduced?0:v.roll);
+   for(const [i,l] of limbs.entries())l.rotation.x=v.stride*(i%3===0?1:-1)*(v.rush?.62:.33);
+   for(const [i,l] of wings.entries())l.rotation.set(v.claw,0,(i===0?-1:1)*v.spread);
+   if(skull)skull.rotation.x=v.head;
+   for(const m of flashMats){m.emissive.set('#fff1c7');m.emissiveIntensity=v.flash*(reduced?.27:.90);}
+  });
   const p=f.companion;companion.root.visible=p?.id==='raccoon';element.dataset.nfCompanion=companion.root.visible?'raccoon':p?.id==='boar'?'boar':'';
   if(companion.root.visible){place(companion.root,p.x,p.y);companion.update(t,{facing:y3Facing(p.facing),moving:p.moving,working:false});matePan.visible=!!p.swing;const a=p.swing;if(a){const u=a.time,rig=companion.rig;rig.arms[1].rotation.x=u<.22?-.25-1.9*(u/.22):u<.34?-2.15+2.9*((u-.22)/.12):.75*(1-Math.min(1,(u-.34)/.22));rig.arms[1].rotation.z=u<.22?.4:.65;rig.body.rotation.z=u<.22?-.14:.18*(1-Math.min(1,(u-.22)/.34));rig.body.rotation.x=u<.22?-.13:.22*(1-Math.min(1,(u-.22)/.34));}}else matePan.visible=false;
   const rescue=f.nfRescue,boarMate=p?.id==='boar'?p:null,boar=rescue||boarMate;rescuedBoar.root.visible=!!boar;element.dataset.nfRescue=rescue?.status||'';mateFork.visible=!!boarMate&&!rescue;element.dataset.nfBoarPhase='';element.dataset.nfBoarGripError='';element.dataset.nfBoarAxis='';element.dataset.nfBoarGait='';if(boar){
@@ -257,7 +271,20 @@ function createForest(T){
     mateFork.position.copy(rear);mateFork.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),axis);element.dataset.nfBoarPhase=pose.phase;const shaftDir=new T.Vector3(0,0,1).applyQuaternion(mateFork.quaternion);element.dataset.nfBoarGripError=String(front.clone().sub(mateFork.position).cross(shaftDir).length());element.dataset.nfBoarAxis=shaftDir.toArray().join(',');element.dataset.nfBoarExtension=String(pose.extension);
    }
   }
-  place(hero.root,f.pos.x,f.pos.y);const facing=y3Facing(f.facing);hero.update(t,{facing,moving:!!f.moving,working:false,carrying:false});const aim=f.weapon?.type==='GRILL'&&f.skillFx>0&&f.skillOrigin?.type==='GRILL'?{x:f.skillOrigin.dx,y:f.skillOrigin.dy}:f.attackFx?.ttl>0&&Number.isFinite(f.attackFx.dx)?{x:f.attackFx.dx,y:f.attackFx.dy}:f.facing;if(aim&&Math.hypot(aim.x,aim.y)>.01)hero.root.rotation.y=Math.atan2(aim.x,aim.y/SINE);const skill=skillMotion(f);if(skill?.type==='WOK')hero.root.rotation.y+=skill.spin;weaponRig.update(f,t);heroOcclusion.sync();element.dataset.heroOcclusion='depth-stencil';const nativeBlade=bladeTrail.draw(f,weaponRig);
+  place(hero.root,f.pos.x,f.pos.y);
+  const facing=y3Facing(f.facing),gaitTime=f.hearthStep&&f.moving?f.hearthStep.steps/2.8:t;
+  hero.update(gaitTime,{facing,moving:!!f.moving,working:false,carrying:false});
+  const aim=f.weapon?.type==='GRILL'&&f.skillFx>0&&f.skillOrigin?.type==='GRILL'?{x:f.skillOrigin.dx,y:f.skillOrigin.dy}:f.attackFx?.ttl>0&&Number.isFinite(f.attackFx.dx)?{x:f.attackFx.dx,y:f.attackFx.dy}:f.facing;
+  if(aim&&Math.hypot(aim.x,aim.y)>.01)hero.root.rotation.y=Math.atan2(aim.x,aim.y/SINE);
+  const skill=skillMotion(f);
+  if(skill?.type==='WOK')hero.root.rotation.y+=skill.spin;
+  weaponRig.update(f,gaitTime);
+  if(f.hearthStep&&!reduced){
+   const motion=hearthHeroMotion(f,hero.root.rotation.y);
+   hero.rig.body.rotation.x+=motion.lean;hero.rig.body.rotation.z+=motion.roll;
+   hero.rig.head.rotation.x+=motion.nod;
+  }
+  heroOcclusion.sync();element.dataset.heroOcclusion='depth-stencil';const nativeBlade=bladeTrail.draw(f,weaponRig);
   if(ambient){const dummy=ambientDummy;for(let i=0;i<32;i++){dummy.position.set(random(i*31)*f.worldW+Math.sin(t*.5+i)*.13,.22+random(i*23)*1.9+Math.sin(t*.7+i)*.08,(random(i*53)*f.worldH)/SINE+Math.cos(t*.4+i)*.14);dummy.updateMatrix();ambient.setMatrixAt(i,dummy.matrix);}ambient.instanceMatrix.needsUpdate=true;}
   const fork=weaponRig.forkWorld(),fluidFx=combatFx.draw(f,t,nativeBlade,fork,camera);element.dataset.fireVolume=String(fluidFx.volume);element.dataset.forkAxis=fork?fork.axis.toArray().join(','):'';element.dataset.forkTip=fork?fork.tip.toArray().join(','):'';element.dataset.forkAxial=fork?.locked?'1':'0';element.dataset.fluidCount=String(fluidFx.count);element.dataset.fluidKinds=fluidFx.kinds;element.dataset.forkPhase=fork?.phase||'idle';element.dataset.skillKind=skill?.type||'';const gripError=weaponRig.forkGripError();element.dataset.forkGripError=gripError==null?'':String(gripError);element.dataset.telegraphCount=String(telegraphs.draw(f,t));renderer.render(scene,camera);element.dataset.fieldDrawCalls=String(renderer.info.render.calls);element.dataset.fieldTriangles=String(renderer.info.render.triangles);document.documentElement.dataset.oddpotForest3d='active';
  },dispose(){disposed=true;element.remove();heroOcclusion.dispose();bladeTrail.dispose();combatFx.dispose();telegraphs.dispose();const geometries=new Set(),materials=new Set();scene.traverse(o=>{if(o.geometry)geometries.add(o.geometry);if(o.material)for(const m of Array.isArray(o.material)?o.material:[o.material])materials.add(m);});for(const g of geometries)g.dispose();for(const m of materials)m.dispose();for(const g of boxCache.values())g.dispose();for(const g of cylinderCache.values())g.dispose();for(const g of uniqueTerrain)g.dispose();for(const g of rocks)g.dispose();rockStone.dispose();rockShade.dispose();renderer.dispose();renderer.forceContextLoss();}};

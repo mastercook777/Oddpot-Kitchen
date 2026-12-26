@@ -1,15 +1,15 @@
 import {beginFieldHit,stepFieldHit,queueFieldImpact} from './field_hit_response_v011h.js?v=0.12.0-alpha.1';
-import {createEcologyEnemies,ecologyEngagedEnemies,stepEcologyEnemy} from './field_ecology_v011b2.js?v=art16';
-import {stepMiniBoss,stepBossZones} from './field_bosses_v011g.js';
+import {createEcologyEnemies,ecologyEngagedEnemies,stepEcologyEnemy} from './field_ecology_v011b2.js?v=hl1';
+import {stepMiniBoss,stepBossZones} from './field_bosses_v011g.js?v=hl1';
 // v0.4 real-time forest encounter. The underlying kitchen inventory remains
 // governed by engine.settleField; this file only mutates the expedition bag.
 import {ING} from './data.js?v=0.15.0-alpha.3';
 import {steamPulseStats,steamPulseTargets,startSteamMist,steamMistContains,stepSteamMist,STEAM_COMBAT} from './field_steam_v015e.js?v=0.15.0-alpha.5';
 import {fieldHarvestTargetSuffix} from './field_target_v012f.js?v=0.13.0-alpha.9';
 import {meleeProfile,meleeAttackWouldHit} from './field_combat_feedback_v084.js?v=0.8.4';
-import {clamp, rand, settleField,addFieldBag,resolveSpecialFieldEvent,nfBoarSpawn,nfBoarContact,nfBoarRescuePending} from './engine.js?v=art16';
-import {hazardPhase,fieldTilePath} from './field_rules_v011a.js';
-import {fieldEnemySpawnCandidates} from './field_world_v011b1.js?v=art16';
+import {clamp, rand, settleField,addFieldBag,resolveSpecialFieldEvent,nfBoarSpawn,nfBoarContact,nfBoarRescuePending} from './engine.js?v=hl1';
+import {hazardPhase,fieldTilePath,hearthCoverStop} from './field_rules_v011a.js?v=hl1';
+import {fieldEnemySpawnCandidates} from './field_world_v011b1.js?v=hl1';
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 export const FORK_FLAME={range:2.7,halfAngle:35*Math.PI/180,damage:2};
 export function inForkFlameCone(origin,facing,point,level=1){
@@ -26,6 +26,10 @@ export function startActionField(s){
  f.elapsed=0;f.harvestProgress=0;f.harvestNode=null;f.attackCd=0;f.skillCd??=0;f.damageCd=0;f.guardTime??=0;f.shieldCharge??=(f.weapon?.type==='WOK');f.shieldCooldown??=0;f.shieldFlash??=0;f.activeEvent=null;
  f.impactFx=[];f.combatJolt=0;f.skillOrigin=null;f.potBurst=null;f.steamMist=null;f.projectiles=[];f.playerProjectiles=[];f.attackFx=null;f.skillFx=0;f.hurtFx=0;f.hitFlash=0;f.hitShake=0;f.hitDir=null;f.popFx=[];f.facing={x:0,y:-1};f.moving=false;f.actionMessage='移动寻找食材。靠近目标会自动采集。';f.actionMessageTTL=4;
  const profile=f.biome||{},mix=profile.enemyMix||[f.region==='spring'?'pepper':'chicken'];
+ if(s.cb3Trial&&profile.hearthCover&&!f.legacyField){
+  f.hearthStep={trail:[],readyAt:0,steps:0};
+  f.actionMessage='主厨：跟红针，借掩体，擦身回气';f.actionMessageTTL=5;
+ }else delete f.hearthStep;
  const risk=/risk/.test(f.route),wave=f.segmentIndex||1;
  // Encounter composition, count and spawn rotate with the run seed and zone,
  // but dangerous branches always retain at least one hostile encounter.
@@ -107,6 +111,7 @@ function damageEnemy(s,e,amount=1,kind='wok',origin=s.field.pos){
  return true;
 }
 function clearLineOfFire(f,a,b){
+ if(hearthCoverStop(f,a,b)<=1)return false;
  const d=Math.hypot(a.x-b.x,a.y-b.y);
  for(let t=.20;t<d;t+=.18){
   const q={x:a.x+(b.x-a.x)*t/d,y:a.y+(b.y-a.y)*t/d};
@@ -238,6 +243,10 @@ function hurt(s,amount=1,source='enemy',attacker=null){
    if(parry)f.guardTime=0;
    else {f.shieldCharge=false;f.shieldCooldown=WOK_SHIELD_RECHARGE;}
    f.shieldFlash=.55;f.damageCd=.38;
+   if(f.hearthStep){
+    const dx=attacker.x-f.pos.x,dy=attacker.y-f.pos.y,d=Math.hypot(dx,dy)||1;
+    queueFieldImpact(f,{kind:'parry',x:f.pos.x,y:f.pos.y,dx:dx/d,dy:dy/d,strong:parry,ttl:.34,duration:.34});
+   }
    f.popFx??=[];f.popFx.push({x:f.pos.x,y:f.pos.y-.2,text:parry?'完美格挡!':'盾牌挡住!',ttl:.82,color:'#faffb8'});
    pushMsg(f,parry?'🛡️ 旋风斩格挡成功！':'🛡️ 锅盖自动抵挡！8 秒后恢复防护。');
    return true;
@@ -336,6 +345,71 @@ export function resolveFieldEvent(s,choice){const f=s.field;if(f?.nodes?.some(n=
  else return false;
  n.claimed=true;f.activeEvent=null;pushMsg(f,label);return true;
 }
+// A player must physically move out of a real hit in the last 200 ms.
+// No invulnerability, auto-dash, extra damage, or reward for sitting near
+// a warning. Store a small trace at simulation cadence, never wall time.
+function traceHearthStep(f,before,dt){
+ const h=f.hearthStep;
+ if(!h||!dt)return;
+ const trail=h.trail;
+ if(f.damageCd>0)trail.length=0;
+ while(trail.length&&f.elapsed-trail[0].t>.2)trail.shift();
+ if(h.fx&&(h.fx.ttl-=dt)<=0)delete h.fx;
+ const moved=dist(before,f.pos);
+ f.moving=moved>.00001;
+ h.steps+=moved;
+ if(!f.moving||f.damageCd>0||h.readyAt>f.elapsed)return;
+ if(!trail.length||f.elapsed-dt-trail.at(-1).t>=.025)trail.push({...before,t:f.elapsed-dt});
+}
+function offerHearthStep(f,source,wouldHit){
+ const h=f.hearthStep;
+ if(!h||h.pending||h.readyAt>f.elapsed||f.damageCd>0||f.finished||!h.trail.length)return false;
+ const last=h.trail.find(q=>dist(q,f.pos)>.09&&wouldHit(q)&&clearLineOfFire(f,source,q));
+ if(!last||!clearLineOfFire(f,source,f.pos))return false;
+ h.pending={x:last.x,y:last.y};
+ return true;
+}
+function resolveHearthStep(f){
+ const h=f.hearthStep;
+ if(!h?.pending)return;
+ const q=h.pending;delete h.pending;
+ // One resolution after *all* hits this frame, including multi-shot fans.
+ if(f.damageCd>0||f.finished)return;
+ const d=dist(f.pos,q)||1;
+ h.fx={x:f.pos.x,y:f.pos.y,dx:(f.pos.x-q.x)/d,dy:(f.pos.y-q.y)/d,ttl:.4,duration:.4};
+ h.readyAt=f.elapsed+1.4;h.trail.length=0;
+ const refund=Math.min(1,f.skillCd);
+ f.skillCd-=refund;
+ const text=!refund?'擦身！':!f.skillCd?'擦身 · 技能就绪':'擦身 · 回气 1 秒';
+ f.popFx.push({x:f.pos.x,y:f.pos.y-.49,text,ttl:.88,color:'#aeffdf'});
+}
+function stepHostileShots(s,dt){
+ const f=s.field;
+ for(const p of f.projectiles){
+  const before={x:p.x,y:p.y};
+  p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt;
+  const stop=hearthCoverStop(f,before,p);
+  if(stop<=1){
+   queueFieldImpact(f,{kind:'contact',x:before.x+p.vx*dt*stop,y:before.y+p.vy*dt*stop,
+    dx:0,dy:0,color:'#fff0cb',ttl:.15,duration:.15});
+   p.life=0;continue;
+  }
+  const radius=p.windSheet?.38:.28;
+  if(dist(f.pos,p)<radius){
+   p.life=0;hurt(s,1,p.source||'pepper',{x:p.ownerX??p.x,y:p.ownerY??p.y});
+   if(p.windSheet){
+    const speed=Math.hypot(p.vx,p.vy)||1,next={x:f.pos.x-p.vy/speed*.26*(p.side||1),y:f.pos.y+p.vx/speed*.26*(p.side||1)};
+    if(!blocked(f,next,.18)){f.pos=next;f.x=next.x;f.y=next.y;}
+   }
+  }else if(f.hearthStep&&!p.grazed&&p.life>0&&!blocked(f,p,0)){
+   // Only count a shot as it passes, not while the player retreats in
+   // front of it. Test the old location against the same collision disc.
+   const passed=(p.x-f.pos.x)*p.vx+(p.y-f.pos.y)*p.vy>=0;
+   if(passed&&offerHearthStep(f,p,q=>dist(q,p)<radius))p.grazed=true;
+  }
+ }
+ f.projectiles=f.projectiles.filter(p=>p.life>0&&!blocked(f,p,0));
+}
 export function stepActionField(s,axisX,axisY,dt){
  const f=s.field;if(s.phase!=='field'||!f?.action||f.finished||f.settled||f.activeEvent)return null;
  if(f.segmentStatus==='choice'||f.nfRescue?.status==='talking')return null;
@@ -370,7 +444,10 @@ export function stepActionField(s,axisX,axisY,dt){
  const beforeMove={...f.pos};
  if(len>.08){const px={x:f.pos.x+dx*speed*dt,y:f.pos.y};if(!blocked(f,px))f.pos.x=px.x;const py={x:f.pos.x,y:f.pos.y+dy*speed*dt};if(!blocked(f,py))f.pos.y=py.y;f.x=f.pos.x;f.y=f.pos.y;}
  if(f.ecologyStats&&len>.08&&(f.pos.x!==beforeMove.x||f.pos.y!==beforeMove.y))f.ecologyStats.movingSeconds+=dt;
+ traceHearthStep(f,beforeMove,dt);
  const engaged=ecologyEngagedEnemies(f);
+ const enemyActions={blocked,hurt:(amount,source,attacker)=>hurt(s,amount,source,attacker),
+  nearMiss:f.hearthStep?(e,wouldHit)=>offerHearthStep(f,e,wouldHit):null};
  if(!f.art16LeaderSeen&&f.enemies.some(e=>e.art16Leader&&engaged.has(e.id))){f.art16LeaderSeen=true;pushMsg(f,'主厨：是领地头领！注意它的攻击预警。');}
  let event=null;
  for(const e of f.enemies){
@@ -379,8 +456,8 @@ export function stepActionField(s,axisX,axisY,dt){
   e.cooldown-=dt;e.slowTime=Math.max(0,(e.slowTime||0)-dt);
   if(steamMistContains(f.steamMist,e))e.slowTime=Math.max(e.slowTime||0,STEAM_COMBAT.mistSlowTick);
   if(aiDt<=0){e.moving=false;continue;}
-  if(e.isBoss){stepMiniBoss(f,e,aiDt,{blocked,hurt:(amount,source,attacker)=>hurt(s,amount,source,attacker)});continue;}
-  if(e.brainVersion==='0.11-B2'){stepEcologyEnemy(f,e,aiDt,engaged.has(e.id),{blocked,hurt:(amount,source,attacker)=>hurt(s,amount,source,attacker)});continue;}
+  if(e.isBoss){stepMiniBoss(f,e,aiDt,enemyActions);continue;}
+  if(e.brainVersion==='0.11-B2'){stepEcologyEnemy(f,e,aiDt,engaged.has(e.id),enemyActions);continue;}
   const d=dist(f.pos,e);
   const profile=meleeProfile(e.kind),melee=!!profile;
 
@@ -427,7 +504,8 @@ export function stepActionField(s,axisX,axisY,dt){
   }}
  }
  stepBossZones(f,dt,(amount,source,attacker)=>hurt(s,amount,source,attacker));
- for(const p of f.projectiles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt;if(dist(f.pos,p)<(p.windSheet?.38:.28)){p.life=0;hurt(s,1,p.source||'pepper',{x:p.ownerX??p.x,y:p.ownerY??p.y});if(p.windSheet){const speed=Math.hypot(p.vx,p.vy)||1,next={x:f.pos.x-p.vy/speed*.26*(p.side||1),y:f.pos.y+p.vx/speed*.26*(p.side||1)};if(!blocked(f,next,.18)){f.pos=next;f.x=next.x;f.y=next.y;}}}}f.projectiles=f.projectiles.filter(p=>p.life>0&&!blocked(f,p,0));
+ stepHostileShots(s,dt);
+ resolveHearthStep(f);
  advancePlayerProjectiles(s,dt);advancePotBurst(s,dt);
  if(f.attackCd<=0){
   const isPot=f.weapon?.type==='POT',isFork=f.weapon?.type==='GRILL',isSteam=f.weapon?.type==='STEAM';

@@ -105,12 +105,18 @@ export function makeKitchenArt(T,{work,range,cook,mat,group,box,cyl,lathe,ring,m
  const rippleMat=new T.MeshBasicMaterial({color:'#ffdc99',transparent:true,opacity:.37,depthWrite:false});mats.add(rippleMat);
  const ripples=Array.from({length:6},()=>ring(fx,rippleMat,.20,.008,0));
  const fleckMat=mat('#ffd58b');fleckMat.emissive.set('#e67821');fleckMat.emissiveIntensity=.8;
- const flecks=Array.from({length:10},()=>mesh(fx,new T.OctahedronGeometry(.035,0),fleckMat,0,0,0));
+ const fleckGeo=new T.OctahedronGeometry(.035,0);
+ const flecks=Array.from({length:10},()=>mesh(fx,fleckGeo,fleckMat,0,0,0));
  const glow=new T.PointLight('#ff8c35',0,3.5,2);root.add(glow);glow.position.set(0,.40,1.7);
  const soupColor=new T.Color('#c79858'),reducedColor=new T.Color('#8c4824');
+ const oil=mat('#f4ad43',.17),bubbleGeo=new T.SphereGeometry(1,8,5);
+ oil.roughness=.24;
+ const beads=room?Array.from({length:10},()=>mesh(fx,bubbleGeo,oil,0,0,0)):[];
+ const listening=room?ring(fx,fleckMat,1.17,.012,.12):null;
+ const grillGlaze=mat('#a13719');grillGlaze.roughness=.19;
  function update(f,camera,soup,broth,ember,now){
   const active=!!f?.workbench;root.visible=fx.visible=active;if(!active)return;
-  const time=f.workbench.clock||0,lit=f.lit,smoke=f.type==='GRILL'&&f.smoke>0,vent=f.type==='STEAM'&&f.vent>0;
+  const time=f.reduced?0:f.hearth?f.t:f.workbench.clock||0,lit=f.lit,smoke=f.type==='GRILL'&&f.smoke>0,vent=f.type==='STEAM'&&f.vent>0;
   for(const [k,g] of Object.entries(props))g.visible=k===f.type;
   smokeM.uniforms.uTime.value=time;smokeM.uniforms.uTint.value.set(smoke?'#bcb2a0':f.type==='STEAM'?'#f9ead6':'#e8d4b2');smokeM.uniforms.uStrength.value=smoke?.61:vent?.72:f.type==='STEAM'?.47:.36;
   for(let i=0;i<wisps.length;i++){const o=wisps[i],q=(time*(f.type==='WOK'?.80:.43)+i*.137)%1,a=i*2.399;const surge=vent?1.3:smoke?1.12:1;o.visible=lit&&(f.type!=='STEAM'||vent||i<5);o.quaternion.copy(camera.quaternion);o.position.set(smoke?-.85+i*.21+q*.39:Math.cos(a)*(.18+q*.35),.66+q*.85*surge,smoke?f.workbench.z:Math.sin(a)*.26);o.scale.set((.24+q*.25)*surge,(.55+q*.65)*surge,1);}
@@ -121,6 +127,45 @@ export function makeKitchenArt(T,{work,range,cook,mat,group,box,cyl,lathe,ring,m
   broth.color.copy(soupColor).lerp(reducedColor,f.reduction<1?.72:0);broth.roughness=f.reduction<1?.27:.43;
   for(let i=0;i<ripples.length;i++){const o=ripples[i],q=(time*(f.action==='gentle'?1.8:.72)+i/6)%1,a=i*2.4;o.visible=lit&&f.type==='POT';o.position.set(f.action==='gentle'?0:Math.cos(a)*.43,soup.position.y+.026+i*.001,f.action==='gentle'?0:Math.sin(a)*.43);o.scale.setScalar(.22+q*(f.action==='gentle'?3.25:1.20));}
   for(let i=0;i<flecks.length;i++){const o=flecks[i],q=(time*2.1+i*.127)%1,a=i*2.4;o.visible=lit&&(f.type==='GRILL'||f.type==='WOK'&&['flip','toss'].includes(f.action));o.position.set(Math.cos(a)*(.31+q*.65),.37+Math.sin(q*Math.PI)*.65,Math.sin(a)*(.32+q*.48));o.scale.setScalar(.55+(1-q)*.45);o.rotation.z=time*3+i;}
+  if(!room)return;
+  listening.visible=lit&&!!f.focused;
+  listening.position.y=f.type==='GRILL'?.54:.12;
+  const aura=f.reduced?1:1+.035*Math.sin(time*6);
+  listening.scale.set(aura*(f.type==='GRILL'?1.35:1),aura,1);
+  const pot=f.type==='POT',brush=f.type==='GRILL'&&f.action==='brush';
+  const pulse=f.reduced?.5:f.beat;
+  if(f.hearth&&lit){
+   // Fan steam through the lifted edge, or pull it tight into the bamboo seam.
+   if(f.type==='STEAM'){
+    const sealed=f.action==='seal',spread=sealed?1-pulse*.60:1;
+    for(const [i,o] of wisps.entries()){
+     const q=(time*.55+i*.137)%1,a=i*2.399;
+     o.visible=vent||sealed||i<3;
+     o.position.set(Math.cos(a)*(.83+.12*q)*spread,.76+q*(vent?1.03:.49),vent?.6+.4*q:Math.sin(a)*.85*spread);
+    }
+   }
+   if(f.action==='reduce'){
+    broth.color.copy(soupColor).lerp(reducedColor,.72*(f.reduced?1:f.p));
+    for(const [i,o] of wisps.entries())o.scale.multiplyScalar(1+pulse*(.3+i%3*.15));
+   }
+   if(smoke)for(const o of wisps)o.scale.multiplyScalar(1+pulse*.47);
+  }
+  for(const [i,o] of beads.entries()){
+   o.visible=lit&&f.hearth&&(pot||brush||f.type==='WOK');
+   if(!o.visible)continue;
+   const q=(time*(pot?1.16:1.65)+i*.346)%1,a=i*2.399+(pot?.36:1.1)*time;
+   const r=pot?.42+.104*(i%4):.31+q*.43;
+   const size=(.016+.024*Math.sin(Math.PI*q))*(f.action==='reduce'?1.42:1);
+   o.material=brush?grillGlaze:oil;
+   if(brush){
+    o.position.set((i-4.5)*.186,.79-.37*q*q+f.workbench.lift,f.workbench.z-.09+i%3*.08);
+    o.scale.set(.027,.047,.027);
+   }else{
+    o.position.set(Math.cos(a)*r,pot?soup.position.y+.023+.016*Math.sin(q*Math.PI):
+     .14+.16*r+.28*pulse*Math.sin(q*Math.PI),Math.sin(a)*r);
+    o.scale.set(size*1.55,size*.76,size);
+   }
+  }
  }
  return {update};
 }

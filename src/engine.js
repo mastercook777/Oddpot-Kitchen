@@ -5,7 +5,7 @@ import {createCB3Staging,cb3MigrationCurrent,discardCB3Migration} from './cb3_fo
 export {cb3MigrationCurrent,discardCB3Migration};
 import {cb3MigrationPlan} from './cb3_migration_a1.js?v=cb3a1';
 import {resolveCBFormula,cbFormulaIngredientsAllowed} from './cooking_formulas_p1.js?v=cb2p1';
-import {judgeCooking} from './cooking_quality_r1.js?v=cb2r1e';
+import {judgeCooking} from './cooking_quality_r1.js?v=hl1';
 import {fieldHarvestTargetSuffix} from './field_target_v012f.js?v=0.13.0-alpha.9';
 import {craftedPrice} from './recipe_value_v013j.js';
 import {makeSpecialEncounterPlan,previewSpecialEncounter,SPECIAL_ENCOUNTER_KINDS} from './field_encounters_v011c.js?v=art16';
@@ -15,7 +15,7 @@ import {GRILL_LANES,grillPreview,evaluatePlacedGrill} from './grill_cooking_v014
 import {RECIPE_PROFILES} from './recipe_profiles_v063.js?v=0.13.0-alpha.9';
 import {generateBiomeMap,getFieldBiome} from './field_biomes_v081.js?v=0.13.0-alpha.9';
 import {makeFieldEncounterPlan,insertPlannedFieldEncounter} from './field_encounter_plan_v011b.js?v=art16';
-import {expandFieldMap} from './field_world_v011b1.js?v=art16';
+import {expandFieldMap} from './field_world_v011b1.js?v=hl1';
 import {newServiceHero,heroZone} from './walkable_restaurant_v07.js?v=y4d-ld02';
 import {CAMPAIGNS,CREW_GROWTH,CREW_XP_THRESHOLDS,ensureManagement,selectedCampaign,chooseCampaign,crewWage,ensureStaffProgress,setCrewDuty,crewPromotion,applyCrewPromotion,payroll,settleCrewExperience} from './restaurant_management_v012c.js?v=ld01';
 export {CAMPAIGNS,CREW_GROWTH,CREW_XP_THRESHOLDS,ensureManagement,selectedCampaign,chooseCampaign,crewWage,setCrewDuty,crewPromotion};
@@ -2111,6 +2111,7 @@ export function beginLiveResearch(s,ids,vessel='WOK'){
  const txn='live-research-'+s.cycle+'-'+s.day+'-'+s.step++;
  s.cook={mode:vessel==='GRILL'?'v014c-grill':'v063-live',context:'research',vessel,ids:[...ids],
    dropped:[],skewer:[],lane:null,actions:[],elapsed:0,live:false,txn,...((s.cbExperiment||formal)?{cbTiming:true}:{})};
+ if(formal)s.cook.hearthSpoon={enabled:false};
  s.lastCook=null;s.researchReceipt=false;return true;
 }
 export function threadGrillIngredient(s,id){
@@ -2166,6 +2167,7 @@ export function finishLiveResearch(s){
  if(cb){result.cbVerdict=judgeCooking(result,s.cbExperiment?.config.seed??s.seed,c.txn);result.sellable=result.cbVerdict.baseTier>0;result.status=result.cbVerdict.status;result.reason=result.cbVerdict.tip||result.culinaryReason;result.cbTxn=c.txn;}
  // Every attempted cook uses real resources, including failed recipes.
  if(!consume(s,c.ids,c.txn))return false;
+ if(formal&&c.hearthSpoon?.enabled)result.hearthSpoon={...c.hearthSpoon};
  s.cook=null;s.lastCook=result;s.researchReceipt=true;
  result.firstDiscovery=!s.recipes[result.recipeId];
  result.ingredientCost=c.ids.reduce((sum,id)=>sum+ING[id].cost,0);

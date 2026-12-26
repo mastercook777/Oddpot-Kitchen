@@ -22,12 +22,62 @@ function failure(result){
  if(!result.sellable||!ids.length||states.length!==ids.length)return {status:'料理失败',tip:'这锅料理还没有完成。'};
  return null;
 }
+ // Ingredient roles come from actual tags, not a recipe's preferred order.
+ const aromatic=d=>ING[d.id].tags.some(tag=>['香','辣','甜香','花香','酸','爆香'].includes(tag));
+
+// The guide and verdict share actual heat, contact, coverage and ingredient roles.
+// The guide only reads execution timing. Fusion after an action is judged at finish.
+function liveTiming(drops,actions,v,baseOnly,count,a){
+  const involved=drops.filter(d=>a.with?.includes(d.id)&&d.t<=a.t),prior=actions.filter(x=>x.t<a.t);
+  const ratios=involved.map(d=>liveHeatEvidence(d,a.t,prior,v,baseOnly).ratio);
+  const coverage=involved.length/count;
+  let timing=0;
+  // Timing is judged on physical contact before any button heat bonus.
+  // A short-lived aromatic must not make a barely heated main ingredient look ready.
+  if(v==='WOK'||v==='POT'){
+   const natural=involved.map(d=>liveHeatEvidence(d,a.t,[],v,baseOnly).ratio);
+   const window=a.type==='flip'?[.65,.20]:a.type==='toss'?[1.12,.26]:a.type==='gentle'?[.63,.20]:[1.12,.20];
+   // Each ingredient contributes by its culinary role. Aromatics are not judged as protein.
+   const structural=involved.filter(d=>!aromatic(d));
+   const focus=structural.length?structural:involved;
+   // Identify fast-cooking accompaniments relative to the slowest structural ingredient.
+   // Their useful technique stage is broader; do not reintroduce synchronized maturity.
+   const slowRate=Math.min(...focus.map(d=>liveHeatEvidence(d,d.t+1,[],v,baseOnly).ratio));
+   const secondary=d=>!aromatic(d)&&liveHeatEvidence(d,d.t+1,[],v,baseOnly).ratio>slowRate*1.45;
+   const weights=involved.map(d=>aromatic(d)&&structural.length?.32:secondary(d)?.55:1);
+   const grades=involved.map((d,i)=>{
+    const q=natural[i],age=Math.max(0,a.t-d.t);
+    const contact=smooth(age,v==='WOK'?.45:.55,v==='WOK'?1.55:1.85);
+    const effective=aromatic(d)&&structural.length?(.75+.25*peak(q,2.8,2.9))*smooth(q,0,.3):secondary(d)?peak(q,1.3,.72):peak(q,...window);
+    return contact*effective;
+   });
+   const core=focus.filter(d=>!secondary(d)).map(d=>liveHeatEvidence(d,a.t,[],v,baseOnly).ratio);
+   const readiness=smooth(mean(core),.12,a.type==='reduce'?.65:.40);
+   timing=readiness*grades.reduce((sum,q,i)=>sum+q*weights[i],0)/Math.max(.01,weights.reduce((a,b)=>a+b,0));
+
+  }
+  else if(baseOnly&&v==='STEAM'){const recent=involved.length?Math.min(...involved.map(d=>a.t-d.t)):0;const window=a.type==='seal'?[.62,.38]:[1.12,.40];timing=smooth(recent,.55,1.65)*smooth(Math.min(...ratios),.10,.38)*mean(ratios.map(q=>peak(q,...window)));}
+  else if(a.type==='seal')timing=1-smooth(mean(ratios),.60,1.6);
+  else if(a.type==='vent'){const seal=actions.find(x=>x.type==='seal');timing=seal?band(a.t-seal.t,2,8,2,5)*band(mean(ratios),.65,2.25,.65,1.4):0}
+  return {timing:timing*(.60+.40*coverage),early:involved.some(d=>a.t-d.t<1.25)||mean(ratios)<.35};
+}
+function grillTiming(ids,rate,a,remaining=1){
+   const longest=Math.max(...ids.map(id=>grillHeatBounds(id).low));
+   const readings=ids.map(id=>{const h=grillHeat(id,a.t,[],rate,true),{low}=grillHeatBounds(id);return {q:(h.front+h.back)/(2*low),fast:low<longest*.69}});
+   const window=a.type==='brush'?[1.05,.32]:[.66,.32];
+   const contact=smooth(a.t,.7,2.25);
+   const weights=readings.map(x=>x.fast?.35:1);
+   const effective=readings.map(x=>x.fast?peak(x.q,1.65,.95):peak(x.q,...window));
+   return contact*remaining*effective.reduce((n,q,i)=>n+q*weights[i],0)/weights.reduce((a,b)=>a+b,0);
+}
+export function hearthTiming(c,a){
+ if(c.vessel==='GRILL')return grillTiming(c.ids,c.rate,a);
+ return liveTiming(c.dropped,c.actions,c.vessel,true,c.ids.length,a).timing;
+}
 // Evaluate actions at their actual time, excluding the action itself from the heat reading.
 function liveEvidence(r){
  const drops=r.events,actions=r.actions||[],t=r.duration,v=r.vessel;
  const hs=drops.map(d=>liveHeatEvidence(d,t,actions,v,!!r.baseOnly));
- // Ingredient roles come from actual tags, not a recipe's preferred order.
- const aromatic=d=>ING[d.id].tags.some(tag=>['香','辣','甜香','花香','酸','爆香'].includes(tag));
  const texture=hs.map((h,i)=>{
   const p=clamp(Math.max((h.age-h.age/Math.max(1,h.ratio))/Math.max(.1,h.ageLimit-h.age/Math.max(1,h.ratio)),h.dense?(h.ratio-1)/2.4:0));
   // Aromatics can release flavor early; long stew exposure is not a texture defect by itself.
@@ -38,38 +88,8 @@ function liveEvidence(r){
  const together=Math.max(0,t-Math.max(...drops.map(d=>d.t)));
  const coordination=.35+.65*(1-Math.exp(-together/(v==='POT'?1.25:.85)));
  const grades=actions.map(a=>{
-  const involved=drops.filter(d=>a.with?.includes(d.id)&&d.t<=a.t),prior=actions.filter(x=>x.t<a.t);
-  const ratios=involved.map(d=>liveHeatEvidence(d,a.t,prior,v,!!r.baseOnly).ratio);
-  const coverage=involved.length/drops.length;
-  let timing=0;
-  // Timing is judged on physical contact before any button heat bonus.
-  // A short-lived aromatic must not make a barely heated main ingredient look ready.
-  if(v==='WOK'||v==='POT'){
-   const natural=involved.map(d=>liveHeatEvidence(d,a.t,[],v,!!r.baseOnly).ratio);
-   const window=a.type==='flip'?[.65,.20]:a.type==='toss'?[1.12,.26]:a.type==='gentle'?[.63,.20]:[1.12,.20];
-   // Each ingredient contributes by its culinary role. Aromatics are not judged as protein.
-   const structural=involved.filter(d=>!aromatic(d));
-   const focus=structural.length?structural:involved;
-   // Identify fast-cooking accompaniments relative to the slowest structural ingredient.
-   // Their useful technique stage is broader; do not reintroduce synchronized maturity.
-   const slowRate=Math.min(...focus.map(d=>liveHeatEvidence(d,d.t+1,[],v,!!r.baseOnly).ratio));
-   const secondary=d=>!aromatic(d)&&liveHeatEvidence(d,d.t+1,[],v,!!r.baseOnly).ratio>slowRate*1.45;
-   const weights=involved.map(d=>aromatic(d)&&structural.length?.32:secondary(d)?.55:1);
-   const grades=involved.map((d,i)=>{
-    const q=natural[i],age=Math.max(0,a.t-d.t);
-    const contact=smooth(age,v==='WOK'?.45:.55,v==='WOK'?1.55:1.85);
-    const effective=aromatic(d)&&structural.length?(.75+.25*peak(q,2.8,2.9))*smooth(q,0,.3):secondary(d)?peak(q,1.3,.72):peak(q,...window);
-    return contact*effective;
-   });
-   const core=focus.filter(d=>!secondary(d)).map(d=>liveHeatEvidence(d,a.t,[],v,!!r.baseOnly).ratio);
-   const readiness=smooth(mean(core),.12,a.type==='reduce'?.65:.40);
-   timing=readiness*grades.reduce((sum,q,i)=>sum+q*weights[i],0)/Math.max(.01,weights.reduce((a,b)=>a+b,0));
-
-  }
-  else if(r.baseOnly&&v==='STEAM'){const recent=involved.length?Math.min(...involved.map(d=>a.t-d.t)):0;const window=a.type==='seal'?[.62,.38]:[1.12,.40];timing=smooth(recent,.55,1.65)*smooth(Math.min(...ratios),.10,.38)*mean(ratios.map(q=>peak(q,...window)));}
-  else if(a.type==='seal')timing=1-smooth(mean(ratios),.60,1.6);
-  else if(a.type==='vent'){const seal=actions.find(x=>x.type==='seal');timing=seal?band(a.t-seal.t,2,8,2,5)*band(mean(ratios),.65,2.25,.65,1.4):0}
-  return {type:a.type,grade:clamp(timing*(.60+.40*coverage)*smooth(t-a.t,.12,v==='POT'?1.25:.85)),early:involved.some(d=>a.t-d.t<1.25)||mean(ratios)<.35,late:t-a.t<(v==='POT'?1.25:.85)};
+  const {timing,early}=liveTiming(drops,actions,v,!!r.baseOnly,drops.length,a);
+  return {type:a.type,grade:clamp(timing*smooth(t-a.t,.12,v==='POT'?1.25:.85)),early,late:t-a.t<(v==='POT'?1.25:.85)};
  });
  // A good technique is enough; optional extra technique is not a checklist.
  let tech=.12;
@@ -91,13 +111,7 @@ function grillEvidence(r){
  let tech=clamp(.14+.77*balance+.09*brushGrade);
  if(r.baseOnly){
   const grades=r.actions.filter(a=>['brush','smoke'].includes(a.type)).map(a=>{
-   const longest=Math.max(...r.ids.map(id=>grillHeatBounds(id).low));
-   const readings=r.ids.map(id=>{const h=grillHeat(id,a.t,[],r.facts.rate,true),{low}=grillHeatBounds(id);return {q:(h.front+h.back)/(2*low),fast:low<longest*.69}});
-   const window=a.type==='brush'?[1.05,.32]:[.66,.32];
-   const contact=smooth(a.t,.7,2.25),remaining=smooth(r.duration-a.t,.15,a.type==='brush'?1.15:1.65);
-   const weights=readings.map(x=>x.fast?.35:1);
-   const effective=readings.map(x=>x.fast?peak(x.q,1.65,.95):peak(x.q,...window));
-   return contact*remaining*effective.reduce((n,q,i)=>n+q*weights[i],0)/weights.reduce((a,b)=>a+b,0);
+   return grillTiming(r.ids,r.facts.rate,a,smooth(r.duration-a.t,.15,a.type==='brush'?1.15:1.65));
   });
   tech=grades.length?.12+.88*(.7*Math.max(...grades)+.3*mean(grades)):.12;
  }

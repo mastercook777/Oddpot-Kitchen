@@ -1,3 +1,4 @@
+import {fileURLToPath} from 'node:url';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -134,6 +135,6 @@ test('main H5 uses scene joystick, not enlarged chef/status words, with explicit
  assert.match(app,/activateWalkableSpecial\(game\)/);
  assert.match(html,/walkable_restaurant_v07\.css/);
  assert.match(css,/\.diner-float-stick/);
- const proc=spawnSync(process.execPath,['--check',new URL('../src/app.js',import.meta.url).pathname],{encoding:'utf8'});
+ const proc=spawnSync(process.execPath,['--check',fileURLToPath(new URL('../src/app.js',import.meta.url))],{encoding:'utf8'});
  assert.equal(proc.status,0,proc.stderr);
 });

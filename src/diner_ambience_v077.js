@@ -272,6 +272,15 @@ function speechCue(o,t,text,kind,priority,start,duration){
  return {id:o.id,tableId:o.tableId,seatId:o.seatId||0,text,kind,priority,
   reviewType:o.reviewType||null,phase:clampSpeech((t-start)/duration),elapsed:t-start};
 }
+// Indexed by the real order, so a reload cannot change or retrigger the toast.
+const hearthTeaVoices={
+ gardener:['这茶里有春天。','配着菜，真清甜。'],
+ adventurer:['暖得胡子都翘了！','这口茶解腻！'],
+ family:['慢慢喝，慢慢等。','小菌帽也想抿一口。'],
+ critic:['火候我再等等。','收尾倒是清爽。'],
+ stargazer:['等茶凉，再赶路。','像咬了颗星星。'],
+ regular:['咕噜，暖起来啦。','咕噜！好回甘。']
+};
 export function diningSpeechCue(o,t){
  if(!o||!Number.isFinite(t)||!Number.isInteger(o.tableId))return null;
  const v=speechPerson(o), mk=(words,key,kind,p,start,length)=>{
@@ -296,6 +305,10 @@ export function diningSpeechCue(o,t){
     mk(v.stockout,'stockout','upset',10,o.leftAt,2.5);
   }
   return mk(v.mismatch,'mismatch','upset',9,o.leftAt,2.5);
+ }
+ if(o.hearthTea&&speechWhen(t,o.hearthTea.t,2.4)&&(speechWaiting.has(o.status)||o.status==='flying'||o.status==='eating')){
+  const lines=hearthTeaVoices[o.segment]||hearthTeaVoices.regular;
+  return speechCue(o,t,lines[o.hearthTea.kind==='pair'?1:0],'tea',8,o.hearthTea.t,2.4);
  }
  if(o.status==='eating'&&speechWhen(t,o.landedAt,1.8))
   return mk(v.eat,'eat','eating',7,o.landedAt,1.8);

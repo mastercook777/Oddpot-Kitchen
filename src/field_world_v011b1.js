@@ -1,6 +1,6 @@
 // v0.11-B1: expand freshly generated 9x11 ecology maps without migrating
 // already-running 0.11-A/B0 saves. All simulation entities share tile space.
-import {fieldTilePath} from './field_rules_v011a.js';
+import {fieldTilePath} from './field_rules_v011a.js?v=hl1';
 const seedNext=n=>(Math.imul(1664525,n>>>0)+1013904223)>>>0;
 const worldKey=(x,y)=>x+','+y;
 const worldTileX=x=>Math.max(1,Math.min(10,Math.round(x*1.29+.2)));
@@ -106,6 +106,55 @@ export function fieldEnemySpawnCandidates(f,seed,count=4){
 // already-running expeditions keep their original geometry.
 const art16Hash=n=>{let h=n>>>0;h=Math.imul(h^(h>>>16),0x21f0aaad);h=Math.imul(h^(h>>>15),0x735a2d97);return (h^(h>>>15))>>>0;};
 const art16TileDist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+
+// Silhouettes are authored in cells; a gap in a formation is a walkable tile.
+// Replace part of the old scatter budget, never pile extra rocks on top.
+const HEARTH_FORMATIONS=[
+ [[-1,0],[0,0],[1,0]],                    // fallen trunk
+ [[-1,0],[0,0],[0,1]],                    // hooked blind corner
+ [[-2,0],[-1,0],[1,0],[2,0]],             // centre passage
+ [[-1,-1],[-1,0],[1,0],[1,1]]             // staggered channel
+];
+function placeHearthCover(map,sites,entropy,checkpoints,reserved){
+ const {style}=map.biome;
+ const kind=({glow:'fungus',roots:'fungus',spring:'quartz',oasis:'quartz',steam:'quartz',ember:'cinder'})[style]||'timber';
+ const cell=(x,y)=>worldKey(x,y);
+ const free=new Set(sites.map(p=>cell(p.x,p.y)));
+ const byDistance=(p,a)=>Math.hypot(p.x+.5-a.x,p.y+.5-a.y);
+ const guard=map.nodes.find(n=>n.type==='danger')||map.nodes.at(-1);
+ const far=guard?{x:guard.x+.5,y:guard.y+.5}:map.bossSpawn;
+ const target=checkpoints[map.nodes.findIndex(n=>n.key==='target')];
+ const away=p=>map.obstacles.every(o=>art16TileDist(o,p)>1.05);
+ let added=0;
+ for(let group=0;group<2;group++){
+  const anchor=group?far:map.spawn,shape=(entropy+group*3)%4;
+  const score=p=>Math.abs(byDistance(p,anchor)-(group?2.6:3.4))+p.score/4294967296*1.7;
+  const candidates=[...sites].sort((a,b)=>score(a)-score(b));
+  for(const p of candidates){
+   const turn=p.score&1,s=(p.score&2)?1:-1;
+   const batch=HEARTH_FORMATIONS[shape].map(([a,b])=>({
+    x:p.x+(turn?b*s:a),y:p.y+(turn?a:b*s),coverKind:kind,coverGroup:group
+   }));
+   if(!batch.every(q=>free.has(cell(q.x,q.y))&&!reserved.has(cell(q.x,q.y))&&away(q)))continue;
+   // Preserve both entrances to a channel and leave the inner corner open.
+   if(shape>=2&&(!away(p)||![-1,1].every(d=>free.has(cell(p.x+(turn?d:0),p.y+(turn?0:d))))))continue;
+   const trial={...map,obstacles:map.obstacles.concat(batch)};
+   if(checkpoints.some(c=>!fieldTilePath(trial,map.spawn,c,{avoidHazards:true}).length))continue;
+   if(target&&fieldTilePath(trial,map.spawn,target,{avoidHazards:true}).length>12)continue;
+   for(const q of batch){
+    // Bit mask stores joined ends in E/S/W/N order; the *same* ends
+    // extend the projectile collider and connect the rendered pieces.
+    q.joins=0;
+    for(const [dx,dy,bit] of [[1,0,1],[0,1,2],[-1,0,4],[0,-1,8]])
+     if(batch.some(r=>r.x===q.x+dx&&r.y===q.y+dy))q.joins|=bit;
+   }
+   if(shape>=2)for(const d of [-1,0,1])reserved.add(cell(p.x+(turn?d:0),p.y+(turn?0:d)));
+   map.obstacles=trial.obstacles;added+=batch.length;break;
+  }
+ }
+ map.biome.hearthCover=kind;
+ return added;
+}
 export function art16ExpandFieldMap(source,seed=0){
  const w=14,h=19,entropy=art16Hash((seed||0)^source.biome.encounterSeed),layout=entropy%4;
  const tile=p=>({x:Math.max(1,Math.min(w-2,Math.round(p.x*1.5+.25))),y:Math.max(1,Math.min(h-2,Math.round(p.y*1.65+.25)))});
@@ -135,19 +184,23 @@ export function art16ExpandFieldMap(source,seed=0){
   if(!p)return expandFieldMap(source,seed,false);
   map.nodes.push({...node,x:p.x,y:p.y});occupied.add(worldKey(p.x,p.y));
  }
- const candidates=[];
+ const candidates=[],coverSites=[];
  for(let y=2;y<h-2;y++)for(let x=1;x<w-1;x++){
   const c={x:x+.5,y:y+.5};
   if(occupied.has(worldKey(x,y))||art16TileDist(c,map.spawn)<2.5||art16TileDist(c,map.bossSpawn)<2.3)continue;
   if(map.nodes.some(n=>art16TileDist(n,{x,y})<1.4))continue;
   const pattern=layout===0?(x<=4||x>=10):layout===1?(y%6<=2):layout===2?(x<=4&&y<11||x>=8&&y>7):(Math.abs(x-(w/2+Math.sin(y*.5)*2.8))<2.4);
-  if(pattern)candidates.push({x,y,score:art16Hash(entropy+x*33113+y*19391+17)});
+  const site={x,y,score:art16Hash(entropy+x*33113+y*19391+17)};
+  coverSites.push(site);
+  if(pattern)candidates.push(site);
  }
  candidates.sort((a,b)=>a.score-b.score);
  const checkpoints=[...map.nodes.map(n=>({x:n.x+.5,y:n.y+.5})),map.bossSpawn],target=map.nodes.find(n=>n.key==='target');
- let added=0;
+ const reserved=new Set();
+ let added=placeHearthCover(map,coverSites,entropy,checkpoints,reserved);
  for(const p of candidates){
   if(added>=9+layout)break;
+  if(reserved.has(worldKey(p.x,p.y)))continue;
   if(map.obstacles.some(o=>art16TileDist(o,p)<1.05))continue;
   const trial={...map,obstacles:[...map.obstacles,{x:p.x,y:p.y}]};
   if(checkpoints.some(c=>!fieldTilePath(trial,map.spawn,c,{avoidHazards:true}).length))continue;
