@@ -28,7 +28,7 @@ html[data-hearth] #app .ui2-shell.t3b-hearthcraft{
  --hl-oak:repeating-linear-gradient(177deg,#ffe1a108 0 1px,transparent 1px 6px),linear-gradient(#784b35,#492e27);
  --hl-glaze:linear-gradient(160deg,#467561,#295449 50%,#1e423b);
  --hl-glaze-dark:linear-gradient(#29584e,#183d36);
- --hl-glaze-gold:linear-gradient(#ffe59b,#f8c262 52%,#eba34c 53%,#f1b458);
+ --hl-glaze-gold:linear-gradient(155deg,#f8e6b0 0%,#e5bb76 34%,#c08b45 100%);
  --hl-paper:radial-gradient(ellipse at 40% 0,#fff5cf,#f3d79f);
  font-variant-numeric:tabular-nums;
 }
@@ -136,7 +136,8 @@ html[data-hearth] #app .t3b-hearthcraft .nf-panel .nf-chapter strong{font-weight
  html[data-hearth] #app .ui2-shell.t3b-hearthcraft .t3a-prop.t3-tool{transition:filter .12s,box-shadow .12s}
 }
 @keyframes hl-pop{from{opacity:0;scale:.94}to{opacity:1;scale:1}}
-@keyframes hl-settle{from{translate:0 6px;opacity:.58}to{translate:none;opacity:1}}
+@keyframes hl-settle{from{opacity:.58}to{opacity:1}}
+html[data-hearth] #app .t3b-hearthcraft .cb3-result-actions button.primary{min-height:46px!important}
 
 @media(max-width:365px){
  html[data-hearth] #app .ui2-shell.t3b-hearthcraft .t3a-prop.t3-tool:is(.t3-primary,.ui2-gold){font-size:13px!important;gap:2px!important;padding-inline:3px!important}

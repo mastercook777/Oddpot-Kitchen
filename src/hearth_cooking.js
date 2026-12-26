@@ -126,7 +126,7 @@ export function hearthCookReview(r){
  const beats=hearthBeats({vessel:r.vessel,ids:r.ids,dropped:r.events,actions:r.actions,lane:r.facts?.lane},r.duration);
  const steps=r.actions.map(a=>{
   const beat=beats.find(b=>b.type===a.type);
-  return beat?'<span data-moment="'+beat.kind+'">'+a.t.toFixed(1)+'s '+beat.name+' · '+beat.label+'</span>':'';
+  return beat?'<span data-moment="'+beat.kind+'">'+a.t.toFixed(1)+'s '+beat.name+' · '+(beat.kind==='gold'?'时机':'')+beat.label+'</span>':'';
  }).join('');
  const quality=r.cbVerdict?.baseTier;
  return '<div class="hl-review"><b>'+hearthSpoonIcon+'铜勺手记</b><small>'+(quality?'基础品质 · '+['','普通','良好','优秀'][quality]:'未成菜')+'</small>'+

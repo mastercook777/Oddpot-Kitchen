@@ -1,4 +1,28 @@
-import {makeArtShrub,makeArtRock,makeOrganicCanopy} from './three_y5d_landscape.js?v=hl1';
+// Distant orchard LOD. Each lobe has a raised spine and two folded halves;
+// the skirting leaf tips descend to the roots so no backing rock is needed.
+// Instance count matters here: the orchard can show 150 separate crowns.
+function gardenCrown(T,n,radius,height){
+ const positions=[],colors=[],indices=[];
+ const vertex=(a,r,y,c)=>{
+  positions.push(Math.cos(a)*radius*r,y*height,Math.sin(a)*radius*r);
+  const shade=new T.Color(c);
+  colors.push(shade.r,shade.g,shade.b);
+ };
+ vertex(0,0,.86,'#91bc56');
+ for(let i=0;i<n;i++){
+  const a=i*2*Math.PI/n,b=a+Math.PI/n;
+  vertex(a,.73,-.18+.08*Math.sin(i*4),'#416b37');
+  vertex(b,.66,.40+.10*Math.cos(i*2),i%2?'#78ac46':'#67983d');
+  vertex(b,1.05+.08*Math.cos(i*4),-.69+.16*Math.sin(i*3),'#2f5939');
+  const left=1+i*3,ridge=left+1,tip=left+2,right=1+((i+1)%n)*3;
+  indices.push(0,ridge,left,0,right,ridge,ridge,tip,left,ridge,right,tip);
+ }
+ const shape=new T.BufferGeometry();
+ shape.setAttribute('position',new T.Float32BufferAttribute(positions,3));
+ shape.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+ shape.setIndex(indices);shape.computeVertexNormals();
+ return shape;
+}
 
 // A sheltered orchard behind the inn, and two beds framing the front path.
 // Out of bounds for all actors. The roof trim sits on the existing ridge.
@@ -6,11 +30,11 @@ import {makeArtShrub,makeArtRock,makeOrganicCanopy} from './three_y5d_landscape.
 export function makeHearthGarden(T,parent){
  const floor=-.445,draw=new T.Object3D(),batches=new Map();
  const solid=new T.MeshStandardMaterial({roughness:.93,flatShading:true});
- const leaves=new T.MeshStandardMaterial({roughness:1,side:T.DoubleSide,vertexColors:true});
+ const leaves=new T.MeshStandardMaterial({roughness:1,side:T.DoubleSide,vertexColors:true,flatShading:true});
  const glass=new T.MeshStandardMaterial({roughness:.4,emissive:0xff982f});
- const box=new T.BoxGeometry(1,1,1),stone=makeArtRock(T,1),tuft=makeArtShrub(T,2);
- const crown=makeOrganicCanopy(T,2,true),petal=new T.IcosahedronGeometry(1,0);
- const lamp=new T.CylinderGeometry(.84,1,1,8),bulbs=[],shadows=[];
+ const box=new T.BoxGeometry(1,1,1),stone=new T.IcosahedronGeometry(1,0),tuft=gardenCrown(T,4,.85,.60);
+ const crown=gardenCrown(T,7,1.12,1),petal=new T.TetrahedronGeometry(1,0);
+ const lamp=new T.CylinderGeometry(.84,1,1,6),bulbs=[],shadows=[];
  function place(shape,color,x,y,z,w,h,d,angle=0,roll=0){
   if(!batches.has(shape))batches.set(shape,[]);
   draw.rotation.set(0,angle,roll);draw.position.set(x,y,z);draw.scale.set(w,h,d);draw.updateMatrix();
@@ -28,15 +52,13 @@ export function makeHearthGarden(T,parent){
  }
  function border(x,z,r,i){
   shadows.push([x,z,r*1.95,r*1.64]);
-  place(stone,'#617350',x,floor+.045,z,.72*r,.28*r,.62*r,i*1.17);
   place(tuft,i%2?'#d6e2ab':'#b6dbb5',x,floor+.30*r,z,r,r*.90,r,i*2.4);
   if(i%3===1)return;
-  for(let j=0;j<4;j++){
+  for(let j=0;j<3;j++){
    const a=j*2.4+i;
    const px=x+.33*r*Math.cos(a),pz=z+.29*r*Math.sin(a);
-   const py=floor+(.60+.15*Math.cos(i+j))*r;
-   place(box,'#809747',px,(py+floor)/2,pz,.032,py-floor,.032);
-   place(petal,['#ffa359','#dca2be','#fff2b1','#c5b0ed'][i%4],px,py,pz,.114*r,.11*r,.11*r,a);
+   const py=floor+(.57+.05*Math.cos(i+j))*r;
+   place(petal,['#ffa359','#dca2be','#fff2b1','#c5b0ed'][i%4],px,py,pz,.15*r,.15*r,.15*r,a);
   }
  }
  for(let i=0;i<9;i++)boughs(-3+2.22*i,-10.2+Math.sin(i*2.2),1.39+i%3*.11,i);
@@ -45,7 +67,6 @@ export function makeHearthGarden(T,parent){
  for(let i=0;i<10;i++){
   const x=-3.1+1.8*i;
   place(box,'#7c512e',x,floor+.59,-3.45,.18,1.18,.18);
-  place(box,'#c4965c',x,floor+1.2,-3.45,.24,.08,.24);
   if(i<9)for(const y of [.4,.83])place(box,'#b88a58',x+.9,floor+y,-3.45,1.73,.125,.09);
  }
  for(const sign of [-1,1]){
@@ -70,7 +91,7 @@ export function makeHearthGarden(T,parent){
  for(let i=0;i<28;i++){
   const x=-.11+i*.378;
   place(box,['#c57644','#bf6138','#aa5034'][i%3],x,3.197,.91,.36,.07,.84);
-  place(box,'#cf7549',x,3.24,1.26,.37,.12,.13);
+  if(i%4===0)place(box,'#cf7549',x+.567,3.24,1.26,1.50,.12,.13);
  }
  // Two existing porch sconces, two garden lights and a low string over the fence.
  function light(x,y,z,r){

@@ -12,6 +12,10 @@ test('Diner garden is batched and adds no lights or shadow casters, steam resets
  assert.ok(garden.bulbs.length>=8);
  assert.ok(room.children.length<=10);
  assert.ok(room.children.every(m=>m.isInstancedMesh&&!m.castShadow&&m.geometry.attributes.position.array.every(Number.isFinite)));
+ // Count submitted triangles, including every attached instance. A single
+ // batch can otherwise hide a six-figure cost on software and phone GPUs.
+ const triangles=room.children.reduce((sum,m)=>sum+m.count*(m.geometry.index??m.geometry.attributes.position).count/3,0);
+ assert.ok(triangles>0&&triangles<=7000,`garden geometry: ${triangles} triangles`);
  const air=makeServiceAir(T,room),points=room.getObjectByName('hearth-air');
  air.steam(3,1,5,.5);air.add(1,2,2,1,.8);air.finish(640,3);
  assert.equal(points.geometry.drawRange.count,3);assert.ok(points.visible);
