@@ -1,4 +1,4 @@
-import {makeBodyTurn,profile} from './three_character_form.js?v=art27';
+import {makeBodyTurn,makeFootwork,profile} from './three_character_form.js?v=art28';
 
 // Only rigid pieces sharing a joint are painted into the same vertex buffer.
 // Eyes, eyelights, cap, fabric ties and all six arm pivots remain independent.
@@ -277,58 +277,42 @@ export function makeHearthChef(T,rounded){
  }
  for(const j of joints)bakeJoint(T,j,soft);
 
- const turn=makeBodyTurn();
- let distance=0,lastX,lastZ,lastTime,lastId,walkAmount=0;
+ const turn=makeBodyTurn(),stepFeet=makeFootwork(root,legs);
  function update(t,s){
-  const heading=turn(t,s);
-  root.rotation.y=heading;
   const moving=!!s.moving,working=s.working&&!s.carrying;
-  const dt=t-lastTime;
-  const diner=s.hearth&&s.id!=null;
-  // The field solves its own feet. In the restaurant, count the actual floor
-  // travelled in local units so the walk cadence follows changes in speed.
-  const fresh=lastId!==s.id||lastTime==null||dt<0||dt>.3;
-  if(fresh)distance=0;
-  const movingAmount=moving?1:0;
-  walkAmount=fresh||!diner?movingAmount:
-    walkAmount+(movingAmount-walkAmount)*Math.min(1,dt*13);
-  lastId=s.id;
-  if(diner&&moving&&!fresh&&dt>0){
-   const travelled=Math.hypot(root.position.x-lastX,root.position.z-lastZ)/root.scale.x;
-   if(travelled<1.4)distance+=travelled;
-  }
-  lastX=root.position.x;lastZ=root.position.z;lastTime=t;
-  const phase=diner?-distance*Math.PI/.305:11*t;
-  const step=Math.sin(phase)*walkAmount,weight=Math.cos(phase)*walkAmount;
+  const floor=s.hearth&&s.id!=null?stepFeet(t,s):null;
+  if(!floor)root.rotation.y=turn(t,s);
+  const phase=floor?.phase??11*t,walk=floor?.weight??(moving?1:0);
+  const step=Math.sin(phase)*walk,weight=Math.cos(phase)*walk;
   const idle=!moving&&!working&&!s.carrying&&!s.calm;
-  const bob=idle?Math.sin(t*2.08)*.008:Math.abs(step)*.027;
-  body.position.y=bob;
-  body.rotation.set(working?.14:.069*walkAmount,0,-weight*.031+(working?Math.sin(t*5)*.04:0));
+  const lead=floor?.lead??0;
+  const wave=s.calm?0:walk,breath=idle?(1-walk)*Math.sin(t*2.08):0;
+  // The body takes the weight over the supporting leg. The cap and scarf
+  // trail the shoulder, while the eyes lead the turn towards the next task.
+  body.position.y=.007*breath+wave*step*step*(s.carrying?.011:.025);
+  body.rotation.set(working?.14:.069*wave,.21*lead-.043*step*wave,
+   .045*weight*wave-.052*lead+(working&&!s.calm?Math.sin(t*5)*.04:0));
   const blink=idle?Math.max(0,1-Math.abs(((t+1.2)%4.3)-2.15)*11):0;
   for(const {eye,glint} of eyes){
    eye.scale.y=.036*(1-.90*blink);glint.visible=blink<.47;
   }
-  head.rotation.set(working?.12:idle?-.093+.024*Math.sin(t*1.7):-.065,
-   idle?.12*Math.sin(t*.88):0,weight*.021);
-  scarf.rotation.x=moving?-.35+.078*step:s.calm?0:.04*Math.sin(t*2);
-  scarf.rotation.z=.18*weight;
-  pouch.rotation.z=-.14-.08*step;
+  head.rotation.set(working?.12:-.071+wave*.021*Math.sin(phase*2-.9)+(idle?.018*Math.sin(t*1.7):0),
+   lead*.58+(idle?.12*(1-walk)*Math.sin(t*.88):0),-.032*wave*weight+.045*lead);
+  scarf.rotation.x=-.31*wave+.086*wave*Math.sin(phase-.43)+(s.calm?0:.04*Math.sin(t*2));
+  scarf.rotation.z=.16*wave*weight-.22*lead;
+  pouch.rotation.z=-.14-.09*wave*Math.sin(phase-.65)+.16*lead;
   for(let i=0;i<2;i++){
    const k=i?1:-1;
-   ribbons[i].rotation.x=-.035+(moving?.17*Math.sin(phase-.9*i):0);
+   ribbons[i].rotation.x=-.035+.17*wave*Math.sin(phase-.9*i)-.08*lead;
    const swing=k*step,foot=legs[i];
-   // In service, let the supporting shoe move back exactly as far as
-   // the root advances, then return it in a smooth arc under the knee.
-   const u=(distance/.305+i+.5)%2;
-   const shift=diner?walkAmount*.305*(u<=1?.5-u:(u-1)**2*(5-2*u)-.5):0;
-   const pitch=diner?-Math.asin(shift/.303):swing*.47;
-   // Match the bottom of the scaled shoe, raising only the free foot.
-   const c=Math.cos(pitch),d=Math.sin(pitch);
-   const lift=diner?walkAmount*(u<=1?0:Math.sin(Math.PI*u)**2):Math.max(0,-k*weight)**2;
-   foot.position.y=.265*c+.045*d+Math.hypot(.09*c,.17*d)+.061*lift+.005*(1-walkAmount);
-   foot.position.z=diner?shift+.045-.045*c+.265*d:0;foot.rotation.x=pitch;
-   arms[i].rotation.set(s.carrying?-1.05:working?-.75+Math.sin(t*7+i*1.5)*.38:-swing*.34,0,s.carrying?-k*.23:k*.19);
-   elbows[i].rotation.set(0,0,0);grips[i].rotation.set(0,0,0);
+   if(!floor){
+    const pitch=swing*.47,c=Math.cos(pitch),d=Math.sin(pitch);
+    const lift=Math.max(0,-k*weight)**2;
+    foot.position.set(k*.125,.265*c+.045*d+Math.hypot(.09*c,.17*d)+.061*lift+.005*(1-walk),0);
+    foot.rotation.x=pitch;
+   }
+   arms[i].rotation.set(s.carrying?-1.05:working?-.75+Math.sin(t*7+i*1.5)*.38:-swing*.39,0,s.carrying?-k*.23:k*.19);
+   elbows[i].rotation.set(-.13*wave*(1+.72*swing),0,0);grips[i].rotation.set(0,0,0);
   }
  }
  return {root,rig:{body,head,arms,elbows,grips,legs},update};

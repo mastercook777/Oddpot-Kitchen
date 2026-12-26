@@ -1,5 +1,5 @@
-import {makeHearthChef} from './three_hearth_chef.js?v=art27';
-import {makeBodyTurn} from './three_character_form.js?v=art27';
+import {makeHearthChef} from './three_hearth_chef.js?v=art28';
+import {makeBodyTurn,makeFootwork} from './three_character_form.js?v=art28';
 
 export function makeChefY2(T,rounded,signature=true){
  if(signature)return makeHearthChef(T,rounded);
@@ -38,9 +38,11 @@ export function makeChefY2(T,rounded,signature=true){
  lathe(head,fold,[[0,0],[.27,0],[.30,.035],[.29,.105],[.265,.13],[0,.13]],0,.18,0);
  lathe(head,hat,[[0,0],[.255,0],[.31,.07],[.32,.16],[.27,.25],[.15,.29],[0,.3]],0,.26,0);
  for(let i=0;i<5;i++){const a=i*Math.PI*2/5;ell(head,hat,Math.cos(a)*.15,.46,Math.sin(a)*.14,.18,.16,.17);}ell(head,hat,0,.52,0,.18,.15,.18);
- const turn=makeBodyTurn();
+ const turn=makeBodyTurn(),walk=makeFootwork(root,legs);
  return {root,rig:{body,head,arms,elbows,grips,legs},update(t,s){
-  root.rotation.y=turn(t,s);
-  const a=s.moving?Math.sin(t*11):0,work=s.working&&!s.carrying;body.position.y=s.moving?Math.abs(a)*.035:Math.sin(t*2.1)*.008;body.rotation.z=a*.035+(work?Math.sin(t*5)*.04:0);body.rotation.x=s.moving?.075:work?.14:0;head.rotation.z=-a*.025;head.rotation.x=work?.12:0;
-  for(let i=0;i<2;i++){const k=i?1:-1;legs[i].rotation.x=k*a*.47;arms[i].rotation.x=s.carrying?-1.05:work?-.75+Math.sin(t*7+i*1.5)*.38:-k*a*.34;arms[i].rotation.z=s.carrying?-k*.23:k*.19;}}};
+  const floor=s.hearth&&s.id!=null?walk(t,s):null;
+  if(!floor)root.rotation.y=turn(t,s);
+  head.rotation.y=(floor?.lead??0)*.57;
+  const a=floor?.swing??(s.moving?Math.sin(t*11):0),work=s.working&&!s.carrying;body.position.y=s.calm?0:s.moving?Math.abs(a)*.035:Math.sin(t*2.1)*.008;body.rotation.z=s.calm?0:a*.035+(work?Math.sin(t*5)*.04:0);body.rotation.x=s.moving?.075:work?.14:0;head.rotation.z=-a*.025;head.rotation.x=work?.12:0;
+  for(let i=0;i<2;i++){const k=i?1:-1;if(!floor)legs[i].rotation.x=k*a*.47;arms[i].rotation.x=s.carrying?-1.05:work?-.75+Math.sin(t*7+i*1.5)*.38:-k*a*.34;arms[i].rotation.z=s.carrying?-k*.23:k*.19;}}};
 }

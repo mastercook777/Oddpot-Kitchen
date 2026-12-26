@@ -207,3 +207,50 @@ html[data-hearth] #app .hl-supper button:disabled{opacity:.68}
  background:#281b14c4;padding:3px 7px;font:600 11px/1.35 system-ui;color:#ffebbf
 }
 @media(max-height:520px){#app .outfit-room:not([hidden]){height:125px;max-width:255px}}
+
+/* Street orders: use the same copper, ink and rice paper as the kitchen. */
+#app .street-invite,#app .street-page .street-tool {
+ width:100%;border:1px solid #b68a4f;box-shadow:inset 0 0 0 3px #ffffff16;
+ display:flex;align-items:center;justify-content:space-between;text-align:left;
+ gap:6px;background:linear-gradient(108deg,#25574c,#193b35);color:#fff1c9;
+ padding:10px 12px;min-height:54px;border-radius:10px;margin:8px 0;white-space:normal;
+}
+#app .street-invite b,#app .street-page b,#app .street-note b{font-size:15px;letter-spacing:.04em;color:inherit}
+#app .street-invite small,#app .street-page .street-tool small {display:block;color:#f3ddaf;font-size:12px;line-height:1.5;margin-top:2px}
+#app .street-invite strong,#app .street-tool strong{flex:none;font-size:13px;color:#ffda91}
+#app .street-page {color:#422a1c;line-height:1.5}
+#app .street-page h3 {font-size:15px;margin:16px 0 6px;color:#284938}
+#app .street-page p {font-size:13px;line-height:1.55;margin:4px 0 7px}
+#app .street-letter {background:#f9eccd;padding:12px 14px 7px;border:1px solid #b9905c;border-left:5px solid #a54c35;border-radius:4px 12px 12px 4px;margin:0 0 10px}
+#app .street-letter b {color:#85402c}
+#app .street-job,#app .street-note {display:block;text-align:left;background:#f8e7c3;color:#442c1d;border:1px solid #bd925e;border-radius:10px;margin:9px 0;padding:11px 13px;box-shadow:0 2px 0 #60421e1a}
+#app .street-job.current {padding:14px;background:#fbf0d1;border-color:#617549}
+#app .street-job header {display:flex;align-items:center;justify-content:space-between;gap:6px;color:#224939}
+#app .street-job small,#app .street-note small {display:block;font-size:12px;line-height:1.55;color:#735029}
+#app .street-page button {color:#ffeac3;font-size:13px;font-weight:700;padding:6px 14px;min-height:40px;border-radius:8px;border:1px solid #8e6226;background:#285546;margin-top:7px;touch-action:manipulation}
+#app .street-page .street-tool[aria-pressed=true] {border:2px solid #ffcf73;outline:1px solid #815b22}
+#app .street-page .street-retire {background:none;border:0;padding:3px;color:#78482d;text-decoration:underline}
+#app .street-dishes {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#app .street-dishes button {padding:4px 1px;background:#edd3a2;color:#4c2d18;font-size:12px;display:grid;justify-items:center;align-content:start}
+#app .street-dishes .art22d-thumb {height:56px;width:56px}
+#app .street-seals{display:inline-flex;flex:none;gap:5px;vertical-align:middle}
+#app .street-seals i {display:grid;place-items:center;width:24px;height:24px;font:700 13px/1 serif;transform:rotate(-8deg);color:#86603c;background:#f2e2bf;border-radius:6px;border:1px dashed currentColor}
+#app .street-seals .sealed {border:3px double #ffebba;background:#ae432b;color:#fff8dd}
+#app .street-note .street-seals {float:right}
+#app .street-note small {clear:both;margin-top:5px}
+#app .street-note {flex:none;overflow-wrap:anywhere}
+
+/* Near the spring entrance the player spawns in the bottom quarter. */
+@media (max-height:650px) and (max-width:460px){
+ html[data-hearth] #app .t3b-hearthcraft .action-forest #field-action-notice {
+  top:106px!important;bottom:auto!important;left:50%!important;
+  width:max-content!important;max-width:calc(100% - 24px)!important;
+  font-size:12px!important;padding:5px 9px!important;
+ }
+}
+
+#app .judge-shelf{padding:10px 12px;background:#f9e6bf;color:#58371e;border:1px solid #b57a4c;border-left:4px solid #a9412b;border-radius:8px;margin:9px 0;font-size:13px;line-height:1.5}
+#app .judge-shelf b{color:#933925;display:block}
+#app .judge-shelf button{display:block;width:100%;background:#973b25;color:#fff1c9;border:1px solid #762e16;border-radius:7px;font-size:13px;padding:6px;min-height:40px;margin-top:7px}
+#app .judge-shelf button[aria-pressed=true]{background:#225141;border-color:#1f4637}
+#app .judge-shelf button:disabled{background:#e4c899;border-color:#bba06c;color:#674226;opacity:1}

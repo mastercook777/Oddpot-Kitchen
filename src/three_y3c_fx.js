@@ -3,7 +3,7 @@ import {makeSkillFluidLayer} from './three_y5c2_fluid_fx.js?v=y5c2';
 // Native 3D effects derived only from authoritative simulation state.
 const clamp=x=>Math.max(0,Math.min(1,x));
 import {meleeProfile,meleeWindupProgress} from './field_combat_feedback_v084.js?v=0.8.4';
-import {hazardPhase,hearthCoverStop,hearthMeleePivot} from './field_rules_v011a.js?v=hl3';
+import {hazardPhase,hearthCoverStop,hearthMeleePivot} from './field_rules_v011a.js?v=hl4';
 const polar=(p,r,a)=>({x:p.x+r*Math.cos(a),y:p.y+r*Math.sin(a)});
 const direction=(a,b)=>Math.atan2(b.y-a.y,b.x-a.x);
 const valid=p=>Number.isFinite(p?.x)&&Number.isFinite(p?.y);
@@ -28,6 +28,12 @@ export function fieldTelegraphs3D(f){
     if(b.kind==='burst')circle(b.aim,.8,q,c,'bossBurst');
     else if(b.kind==='charge')lane(b.origin,b.end,1.2,q,c,'bossCharge');
     else if(b.kind==='fan'||b.kind==='ring'){const spread=b.kind==='ring'?Array.from({length:7},(_,i)=>(i+1)*Math.PI/4):e.kind==='boss_spore'?[-.55,0,.55]:[-.27,0,.27];for(const d of spread)lane(polar(b.origin,.38,t+d),polar(b.origin,1.5,t+d),.09,q,c,'aim');}
+   }else if(e.ecologyAttack?.kind==='salvo'){
+    const shot=e.ecologyAttack;
+    for(const ray of shot.lanes)lane(shot.origin,ray.end,2*shot.radius,q,'#ff6e35','salvo');
+   }else if(e.ecologyAttack?.kind==='bloom'||e.ecologyAttack?.kind==='dive'){
+    const pin=e.ecologyAttack;
+    circle(pin.end,pin.radius,q,pin.kind==='bloom'?'#d57bff':'#ff8036',pin.kind);
    }else if(e.ecologyAttack?.end&&e.kind==='boar')lane(e.ecologyAttack.origin,e.ecologyAttack.end,.96,q,'#ff9c64','charge');
    else if(e.ecologyAttack?.kind==='art16_fan'){for(const d of [-.27,0,.27])lane(origin,polar(origin,3.2,a+d),.12,q,'#e6b9ff','aim');}
    else if(p){
@@ -44,7 +50,7 @@ export function fieldTelegraphs3D(f){
  return out;
 }
 // Soft world-space energy: exact simulation footprint, no solid flat polygon.
-export function telegraphVisual(d){const active=['strike','hazardActive','activeZone'].includes(d.kind),lane=['charge','bossCharge','aim'].includes(d.kind);return {active,lane,progress:clamp(d.q||0),height:d.kind==='strike'?.32:lane?.11:.065};}
+export function telegraphVisual(d){const active=['strike','hazardActive','activeZone'].includes(d.kind),lane=['charge','bossCharge','aim','salvo'].includes(d.kind);return {active,lane,progress:clamp(d.q||0),height:d.kind==='strike'?.32:lane?.11:.065};}
 export function makeTelegraphLayer(T,scene,sine){
  const root=new T.Group(),pool=[];scene.add(root);
  const arrowGeo=new T.ConeGeometry(.105,.34,3);arrowGeo.rotateX(Math.PI/2);
@@ -95,9 +101,15 @@ export function fieldFx3D(f){
   else if(type==='WOK'||type==='POT')add('wave',o.x,o.y,{r:type==='WOK'? .3+(1-q)*1.55:.22+(1-q)*.45,alpha:q,h:.12,color:type==='WOK'?'#ffe0a0':'#d0efd0'});
  }
  if(f.steamMist?.ttl>0){const m=f.steamMist;add('mist',m.x,m.y,{r:m.radius,alpha:Math.min(.75,m.ttl),h:.12,color:'#c2e6d8'});}
- for(const z of f.projectiles||[])add('orb',z.x,z.y,{alpha:1,h:.28,color:z.source==='spore'?'#c7a4f1':'#ff9d4c',r:.12,dx:z.vx||0,dy:z.vy||0});
+ for(const z of f.projectiles||[])add('orb',z.x,z.y,{alpha:1,h:.28,color:z.source==='spore'?'#c7a4f1':z.salvoRadius?'#ff722d':'#ff9d4c',r:z.salvoRadius?.17:.12,dx:z.vx||0,dy:z.vy||0});
  for(const z of f.playerProjectiles||[]){const q=clamp(z.time/z.duration);add('orb',z.x,z.y,{alpha:1,h:.30+Math.sin(q*Math.PI)*.48,color:z.empowered?'#d8f5ac':'#eab577',r:z.empowered?.22:.16,dx:(z.targetX-z.fromX)||0,dy:(z.targetY-z.fromY)||0});}
  for(const enemy of f.enemies||[]){
+  if(enemy.hp>0&&enemy.warning>0&&enemy.ecologyAttack?.kind==='bloom'){
+   const shot=enemy.ecologyAttack,p=clamp(1-enemy.warning/.78),lift=Math.sin(Math.PI*p);
+   const h=.13+.70*(1-p)+(globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches?0:.66*lift);
+   add('orb',shot.origin.x+(shot.end.x-shot.origin.x)*p,shot.origin.y+(shot.end.y-shot.origin.y)*p,
+    {h,r:.095+.082*lift,alpha:p?1:.66,color:'#efb8ff',dx:shot.dx,dy:shot.dy});
+  }
   if(enemy.hp>0&&enemy.stagger?.open){
    const remain=clamp(enemy.stagger.ttl/enemy.stagger.duration);
    add('wave',enemy.x,enemy.y,{r:.45,alpha:Math.min(.72,remain*4),h:.055,color:'#ffc75d'});
@@ -107,6 +119,10 @@ export function fieldFx3D(f){
  if(slip?.ttl>0)add('sidestep',slip.x,slip.y,{dx:slip.dx,dy:slip.dy,r:.55,alpha:clamp(slip.ttl/slip.duration),h:.095,color:'#99ffdf'});
  for(const z of f.impactFx||[]){
   const q=clamp(z.ttl/(z.duration||.2));if(q<=0)continue;
+  if(z.kind==='bloom'){
+   add('burst',z.x,z.y,{h:.08,r:z.radius*Math.min(1,.52+2.3*(1-q)),alpha:q,color:z.color});
+   continue;
+  }
   if(z.kind==='parry'){
    add('parry',z.x,z.y,{dx:z.dx,dy:z.dy,r:z.strong?.79:.61,alpha:q,h:.33,color:z.strong?'#ffec85':'#aff1ff'});
    continue;

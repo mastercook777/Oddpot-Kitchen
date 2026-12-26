@@ -1,4 +1,4 @@
-import {nfStoryJoinCrew,nfProgressive,nfPrepRecommendation,nfFieldCompanionAvailable,nfBoarEscort,nfBoarJoin,ldCrewProfile,resolveLDLife,REGULAR_GUESTS,LD_CREW,nfMarketNextEncounter,nfMarketMeet,NF04D_MARKET_ORDER,firstStarAvailable,totalBusinessDay} from './engine.js?v=nf10b';
+import {nfStoryJoinCrew,nfProgressive,nfPrepRecommendation,nfFieldCompanionAvailable,nfBoarEscort,nfBoarJoin,ldCrewProfile,resolveLDLife,REGULAR_GUESTS,LD_CREW,nfMarketNextEncounter,nfMarketMeet,NF04D_MARKET_ORDER,firstStarAvailable,totalBusinessDay} from './engine.js?v=hl4';
 // Narrative presentation is not an alternative transaction engine.
 // All eight scenes are grounded in the already available Living Days offer.
 const NF01_VOICES=Object.freeze({
@@ -192,8 +192,8 @@ const NF03_EVENTS=Object.freeze([
   '今天先去晨露森林。采集路线比较安稳，狩猎路线则有机会找到更多肉类。先从这两条里选一条吧！',
   '还得挑一件顺手的厨具当武器。选好路线和装备，再按正式出发。']),
  nfLesson('field',s=>s.phase==='field'&&!!s.field?.action&&!s.field.settled&&s.field.segmentIndex===1,s=>[
-  '呼……好久没来林子里了！师傅不只教我做菜，还教过我怎么带着厨具在野外保护自己。',
-  '拖动摇杆就能走路，靠近食材会自动采集，遇到怪物会自动攻击。右下角的厨具技能快亮时，提前按一下就能接着出招！',
+  s.field.hearthStep?.cadence?'师傅说过，在野外得看脚下！避开扑啄和孢雾，趁它们冒金星时再出手。':'呼……好久没来林子里了！师傅不只教我做菜，还教过我怎么带着厨具在野外保护自己。',
+  '拖动摇杆就能走路，靠近食材停留一小会，等它装进背包。遇到怪物会自动攻击。右下角的厨具技能快亮时，提前按一下就能接着出招！',
   s.field.hearthStep?.borrowRush?'牛角一低就往旁边闪，让它撞上倒木或孢怪。冒金星时追上去，第一下打得重！跟红针找目标，想回店随时都能走。':s.field.hearthStep?'跟着红针，借倒木挡飞弹。擦身躲过一击，厨具就能快一秒回气！':'拿到想要的食材就能回店，也可以继续深入。可别把背包塞满才想起回家！']),
  nfLesson('research',s=>s.phase==='research'&&!s.cook&&!s.researchReceipt,s=>[
   s.field?.settled?(s.field.reason==='faint'?'刚才真险！还好仓库里的食材没丢，今晚仍然能开门。':Object.values(s.field.winnings||{}).some(n=>n>0)?'新鲜食材带回来了！师傅说，食材到了厨房才算真正开始冒险。':'今天没带回新食材，先用库存也能做菜。'):'今天先用库里的食材吧，不一定每天都要去冒险。',

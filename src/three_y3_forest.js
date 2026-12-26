@@ -1,20 +1,21 @@
 import {makeIngredientArt,ART20_INGREDIENT_IDS} from './ingredient_art_art20.js?v=cb3-art20';
 import {makeLD02Weather} from './three_ld02_weather.js?v=cb3-ld02d';
-import {createFieldEnemyModel} from './three_y3_enemy_models.js?v=art23-hl3';
-import {makeHearthCover} from './three_hearth_cover.js?v=hl3';
+import {createFieldEnemyModel} from './three_y3_enemy_models.js?v=art23-hl4';
+import {makeHearthCover} from './three_hearth_cover.js?v=hl4';
+import {makeTrailLandmark} from './three_art28_landmarks.js?v=hl4';
 import {createRecovery,sharedThree,visibleHost} from './three_y6a_recovery.js?v=art21-r170';
-import {makeLandscapeY5d,landscapeSeed,makeOrganicCanopy,makeArtRock,makeArtShrub,makeNeedleCanopy,vegetationKind} from './three_y5d_landscape.js?v=hl3';
+import {makeLandscapeY5d,landscapeSeed,makeOrganicCanopy,makeArtRock,makeArtShrub,makeNeedleCanopy,vegetationKind} from './three_y5d_landscape.js?v=hl4';
 // Y3a: read-only 3D forest. No physics, inventory or combat simulation.
 import {roundedFactory} from './three_y1_models.js?v=y1';
-import {makeLivingCrew} from './three_ld01_crew.js?v=nf04d2-hl3';
-import {makeChefY2} from './three_y2b_chef.js?v=z2c12-nf04d4-hl3';
+import {makeLivingCrew} from './three_ld01_crew.js?v=nf04d2-hl4';
+import {makeChefY2} from './three_y2b_chef.js?v=z2c12-nf04d4-hl4';
 import {makeBladeTrail} from './three_y3d_trail.js?v=y5c3';
-import {createWeaponRig} from './three_y3b_weapon_pose.js?v=z2c4-nf04d4-hl3';
-import {skillMotion,applyArm,hearthFooting,hearthEncounterPose} from './three_y3d_pose.js?v=y5c3-hl3';
-import {nfBoarThrustPose,nfBoarGait} from './field_v04.js?v=hl3';
-import {hearthEnemyPose,hearthHeroMotion,pickupVisual} from './three_y3b_feedback.js?v=hl3';
-import {makeFieldFx3D,makeTelegraphLayer} from './three_y3c_fx.js?v=hl3';
-import {fieldTilePath,hazardPhase} from './field_rules_v011a.js?v=hl3';
+import {createWeaponRig} from './three_y3b_weapon_pose.js?v=z2c4-nf04d4-hl4';
+import {skillMotion,applyArm,hearthFooting,hearthEncounterPose} from './three_y3d_pose.js?v=y5c3-hl4';
+import {nfBoarThrustPose,nfBoarGait} from './field_v04.js?v=hl4';
+import {hearthEnemyPose,hearthHeroMotion,pickupVisual} from './three_y3b_feedback.js?v=hl4';
+import {makeFieldFx3D,makeTelegraphLayer} from './three_y3c_fx.js?v=hl4';
+import {fieldTilePath,hazardPhase} from './field_rules_v011a.js?v=hl4';
 const ANGLE=Math.PI*55/180, SINE=Math.sin(ANGLE), COS=Math.cos(ANGLE);
 export const FOREST_ZONES=Object.freeze({herb_path:'meadow',glow_mushroom:'glow',old_tree_edge:'roots',forest_garden:'garden',forest_secret:'glow',spore_gate:'roots',spore_roots:'roots'});
 export const SPRING_ZONES=Object.freeze({hot_spring_shallows:'spring',steam_crack:'steam',ember_edge:'ember',steam_lake:'oasis',spring_market:'spring',ember_gate:'ember',ember_side:'ember'});
@@ -128,6 +129,7 @@ function createForest(T){
   for(let j=0;j<3;j++){const a=j*2.399+i;const x=Math.cos(a)*.26,z=Math.sin(a)*.26;ball(p,moss,x,.075,z,.14,.045,.12,false);}
   treeCrowns.push({crown,x:o.x+.5,y:o.y+.5,h});
  }
+ let landmark=null;
  function rebuild(f,key){if(terrain)scene.remove(terrain);for(const r of uniqueTerrain)r.dispose();uniqueTerrain=[];terrain=group(scene);treeCrowns=[];vents=[];pools=[];mapKey=key;
   style=field3DTheme(f)||'meadow';theme=THEMES[style];zone=f.biome?.zoneId||'herb_path';scene.background.set(theme.sky);sun.color.set(theme.light);hemi.color.set(style==='glow'||style==='oasis'?'#c7f2eb':style==='ember'?'#ffd5b3':'#f0ead1');leaves.forEach((m,i)=>m.color.set(theme.leaf[i]));grasses.forEach((m,i)=>m.color.set(theme.grass[i]));element.dataset.biome=zone;element.dataset.theme=style;element.dataset.region=isSpring()?'spring':'forest';
   meadowCanopies=[];meadowLeaf=[];shrubGeo=null;if(!isSpring()){meadowCanopies=[0,1,2].map(v=>makeOrganicCanopy(T,v,false,style));meadowLeaf=[0,1,2].map(()=>new T.MeshStandardMaterial({color:'#ffffff',vertexColors:true,roughness:.90,side:T.DoubleSide}));shrubGeo=makeArtShrub(T,0,style);needleGeo=makeNeedleCanopy(T,0,false);uniqueTerrain.push(...meadowCanopies,...meadowLeaf,shrubGeo,needleGeo);}
@@ -137,8 +139,11 @@ function createForest(T){
   element.dataset.landscape='y5d';for(const [k,v] of Object.entries(landscape.stats))element.dataset['landscape'+k[0].toUpperCase()+k.slice(1)]=String(v);
   // Hot spring/oasis obstacle basins are already rendered by the new layer.
   if(!isSpring())(f.obstacles||[]).forEach((o,i)=>{if(!o.coverKind)tree(terrain,o,i);});
-  const cover=makeHearthCover(T,f,SINE);
-  element.dataset.hearthCover=cover?.name||'';
+  landmark=makeTrailLandmark(T,terrain,f,SINE);
+  element.dataset.landmark=landmark?.kind||'';
+  if(landmark)for(const o of landmark.parts)uniqueTerrain.push(o.geometry,o.material);
+  const cover=makeHearthCover(T,landmark?{...f,obstacles:f.obstacles.filter(o=>!o.landmark)}:f,SINE);
+  element.dataset.hearthCover=cover?.name||(landmark?'hearth-cover-'+f.biome.hearthCover:'');
   if(cover){terrain.add(cover);uniqueTerrain.push(cover.geometry,cover.material);}
   // Only existing hazard cells: never introduce collision or an extra damage tile.
   for(const hz of f.hazards||[]){
@@ -233,7 +238,7 @@ function createForest(T){
  },draw(canvas,f,t,w,h,cam,sx,sy,weatherId=null,id='a'){
   if(element.parentElement!==canvas.parentElement)canvas.parentElement.insertBefore(element,canvas);
   const rw=Math.max(1,Math.round(w*Math.min(devicePixelRatio||1,1.35))),rh=Math.max(1,Math.round(h*Math.min(devicePixelRatio||1,1.35)));if(rw!==lastW||rh!==lastH){renderer.setSize(rw,rh,false);lastW=rw;lastH=rh;}
-  const key=[f.worldW,f.worldH,f.biome?.zoneId,f.biome?.encounterSeed,f.biome?.hearthCover,f.segmentIndex,(f.obstacles||[]).map(o=>o.x+','+o.y).join(';')].join('|');if(key!==mapKey)rebuild(f,key);
+  const key=[f.worldW,f.worldH,f.biome?.zoneId,f.biome?.encounterSeed,f.biome?.hearthCover,f.segmentIndex,(f.obstacles||[]).map(o=>o.x+','+o.y+(o.landmark||'')).join(';')].join('|');if(key!==mapKey)rebuild(f,key);
   const v=y3CameraFrame(cam,w,h,sx,sy),pose=y3CameraPose(v,id),center=pose.center;projectionFrame=v;profileId=pose.id;camera=pose.fov?perspective:ortho;
   if(f.biome?.generation==='art16'){sun.target.position.set(center.x,0,center.z);sun.position.set(center.x-5,15,center.z-4);}else{sun.target.position.set(6,0,10);sun.position.set(-4,13,3);}
   if(pose.fov){camera.fov=pose.fov;camera.aspect=pose.aspect;}else{camera.left=-pose.halfW;camera.right=pose.halfW;camera.top=pose.halfH;camera.bottom=-pose.halfH;}
@@ -261,6 +266,7 @@ function createForest(T){
   for(const [i,o] of pools.entries()){o.scale.setScalar(.24+((t*.28+i*.17)%1)*.28);o.material.opacity=.45*(1-((t*.28+i*.17)%1));}
   sync(nodePool,(f.nodes||[]).filter(n=>!n.claimed),node,(p,n)=>{place(p,n.x,n.y);const v=pickupVisual(n,t),u=p.userData;u.item.position.y=v.bob;u.ring.material.opacity=v.opacity;u.outer.material.opacity=v.opacity*.30;u.outer.scale.setScalar(v.radius*(1.20+.06*Math.sin(t*3+n.x)));});
   const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches||false;
+  landmark?.update(t,reduced);
   sync(enemyPool,(f.enemies||[]).filter(e=>e.hp>0||e.deathFx>0),enemy,(p,e)=>{
    place(p,e.x,e.y);
    const {body,limbs,wings,skull,flashMats}=p.userData,v=hearthEncounterPose(hearthEnemyPose(e,f.pos,t,SINE),e,SINE,reduced);
@@ -296,13 +302,13 @@ function createForest(T){
   const gait=f.hearthStep?hearthFooting(f,bearing,SINE):null;
   const gaitTime=gait?.walking?gait.time:t;
   hero.root.scale.setScalar(gait?.82:.72);
-  hero.update(gaitTime,{facing,moving:!!f.moving,working:false,carrying:false});
+  hero.update(gaitTime,{facing,moving:!!f.moving,working:false,carrying:false,calm:reduced});
   hero.root.rotation.y=gait?.root??bearing;
   if(skill?.type==='WOK'&&!reduced)hero.root.rotation.y+=skill.spin;
   if(gait)for(const [j,leg] of hero.rig.legs.entries()){
    const foot=gait.feet[j];leg.position.y=foot.height;leg.position.z=foot.z;leg.rotation.x=foot.pitch;
   }
-  weaponRig.update(f,gaitTime);
+  weaponRig.update(f,gaitTime,t,reduced,gait);
   if(f.hearthStep&&!reduced){
    const motion=hearthHeroMotion(f,bearing);
    hero.rig.body.rotation.x+=motion.lean;hero.rig.body.rotation.z+=motion.roll;

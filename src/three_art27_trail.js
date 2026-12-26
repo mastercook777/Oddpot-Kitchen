@@ -1,4 +1,4 @@
-import {carving,workshopRandom} from './three_artisan.js?v=hl3';
+import {carving,workshopRandom} from './three_artisan.js?v=hl4';
 
 // World-aligned, shadow-receiving ground pigment. All marks are formed once,
 // in the segment's own coordinates. No marks add collision or obscure a pickup.
@@ -28,6 +28,16 @@ export function trailPigment(T,f,style,seed,pad,route){
  }
  for(const o of f.obstacles||[]){
   const x=o.x+.5,y=o.y+.5;
+  if(o.landmark){
+   // A washed bank around the mill, kiln ash or mycelium under the caps.
+   // The contact shadow follows the actual sill, without darkening its exit.
+   const edge=style==='ember'?'#612b2e91':stone?'#55878f75':dusk?'#29327184':'#74532d75';
+   patch(x-.14,y+.17,1.03,1.21,edge,.3);
+   for(const [bit,dx,dy] of [[1,1,0],[2,0,1],[4,-1,0],[8,0,-1]])if(o.thresholds&bit){
+    patch(x+dx,y+dy,.68,.64,'#4a312292');
+    for(const k of [-1,0,1])fleck(x+dx+k*.256*dy,y+dy+.036+k*.256*dx,.39,.124,'#553f3455',dx?0:Math.PI/2);
+   }
+  }
   patch(x+.14,y+.09,1.16,.8,stone?'#553b36ce':'#284c3bcf',.29);
   patch(x-.15,y,.66,.62,'#3321369c');
   if(stone){
@@ -83,6 +93,9 @@ export function growTrail(T,parent,f,style,seed,sine){
  const low=night?'#196a6f':'#407630',high=night?'#5fcbc1':'#9fbb3a';
  for(const o of f.obstacles||[]){
   const cx=o.x+.5,cy=o.y+.5,cz=cy/sine;
+  // Keep machinery and pools legible: no crystal clusters growing
+  // through the pipes, trough or the steps at an entrance.
+  if(o.landmark&&stone)continue;
   if(stone){
    // Pale, angular sulphur strata contrast with the old basalt pillars.
    const color=hot?'#d1582e':style==='steam'?'#c1ad89':'#85b7a9';

@@ -3,7 +3,7 @@
 // the map or on existing obstacles.
 const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));
 const smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t);};
-import {growTrail,trailPigment} from './three_art27_trail.js?v=hl3';
+import {growTrail,trailPigment} from './three_art27_trail.js?v=hl4';
 export function landscapeSeed(f){let n=(f.biome?.encounterSeed||0)>>>0;for(const c of String(f.biome?.zoneId||''))n=Math.imul(n^c.charCodeAt(0),16777619)>>>0;return n;}
 const rnd=(seed,i)=>{let n=(seed+Math.imul(i+1,0x9e3779b1))>>>0;n=Math.imul(n^(n>>>16),0x21f0aaad);n=Math.imul(n^(n>>>15),0x735a2d97);return ((n^(n>>>15))>>>0)/4294967296;};
 export function pathDistance(x,y,route=[]){

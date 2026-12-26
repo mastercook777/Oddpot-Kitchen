@@ -1,6 +1,6 @@
 // 炉火旅记 · 师傅的铜勺。One optional clock control per real CB3 cook.
 // No inventory, ingredient, unlock, score or RNG writes live in the guide.
-import {hearthTiming,hearthFinishEvidence} from './cooking_quality_r1.js?v=hl3';
+import {hearthTiming,hearthFinishEvidence} from './cooking_quality_r1.js?v=hl4';
 import {GRILL_LANES} from './grill_cooking_v014c.js?v=cb2p1';
 import {grillHeat} from './grill_cooking_v014b.js?v=cb2r1c';
 import {liveIngredientState,liveHeatEvidence} from './cooking_v063.js?v=cb2p1';
@@ -230,6 +230,7 @@ export function hearthReviewTip(r){
  if(e.waiting)return hearthFlavour[e.waiting.type]+'没来得及融进去，下次动勺后再等一等。';
  if(!r.actions.length)return '下次等指针越过金线，选一种手法试试。';
  const weakest=hearthBeats(c,r.duration).filter(b=>b.used).sort((a,b)=>a.level-b.level)[0];
+ if(weakest?.kind==='late'||weakest?.kind==='burnt')return '这次'+weakest.name+weakest.label+'，下回提前一点，指针刚进金区就动勺。';
  if(weakest&&weakest.kind!=='gold')return '这次'+weakest.name+weakest.label+'，下回等指针进了金区再动勺。';
  if(r.cbVerdict.baseTier===3)return praise;
  if(e.falling)return '这锅有点老了，下次等香气一出来就收火。';

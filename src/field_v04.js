@@ -1,15 +1,15 @@
 import {beginFieldHit,stepFieldHit,queueFieldImpact} from './field_hit_response_v011h.js?v=0.12.0-alpha.1';
-import {createEcologyEnemies,ecologyEngagedEnemies,stepEcologyEnemy} from './field_ecology_v011b2.js?v=hl3';
-import {stepMiniBoss,stepBossZones} from './field_bosses_v011g.js?v=hl3';
+import {createEcologyEnemies,ecologyEngagedEnemies,stepEcologyEnemy} from './field_ecology_v011b2.js?v=hl4';
+import {stepMiniBoss,stepBossZones} from './field_bosses_v011g.js?v=hl4';
 // v0.4 real-time forest encounter. The underlying kitchen inventory remains
 // governed by engine.settleField; this file only mutates the expedition bag.
 import {ING} from './data.js?v=0.15.0-alpha.3';
 import {steamPulseStats,steamPulseTargets,startSteamMist,steamMistContains,stepSteamMist,STEAM_COMBAT} from './field_steam_v015e.js?v=0.15.0-alpha.5';
 import {fieldHarvestTargetSuffix} from './field_target_v012f.js?v=0.13.0-alpha.9';
 import {meleeProfile,meleeAttackWouldHit} from './field_combat_feedback_v084.js?v=0.8.4';
-import {clamp, rand, settleField,addFieldBag,resolveSpecialFieldEvent,nfBoarSpawn,nfBoarContact,nfBoarRescuePending} from './engine.js?v=hl3';
-import {hazardPhase,fieldTilePath,hearthCoverStop} from './field_rules_v011a.js?v=hl3';
-import {fieldEnemySpawnCandidates} from './field_world_v011b1.js?v=hl3';
+import {clamp, rand, settleField,addFieldBag,resolveSpecialFieldEvent,nfBoarSpawn,nfBoarContact,nfBoarRescuePending} from './engine.js?v=hl4';
+import {hazardPhase,fieldTilePath,hearthCoverStop} from './field_rules_v011a.js?v=hl4';
+import {fieldEnemySpawnCandidates} from './field_world_v011b1.js?v=hl4';
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 export const FORK_FLAME={range:2.7,halfAngle:35*Math.PI/180,damage:2};
 export function inForkFlameCone(origin,facing,point,level=1){
@@ -18,6 +18,7 @@ export function inForkFlameCone(origin,facing,point,level=1){
  return r>.08&&r<=FORK_FLAME.range+(level>1?.3:0)&&
   (dx*(facing?.x??0)+dy*(facing?.y??-1))/(r*length)>=Math.cos(FORK_FLAME.halfAngle);
 }
+export const HARVEST_SECONDS=.82;
 const pushMsg=(f,message)=>{f.actionMessage=message;f.actionMessageTTL=2.7;};
 export function startActionField(s){
  const f=s.field;if(!f||f.action)return false;
@@ -29,7 +30,10 @@ export function startActionField(s){
  const profile=f.biome||{},mix=profile.enemyMix||[f.region==='spring'?'pepper':'chicken'];
  if(s.cb3Trial&&profile.hearthCover&&!f.legacyField){
   f.hearthStep={trail:[],readyAt:0,steps:0};
-  if(f.region!=='cloud')f.hearthStep.borrowRush=true;
+  if(f.region!=='cloud'){
+   f.hearthStep.borrowRush=true;
+   f.hearthStep.cadence={firstDay:s.day===1&&(s.cycle||1)===1,nextAt:0,taught:{}};
+  }
   f.actionMessage='主厨：跟红针，借掩体，擦身回气';f.actionMessageTTL=5;
  }else delete f.hearthStep;
  const risk=/risk/.test(f.route),wave=f.segmentIndex||1;
@@ -96,7 +100,7 @@ function damageEnemy(s,e,amount=1,kind='wok',origin=s.field.pos){
  beginFieldHit(f,e,kind,origin);
  // A regular hit may recoil the model, never move a committed lane off
  // its telegraph. A wok special still interrupts the rush and shoves.
- if(e.ecologyAttack?.heading&&kind!=='wok_skill')e.hitResponse.distance=0;
+ if((e.ecologyAttack?.heading||e.ecologyAttack?.radius)&&kind!=='wok_skill')e.hitResponse.distance=0;
  if(exploit){
   f.combatJolt=Math.max(f.combatJolt||0,.09);
   if(f.actionMessage?.endsWith('趁冒星追击')&&!f.enemies.some(o=>o.stagger?.open)){
@@ -461,11 +465,20 @@ function lockHearthRush(f,e){
  return attack;
 }
 
-function stunHearthEnemy(e,heading){
- const duration=1.35;
+function stunHearthEnemy(e,heading,duration=1.35){
  e.stagger={...heading,duration,ttl:duration,open:true};
  e.warning=0;e.ecologyRush=null;e.ecologyAttack=null;e.attackOrigin=null;e.strikeFx=null;
  e.moving=false;delete e.hearthSpit;e.cooldown=Math.max(e.cooldown||0,duration+.35);
+}
+function hearthOpening(f,e,heading,duration,move){
+ stunHearthEnemy(e,heading,duration);
+ e.stagger.move=move;
+ if(f.hearthStep.cadence.firstDay){
+  f.hearthStep.cadence.nextAt=Math.max(f.hearthStep.cadence.nextAt,f.elapsed+.42);
+ }
+ const cue=move==='dive'?'扑空！':move==='bloom'?'孢雾散了！':'火椒换气！';
+ pushMsg(f,cue+'趁冒星追击');
+ f.actionMessageTTL=duration;
 }
 function rushHearthImpact(f,e,atEnd){
  const a=e.ecologyAttack,run=e.ecologyRush;
@@ -505,14 +518,15 @@ function stepHostileShots(s,dt){
  const f=s.field;
  for(const p of f.projectiles){
   const before={x:p.x,y:p.y};
-  p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt;
+  const travel=p.salvoRadius?Math.min(p.life,dt):dt;
+  p.x+=p.vx*travel;p.y+=p.vy*travel;p.life-=dt;
   const stop=hearthCoverStop(f,before,p);
   if(stop<=1){
-   queueFieldImpact(f,{kind:'contact',x:before.x+p.vx*dt*stop,y:before.y+p.vy*dt*stop,
+   queueFieldImpact(f,{kind:'contact',x:before.x+p.vx*travel*stop,y:before.y+p.vy*travel*stop,
     dx:0,dy:0,color:'#fff0cb',ttl:.15,duration:.15});
    p.life=0;continue;
   }
-  const radius=p.windSheet?.38:.28;
+  const radius=p.salvoRadius??(p.windSheet?.38:.28);
   if(dist(f.pos,p)<radius){
    p.life=0;hurt(s,1,p.source||'pepper',{x:p.ownerX??p.x,y:p.ownerY??p.y});
    if(p.windSheet){
@@ -565,6 +579,8 @@ export function stepActionField(s,axisX,axisY,dt){
  consumeFieldSkill(s);
  const engaged=ecologyEngagedEnemies(f);
  const enemyActions={blocked,
+  opening:(e,heading,duration,move)=>hearthOpening(f,e,heading,duration,move),
+  burst:(end,radius,color)=>queueFieldImpact(f,{...end,radius,color,kind:'bloom',ttl:.32,duration:.32}),
   lockRush:f.hearthStep?.borrowRush?e=>lockHearthRush(f,e):null,
   rushImpact:f.hearthStep?.borrowRush?(e,end)=>rushHearthImpact(f,e,end):null,
   hurt:(amount,source,attacker)=>hurt(s,amount,source,attacker),
@@ -696,7 +712,7 @@ export function stepActionField(s,axisX,axisY,dt){
   f.activeEvent=nearby.key;pushMsg(f,nearby.kind==='merchant'?'遇见神秘商人':nearby.kind==='traveler'?'遇见采蜜旅人':nearby.kind==='ecology'?'发现一处奇异馈赠':'遇见流浪调味师：你要如何处理？');event='field_event';
  }else {
   if(f.harvestNode!==nearby.key){f.harvestNode=nearby.key;f.harvestProgress=0}
-  f.harvestProgress+=dt;if(f.harvestProgress>=.82){if(gather(f,nearby))event='harvest';f.harvestProgress=0;f.harvestNode=null}
+  f.harvestProgress+=dt;if(f.harvestProgress>=HARVEST_SECONDS){if(gather(f,nearby))event='harvest';f.harvestProgress=0;f.harvestNode=null}
  }}else{f.harvestNode=null;f.harvestProgress=0;}
  // Combat side reward is claimable once nearby hostile units have been defeated.
  for(const n of f.nodes){if(n.type==='combat'&&!n.claimed&&dist(f.pos,n)<.90){const alive=f.enemies.some(e=>e.hp>0&&dist(e,n)<3);if(!alive){if(gather(f,n))event='harvest'}else if(f.actionMessageTTL<=0)pushMsg(f,'食材被怪物看守。可以战斗，也可以绕开。')}}

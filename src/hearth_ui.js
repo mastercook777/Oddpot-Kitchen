@@ -1,3 +1,4 @@
+import {HARVEST_SECONDS} from './field_v04.js?v=hl4';
 // Artwork at the edge of the playfield. All controls still go through app's real buttons.
 export function hearthPhase(phase){
  const dusk=phase==='prep',night=['service','report','upgrade'].includes(phase);
@@ -71,7 +72,11 @@ export function hearthGuide(root,f){
  const arrow=guide.querySelector('g'),angle='rotate('+b.degrees+' 24 24)';
  if(arrow.getAttribute('transform')!==angle)arrow.setAttribute('transform',angle);
  const label=guide.querySelector('b');
- if(label.textContent!==b.label)label.textContent=b.label;
+ const collecting=f.harvestProgress>0;
+ const text=collecting?'采集中':b.label,detail=guide.querySelector('small');
+ if(label.textContent!==text)label.textContent=text;
+ const hint=collecting?'停留 '+Math.max(.1,Math.ceil((HARVEST_SECONDS-f.harvestProgress)*10)/10).toFixed(1)+' 秒':b.label==='靠近采集'?'靠近后稍停':'拖动场景移动';
+ if(detail&&detail.textContent!==hint)detail.textContent=hint;
 }
 
 // Count raw portions only; already prepared dishes and reserved specials are not interchangeable.

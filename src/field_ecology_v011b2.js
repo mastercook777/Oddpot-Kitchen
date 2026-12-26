@@ -1,8 +1,8 @@
 import {getFieldBiome} from './field_biomes_v081.js';
 // B2 applies only to newly spawned expanded segments. Existing enemies keep
 // their saved controller. All movement uses the real obstacle grid.
-import {fieldTilePath,hearthCoverStop} from './field_rules_v011a.js?v=hl3';
-import {fieldEnemySpawnCandidates} from './field_world_v011b1.js?v=hl3';
+import {fieldTilePath,hearthCoverStop} from './field_rules_v011a.js?v=hl4';
+import {fieldEnemySpawnCandidates} from './field_world_v011b1.js?v=hl4';
 import {meleeProfile,meleeAttackWouldHit} from './field_combat_feedback_v084.js?v=0.8.4';
 export const ECOLOGY_ENCOUNTERS={
  meadow:{base:2,mix:['chicken','boar']},glow:{base:3,mix:['chicken','sporeling']},
@@ -87,7 +87,101 @@ export function ecologyChargeEnd(f,e,aim,blocked){
  for(let n=.06;n<=Math.min(e.art16Leader?2.55:1.8,d+(e.art16Leader?.55:.15));n+=.06){const p={x:e.x+dx/d*n,y:e.y+dy/d*n};if(blocked(f,p,.18))break;end=p;}
  return end;
 }
-export function stepEcologyEnemy(f,e,dt,engaged,{blocked,hurt,nearMiss,lockRush,rushImpact}){
+// First-chapter enemies commit to one visible footprint. Store the lock in
+// the expedition so loading mid-warning cannot pick a new landing point.
+function hearthCadenceReady(f,c){
+ if(f.elapsed<c.nextAt)return false;
+ if(c.firstDay){
+  return !f.enemies.some(e=>e.hp>0&&(e.id===c.lead||e.isBoss)&&(e.warning>0||e.ecologyRush||e.rush));
+ }
+ return f.enemies.filter(e=>e.hp>0&&(e.warning>0||e.ecologyRush||e.rush)).length<2;
+}
+function hearthPepperLane(f,origin,angle,blocked){
+ const dx=Math.cos(angle),dy=Math.sin(angle);
+ let end={...origin};
+ // Body collision, sight and end of life share a finite range. Clip at
+ // joined seams as well as ordinary cover, even on a diagonal shot.
+ for(let i=1;i<=72;i++){
+  const next={x:origin.x+dx*i*.05,y:origin.y+dy*i*.05};
+  if(blocked(f,next,.035)||hearthCoverStop(f,end,next)<=1)break;
+  end=next;
+ }
+ return {dx,dy,end};
+}
+function prepareHearthMove(f,e,blocked,c){
+ if(e.art16Leader||!['chicken','sporeling','pepper'].includes(e.kind))return;
+ const origin={...e.attackOrigin},end={...e.aim};
+ const angle=Math.atan2(end.y-origin.y,end.x-origin.x);
+ const dx=Math.cos(angle),dy=Math.sin(angle);
+ let duration,move,tip;
+ if(e.kind==='chicken'){
+  // Land just behind the strike disk. The body follows a swept path in
+  // the last quarter second of the hop; obstacles cannot be jumped.
+  const stop=Math.max(0,ecologyDist(origin,end)-.40);
+  let rest={...origin};
+  for(let i=1;i<=Math.ceil(stop/.05);i++){
+   const t=Math.min(stop,i*.05),p={x:origin.x+dx*t,y:origin.y+dy*t};
+   if(blocked(f,p,.18))break;
+   rest=p;
+  }
+  duration=.78;move={kind:'dive',rest,radius:.70};
+  tip='主厨：扑啄来了，闪出橙圈！';
+ }else if(e.kind==='sporeling'){
+  duration=1.28;move={kind:'bloom',radius:.95};
+  tip='主厨：紫圈要炸，绕近孢怪！';
+ }else{
+  const turn=e.pepperSide??(e.patrolSide%2===1?1:-1);
+  e.pepperSide=-turn;
+  const lanes=[angle,angle+.49*turn].map(a=>hearthPepperLane(f,origin,a,blocked));
+  duration=.88;move={kind:'salvo',lanes,radius:.23};
+  tip='主厨：火椒双发，侧闪红线！';
+ }
+ e.warning=e.windupTotal=duration;
+ e.ecologyAttack={...move,origin,end,dx,dy};
+ if(!c.taught[e.kind]){
+  c.taught[e.kind]=true;f.actionMessage=tip;f.actionMessageTTL=duration;
+ }
+}
+
+function resolveHearthMove(f,e,a,{hurt,nearMiss,opening,burst}){
+ const {end,origin,dx,dy,radius,kind}=a;
+ const salvo=kind==='salvo',dive=kind==='dive';
+ if(salvo){
+  for(const lane of a.lanes){
+   const length=ecologyDist(origin,lane.end),speed=3.45;
+   if(length<.04)continue;
+   f.projectiles.push({...origin,vx:lane.dx*speed,vy:lane.dy*speed,ownerX:e.x,ownerY:e.y,ownerId:e.id,
+    life:length/speed,source:'pepper',salvoRadius:radius});
+  }
+ }else burst?.(end,radius,dive?'#ffba61':'#de90ff');
+ const wouldHit=p=>{
+  if(!salvo)return ecologyDist(end,p)<radius&&ecologyHasSight(f,end,p);
+  // For the forked shot, the opening rewards leaving both lanes before
+  // release. Actual damage still comes only from a moving pepper shot.
+  return a.lanes.some(lane=>{
+   const d=(p.x-origin.x)*lane.dx+(p.y-origin.y)*lane.dy;
+   const along=Math.max(0,Math.min(d,ecologyDist(origin,lane.end)));
+   return Math.hypot(origin.x+along*lane.dx-p.x,origin.y+along*lane.dy-p.y)<radius;
+  });
+ };
+ e.warning=0;e.ecologyAttack=null;e.attackOrigin=null;
+ e.cooldown=dive?1.90:salvo?2.65:2.95;
+ if(dive){
+  e.retreatTime=.45;
+  e.lungeFx=.20;
+ }else e.hearthSpit={ttl:.26,dx,dy};
+ if(wouldHit(f.pos)){
+  if(!salvo)hurt(1,dive?'enemy':'spore',e);
+ }else{
+  if(!salvo)nearMiss?.(end,wouldHit);
+  if(f.damageCd<=0&&ecologyDist(f.pos,end)>.30&&!f.finished){
+   opening?.(e,{x:dx,y:dy},dive?.85:salvo?1.08:1.15,kind);
+  }
+ }
+}
+
+export function stepEcologyEnemy(f,e,dt,engaged,actions){
+ const {blocked,hurt,nearMiss,lockRush,rushImpact}=actions,cadence=f.hearthStep?.cadence;
  if(e.hp<=0){e.ecologyRush=null;e.ecologyAttack=null;e.warning=0;return;}
  const slow=e.slowTime>0?.45:1,d=ecologyDist(e,f.pos);e.engaged=engaged;e.moving=false;
  if(!engaged&&(e.warning>0||e.ecologyRush)){e.warning=0;e.ecologyRush=null;e.ecologyAttack=null;e.attackOrigin=null;e.cooldown=Math.max(.5,e.cooldown);}
@@ -103,7 +197,17 @@ export function stepEcologyEnemy(f,e,dt,engaged,{blocked,hurt,nearMiss,lockRush,
   if(n<=step+.02){e.ecologyRush=null;e.ecologyAttack=null;}return;
  }
  if(e.warning>0){
-  e.warning=Math.max(0,e.warning-dt);if(e.warning>0)return;
+  e.warning=Math.max(0,e.warning-dt);
+  const move=e.ecologyAttack;
+  if(move?.kind==='dive'&&e.warning<.24){
+   const u=1-e.warning/.24;
+   e.x=move.origin.x+(move.rest.x-move.origin.x)*u;
+   e.y=move.origin.y+(move.rest.y-move.origin.y)*u;
+  }
+  if(e.warning>0)return;
+  if(move?.kind==='dive'||move?.kind==='bloom'||move?.kind==='salvo'){
+   resolveHearthMove(f,e,move,actions);return;
+  }
   if(e.kind==='boar'&&e.ecologyAttack){e.ecologyRush={end:{...e.ecologyAttack.end}};e.cooldown=2.4;return;}
   const melee=meleeProfile(e.kind),origin=e.attackOrigin||e,aim=e.aim||f.pos;
   const angle=Math.atan2(aim.y-origin.y,aim.x-origin.x);
@@ -140,17 +244,50 @@ export function stepEcologyEnemy(f,e,dt,engaged,{blocked,hurt,nearMiss,lockRush,
   if(!blocked(f,target,.18))moveEcologyEnemy(f,e,target,.65*slow,dt,blocked);
  }else if(d>(ranged?spacing+.35:e.kind==='boar'?1.75:.8))moveEcologyEnemy(f,e,f.pos,(e.kind==='chicken'?.95:e.kind==='boar'?1.05:.68)*slow,dt,blocked);
  if(e.cooldown>0||!ecologyHasSight(f,e,f.pos))return;
- const melee=meleeProfile(e.kind),trigger=e.kind==='boar'?2.15:melee?melee.trigger:3.2;
- if(ecologyDist(e,f.pos)>=trigger)return;
+ const melee=meleeProfile(e.kind),trigger=e.kind==='boar'?2.15:cadence&&e.kind==='chicken'?1.78:melee?melee.trigger:3.2;
+ if(ecologyDist(e,f.pos)>=trigger||cadence&&!hearthCadenceReady(f,cadence))return;
  e.aim={...f.pos};e.attackOrigin={x:e.x,y:e.y};
  e.warning=e.kind==='boar'?(e.art16Leader?1.15:1):melee?melee.windup:e.art16Leader?.95:e.kind==='gust_moth'?.95:e.kind==='sporeling'?.72:.55;e.windupTotal=e.warning;
  e.intentKind=melee?'melee':'ranged';
  if(e.kind==='boar')e.ecologyAttack=lockRush?.(e)??{origin:{...e.attackOrigin},end:ecologyChargeEnd(f,e,e.aim,blocked)};
  if(e.kind==='gust_moth')e.ecologyAttack={kind:'wind_sheet',origin:{...e.attackOrigin},end:{...e.aim}};
  if(e.art16Leader&&(e.kind==='sporeling'||e.kind==='pepper'))e.ecologyAttack={kind:'art16_fan',origin:{...e.attackOrigin},end:{...e.aim}};
+ if(cadence){
+  prepareHearthMove(f,e,blocked,cadence);
+  cadence.lead=e.id;
+  cadence.nextAt=f.elapsed+(cadence.firstDay?e.warning+.54:.46);
+ }
 }
 export function drawEcologyWarning(c,e,f=null){
  if(e.hp<=0||!e.ecologyAttack)return;const a=e.ecologyAttack;
+ if(a.kind==='salvo'){
+  c.save();c.lineCap='round';
+  for(const ray of a.lanes){
+   c.beginPath();c.moveTo(a.origin.x,a.origin.y);c.lineTo(ray.end.x,ray.end.y);
+   c.strokeStyle='#bc30198a';c.lineWidth=a.radius*2;c.stroke();
+   c.strokeStyle='#ffb15f';c.lineWidth=.052;c.stroke();
+   const u=1-e.warning/e.windupTotal;
+   c.beginPath();c.moveTo(a.origin.x,a.origin.y);
+   c.lineTo(a.origin.x+(ray.end.x-a.origin.x)*u,a.origin.y+(ray.end.y-a.origin.y)*u);
+   c.strokeStyle='#fff9c0';c.lineWidth=.075;c.stroke();
+  }
+  c.restore();return;
+ }
+ if(a.kind==='dive'||a.kind==='bloom'){
+  c.save();c.lineCap='round';
+  const q=1-e.warning/e.windupTotal,spore=a.kind==='bloom';
+  c.beginPath();c.arc(a.end.x,a.end.y,a.radius,0,Math.PI*2);
+  c.fillStyle=spore?'#974fb659':'#db531b66';c.fill();
+  c.strokeStyle=spore?'#f7bfff':'#ff9933';c.lineWidth=.07;c.stroke();
+  c.beginPath();c.arc(a.end.x,a.end.y,a.radius-.1,-Math.PI/2,Math.PI*(2*q-.5));
+  c.strokeStyle='#ffefa2';c.lineWidth=.065;c.stroke();
+  if(spore){
+   const p=Math.max(0,1-e.warning/.78),lift=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches?0:Math.sin(p*Math.PI)*.73;
+   c.beginPath();c.arc(a.origin.x+(a.end.x-a.origin.x)*p,a.origin.y+(a.end.y-a.origin.y)*p-lift-.38*(1-p),.15,0,Math.PI*2);
+   c.fillStyle='#c980ed';c.fill();c.lineWidth=.04;c.strokeStyle='#ffdfef';c.stroke();
+  }
+  c.restore();return;
+ }
  if(a.kind==='art16_fan'){
   const angle=Math.atan2(a.end.y-a.origin.y,a.end.x-a.origin.x);c.save();c.lineCap='round';
   for(const d of [-.27,0,.27]){

@@ -14,6 +14,26 @@ const wrapAngle=a=>Math.atan2(Math.sin(a),Math.cos(a));
 // Both the impact and the ranged release use the simulation's locked bearing.
 export function hearthEncounterPose(base,e,sine=1,reduced=false){
  const stagger=e.stagger,shot=e.hearthSpit;
+ if(e.hp>0&&e.warning>0&&e.ecologyAttack?.radius){
+  const v={...base},move=e.ecologyAttack.kind,u=clamp(1-e.warning/e.windupTotal);
+  const step=reduced?0:u;
+  if(move==='dive'){
+   const hop=Math.sin(Math.PI*clamp(1-e.warning/.24));
+   const crouch=Math.sin(Math.PI*clamp(step/.76));
+   v.bob+=reduced?0:hop*.49;
+   v.sy*=1-.19*crouch;v.sx*=1+.1*crouch;
+   v.pitch+=.51*step*step;v.head+=.43*step*step;
+   v.spread+=reduced?.2:.55*hop;
+  }else if(move==='bloom'){
+   const spring=Math.sin(Math.PI*clamp(step/.46));
+   v.sy*=1-.15*spring;v.sx*=1+.11*spring;
+   v.head-=.46*spring;v.pitch+=.26*step;
+  }else{
+   v.roll+=.12*Math.sin(step*Math.PI*2);
+   v.pitch-=.2*step;v.head+=.28*step;
+  }
+  return v;
+ }
  if(e.hp<=0||(!stagger&&!shot))return base;
  const v={...base},event=stagger||shot,ratio=clamp(event.ttl/(stagger?.duration||.26));
  const a=stagger?Math.atan2(event.x,event.y/sine):Math.atan2(event.dx,event.dy/sine);

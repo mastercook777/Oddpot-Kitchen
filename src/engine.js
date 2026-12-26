@@ -1,11 +1,12 @@
-import {ldWeatherId,ldWeatherActive,ldWeatherStock,ldWeatherNodes,ldWeatherFit} from './restaurant_scene_v075.js?v=y4d-ld02-nf08-hl3';
+import {startPledgeShift,streetRecommendation,streetWelcome,streetStove,settlePledge} from './street_pledges.js?v=hl4';
+import {ldWeatherId,ldWeatherActive,ldWeatherStock,ldWeatherNodes,ldWeatherFit} from './restaurant_scene_v075.js?v=y4d-ld02-nf08-hl4';
 import {identify,evaluateCBDeck,compileCBDeck} from './cb_build_rules.js?v=ld04bc';
 import {cb3SafeBoundary} from './cb3_migration_a1.js?v=cb3a1';
 import {createCB3Staging,cb3MigrationCurrent,discardCB3Migration} from './cb3_formal_data.js?v=cb3a2';
 export {cb3MigrationCurrent,discardCB3Migration};
 import {cb3MigrationPlan} from './cb3_migration_a1.js?v=cb3a1';
 import {resolveCBFormula,cbFormulaIngredientsAllowed} from './cooking_formulas_p1.js?v=cb2p1';
-import {judgeCooking} from './cooking_quality_r1.js?v=hl3';
+import {judgeCooking} from './cooking_quality_r1.js?v=hl4';
 import {fieldHarvestTargetSuffix} from './field_target_v012f.js?v=0.13.0-alpha.9';
 import {craftedPrice} from './recipe_value_v013j.js';
 import {makeSpecialEncounterPlan,previewSpecialEncounter,SPECIAL_ENCOUNTER_KINDS} from './field_encounters_v011c.js?v=art16';
@@ -15,7 +16,7 @@ import {GRILL_LANES,grillPreview,evaluatePlacedGrill} from './grill_cooking_v014
 import {RECIPE_PROFILES} from './recipe_profiles_v063.js?v=0.13.0-alpha.9';
 import {generateBiomeMap,getFieldBiome} from './field_biomes_v081.js?v=0.13.0-alpha.9';
 import {makeFieldEncounterPlan,insertPlannedFieldEncounter} from './field_encounter_plan_v011b.js?v=art16';
-import {expandFieldMap} from './field_world_v011b1.js?v=hl3';
+import {expandFieldMap} from './field_world_v011b1.js?v=hl4';
 import {newServiceHero,heroZone} from './walkable_restaurant_v07.js?v=y4d-ld02';
 import {CAMPAIGNS,CREW_GROWTH,CREW_XP_THRESHOLDS,ensureManagement,selectedCampaign,chooseCampaign,crewWage,ensureStaffProgress,setCrewDuty,crewPromotion,applyCrewPromotion,payroll,settleCrewExperience} from './restaurant_management_v012c.js?v=ld01';
 export {CAMPAIGNS,CREW_GROWTH,CREW_XP_THRESHOLDS,ensureManagement,selectedCampaign,chooseCampaign,crewWage,setCrewDuty,crewPromotion};
@@ -1155,6 +1156,30 @@ export function prepStockForecast(s){
   shortageCount:shortages.length,purchasableShortages,purchasableCount:purchasableShortages.length,
   estimated:true};
 }
+// A marked serving is an existing portion, never an extra item. Seal only at opening.
+export function cookoffCandidates(s){
+ if(!s.cb3Trial||!firstChallenge(s)||!['prep','service'].includes(s.phase)||premiumMenuActive(s))return [];
+ return formalCBRegularMenu(s).flatMap(id=>{
+  const c=recipeCraftSnapshot(s,id);
+  if(!c?.variantId||!(c.recipeTags||RECIPES[id]?.tags||[]).some(t=>t==='辣'||t==='爆香'))return [];
+  const ready=(s.prep?.[id]||0)>0&&s.prepVariants?.[id]?.some(x=>x.variantId===c.variantId);
+  return [{id,variantId:c.variantId,ready:!!ready,selected:s.management?.judgeHold===c.variantId&&!!ready}];
+ });
+}
+export function markCookoffDish(s,id){
+ if(s.phase!=='prep'||s.service)return false;
+ const d=cookoffCandidates(s).find(c=>c.id===id&&c.ready);
+ if(!d)return false;
+ const m=ensureManagement(s);
+ if(d.selected)delete m.judgeHold;else m.judgeHold=d.variantId;
+ return true;
+}
+function prepMatch(v,list,variant,id){
+ const first=list.findIndex(x=>x.variantId===variant);
+ const hold=v?.judgePlate;
+ if(first<0||!hold||hold.taken||hold.variantId!==variant||hold.forOrder===id)return first;
+ return list.findIndex((x,i)=>i!==first&&x.variantId===variant);
+}
 export function prepDish(s,id){
  if(s.phase!=='prep'||!formalCBRegularMenu(s).includes(id)||!s.recipes[id])return false;
  const craft=recipeCraftSnapshot(s,id);if(!craft||!canUse(s,craft.ingredientIds))return false;
@@ -1186,7 +1211,7 @@ export function selectArrivalDish(s,o){
  const weather=s.service?.weatherActive&&!firstChallenge(s)&&!s.service.ratingAttempt&&!s.service.secondStarStage&&!s.service.thirdStarJudgeIds?.length?s.service.weatherId:null;
  const regularMenu=formalCBRegularMenu(s),syn=synergyFor(regularMenu,s.cbExperiment?.crafts||formalCBChapter(s)?.crafts),options=[...new Set(regularMenu)].filter(id=>s.recipes[id]&&chapterRecipeAvailable(s,id)&&RECIPES[id]).map(id=>{const craft=recipeCraftSnapshot(s,id);return {id,craft,score:clamp(customerFit(RECIPES[id],o.segment,syn,craft)+ldWeatherFit(weather,RECIPES[id],craft),0,100),price:craft.price}}).sort((a,b)=>b.score-a.score||a.price-b.price||a.id.localeCompare(b.id));
  const themed=firstChallenge(s)&&o.id===(s.service?.judgeOrderId||s.service?.orders?.[6]?.id)?options.filter(x=>(x.craft.recipeTags||RECIPES[x.id].tags).some(t=>['辣','爆香'].includes(t))):[];
- const stocked=(s.cbExperiment||formalCBChapter(s))?options.filter(x=>canUse(s,x.craft.ingredientIds)||(s.prepVariants?.[x.id]||[]).some(p=>p.variantId===x.craft.variantId)):options;
+ const stocked=(s.cbExperiment||formalCBChapter(s))?options.filter(x=>canUse(s,x.craft.ingredientIds)||prepMatch(s.service,s.prepVariants?.[x.id]||[],x.craft.variantId,o.id)>=0):options;
  const eligible=themed.length?themed:stocked.length?stocked:options,best=eligible[0];
  // Genuine favorite dishes still dominate. Similar-fit alternatives may be
  // chosen; menu duplicates must not multiply demand. No rerolls on UI refresh.
@@ -1226,7 +1251,10 @@ export function selectArrivalDish(s,o){
  }
  // A returning guest can ask for a remembered dish, but never overrides a real stocked premium order or an appraisal.
  const requested=!judged&&o.regularRequest&&o.regularRequest.guestId===o.guestId?stocked.find(x=>ldWishMatches(o.regularRequest,x.id,x.craft)&&x.score>=45&&(canUse(s,x.craft.ingredientIds)||(s.prep[x.id]||0)>0&&(!(s.prepVariants?.[x.id]||[]).length||(s.prepVariants[x.id]||[]).some(p=>p.variantId===x.craft.variantId)))):null;
- if(requested)chosen=requested;
+ const plate=s.service?.judgePlate;
+ if(plate&&plate.forOrder===o.id&&!plate.taken)chosen=themed.find(x=>x.craft.variantId===plate.variantId)||chosen;
+ else if(requested)chosen=requested;
+ else if(!judged&&s.service?.street)chosen=streetRecommendation(s.service,o,stocked)||chosen;
  o.premium=false;o.recipeId=chosen?.id||null;o.fit=chosen?.score||0;o.craft=chosen?.craft?clone(chosen.craft):null;
  auditChoice(o.recipeId);return chosen;
 }
@@ -1322,10 +1350,10 @@ export function seatOccupiedAt(o,t){
 export function serviceSupplyStatus(s){
  const v=s.service;if(!v)return {queued:0,cooking:0,arrived:0,shortages:[],lastProblem:null};
  const queued=v.orders.filter(o=>o.status==='queued');
- const stock={...s.inventory},prep={...s.prep},prepVariants=clone(s.prepVariants||{}),shortages=[];
+ const stock={...s.inventory},prep={...s.prep},prepVariants=clone(s.prepVariants||{}),shortages=[],preview={judgePlate:v.judgePlate&&{...v.judgePlate}};
  for(const o of queued){const r=RECIPES[o.recipeId];if(!r)continue;
-  const existing=prepVariants[o.recipeId]||[],index=existing.findIndex(x=>x.variantId===o.craft?.variantId);
-  if((prep[o.recipeId]||0)>0&&(index>=0||!existing.length)){prep[o.recipeId]--;if(index>=0)existing.splice(index,1);continue}
+  const existing=prepVariants[o.recipeId]||[],index=prepMatch(preview,existing,o.craft?.variantId,o.id);
+  if((prep[o.recipeId]||0)>0&&(index>=0||!existing.length)){prep[o.recipeId]--;if(index>=0){const dish=existing.splice(index,1)[0];if(preview.judgePlate&&preview.judgePlate.forOrder===o.id&&dish.variantId===preview.judgePlate.variantId)preview.judgePlate.taken=true;}continue}
   const need={};for(const id of o.craft?.ingredientIds||r.ids)need[id]=(need[id]||0)+1;
   const missing=Object.entries(need).filter(([id,n])=>(stock[id]||0)<n).map(([id,n])=>({id,amount:n-(stock[id]||0)}));
   if(missing.length)shortages.push({orderId:o.id,recipeId:o.recipeId,tableId:o.tableId,seatId:o.seatId,missing});
@@ -1391,6 +1419,13 @@ export function createService(s,options={}){if(s.phase!=='service'||s.service||!
   s.service.ldEventHistory=[];
   delete s.service.eventPlan;
  }
+ if(s.management?.judgeHold){
+  const held=cookoffCandidates(s).find(c=>c.selected);
+  const forOrder=s.service.judgeOrderId||orders[6]?.id;
+  if(held&&forOrder)s.service.judgePlate={id:held.id,variantId:held.variantId,forOrder,taken:false};
+  delete s.management.judgeHold;
+ }
+ startPledgeShift(s,firstChallenge(s)||s.service.ratingAttempt||s.service.secondStarStage||s.service.thirdStarJudgeIds?.length);
  spawnArrivals(s);return true;
 }
 
@@ -1903,7 +1938,7 @@ function advanceGuestOrders(s){
    // Outdoor waiting uses up real customer patience; reset at ordering must not be a free time bank.
    const queuePenalty=Math.min(24,Math.round((o.queueSeconds||0)*1.15));
    const cbWait=(s.cbExperiment||formalCBChapter(s))?Math.round(o.patience*(o.craft?.cb?.wait||0)/100):0;if(cbWait)record(s,{type:'cb_affix',affix:'wait',order:o.id,recipeId:o.recipeId,value:cbWait});
-   o.patience=Math.max(8,o.patience+bonus-queuePenalty+cbWait);v.staffStats.waiterBonus+=bonus;if(bonus)v.staffStats.waiterOrders++;
+   o.patience=Math.max(8,o.patience+bonus-queuePenalty+cbWait)+streetWelcome(v,o);v.staffStats.waiterBonus+=bonus;if(bonus)v.staffStats.waiterOrders++;
    o.status='queued';o.arrival=v.time; o.orderedAt=v.time;
    v.queued.push(o.id);record(s,{type:'ordered',order:o.id,recipeId:o.recipeId,table:o.tableId,seat:o.seatId});
   }
@@ -1984,9 +2019,10 @@ for(const st of Object.keys(v.stations)){if(v.stations[st])continue;
  }
  let i=v.queued.findIndex(id=>{const o=v.orders.find(x=>x.id===id);return o&&recipeCookware(RECIPES[o.recipeId])===slot.type});if(i<0)continue;const id=v.queued.splice(i,1)[0];const o=v.orders.find(x=>x.id===id);const r=RECIPES[o.recipeId];if(o.manual){o.status='cooking';v.stations[st]={orderId:id,left:stationDuration(s,st,r,v),quality:o.manual.sellable&&o.manual.recipeId===o.recipeId?o.manual.quality:0};if(!o.manual.sellable||o.manual.recipeId!==o.recipeId){o.status='left';o.leftReason='制作失败';o.leftAt=v.time;record(s,{type:'failed_cook',order:id})}continue;}
 const prepared=s.prepVariants?.[o.recipeId]||[];
-const match=prepared.findIndex(x=>x.variantId===(o.craft?.variantId||''));
+const match=prepMatch(v,prepared,o.craft?.variantId||'',o.id);
 if((s.prep[o.recipeId]||0)>0&&(match>=0||!prepared.length)){
  s.prep[o.recipeId]--;const cooked=match>=0?prepared.splice(match,1)[0]:null;
+ if(v.judgePlate&&o.id===v.judgePlate.forOrder&&cooked?.variantId===v.judgePlate.variantId)v.judgePlate.taken=true;
  if(cooked?.salvaged){
   // Do not grant a previous guest's craft price to a new one.
   v.salvageStats??={recovered:0,reused:0};
@@ -2003,6 +2039,7 @@ v.cost+=materialCost(materialIds);o.status='cooking';o.started=v.time;v.stations
  if((s.cbExperiment||formalCBChapter(s))&&o.craft?.cb?.discount){const base=stationDuration(s,st,r,v,{...o,craft:{...o.craft,timeDelta:0}});const saved=Math.max(0,base-v.stations[st].left);record(s,{type:'cb_affix',affix:o.craft.affixes.some(a=>a.id==='solo')?'solo':'quick',order:o.id,recipeId:o.recipeId,value:saved});}
  const role=shiftHelperAt(v.crew,ix);
  if(role){const withoutHelper=Math.max(1,(o.craft?.baseTime??r.time)+(o.craft?.timeDelta||0)-(slot.level-1)*2-(v.eventEffects?.[r.station]||0));const prefix=role==='helper2'?'helper2':'helper';v.staffStats[prefix+'Seconds']+=Math.max(0,withoutHelper-v.stations[st].left);v.staffStats[prefix+'Orders']++;}
+ streetStove(v,st,o);
  record(s,{type:'started',order:id,station:st,cookType:r.station,level:slot.level});}
 const settled=v.orders.every(o=>['served','left','rejected'].includes(o.status));
 if(settled&&v.time>=44){
@@ -2091,6 +2128,7 @@ const salvageStats=v.salvageStats||{recovered:0,reused:0};
  const salvageExpired=Math.max(0,(salvageStats.recovered||0)-(salvageStats.reused||0));
 s.report={demandAudit,...(v.dailyRequest?{dailyRequest:ldRequestResult(v.dailyRequest,v.orders)}:{}),salvage:{recovered:salvageStats.recovered||0,reused:salvageStats.reused||0,expired:salvageExpired},ferryEarned,rating,secondRating,premium:premiumReport,regularGuests,day:s.day,absoluteDay:totalBusinessDay(s),tableCount:v.tableCount,unseated:v.orders.filter(o=>o.tableId==null).length,queuePeak:v.queuePeak||0,queue:queueServiceReport(v),goal,scenario:v.scenario||'常规晚餐',totalOrders:v.orders.length,revenue,cost,profit:revenue-cost-hospitalityCost-eventExpense-finance.wage-(v.marketing?.cost||0),finance:{...finance,marketingCost:v.marketing?.cost||0,campaignId:v.marketing?.id||'none',promotionGuests:v.marketing?.guests||0,marketingArrived:v.orders.filter(o=>o.promotionGuest&&o.arrival<=v.time).length,marketingSeated:v.orders.filter(o=>o.promotionGuest&&o.doorAt!==undefined).length,marketingServed:served.filter(o=>o.promotionGuest).length,marketingRevenue:served.filter(o=>o.promotionGuest).reduce((n,o)=>n+(o.craft?.price??RECIPES[o.recipeId]?.price??0),0),cashChange:s.coins-ensureManagement(s).openingCoins},growth,hospitalityCost,eventExpense,choices:v.events.filter(e=>e.type==='management_choice'||e.type==='menu_swap'),served:served.length,left:left.length,rejected:rej.length,sat:Math.round(served.reduce((a,o)=>a+o.sat,0)/Math.max(1,served.length)),byDish,byCraft,orderedByDish,guestReviews:v.events.filter(e=>e.type==='reviewed').map(e=>({recipeId:e.recipeId,sat:e.sat,text:e.text,reason:e.reason})),congestion:v.congestion,kitchen:{slots:clone(v.kitchenSnapshot||ensureKitchen(s).slots),stats:clone(v.stationStats||{})},staff:{crew:clone(v.crew||{}),stats:clone(v.staffStats||{}),foodCost:staffFoodCost},synergy:synergyFor(formalCBRegularMenu(s),s.cbExperiment?.crafts||formalCBChapter(s)?.crafts),...(formalCBChapter(s)?{cbAffixEvents:clone(v.events.filter(e=>e.type==='cb_affix'))}:{}),suggested,challenge,won};s.result=won?'win':challenge?'loss':null;
  s.report.thirdRating=thirdRating;
+ settlePledge(s);
  if(Array.isArray(v.ldEventSchedule))s.report.ldEvents=clone(v.ldEventHistory||[]);
  s.history??=[];s.history.push({day:totalBusinessDay(s),revenue:s.report.revenue,profit:s.report.profit,
    served:s.report.served,arrivals:s.report.totalOrders,unseated:s.report.unseated,

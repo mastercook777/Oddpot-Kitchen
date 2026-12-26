@@ -1,8 +1,8 @@
 // Y6: species-specific silhouettes, anatomy and state-driven gestures.
 // All geometry is shared by guest instances where possible; no simulation writes.
-import {profile} from './three_character_form.js?v=art27';
+import {makeFootwork,profile} from './three_character_form.js?v=art28';
 import {guestLife} from './three_y6_life.js?v=y6';
-import {solveArm} from './three_y3d_pose.js?v=y5c3-hl3';
+import {solveArm} from './three_y3d_pose.js?v=y5c3-hl4';
 
 // Triggered by service timestamps, never by the wall clock. A seated guest
 // greets the host with the free hand, then settles back into the meal.
@@ -139,7 +139,7 @@ export function makeGuestFactory(T,rounded){
    accent(ball(body,outfit,0,.27,0,.24,.14,.19));
    ball(head,isDeer?warm:skin,0,0,.025,isDwarf?.285:.245,isDwarf?.22:.245,.24);
    face(head,.011);
-   for(const k of [-1,1]){const leg=group(body,k*.12,.27,0);ball(leg,leather,0,-.106,.015,.11,.145,.12);ball(leg,isDwarf?iron:leather,0,-.195,.055,.125,.075,.16);legs.push(leg);}
+   for(const k of [-1,1]){const leg=group(root,k*.12,.27,0);ball(leg,leather,0,-.106,.015,.11,.145,.12);ball(leg,isDwarf?iron:leather,0,-.195,.055,.125,.075,.16);legs.push(leg);}
    if(isDwarf){
     // The helmet flares over the eyes; its crest stops at the visor.
     accent(ball(head,beardMats[0],0,-.16,.173,.263,.182,.163),'beard');
@@ -185,17 +185,24 @@ export function makeGuestFactory(T,rounded){
    accent(ball(shoulder,isGhost?ghostDark:outfit,0,-.095,0,.083,.13,.082));accent(ball(elbow,isGhost?ghost:outfit,0,-.07,0,.069,.103,.067));ball(wrist,skinMat,0,0,0,.068,.076,.066);
    const utensil=group(wrist);box(utensil,bronze,0,0,.10,.023,.023,.20);ball(utensil,iron,0,0,.212,.050,.021,.065);utensil.visible=false;arms.push({shoulder,elbow,wrist,utensil,sign});
   }
+  const feet=legs.length?makeFootwork(root,legs,{
+   hip:.12,ankle:.195,toe:.055,radius:.075,depth:.16,
+   stride:isDwarf?.241:.283,clearance:.047
+  }):null;
   let identityKey=null;
   function update(t,s){
    const v=guestLife(kind,s.order,t,{moving:s.moving,seated:s.seated,waiting:s.waiting},s.id),phase=v.identity.phase,walk=v.mode==='walk',eat=v.mode==='eat',review=v.mode==='review',lift=v.meal.lift;
    if(identityKey!==String(s.id)){identityKey=String(s.id);for(const a of accents){if(a.kind==='beard')a.o.material=beardMats[v.identity.variant];else if(a.kind==='cap')a.o.material=capMats[v.identity.variant];else if(cloth[kind])a.o.material=cloth[kind][v.identity.variant];}root.rotation.y=0;}
    const seat=s.seatBlend??(s.seated?1:0);
-   const a=v.a,step=Number.isFinite(s.stride)?Math.sin(s.stride*(isDwarf?7.4:6.8)+phase)*(1-seat):Math.sin(t*(isDwarf?8:10)*v.identity.tempo+phase);
+   const floor=s.hearth&&feet?feet(t,{id:s.id,targetYaw:s.yaw,
+    moving:walk,facing:s.facing,calm:s.calm}):null;
+   const a=s.calm?phase:v.a;
+   const step=floor?floor.swing*(1-seat):Number.isFinite(s.stride)?Math.sin(s.stride*(isDwarf?7.4:6.8)+phase)*(1-seat):Math.sin(t*(isDwarf?8:10)*v.identity.tempo+phase);
    const beat=s.hearth&&s.seated?hearthGuestGesture(s.order,t,v,s.calm):null;
-   root.rotation.y=s.yaw??({front:0,right:Math.PI/2,back:Math.PI,left:-Math.PI/2}[s.facing]||0);
-   body.position.set(0,isGhost?.17+Math.sin(a*2.6)*.036:isSlime&&seat?.16*seat:isSlime?.01:walk?Math.abs(step)*.035:0,0);
-   body.rotation.set(eat?.035+lift*.10:review?(v.positive?-.06:.065)*v.reaction:0,0,walk?step*.045:0);
-   head.rotation.set(eat?-.08*lift:review?(v.positive?-.11:.09)*v.reaction:Math.sin(a*1.35)*.035,eat?0:review&&!v.positive?Math.sin(a*8)*.18*v.reaction:v.look,0);
+   root.rotation.y=floor?.heading??s.yaw??({front:0,right:Math.PI/2,back:Math.PI,left:-Math.PI/2}[s.facing]||0);
+   body.position.set(0,isGhost?.17+Math.sin(a*2.6)*.036:isSlime&&seat?.16*seat:isSlime?.01:s.calm?0:walk?step*step*.031:0,0);
+   body.rotation.set(eat?.035+lift*.10:review?(v.positive?-.06:.065)*v.reaction:0,0,walk&&!s.calm?(floor?.sway??step)*.036*(1-seat):0);
+   head.rotation.set(eat?-.08*lift:review?(v.positive?-.11:.09)*v.reaction:Math.sin(a*1.35)*.035,eat?0:review&&!v.positive?Math.sin(a*8)*.18*v.reaction:s.calm?0:v.look+(floor?.lead||0)*.44,0);
    const blink=!s.calm&&((a%4.7+4.7)%4.7<.13||beat?.delight>.6||beat?.hot>.7);
    if(special.hat)special.hat.rotation.set(.036*(walk?step:0)+(beat?.hot||0)*.09,0,-.088+.044*(walk?step:0)-.075*(beat?.delight||0));
    if(special.star)special.star.rotation.set(-.60,0,s.calm?0:-.32*step*(walk?1:0)+.085*Math.sin(2*a)+.45*(beat?.hot||0));
@@ -207,11 +214,23 @@ export function makeGuestFactory(T,rounded){
    }
    if(special.mouth){special.mouth.scale.y=eat&&v.meal.chew?.028+Math.abs(Math.sin(a*18))*.014:review&&v.positive?.023:.014;special.mouth.scale.x=eat&&v.meal.chew?.057:.043;}
    if(isSlime){
-    const stretch=walk?.12*step:eat?.07*Math.sin(v.meal.cycle*6.28):.025*Math.sin(a*2.7);body.scale.set(1-stretch*.45,1+stretch,1-stretch*.35);body.position.z=eat?.22*(1-lift):0;body.rotation.x=eat?.17*(1-lift):0;head.rotation.y=0;
+    const stretch=s.calm?0:walk?.12*step:eat?.07*Math.sin(v.meal.cycle*6.28):.025*Math.sin(a*2.7);body.scale.set(1-stretch*.45,1+stretch,1-stretch*.35);body.position.z=eat?.22*(1-lift):0;body.rotation.x=eat?.17*(1-lift):0;head.rotation.y=0;
     for(const sign of [-1,1])special['pseudopod'+sign].scale.z=.15+(eat?.08*(1-lift):0);
    }else{
     body.scale.setScalar(1);if(special.tail)special.tail.rotation.x=Math.sin(a*2.8)*.18;if(special.ears)for(let j=0;j<2;j++)special.ears[j].rotation.z=(j?1:-1)*Math.sin(a*2.4)*.09;
-    for(let i=0;i<legs.length;i++){const l=legs[i];l.rotation.x=-1.43*seat+(walk?(i?1:-1)*step*.48:0);l.rotation.z=(i?1:-1)*.08*seat;}
+    for(let i=0;i<legs.length;i++){
+     const l=legs[i],k=i?1:-1;
+     if(floor){
+      l.rotation.x+=( -1.43-l.rotation.x)*seat;
+      l.position.x+=(k*.12-l.position.x)*seat;
+      l.position.y+=(.27-l.position.y)*seat;
+      l.position.z*=1-seat;
+     }else{
+      l.position.set(k*.12,.27,0);
+      l.rotation.x=-1.43*seat+(walk?k*step*.48:0);
+     }
+     l.rotation.z=k*.08*seat;
+    }
     for(const [i,arm] of arms.entries()){
      const sign=arm.sign,dominant=i===0;let target=[sign*(shoulderX+.045),.25,walk?step*(i?-.16:.16):.045],tip=null;
      if(seat)target=target.map((n,i)=>n+([sign*.22,.37,.26][i]-n)*seat);

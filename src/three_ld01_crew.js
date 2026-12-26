@@ -1,6 +1,6 @@
 // Living Days: species-specific bodies built on the existing service rig contract.
 // No gameplay state is changed here. Coordinates retain the original hand targets.
-import {makeBodyTurn} from './three_character_form.js?v=art27';
+import {makeBodyTurn,makeFootwork} from './three_character_form.js?v=art28';
 export const LD_CREW_SPECIES=Object.freeze({helper:'raccoon',waiter:'rabbit',helper2:'boar'});
 export function ldCrewSpecies(state,kind){if(!state?.cb3Trial||state.activeWorld==='cloud'||!LD_CREW_SPECIES[kind])return null;const id=state.crew?.[kind]?.ldId;return ['raccoon','rabbit','boar','otter','mushroom','owl','red_panda','dwarf','deer'].includes(id)?id:LD_CREW_SPECIES[kind];}
 // Shoulder, torso, pelvis, head and limb proportions are species-specific,
@@ -186,10 +186,18 @@ export function makeLivingCrew(T,rounded,species){
   for(let i=0;i<4;i++)box(body,dark,-.23,cy+.04-i*.04,td+.105,.085,.008,.008,'appraiser-notes');
  }
  const turn=makeBodyTurn();
- return {root,rig:{body,head,arms,elbows,grips,ldProfile:p},update(t,s){
- root.rotation.y=turn(t,s);
+ const walk=makeFootwork(root,legs,{
+  hip:p.hip,ankle:p.leg-.045,toe:.05,radius:.045,
+  depth:species==='rabbit'?.16:species==='deer'?.08:p.legW*1.35,
+  stride:Math.min(.342,p.leg*(species==='boar'?1.10:.91)),
+  clearance:species==='rabbit'?.089:.046
+ });
+ return {root,rig:{body,head,arms,elbows,grips,legs,ldProfile:p},update(t,s){
+ const floor=s.hearth&&s.id!=null&&!s.gait?walk(t,s):null;
+ if(!floor)root.rotation.y=turn(t,s);
+ const lead=floor?.lead??0,weight=floor?.weight??(s.moving?1:0);
 
- const [speed,bob,swing,lean]=p.gait,gait=species==='boar'?s.gait:null,a=s.moving?(gait?Math.sin(gait.phase)*gait.amplitude:Math.sin(t*speed)):0;
+ const [speed,bob,swing,lean]=p.gait,gait=species==='boar'?s.gait:null,a=floor?.swing??(s.moving?(gait?Math.sin(gait.phase)*gait.amplitude:Math.sin(t*speed)):0);
  // Ear drag trails the hop. Blink the whole eye, including pupil and
  // highlight, instead of leaving bright dots over closed lids.
  const phase=p.headY*11+species.length,cycle=((t+phase)%4.71+4.71)%4.71;
@@ -197,12 +205,29 @@ export function makeLivingCrew(T,rounded,species){
  for(const lid of eyes)lid.scale.y=1-.88*shut;
  for(const {ear,k,rest} of ears){
   const attention=s.calm?0:Math.max(0,Math.sin(t*1.56+phase+k))**12;
-  ear.rotation.z=rest+k*(attention*.166+.026*a);
-  ear.rotation.x=s.moving?-.19+.135*Math.sin(t*speed-.8+k*.17):-.06-.089*attention;
+  ear.rotation.z=rest+k*(attention*.166+(s.calm?0:.026*a))+.12*lead;
+  ear.rotation.x=s.calm?-.06:-.06-.089*attention+
+   weight*(-.13+.135*Math.sin((floor?.phase??t*speed)-.8+k*.17));
  }
- const hop=s.moving?Math.abs(a)*(gait?.020:bob):Math.sin(t*2.1)*.006;if(gait)body.rotation.y=0;
- body.position.y=hop;body.rotation.z=a*(species==='otter'?.065:.025);body.rotation.x=s.moving?lean:0;
- head.rotation.z=-a*.025;head.rotation.x=s.working?.10:0;tail.rotation.y=Math.sin(t*(s.moving?speed*.5:2))*(species==='red_panda'?.26:.12);
- for(let i=0;i<2;i++){const k=i?1:-1;legs[i].position.y=p.leg+(gait?Math.max(0,k*a)*.048:hop);legs[i].position.z=gait?-k*a*.075:0;legs[i].rotation.x=(species==='rabbit'?a:k*a)*(gait?.32:swing);arms[i].rotation.x=-k*a*.24;arms[i].rotation.z=k*.07;if(gait){elbows[i].rotation.set(0,0,0);grips[i].rotation.set(0,0,0);}}
+ const hop=s.calm?0:weight?
+  (floor?a*a:Math.abs(a))*(gait?.020:bob):Math.sin(t*2.1)*.006;
+ body.position.y=hop;
+ body.rotation.y=.18*lead;
+ body.rotation.z=s.calm?0:(floor?.sway??a)*(species==='otter'?.065:.025)-.056*lead;
+ body.rotation.x=s.calm?0:weight*lean;
+ head.rotation.y=.56*lead;
+ head.rotation.z=s.calm?0:-a*.025;head.rotation.x=s.working?.10:0;
+ tail.rotation.y=s.calm?0:Math.sin(floor&&weight?floor.phase-.9:t*(s.moving?speed*.5:2))*
+  (species==='red_panda'?.26:.12)-.36*lead;
+ for(let i=0;i<2;i++){
+  const k=i?1:-1;
+  if(!floor){
+   legs[i].position.y=p.leg+(gait?Math.max(0,k*a)*.048:hop);
+   legs[i].position.z=gait?-k*a*.075:0;
+   legs[i].rotation.x=(species==='rabbit'?a:k*a)*(gait?.32:swing);
+  }
+  arms[i].rotation.x=-k*a*.31;arms[i].rotation.z=k*.07;
+  if(gait){elbows[i].rotation.set(0,0,0);grips[i].rotation.set(0,0,0);}
+ }
  }};
 }

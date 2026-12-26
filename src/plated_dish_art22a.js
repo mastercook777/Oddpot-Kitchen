@@ -173,5 +173,5 @@ export function dishQualityMarkup(v){
  if(!fallback)return '';
  const url=dishBaseAsset(v),base=[1,2,3].includes(v?.baseTier)?v.baseTier:1,rarity=[1,2,3,4,5].includes(v?.rarity)?v.rarity:1;
  const img=url?'<img class="art22b-base" data-dish-base="'+v.recipeId+'" src="'+url+'" width="512" height="512" alt="" decoding="async" onload="this.parentElement.dataset.artReady=\'true\'" onerror="this.hidden=true;this.parentElement.dataset.artReady=\'false\'">':'';
- return '<span class="art22b-dish" data-base-tier="'+base+'" data-rarity="'+rarity+'" aria-hidden="true">'+fallback+img+'<span class="art22b-steam"><i></i><i></i><i></i></span><span class="art22b-glint">✦</span></span>';
+ return '<span class="art22b-dish" data-base-tier="'+base+'" data-rarity="'+rarity+'" aria-hidden="true">'+fallback+img+'<svg class="art22b-steam" viewBox="0 0 32 24" aria-hidden="true" focusable="false"><path d="M7 22C10 16 2 14 7 7M16 19C20 11 10 11 16 2M25 21C28 16 21 13 25 9" stroke="#fff8e7" opacity=".86" stroke-width="2" stroke-linecap="round" fill="none"/></svg><span class="art22b-glint">✦</span></span>';
 }
