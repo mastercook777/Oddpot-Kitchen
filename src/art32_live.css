@@ -2,6 +2,19 @@
    Keep the playfield, the dynamic thumb anchors and the modal guards intact.
    Legacy per-render CSS includes inline !important declarations. */
 @layer oddpotLive {
+/* Skipping a day’s outing is final. Keep both choices clear and away from the dock. */
+.t3b-hearthcraft .sheet[data-sheet-kind=skip-field]{max-width:350px!important}
+.t3b-hearthcraft #skip-field-effect{
+ color:var(--ink)!important;font-size:16px!important;line-height:1.55!important;
+ margin:4px 0 16px!important;text-align:center;text-wrap:balance;
+}
+.t3b-hearthcraft #skip-field-effect strong{display:block;color:#913e1f!important}
+.t3b-hearthcraft .skip-field-actions{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:0 4px 8px;
+}
+.t3b-hearthcraft .sheet[data-sheet-kind=skip-field] .skip-field-actions .game-btn{
+ min-height:48px!important;min-width:0!important;font-size:16px!important;
+}
 .t3b-hearthcraft.z2a-live{
  --live-surface:linear-gradient(155deg,#fffaf0,#fff2cd);
  --live-leaf:linear-gradient(145deg,#227263,#11574d);

@@ -447,7 +447,13 @@ try{
   await page.goto(url+'?cb3=1&title=skip',{waitUntil:'networkidle'});
   await page.waitForFunction(()=>globalThis.__oddpotBuild?.boot==='ready');
   // The authoritative trial key can differ across migrations: start from real home if seed is absent.
-  if(await page.locator('.stage.forecast').count()){await page.locator('[data-act="ui2-depart"]').click();await page.locator('[data-act="skip-field"]').click();}
+  if(await page.locator('.stage.forecast').count()){
+   await page.locator('[data-act="ui2-depart"]').click();
+   await page.locator('[data-act="skip-field"]').click();
+   assert.ok(await page.locator('.stage.field').count());
+   await page.locator('[data-act="skip-field-confirm"]').click();
+   await page.locator('.stage.research').waitFor();
+  }
   await page.locator('[data-act="book"]').click();await auditSheet(page,'CB3 atlas '+width);
   const geometry=await page.evaluate(()=>{const t=document.querySelector('.cb3-atlas-tabs'),f=document.querySelector('.cb3-quality-filter'),g=document.querySelector('.cb3-atlas-grid'),b=document.querySelector('.sheet-body');const r=e=>e.getBoundingClientRect();const before={tabBottom:r(t).bottom,filterTop:r(f).top,filterBottom:r(f).bottom,gridTop:r(g).top,position:getComputedStyle(t).position};b.scrollTop=100;return {...before,afterTop:r(t).top,bodyTop:r(b).top};});
   assert.equal(geometry.position,'static');assert.ok(geometry.tabBottom<=geometry.filterTop+1&&geometry.filterBottom<=geometry.gridTop+1,'CB3 tabs and filter do not overlap '+JSON.stringify(geometry));

@@ -50,7 +50,37 @@ html[data-hearth] .t1-menu>button:not([data-t1=settings]):not([data-t1=skip]):is
 }
 html[data-hearth] .t1-menu>button:not([data-t1=settings]):before,html[data-hearth] .t1-menu>button:after{display:none!important}
 html[data-hearth] .t1-menu>button[data-t1=continue]:not(.t1-primary):disabled{display:none!important}
-html[data-hearth] .t1-menu>button .t1-save{font-size:12px!important;letter-spacing:0!important;color:#714120!important;white-space:nowrap}
+/* The primary action and the save are independent rows, including on re-entry
+   from settings. The summary can wrap between fields if text is enlarged. */
+#app .t1-screen[data-mode=title] .t1-menu{
+ width:min(250px,calc(100% - 116px))!important;grid-template-columns:minmax(0,1fr)!important;
+}
+#app .t1-screen[data-mode=title] .t1-menu button[data-t1=continue]{
+ flex-flow:column nowrap!important;gap:3px!important;line-height:1.18!important;padding:8px 6px!important;
+ border-radius:31px!important;white-space:nowrap!important;
+}
+#app .t1-screen[data-mode=title] .t1-menu .t1-save{
+ display:flex!important;justify-content:center!important;flex-wrap:wrap!important;align-items:center!important;
+ max-width:100%!important;margin:0!important;column-gap:.42em!important;line-height:1.3!important;
+ font-size:13px!important;font-weight:600!important;color:#673b14!important;
+ font-variant-numeric:tabular-nums!important;letter-spacing:0!important;
+}
+#app .t1-save span+span:before{content:"·"!important;margin-right:.42em!important;opacity:.72!important}
+#app .t1-screen[data-mode=title] .t1-menu:has(.t1-settings){width:min(300px,92%)!important;max-height:94%!important;overflow:auto!important}
+#app .t1-menu .t1-settings small{font-size:14px!important;line-height:1.5!important}
+#app .t1-menu .t1-settings button:focus-visible{outline:3px solid #136555!important;outline-offset:1px!important}
+@media(max-width:345px),(max-height:555px){
+ #app .t1-screen[data-mode=title] .t1-menu .t1-save{font-size:12px!important}
+}
+@media(max-height:510px){
+ #app .t1-screen[data-mode=title] .t1-menu{width:calc(100% - 16px)!important;gap:6px!important}
+ #app .t1-screen[data-mode=title] .t1-menu>button[data-t1=settings]{position:static!important;grid-area:2/2!important}
+ #app .t1-screen[data-mode=title] .t1-menu:has(>[data-t1=settings]){grid-template-columns:minmax(0,1fr) 44px!important}
+ #app .t1-screen[data-mode=title] .t1-menu>[data-t1=continue],#app .t1-screen[data-mode=title] .t1-version{grid-column:1/-1!important}
+ #app .t1-screen[data-mode=title] .t1-menu>[data-t1=new]{grid-area:2/1!important;padding:4px!important;font-size:15px!important;letter-spacing:0!important}
+ #app .t1-screen[data-mode=title] .t1-menu>[data-t1=new] svg{display:none!important}
+ #app .t1-screen[data-mode=title] .t1-menu .t1-settings{padding:10px!important;gap:5px!important}
+}
 html[data-hearth] .t1-menu svg{width:28px!important;height:28px!important}
 html[data-hearth] .t1-version{font-weight:500!important;font-size:11px!important;color:#ffeec9!important;text-shadow:0 1px 4px #183220}
 html[data-hearth] :is(.hud-gear,.t1-menu>[data-t1=settings]){
@@ -188,6 +218,34 @@ html[data-hearth] .ui2-shell.t3b-hearthcraft>.dock:has(.ui2-room-dock){
  background:var(--enamel)!important;box-shadow:0 2px #103e35,inset 0 2px #469d84!important;
  color:#fffae6!important;border:0!important;padding:0!important;text-shadow:none!important;font-size:21px!important;
 }
+
+/* Present the outcome in the frame, outside the scroll area and hit targets. */
+.t3b-hearthcraft>.sheet .sheet-header .sheet-back{
+ width:58px!important;border-radius:23px!important;font-size:15px!important;letter-spacing:.02em!important;
+}
+.t3b-hearthcraft .sheet.z2c13-sheet>.sheet-header:has(.sheet-back){padding-right:72px!important}
+.sheet-header .sheet-feedback{display:none}
+.t3b-hearthcraft .sheet-header .sheet-feedback:not(:empty){
+ display:flex;align-items:center;position:absolute;inset:2px 73px 2px 15px;
+ color:var(--deep)!important;font-size:14px!important;line-height:1.18!important;font-weight:700!important;
+ text-align:left!important;text-shadow:none!important;letter-spacing:0!important;text-wrap:balance!important;overflow-wrap:anywhere;
+}
+.t3b-hearthcraft .sheet-header:has(.sheet-feedback:not(:empty)) h2 svg{
+ position:absolute!important;left:12px!important;top:9px!important;
+}
+.t3b-hearthcraft .sheet-header .sheet-feedback:not(:empty){white-space:normal!important}
+.t3b-hearthcraft .sheet-header:has(.sheet-feedback:not(:empty)) h2{opacity:1!important;color:transparent!important;font-size:0!important}
+.t3b-hearthcraft .sheet-header:has(.sheet-feedback:not(:empty)) h2:after{display:none!important}
+.t3b-hearthcraft .sheet-header .sheet-feedback:not(:empty){left:56px!important}
+@media(max-width:355px){
+ .t3b-hearthcraft .sheet-header .sheet-feedback:not(:empty){left:48px!important;font-size:13px!important}
+}
+
+.t3b-hearthcraft .sheet .sheet-body .supper-mail{
+ background:#fff9e8!important;color:#64421e!important;text-shadow:none!important;
+ box-shadow:inset 3px 0 #e8a73a!important;font-size:14px!important;line-height:1.45!important;
+}
+.t3b-hearthcraft .sheet .sheet-body .supper-mail :is(b,p,small){color:inherit!important;text-shadow:none!important}
 .t3b-hearthcraft .sheet-body{
  overscroll-behavior:contain!important;scrollbar-width:thin!important;scrollbar-color:#c6ad77 transparent;
  color:var(--ink)!important;background:none!important;scroll-padding-block:8px;

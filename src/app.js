@@ -10,9 +10,9 @@ import {nfDialogueActive,nfDialogueOpen,nfDialogueStep,nfDialogueClose,nfDialogu
 import {ldNoticeboardUnread,ldReadNoticeboard,ldHomeActors} from './home_kitchen_v013j.js?v=nf11';
 import {oddpotCelestialAt,oddpotPhaseHour} from './celestial_clock.js?v=cb3-art14b';
 import {CB_FORMULAS,resolveCBFormula} from './cooking_formulas_p1.js?v=cb2p1';
-import {AFFIX,TIERS,COLORS} from './cb_build_rules.js?v=cb3a3a';
+import {AFFIX,TIERS,COLORS,compileCBDeck} from './cb_build_rules.js?v=cb3a3a';
 import {dishQualityMarkup} from './plated_dish_art22a.js?v=hl8';
-import {ui2Mount,ui2SlotGrid,ui2SyncPortraits} from './formal_ui_v2.js?v=cb3-art32';
+import {ui2Mount,ui2SlotGrid,ui2SyncPortraits} from './formal_ui_v2.js?v=cb3-art33';
 import {departureEcologyZ2c4} from './field_ecology_v011b2.js?v=hl8';
 import {z2a2Icon,pantryGuestIcon} from './ui_icons_z2a2.js?v=art32';
 import {selectOutdoorQueueSpeech} from './outdoor_queue_speech_v012f.js';
@@ -37,7 +37,7 @@ import {drawCrewPortraits} from './crew_portraits_v012d.js?v=ld01a2';
 import {firstDayGuide} from './first_day_guide_v013j.js';
 
 // Keep the running app's version and critical menu styling in the same JS response.
-globalThis.__oddpotAppVersion='v0.16-CB3-ART32';
+globalThis.__oddpotAppVersion='v0.16-CB3-ART33';
 const ODDPOT_TITLE_LOGO_URL=new URL('../assets/brand/oddpot-title-cozy-v1.webp',import.meta.url).href;
 // NF09: actual visible mobile viewport after toolbar and story changes.
 function nf09SyncViewport(){
@@ -64,13 +64,13 @@ const r45HudStyle=document.createElement('style');r45HudStyle.id='oddpot-r45-hud
 const t1Style=document.createElement('style');t1Style.id='oddpot-t1-style';t1Style.textContent="#app .t1-screen{position:relative;isolation:isolate;width:100%;height:100dvh;min-height:0;overflow:hidden;color:#fff1ce;background:linear-gradient(180deg,#79b6c8 0%,#d5e6c5 58%,#6f9560 100%);font-family:system-ui,sans-serif;--t1-night:0}\n#app .t1-screen:before{content:\"\";position:absolute;inset:0;background:linear-gradient(#172a4d,#45516d 55%,#263e39);opacity:var(--t1-night);pointer-events:none}\n#app .t1-world{position:absolute;inset:12% 0 12%;overflow:hidden;pointer-events:none}\n#app .t1-world>svg,#app .t1-world>canvas{position:absolute;inset:0;width:100%;height:100%;display:block}\n#app .t1-world[data-t1-renderer=\"3d\"]>svg{visibility:hidden}#app .t1-world[data-t1-renderer=\"3d\"]>.ld02b-title-weather{display:none!important}\n#app .t1-brand{position:absolute;z-index:2;top:calc(5% + env(safe-area-inset-top));left:10px;right:10px;text-align:center;pointer-events:none}\n#app .t1-brand .t1-emblem{display:block;width:62px;height:45px;margin:0 auto -4px;filter:drop-shadow(0 2px 0 #553b2b)}\n#app .t1-brand h1{font:900 clamp(37px,10vw,66px)/.94 Georgia,serif;letter-spacing:-.06em;margin:0;color:#fff2bd;text-shadow:0 2px #765332,2px 3px #765332,-2px 3px #765332,0 5px 0 #3b4334,0 6px 14px #24352d88}\n#app .t1-brand h1 span{display:block;font-size:.57em;letter-spacing:.23em;margin-top:5px}\n#app .t1-brand p{margin:11px 0 0;font-size:13px;letter-spacing:.28em;font-weight:700;color:#fff5d8;text-shadow:0 1px 4px #20382c}\n#app .t1-menu{position:absolute;z-index:3;bottom:calc(24px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(74%,300px);display:grid;gap:8px;text-align:center}\n#app .t1-menu .t1-save{font-size:12px;line-height:1.4;color:#fff3d0;text-shadow:0 1px 4px #24352d;background:#243b30cf;border:1px solid #bdad7a;border-radius:18px;padding:5px 10px;margin:0}\n#app .t1-menu button{width:100%;min-height:46px;border:2px solid #e1bf83;border-radius:9px;background:linear-gradient(#496746,#2d4936);color:#fff0cc;font-weight:800;font-size:16px;box-shadow:0 3px #24372a;touch-action:manipulation;padding:6px 12px}\n#app .t1-menu button.t1-primary{background:linear-gradient(#f3d59a,#c59a5d);color:#433521;box-shadow:0 3px #6c4d2f}\n#app .t1-menu button:disabled{opacity:.52;box-shadow:none}\n#app .t1-menu button:focus-visible{outline:3px solid #fff1b7;outline-offset:2px}\n#app .t1-menu .t1-version{font-size:10px;color:#f0e2bf;text-shadow:0 1px 2px #23382d}\n#app .t1-transition{position:absolute;z-index:2;top:calc(9% + env(safe-area-inset-top));left:10px;right:10px;text-align:center;text-shadow:0 2px 4px #29382e;color:#fff2cf}\n#app .t1-transition h1{font:700 clamp(39px,11vw,64px)/1.1 Georgia,serif;margin:0}\n#app .t1-transition p{font-size:15px;margin:8px}\n#app .t1-settings{background:#233b30eb;border:2px solid #d6b27a;border-radius:12px;padding:10px;display:grid;gap:7px}\n#app .t1-settings h2{font-size:16px;margin:0}\n#app .t1-settings button[aria-pressed=true]{background:#d4b779;color:#342e20}\n#app .t1-cloud{animation:t1-drift 29s linear infinite alternate}\n#app .t1-smoke{animation:t1-float 4s ease-in-out infinite}\n#app .t1-slime{animation:t1-hop 3s ease-in-out infinite}\n#app .t1-walker{animation:t1-walk 10s ease-in-out infinite alternate}\n@keyframes t1-drift{to{transform:translateX(64px)}}@keyframes t1-float{0%{transform:translateY(6px);opacity:.1}50%{opacity:.6}100%{transform:translateY(-20px);opacity:0}}@keyframes t1-hop{50%{transform:translate(13px,-7px)}}@keyframes t1-walk{to{transform:translateX(48px)}}\n@media(max-height:640px){#app .t1-brand{top:calc(4% + env(safe-area-inset-top))}#app .t1-brand .t1-emblem{width:46px;height:30px}#app .t1-brand h1{font-size:36px}#app .t1-menu{bottom:calc(13px + env(safe-area-inset-bottom));gap:5px}#app .t1-menu button{min-height:44px;font-size:14px}#app .t1-menu .t1-save{font-size:11px}}\n@media(prefers-reduced-motion:reduce){#app .t1-screen *{animation:none!important;transition:none!important}}\n";document.head.append(t1Style);t1Style.textContent+="\n/* T2: portrait stage, art-directed title lockup, continuous black curtain. */\nbody:has(.t1-screen){background:radial-gradient(ellipse at 50% 38%,#394c38,#152820 68%,#0d1c17)}\n#app .t1-screen{width:min(100%,62.5dvh,520px);height:100dvh;margin:0 auto;box-shadow:0 0 90px #071b1799;background:linear-gradient(180deg,#70aab5 0%,#e1d9a6 48%,#7d9a62 100%);--t2-twilight:0}\n#app .t1-screen:before{background:linear-gradient(#17223e,#465774 48%,#293e39);opacity:var(--t1-night)}\n#app .t1-screen:after{content:\"\";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,transparent 48%,#15271d38 100%);z-index:1}\n#app .t1-world{inset:0;z-index:0}\n#app .t1-brand{top:calc(3% + env(safe-area-inset-top));left:4%;right:4%}\n#app .t2-lockup{display:block;width:min(94%,320px);height:auto;margin:auto;filter:drop-shadow(0 4px 3px #162e2580)}\n#app .t1-brand .t3-logo{width:min(64%,290px,32dvh);height:auto;object-fit:contain;filter:drop-shadow(0 4px 4px #162e2550)}\n#app .t1-brand .t3-logo[hidden],#app .t1-brand .t3-logo-fallback[hidden]{display:none!important}\n#app .t1-menu{width:min(60%,244px);bottom:calc(20px + env(safe-area-inset-bottom));gap:8px}\n#app .t1-menu button{background:linear-gradient(#425d43,#263c2e);border:1px solid #c6aa70;border-radius:7px;box-shadow:0 2px #142b20, inset 0 0 0 2px #283d2d;color:#f9edc5;letter-spacing:.09em}\n#app .t1-menu button.t1-primary{background:linear-gradient(#f0d9a4,#b8894d);color:#362c1d;box-shadow:0 2px #69462b,inset 0 0 0 2px #d5ae70}\n#app .t1-menu .t1-save{display:block;border:none;background:none;letter-spacing:.025em;font-size:10px;line-height:1.25;color:inherit;text-shadow:none;margin:2px 0 0;padding:0;font-weight:500}\n#app .t1-screen[data-mode=title] .t1-menu button{min-height:44px;font-size:15px}\n#app .t1-screen[data-mode=title] .t1-menu button[data-t1=settings]{position:absolute;bottom:0;right:-54px;width:44px;height:44px;padding:0;font-size:23px;letter-spacing:0;border-radius:50%;display:grid;place-items:center}\n#app .t1-screen[data-mode=title] .t1-menu .t1-settings{width:100%;box-sizing:border-box}\n#app .t1-brand .t3-logo-fallback .t2-lockup{width:min(64%,290px,32dvh)}\nbody:has(.t1-screen[data-mode=title]) #oddpot-build-label:not([data-debug=true]){visibility:hidden}\n#app .t1-transition{top:calc(10% + env(safe-area-inset-top));z-index:3}\n#app .t1-transition h1{letter-spacing:.05em;text-shadow:0 2px 12px #172e25}\n#app .t1-transition p{letter-spacing:.13em}\n#app .t1-screen[data-mode=enter] .t1-transition{top:6%;font-size:14px}\n#app .t1-screen:not([data-mode=title]) .t1-menu{width:min(42%,155px)}\n#app .t1-screen:not([data-mode=title]) .t1-menu button{background:#223b30b8;font-size:12px;border-color:#cbb98b88}\n#oddpot-t2-curtain{position:fixed;inset:0;background:#101b18;z-index:9988;opacity:0;pointer-events:none;transition:none}\n#app .t1-world[data-t1-renderer=2d] .t1-walker{animation-duration:8s}\n#app .t1-screen[data-mode=enter] .t1-walker{animation:t2-fallback-enter 2.4s ease-in-out forwards}\n@keyframes t2-fallback-enter{to{transform:translate(48px,-47px) scale(.76);opacity:0}}\n@media(max-aspect-ratio:10/16){#app .t1-screen{width:100%;max-width:none}}\n@media(max-height:640px){#app .t2-lockup{width:min(100%,265px)}#app .t1-menu{gap:5px;bottom:calc(10px + env(safe-area-inset-bottom))}}\n@media(prefers-reduced-motion:reduce){#oddpot-t2-curtain{display:none!important}}\n";
 if(globalThis.__oddpotBuild&&globalThis.__oddpotBuild.version!==globalThis.__oddpotAppVersion){
  const link=Array.from(document.querySelectorAll('link[rel="stylesheet"]')).find(x=>x.href.includes('/src/formal_ui_v2.css'));
- if(link){const cssUrl=new URL(link.href);cssUrl.searchParams.set('v','cb3-art32');link.href=cssUrl.href;}
+ if(link){const cssUrl=new URL(link.href);cssUrl.searchParams.set('v','cb3-art33');link.href=cssUrl.href;}
  const entry=new URL(location.href);
- if(entry.searchParams.get('build')!=='cb3-art32'){entry.searchParams.set('build','cb3-art32');location.replace(entry.href);}
+ if(entry.searchParams.get('build')!=='cb3-art33'){entry.searchParams.set('build','cb3-art33');location.replace(entry.href);}
 }
 if(globalThis.__oddpotBuild?.version===globalThis.__oddpotAppVersion&&/^https?:$/.test(location.protocol)){
  const entry=new URL(location.href),old=entry.searchParams.get('build');
- if(old&&old!=='cb3-art32'&&/^(cb3-t[0-9]|cb3-ld02[bcd]?$|cb3-ld03[ab]$|cb3-ld04[b-h]?$|cb3-nf01$|cb3-devtools01$|cb3-nf02b$|cb3-nf02c$|cb3-nf02d$|cb3-nf03a$|cb3-nf03a1$|cb3-nf03b$|cb3-nf03c$|cb3-nf03d$|cb3-nf04a$|cb3-nf04a1$|cb3-nf04a2$|cb3-nf04b$|cb3-nf04c$|cb3-nf04d$|cb3-nf04d1$|cb3-nf04d2$|cb3-nf04d3$|cb3-nf04d4$|cb3-nf04d5$|cb3-nf04d6$|cb3-nf05a$|cb3-nf05b$|cb3-nf05b1$|cb3-nf05c$|cb3-nf06$|cb3-nf07$|cb3-nf08$|cb3-nf09$|cb3-nf10a$|cb3-nf10b$|cb3-nf11$|cb3-nf12$|cb3-nf13$|cb3-art01a$|cb3-art01b$|cb3-art01c$|cb3-art02a$|cb3-art02a1$|cb3-art02a2$|cb3-art02b$|cb3-art03$|cb3-art03a$|cb3-art04$|cb3-art05$|cb3-art05\.1$|cb3-art06$|cb3-art06\.1$|cb3-art07$|cb3-art08$|cb3-art09$|cb3-art10$|cb3-art11$|cb3-art12$|cb3-art13$|cb3-art13a$|cb3-art14$|cb3-art14a$|cb3-art14b$|cb3-art15$|cb3-art16$|cb3-art17$|cb3-art17b$|cb3-art17c$|cb3-art18$|cb3-art18r$|cb3-art19$|cb3-art20$|cb3-art21$|cb3-art22$|cb3-art22a$|cb3-art22b$|cb3-art22c$|cb3-art22d$|cb3-art22e$|cb3-art23$|cb3-art24$|cb3-art25$|cb3-art26$|cb3-art27$|cb3-art28$|cb3-art29$|cb3-art30$|cb3-art31$)/.test(old)){entry.searchParams.set('build','cb3-art32');history.replaceState(history.state,'',entry.href);}
+ if(old&&old!=='cb3-art33'&&/^(cb3-t[0-9]|cb3-ld02[bcd]?$|cb3-ld03[ab]$|cb3-ld04[b-h]?$|cb3-nf01$|cb3-devtools01$|cb3-nf02b$|cb3-nf02c$|cb3-nf02d$|cb3-nf03a$|cb3-nf03a1$|cb3-nf03b$|cb3-nf03c$|cb3-nf03d$|cb3-nf04a$|cb3-nf04a1$|cb3-nf04a2$|cb3-nf04b$|cb3-nf04c$|cb3-nf04d$|cb3-nf04d1$|cb3-nf04d2$|cb3-nf04d3$|cb3-nf04d4$|cb3-nf04d5$|cb3-nf04d6$|cb3-nf05a$|cb3-nf05b$|cb3-nf05b1$|cb3-nf05c$|cb3-nf06$|cb3-nf07$|cb3-nf08$|cb3-nf09$|cb3-nf10a$|cb3-nf10b$|cb3-nf11$|cb3-nf12$|cb3-nf13$|cb3-art01a$|cb3-art01b$|cb3-art01c$|cb3-art02a$|cb3-art02a1$|cb3-art02a2$|cb3-art02b$|cb3-art03$|cb3-art03a$|cb3-art04$|cb3-art05$|cb3-art05\.1$|cb3-art06$|cb3-art06\.1$|cb3-art07$|cb3-art08$|cb3-art09$|cb3-art10$|cb3-art11$|cb3-art12$|cb3-art13$|cb3-art13a$|cb3-art14$|cb3-art14a$|cb3-art14b$|cb3-art15$|cb3-art16$|cb3-art17$|cb3-art17b$|cb3-art17c$|cb3-art18$|cb3-art18r$|cb3-art19$|cb3-art20$|cb3-art21$|cb3-art22$|cb3-art22a$|cb3-art22b$|cb3-art22c$|cb3-art22d$|cb3-art22e$|cb3-art23$|cb3-art24$|cb3-art25$|cb3-art26$|cb3-art27$|cb3-art28$|cb3-art29$|cb3-art30$|cb3-art31$|cb3-art32$)/.test(old)){entry.searchParams.set('build','cb3-art33');history.replaceState(history.state,'',entry.href);}
 }
 const entryParams=new URLSearchParams(location.search),devMode=entryParams.get('dev')==='1';
 const devOptions=devMode?devConfig(entryParams):null,devFresh=devMode&&entryParams.get('devReset')==='1';
@@ -158,7 +158,7 @@ function t3Tool(act,glyph,label,kind='utility',disabled=false,detail=''){
 }
 function t3DepartureDock(routes){
  const selected=routes.find(r=>r.id===t3RouteDraft);
- return '<div class="ui2-room-dock t3-dock">'+t3Tool('back-from-departure','home','回食堂','navigate')+t3Tool('departure-notebook','ledger','笔记')+(!nf04d2DepartureActive()?t3Tool('bento','bento','便当'):'')+t3Tool('skip-field','wait','跳过探索','alternate',false,'返回食堂')+t3Tool('t3-depart','route','正式出发','advance',!selected,!selected?'先选路线':(nfSelectedCompanion()==='boar'?'小炭同行':nfSelectedCompanion()==='raccoon'?'阿火同行':'单独出发'))+'</div>';
+ return '<div class="ui2-room-dock t3-dock">'+t3Tool('back-from-departure','home','回食堂','navigate')+t3Tool('departure-notebook','ledger','笔记')+(!nf04d2DepartureActive()?t3Tool('bento','bento','便当'):'')+t3Tool('skip-field','wait','跳过探索','alternate',false,'直接进入午后研发')+t3Tool('t3-depart','route','正式出发','advance',!selected,!selected?'先选路线':(nfSelectedCompanion()==='boar'?'小炭同行':nfSelectedCompanion()==='raccoon'?'阿火同行':'单独出发'))+'</div>';
 }
 function t3EnterRoute(id){
  if(game.phase!=='field'||game.field||!departureRoutes().some(r=>r.id===id))return;
@@ -279,14 +279,20 @@ function overlayMarkup(){if(!overlay)return '';
   const market=ensureDailyMarket(game),canShop=['forecast','field','research','menu','prep'].includes(game.phase)&&(!game.field||game.field.settled);
   // Render actual market offers, never the four historical SHOP_STAPLE IDs.
   const offers=Object.entries(market.goods);
+  const forecast=game.phase==='prep'?prepStockForecast(game):null;
   const stockLine=([id,offer])=>{
    const ing=ING[id],owned=game.inventory[id]||0;
-   return `<div class="stock-line" data-market-id="${id}"><span>${ingredientIconHtml(id,24)} ${ing.name}</span><b>×${owned}</b><small>剩余 ${offer.stock}/${offer.initialStock} 份 · 每份 ${offer.price} 金币${offer.weatherBonus?' · 天气供给 +1':''}</small><div class="v093-buy-actions">${b('buy:'+id,offer.stock?'买 1 份 <strong>'+z2a2Icon('coin')+offer.price+'</strong>':'售罄','small',!canShop||offer.stock<1||game.coins<offer.price)}${b('buy:'+id+':3','买 3 份 <strong>'+z2a2Icon('coin')+offer.price*3+'</strong>','small',!canShop||offer.stock<3||game.coins<offer.price*3)}</div></div>`;
+   const fill=canShop&&marketFillCount(forecast,id,offer,game.coins);
+   const buy=(n,label)=>b('buy:'+id+(n===1?'':':'+n),!offer.stock&&n===1?'售罄':
+    label+' <strong>'+z2a2Icon('coin')+offer.price*n+'</strong>',n===fill?'small market-fill':'small',!canShop||offer.stock<n||game.coins<offer.price*n);
+   return `<div class="stock-line" data-market-id="${id}" data-remaining="${offer.stock}">
+    <span>${ingredientIconHtml(id,24)} ${esc(ing.name)}</span>${marketPrepBadge(forecast,id)}<b>库存 ${owned} 份</b>
+    <small>店内剩余 ${offer.stock}/${offer.initialStock} 份 · 每份 ${offer.price} 金币${offer.weatherBonus?' · 天气供给 +1':''}</small>
+    <div class="v093-buy-actions${forecast?' market-prep-actions':''}">${buy(1,'买 1 份')}${fill?buy(fill,'补齐 '+fill+' 份'):''}${buy(3,'买 3 份')}</div></div>`;
   };
-  // Other warehouse inventory is reference only, not a fifth "missing" shop slot.
-  const elsewhere=Object.entries(ING).filter(([id])=>!market.goods[id]);
- const warehouse=Object.entries(ING).filter(([id])=>(game.inventory[id]||0)>0),selectedWarehouse=warehouse.find(([id])=>id===ui2Warehouse)||warehouse[0];
-  body=`<h2>食材采购</h2>${ldWeatherNote(game,true)}<p class="sheet-lead">每天从 8 种普通食材随机上架 4 种，四种均有当日限额；售罄后次日换货。野外也可获取普通食材。</p>
+  const warehouse=Object.entries(ING).filter(([id])=>(game.inventory[id]||0)>0),selectedWarehouse=warehouse.find(([id])=>id===ui2Warehouse)||warehouse[0];
+  const lead=forecast?marketPrepSummary(forecast,market.goods):ldWeatherNote(game,true)+'<p class="sheet-lead">每天从 8 种普通食材随机上架 4 种，次日换货。</p>';
+  body=`<h2>食材采购</h2>${lead}
   <h3 class="art32-market-head">今日上架 ${offers.length} 种<span aria-live="polite">${z2a2Icon("coin")} ${game.coins}</span></h3>${activeWorld(game)==='cloud'?`<section class="v015-ferry" aria-label="航运委托三选一"><strong>🪁 航运委托 ×${game.ferryCredits||0}</strong><small>原店真实成交获得 · 每个云港营业日可消耗 1 张，三选一接收 <b>8 份边境进口食材</b>，搭配云港材料研发融合料理。</small><div class="v015-ferry-packs">${Object.entries(FERRY_SUPPLY_PACKS).map(([id,pack])=>`<div class="v015-ferry-pack"><div><b>${esc(pack.name)}</b><small>${esc(pack.desc)}</small><div class="v015-ferry-ingredients">${Object.entries(pack.items).map(([item,n])=>`<span>${ingredientIconHtml(item,19)} ${esc(ING[item]?.name||item)} ×${n}<em>现有${game.inventory[item]||0}</em></span>`).join('')}</div></div><button type="button" data-act="ferry-supply:${id}" ${!ferrySupplyAvailable(game)?'disabled':''}>兑换这批 · 共 8 份</button></div>`).join('')}</div>${!ferrySupplyAvailable(game)?`<small class="v015-ferry-locked">${game.ledger?.some(x=>x.id===`ferry-supply-${game.cycle}-${game.day}`)?'今日已兑换，下一云港营业日可再领取。':(game.ferryCredits||0)<1?'需要先返回边境食堂真正营业，获得委托。':'当前阶段暂不能兑换。'}</small>`:''}</section>`:''}${managedFreightPanel()}<div class="stock-list" aria-label="今日可采购食材">${offers.map(stockLine).join('')}</div>
   <details class="v013e-warehouse-details" open><summary>食材柜 · 全部库存</summary><div class="ui2-slots">${warehouse.map(([id,ing])=>'<button type="button" class="ui2-slot" data-act="ui2-warehouse:'+id+'" aria-pressed="'+(selectedWarehouse?.[0]===id)+'">'+ingredientIconHtml(id,32)+'<small>'+esc(ing.name)+'</small><b>×'+(game.inventory[id]||0)+'</b></button>').join('')||'<p>仓库暂无食材</p>'}</div><div class="ui2-selected-detail">${selectedWarehouse?ingredientIconHtml(selectedWarehouse[0],36)+' '+esc(selectedWarehouse[1].name)+' · 库存 '+(game.inventory[selectedWarehouse[0]]||0)+' 份':'暂无食材'}</div></details>`;
  }else if(overlay==='premium'){
@@ -337,7 +343,7 @@ function overlayMarkup(){if(!overlay)return '';
     body+='<section class="ld-market">'+(nfMarketUnlocked(game)?'<h3>🍃 森林人才市场</h3><p class="sheet-lead">每两日轮换 · 清晨、备餐或打烊后可招募。换岗时原员工进入候补（最多 2 位），保留经验与等级。候补满时可请伙伴暂时归乡，日后重新招募会保留成长。</p>'+ (offers.length?offers.map(id=>card(id)).join(''):'<p>本期暂无可招募的伙伴，继续经营并认识新朋友。</p>'):'')+'<h3>候补伙伴 '+bench.length+'/2</h3>'+(bench.length?bench.map(p=>card(p.ldId,true)).join(''):'<p>暂无候补。</p>')+'</section>';
    }
  }else if(overlay==='settings'){
-  body=`<h2>⚙ 游戏设置</h2><p class="sheet-lead">ODDPOT · v0.16-CB3-ART32 · 单机本地存档</p><section class="z2ed0-controls"><h3>移动摇杆</h3><div class="z2ed0-stick-options" role="group" aria-label="移动摇杆模式">${['floating','fixed'].map(m=>`<button type="button" class="game-btn secondary" data-act="stick-mode:${m}" aria-pressed="${stickMode===m}">${m==='floating'?'浮动摇杆':'固定摇杆'}</button>`).join('')}</div><p class="sheet-lead">${stickMode==='floating'?'在场景内按下即可移动。':'左下常驻摇杆，按住拖动。'} 野外与营业共用，自动保存。</p></section>${devMode?'<p class="sheet-lead" data-dev-settings>开发者测试档 · 与正式进度完全独立。</p><a href="./developer.html">返回开发者测试台</a>':cb3TrialMode?'<p class="sheet-lead">《炉火旅记》和旧版分别存档，切换版本会回到各自的进度。</p><a href="?render=3d&amp;cb3=0">切换到旧版存档</a>':'<p class="sheet-lead">新版研发已提供独立核心试玩档。</p><a href="?render=3d&amp;cb3=1">进入新版料理试玩</a>'}${b('reset',devMode?'重新建立当前测试预设':cb3TrialMode?'重置本章进度':'重置存档，从第 1 天重新开始','danger')}<p class="sheet-lead">切到后台时营业会自动暂停。更换设备不会同步存档。</p>`;
+  body=`<h2>⚙ 游戏设置</h2><p class="sheet-lead">ODDPOT · v0.16-CB3-ART33 · 单机本地存档</p><section class="z2ed0-controls"><h3>移动摇杆</h3><div class="z2ed0-stick-options" role="group" aria-label="移动摇杆模式">${['floating','fixed'].map(m=>`<button type="button" class="game-btn secondary" data-act="stick-mode:${m}" aria-pressed="${stickMode===m}">${m==='floating'?'浮动摇杆':'固定摇杆'}</button>`).join('')}</div><p class="sheet-lead">${stickMode==='floating'?'在场景内按下即可移动。':'左下常驻摇杆，按住拖动。'} 野外与营业共用，自动保存。</p></section>${devMode?'<p class="sheet-lead" data-dev-settings>开发者测试档 · 与正式进度完全独立。</p><a href="./developer.html">返回开发者测试台</a>':cb3TrialMode?'<p class="sheet-lead">《炉火旅记》和旧版分别存档，切换版本会回到各自的进度。</p><a href="?render=3d&amp;cb3=0">切换到旧版存档</a>':'<p class="sheet-lead">新版研发已提供独立核心试玩档。</p><a href="?render=3d&amp;cb3=1">进入新版料理试玩</a>'}${b('reset',devMode?'重新建立当前测试预设':cb3TrialMode?'重置本章进度':'重置存档，从第 1 天重新开始','danger')}<p class="sheet-lead">切到后台时营业会自动暂停。更换设备不会同步存档。</p>`;
  }else if(overlay==='ui2-discard'){
   const st=game.field?.bagStacks?.find(x=>x.stackId===ui2DiscardId);body=st?'<div class="ui2-summary">'+ingredientIconHtml(st.ingredientId,48)+'<h3>丢弃 '+esc(ING[st.ingredientId]?.name)+' ×'+st.quantity+'？</h3><p>只减少本次探索的收获，无法撤销。</p></div><div class="live-discard-actions">'+b('close-sheet','保留','secondary')+b('ui2-discard-confirm','确认丢弃','danger')+'</div>':'<p>这个背包格已不存在。</p>';
  }else if(overlay==='ld-mailbox'){
@@ -363,6 +369,13 @@ function overlayMarkup(){if(!overlay)return '';
   body=nf04d2ConfigBody();
  }else if(overlay==='departure-notebook'){
   body=departureNotebook();
+ }else if(overlay==='skip-field'){
+  const packed=game.bento?.day===game.cycle+'-'+game.day;
+  body=`<p id="skip-field-effect">午后用库存试菜，明天才能再出发。${packed?'<strong>今天的便当也会过期。</strong>':''}</p>
+   <div class="skip-field-actions">
+    <button type="button" class="game-btn primary" data-act="close-sheet" data-sheet-default aria-describedby="skip-field-effect">继续整装</button>
+    <button type="button" class="game-btn secondary" data-act="skip-field-confirm" aria-describedby="skip-field-effect">确认跳过</button>
+   </div>`;
  }else if(overlay==='growth-overview'){
   body=growthOverview();
  }else if(overlay==='growth-portal'){
@@ -381,8 +394,8 @@ function overlayMarkup(){if(!overlay)return '';
   }else body='';
  }
  const kind=overlay.startsWith('menu:')?'menu':overlay.startsWith('growth-offer:')?'growth-offer':overlay;
- const titles={street:'小馆手记','ld-mailbox':'门前信箱','ld-life':'食堂小插曲',book:nfWanweiEnabled(game)?'旅厨手记':bookTab==='guests'?'客人图鉴':'料理工艺图鉴','service-ledger':'营业账册','field-bag':kind==='field-bag'&&game.field?'野外背包 · '+fieldBagSlotsUsed(game.field)+'/'+(game.field.capacity||8)+' 格':'野外背包',stock:'食材采购',premium:'隐藏菜单',menu:'更换第 '+(Number(overlay.split(':')[1])+1)+' 道上架菜',bento:'今日探索便当',crew:'食堂伙伴',settings:'游戏设置',details:'营业账本详情','growth-overview':'食堂成长总览','growth-offer':'扩建与强化','growth-portal':'传送门','departure-notebook':'旅厨笔记','harvest-result':'探索收获','ui2-forecast':ldMorningUI(game)?'门边捎话':'今日预报','ui2-menu':'今晚菜单','ui2-prep':'厨位与备餐','ui2-star':'万味星章','ui2-discard':'整理背包'};
- const icons={'ld-mailbox':'letter','ld-life':'home',street:'cookbook','nf04d2-config':nf04d2Config?.kind==='party'?'queue':'tools',book:bookTab==='guests'?'queue':'ledger','service-ledger':'ledger','field-bag':'bag',stock:'market',premium:'star',menu:'menu',bento:'bento',crew:'queue',settings:'gear',details:'ledger','growth-overview':'hammer','growth-offer':'home','growth-portal':'route','departure-notebook':'ledger','harvest-result':'bag','ui2-forecast':'letter','ui2-menu':'menu','ui2-prep':'cook','ui2-star':'star','ui2-discard':'bag'};
+ const titles={street:'小馆手记','ld-mailbox':'门前信箱','ld-life':'食堂小插曲',book:nfWanweiEnabled(game)?'旅厨手记':bookTab==='guests'?'客人图鉴':'料理工艺图鉴','service-ledger':'营业账册','field-bag':kind==='field-bag'&&game.field?'野外背包 · '+fieldBagSlotsUsed(game.field)+'/'+(game.field.capacity||8)+' 格':'野外背包',stock:'食材采购',premium:'隐藏菜单',menu:'更换第 '+(Number(overlay.split(':')[1])+1)+' 道上架菜',bento:'今日探索便当',crew:'食堂伙伴',settings:'游戏设置',details:'营业账本详情','growth-overview':'食堂成长总览','growth-offer':'扩建与强化','growth-portal':'传送门','skip-field':'跳过今天的探索？','departure-notebook':'旅厨笔记','harvest-result':'探索收获','ui2-forecast':ldMorningUI(game)?'门边捎话':'今日预报','ui2-menu':'今晚菜单','ui2-prep':'厨位与备餐','ui2-star':'万味星章','ui2-discard':'整理背包'};
+ const icons={'ld-mailbox':'letter','ld-life':'home',street:'cookbook','nf04d2-config':nf04d2Config?.kind==='party'?'queue':'tools',book:bookTab==='guests'?'queue':'ledger','service-ledger':'ledger','field-bag':'bag',stock:'market',premium:'star',menu:'menu',bento:'bento',crew:'queue',settings:'gear',details:'ledger','growth-overview':'hammer','growth-offer':'home','growth-portal':'route','skip-field':'wait','departure-notebook':'ledger','harvest-result':'bag','ui2-forecast':'letter','ui2-menu':'menu','ui2-prep':'cook','ui2-star':'star','ui2-discard':'bag'};
  const title=kind==='nf04d2-config'?(nf04d2Config?.kind==='party'?'配置同行伙伴':'更换厨具'):(titles[kind]||'游戏面板');body=body.replace(/<h2>[\s\S]*?<\/h2>/,'');
  let nav='';if(kind==='book'){const m=body.match(/^<div class="v102-book-tabs z2c13-book-nav"[\s\S]*?<\/div>/);if(m){nav=m[0];body=body.slice(nav.length);}}
 
@@ -391,7 +404,11 @@ function overlayMarkup(){if(!overlay)return '';
  const art22Caption=({'ui2-menu':game.phase==='menu'&&!premiumMenuActive(game)?'点击菜品更换':'今晚已定菜单',menu:'选一道菜替换',book:bookTab==='guests'?'来过小馆的朋友':'料理图鉴 · 点选查看配方',stock:'今日货架',crew:'小馆伙伴 · 分工与成长','growth-overview':'食堂工坊 · 已开放设施','growth-offer':'食堂工坊 · 设施详情','service-ledger':'流水账 · 实际客人订单',details:'菜品与收支'})[kind];
  if(art22Surface)body='<div class="art22-folio-caption" aria-hidden="true"><span>'+esc(art22Caption)+'</span><small>第 '+totalBusinessDay(game)+' 天</small></div>'+body;
  const mandatory=['harvest-result','ui2-star','ld-life'].includes(overlay);
- return `<div class="sheet-backdrop" ${mandatory?'':'data-act="close-sheet"'}></div><section class="sheet z2c13-sheet ${kind==='book'?'v104-book-sheet':''}" data-sheet-kind="${kind}" ${art22Surface?'data-art22-surface="'+art22Surface+'"':''} data-ui2-context="${esc(kind==='book'?bookTab+'-'+bookRegion+'-'+recipeType:overlay)}" role="dialog" aria-modal="true" aria-labelledby="z2c13-sheet-title"><div class="sheet-header"><span class="sheet-handle" aria-hidden="true"></span><h2 id="z2c13-sheet-title">${z2a2Icon(icons[kind]||'ledger')} ${esc(title)}</h2>${mandatory?'':'<button type="button" class="game-btn sheet-close" data-act="close-sheet" aria-label="关闭面板">✕</button>'}</div>${nav}<div class="sheet-body" tabindex="0">${body}</div>${kind==='nf04d2-config'?nf04d2ConfigFooter():''}</section>`;
+ const backTitle=ui2Back&&titles[ui2Back];
+ const dismiss=mandatory?'':backTitle?
+  '<button type="button" class="game-btn sheet-close sheet-back" data-act="close-sheet" aria-label="返回'+esc(backTitle)+'">返回</button>':
+  '<button type="button" class="game-btn sheet-close" data-act="close-sheet" aria-label="关闭面板">✕</button>';
+ return `<div class="sheet-backdrop" ${mandatory?'':'data-act="close-sheet"'}></div><section class="sheet z2c13-sheet ${kind==='book'?'v104-book-sheet':''}" data-sheet-kind="${kind}" ${art22Surface?'data-art22-surface="'+art22Surface+'"':''} data-ui2-context="${esc(kind==='book'?bookTab+'-'+bookRegion+'-'+recipeType:overlay)}" role="dialog" aria-modal="true" aria-labelledby="z2c13-sheet-title"><div class="sheet-header"><span class="sheet-handle" aria-hidden="true"></span><h2 id="z2c13-sheet-title">${z2a2Icon(icons[kind]||'ledger')} ${esc(title)}</h2><span class="sheet-feedback" role="status" aria-live="polite" aria-atomic="true"></span>${dismiss}</div>${nav}<div class="sheet-body" tabindex="0">${body}</div>${kind==='nf04d2-config'?nf04d2ConfigFooter():''}</section>`;
 }
 
 let growthCameraZ2d2='kitchen';
@@ -705,7 +722,7 @@ function cloudBackdrop(){return `<div class="forest-cloud c1">☁️</div><div c
 
 function cb3CraftDetails(v,hero=false,menuArt=false,activeCraft=null){
  const c=activeCraft||v.legacySnapshot,recipe=RECIPES[v.recipeId],tier=TIERS[v.rarity],name=esc(recipe?.name||'料理');
- return '<article class="cb3-craft-card cb3-tier-'+v.rarity+(hero?' r43-hero':'')+'" style="--craft-color:'+COLORS[v.rarity]+'"><div class="cb3-card-ribbon"><b>'+tier+'</b>'+(menuArt==='active'?'<span class="art22c-listed">已上架</span>':'')+'<span class="cb3-cost" aria-label="Cost '+v.rarity+'">'+v.rarity+'</span></div><div class="cb3-card-art">'+(hero?'<div class="v063-receipt-head"><span>'+(dishQualityMarkup(v)||esc(recipe?.emoji||'🍲'))+'</span></div>'+(game.lastCook?.firstDiscovery?'<small class="r43-discovery">✦ 首次发现</small>':''):dishQualityMarkup(v)||z2bDishArt(v.ingredientIds,recipe?.station||'WOK'))+'</div><strong class="cb3-card-name">'+name+'</strong><div class="cb3-card-stats'+(activeCraft?' r3-effective':'')+'">'+(hero?'<span aria-label="售价">'+z2a2Icon('coin')+' '+(c?c.price:v.basePrice)+' G</span><span aria-label="制作时间">'+'◷ '+(c?c.baseTime+c.timeDelta:v.baseTime)+' s</span>':'<span aria-label="售价">'+z2a2Icon('coin')+' '+(c?c.price:v.basePrice)+'</span><span aria-label="制作时间">'+z2a2Icon('wait')+' '+Number((c?c.baseTime+c.timeDelta:v.baseTime).toFixed(2))+' 秒</span>')+'</div><small class="cb3-card-ingredients">'+(menuArt?esc(cookName(v.vessel||recipe?.station||'WOK'))+' · ':'')+v.ingredientIds.map(id=>esc(onlyName(id))).join(' · ')+'</small><div class="cb3-card-affixes">'+(v.affixes.length?v.affixes.map(x=>'<div><b>✦ '+esc(AFFIX[x.id].name)+'</b><small>'+esc(AFFIX[x.id].desc(x.value))+'</small></div>').join(''):'<small>基础工艺 · 无额外词条</small>')+'</div></article>';
+ return '<article class="cb3-craft-card cb3-tier-'+v.rarity+(hero?' r43-hero':'')+'" style="--craft-color:'+COLORS[v.rarity]+'"><div class="cb3-card-ribbon"><b>'+tier+'</b>'+(menuArt==='active'?'<span class="art22c-listed">已上架</span>':'')+'<span class="cb3-cost" aria-label="占 '+v.rarity+' 点菜单容量">'+v.rarity+'</span></div><div class="cb3-card-art">'+(hero?'<div class="v063-receipt-head"><span>'+(dishQualityMarkup(v)||esc(recipe?.emoji||'🍲'))+'</span></div>'+(game.lastCook?.firstDiscovery?'<small class="r43-discovery">✦ 首次发现</small>':''):dishQualityMarkup(v)||z2bDishArt(v.ingredientIds,recipe?.station||'WOK'))+'</div><strong class="cb3-card-name">'+name+'</strong><div class="cb3-card-stats'+(activeCraft?' r3-effective':'')+'">'+(hero?'<span aria-label="售价">'+z2a2Icon('coin')+' '+(c?c.price:v.basePrice)+' G</span><span aria-label="制作时间">'+'◷ '+(c?c.baseTime+c.timeDelta:v.baseTime)+' s</span>':'<span aria-label="售价">'+z2a2Icon('coin')+' '+(c?c.price:v.basePrice)+'</span><span aria-label="制作时间">'+z2a2Icon('wait')+' '+Number((c?c.baseTime+c.timeDelta:v.baseTime).toFixed(2))+' 秒</span>')+'</div><small class="cb3-card-ingredients">'+(menuArt?esc(cookName(v.vessel||recipe?.station||'WOK'))+' · ':'')+v.ingredientIds.map(id=>esc(onlyName(id))).join(' · ')+'</small><div class="cb3-card-affixes">'+(v.affixes.length?v.affixes.map(x=>'<div><b>✦ '+esc(AFFIX[x.id].name)+'</b><small>'+esc(AFFIX[x.id].desc(x.value))+'</small></div>').join(''):'<small>基础工艺 · 无额外词条</small>')+'</div></article>';
 }
 function cb3Receipt(){
  const r=game.lastCook,v=r.cbCandidate,full=v&&!game.cbBuild.collection.some(x=>x.variantId===v.variantId)&&game.cbBuild.collection.filter(x=>x.recipeId===v.recipeId).length>=12;
@@ -724,7 +741,10 @@ function cb3CraftStatus(v){
 function cb3PickerFilters(collection){
  const vessels=['all',...['WOK','POT','GRILL','STEAM'].filter(t=>collection.some(v=>v.vessel===t))];
  const row=(items,kind,selected,label,caption)=>'<div class="r44-filter-row" role="group" aria-label="'+caption+'">'+items.map(t=>'<button type="button" data-act="cb3-picker-'+kind+':'+t+'" aria-pressed="'+(selected===t)+'">'+label(t)+'</button>').join('')+'</div>';
- return '<div class="r44-picker-filters">'+row(vessels,'vessel',cb3PickerVessel,t=>t==='all'?'全部厨具':z2bCookIcon(t)+' '+cookName(t),'筛选厨具')+row(['all','1','2','3','4','5'],'tier',cb3PickerTier,t=>t==='all'?'全部品质':TIERS[Number(t)],'筛选品质')+'</div>';
+ const tiers=['1','2','3','4','5'].filter(t=>collection.some(v=>String(v.rarity)===t));
+ const byVessel=vessels.length>2?row(vessels,'vessel',cb3PickerVessel,t=>t==='all'?'全部厨具':z2bCookIcon(t)+' '+cookName(t),'筛选厨具'):'';
+ const byTier=tiers.length>1?row(['all',...tiers],'tier',cb3PickerTier,t=>t==='all'?'全部品质':TIERS[Number(t)],'筛选品质'):'';
+ return byVessel||byTier?'<div class="r44-picker-filters">'+byVessel+byTier+'</div>':'';
 }
 function cb3AtlasPanel(){
  const cb=game.cbBuild,world=activeWorld(game);
@@ -791,12 +811,31 @@ function cb3MenuPanel(){
  const c=formalCBChapter(game),d=formalCBDeck(game,c.deck),premium=premiumMenuActive(game)?game.premiumMenu:null;
  return '<div class="ui2-menu-board">'+ldRequestNote(game)+hearthTonight(c)+cb3Capacity(d,c.deck.filter(Boolean).length)+'<p class="r3-menu-hint"'+(nfDay1Cue(game,'menu')?' data-nf-day1="menu"':'')+'>'+ (nfDay1Cue(game,'menu')?esc(nfDay1Cue(game,'menu'))+'。':'')+hearthSharedNote(d,premium)+'</p><div class="cb3-deck r3-active-deck">'+c.deck.map((id,i)=>{const v=game.cbBuild.collection.find(v=>v.variantId===id),craft=v&&c.crafts[v.recipeId];return '<button class="menu-line" data-edit-slot="'+i+'" '+(game.phase==='menu'&&!premium?'':'disabled')+'>'+ (v&&craft?(premium?.variantId===v.variantId?'<small>特供 · 限'+premium.limit+'份 · 占用本槽</small>':'')+cb3CraftDetails(v,false,'active',craft)+cb3StockBadge(v,premium)+(game.prep?.[v.recipeId]?'<small class="r3-effective">已备 '+game.prep[v.recipeId]+' 份</small>':''):'＋ 空菜位')+'</button>';}).join('')+'</div>'+(d.valid?'':'<p class="r3-menu-error">'+esc(d.reasons.join(' · '))+'</p>')+(c.needsReview&&game.phase==='menu'?b('cb3-resume-research','返回研发补齐菜单','secondary'):'')+(nfCanReturnToMenu(game)?'<p class="r3-menu-hint">'+(game.menu.some(id=>id!==premium?.recipeId&&recipeAvailableServings(game,id)>0)?'还没开始预制，可以返回菜单调整。':'常规菜当前缺料，可以返回菜单调整或研发。')+'</p>'+b('prep-back-to-menu','返回菜单调整','secondary'):'')+'<button class="v010-premium-entry" data-act="premium" '+(game.phase==='menu'?'':'disabled')+'><span>特供 · 占原菜位和容量</span><strong>'+(premium?esc(RECIPES[premium.recipeId].name)+' · 限'+premium.limit+'份':'未设置')+'</strong></button>'+(premium?'<p>先撤下特供模式，才能修改菜单。</p>':'')+'</div>';
 }
+function cb3PickPreview(c,slot,v){
+ if(c.deck.includes(v.variantId)){
+  const reason=c.deck[slot]===v.variantId?'当前菜位':'已在第 '+(c.deck.indexOf(v.variantId)+1)+' 道';
+  return {v,reason,craft:null,enabled:false};
+ }
+ const deck=[...c.deck];deck[slot]=v.variantId;
+ const d=formalCBDeck(game,deck),allowed=d.valid||(c.needsReview&&d.partialValid);
+ const enabled=!!allowed;
+ // Compile the hypothetical combination just as it will be posted. Solo and
+ // star bonuses can change when the neighbours on the menu change.
+ const craft=enabled?compileCBDeck(d.variants.filter(Boolean))[v.recipeId]:null;
+ const reason=enabled?'换后容量 '+d.used+'/'+d.limit:d.reasons.join(' · ')||'暂不能上架';
+ return {v,craft,reason,enabled};
+}
 function cb3DeckPicker(slot){
  const c=formalCBChapter(game),current=formalCBDeck(game,c.deck),collection=game.cbBuild.collection.filter(v=>chapterRecipeAvailable(game,v.recipeId)),shown=cb3BrowseCrafts(collection,cb3PickerVessel,cb3PickerTier);
- return cb3Capacity(current,c.deck.filter(Boolean).length)+'<p class="r3-menu-hint">替下 '+esc(RECIPES[current.variants[slot]?.recipeId]?.name||'空位')+' · 每道菜单独估算份数</p>'+cb3PickerFilters(collection)+'<p class="r44-picker-count">显示 '+shown.length+' / '+collection.length+' 个工艺</p>'+(shown.length?'':'<p class="r44-empty">没有符合筛选的工艺。'+b('cb3-picker-reset','查看全部','secondary')+'</p>')+'<div class="cb3-deck r3-picker">'+shown.map(v=>{
- const deck=[...c.deck];deck[slot]=v.variantId;const d=formalCBDeck(game,deck),allowed=d.valid||(c.needsReview&&d.partialValid);
- return '<button class="menu-line" data-act="cb3-pick:'+slot+':'+encodeURIComponent(v.variantId)+'" '+(!allowed?'disabled':'')+'>'+cb3CraftDetails(v,false,true)+cb3CraftStatus(v)+cb3StockBadge(v)+'<small class="r3-effective">'+esc(allowed?'换后容量 '+d.used+'/'+d.limit:d.reasons.join(' · '))+'</small></button>';
- }).join('')+'</div>';
+ const options=shown.map(v=>cb3PickPreview(c,slot,v)).sort((a,b)=>Number(b.enabled)-Number(a.enabled));
+ const available=options.filter(x=>x.enabled).length,old=current.variants[slot],craft=old&&c.crafts[old.recipeId];
+ const reference=old&&craft?esc(RECIPES[old.recipeId].name)+' · '+craft.price+' 金币 · '+Number((craft.baseTime+craft.timeDelta).toFixed(2))+' 秒':'空菜位';
+ const count=available?'可换 '+available+' 种 · 份数按单道估算':collection.every(v=>c.deck.includes(v.variantId))?'已学会的菜都上架了。研发新菜后再来换吧。':'当前没有可替换的菜，原因见菜牌。';
+ return cb3Capacity(current,c.deck.filter(Boolean).length)+'<p class="r3-menu-hint">原菜　'+reference+'</p>'+cb3PickerFilters(collection)+
+  (shown.length?'<p class="r44-picker-count">'+count+'</p>':'<p class="r44-empty">没有符合筛选的工艺。'+b('cb3-picker-reset','查看全部','secondary')+'</p>')+
+  '<div class="cb3-deck r3-picker">'+options.map(({v,craft,reason,enabled})=>
+   '<button class="menu-line" data-act="cb3-pick:'+slot+':'+encodeURIComponent(v.variantId)+'" '+(enabled?'':'disabled')+'>'+cb3CraftDetails(v,false,true,craft)+cb3CraftStatus(v)+cb3StockBadge(v)+'<small class="r3-effective">'+esc(reason)+'</small></button>'
+  ).join('')+'</div>';
 }
 
 function researchReceipt(){
@@ -919,16 +958,50 @@ function art22dActiveDish(id){
  const chapter=formalCBChapter(game),snapshot=chapter?.crafts?.[id];
  return art22dCraftThumb(id,snapshot?.variantId)||z2bDishArt(recipeCraftSnapshot(game,id)?.ingredientIds||RECIPES[id].ids,recipeCookware(RECIPES[id]));
 }
+function prepShortage({id,short}){
+ return `<span class="prep-shortage">${ingredientIconHtml(id,18)}${esc(onlyName(id))} 缺 ${short} 份</span>`;
+}
+function marketPrepSummary(f,goods){
+ // Unlisted ingredients stay outside the four live offers. Sold-out items
+ // remain on the shelf with their real shortfall and disabled controls.
+ const absent=f.shortages.filter(x=>!goods[x.id]);
+ const status=f.shortageCount?`还缺 ${f.shortageCount} 种`:'备货充足';
+ return `<section class="market-prep" role="status">
+  <strong>常规菜按 ${f.guestCount} 人均分估算 · ${status}</strong>
+  ${absent.length?`<div class="prep-shortages"><b>未上架</b>${absent.map(prepShortage).join('')}</div>`:''}
+ </section>`;
+}
+function marketFillCount(f,id,offer,coins){
+ const n=f?.shortages.find(x=>x.id===id)?.short;
+ // One transaction is capped at five. Buy 1 and buy 3 are always present.
+ return [2,4,5].includes(n)&&offer?.stock>=n&&coins>=offer.price*n?n:0;
+}
+function marketPrepBadge(f,id){
+ const item=f?.ingredients.find(x=>x.id===id);
+ if(!item)return '';
+ return `<em class="market-need" data-short="${item.short}">${item.short?`缺 ${item.short} 份`:'够用'}</em>`;
+}
+function prepTotal(){
+ // Every successful prep transaction adds one portion, even above forecast.
+ return Object.values(game.prep||{}).reduce((n,count)=>n+count,0);
+}
+function prepCommitment(){
+ const editable=nfCanReturnToMenu(game);
+ const label=editable?'首份锁定菜单':formalCBChapter(game)?'菜单已锁定':'按菜品备餐';
+ const status=editable?'<button type="button" data-act="prep-back-to-menu">改菜单</button>':`<b>共备 ${prepTotal()} 份</b>`;
+ return `<div class="prep-commitment"><span id="prep-cost">${label} · 每份扣食材</span>${status}</div>`;
+}
 function prepInventoryCheck(){
  const f=prepStockForecast(game),risky=f.shortageCount>0;
  const visible=f.shortages.slice(0,2);
- const summary=risky?(game.management?.judgeHold?'压轴菜已留，其他桌可能缺料':`预计 ${f.shortageCount} 种原料偏紧`):'按今晚客流估算，备货较充足';
- const detail=risky?
-  visible.map(x=>`${ingredientIconHtml(x.id,18)} ${esc(ING[x.id]?.name||x.id)} ${x.have}/${x.needed}`).join(' · ')+(f.shortageCount>2?` 等${f.shortageCount}种`:''):
-  `预计 ${f.guestCount} 位客人 · 已预制 ${f.coveredByPrep} 份`;
+ const summary=risky?`预计还缺 ${f.shortageCount} 种原料`:'预计备货充足';
+ const total=prepTotal();
+ const detail=`按 ${f.guestCount} 人均分估算`+(total?`<br>已预制 ${total} 份 · 预计用到 ${f.coveredByPrep} 份`:'');
  const action=risky&&f.purchasableCount===0?'查看':'采购';
  return `<section class="v095-stock-check ${risky?'v095-stock-risk':'v095-stock-good'}" aria-label="开业前库存估算">
- <div class="v095-stock-copy"><strong>${risky?'⚠️':'✓'} ${esc(summary)}</strong><small>${detail}</small></div>
+ <div class="v095-stock-copy"><strong>${summary}</strong><small>${detail}</small>
+ ${risky?`<div class="prep-shortages">${visible.map(prepShortage).join('')}</div>`:''}
+ ${risky&&game.management?.judgeHold?'<small>压轴菜已留，其他桌可能缺料</small>':''}</div>
  <button type="button" data-act="stock" class="v095-stock-action" aria-label="查看库存与今日采购">${action} ›</button>
  </section>`;
 }
@@ -936,9 +1009,14 @@ function preOpenMarketing(){
  const campaign=selectedCampaign(game),m=ensureManagement(game),wage=Object.entries(ensureCrew(game)).reduce((n,[role,c])=>n+(c.hired&&c.onDuty?crewWage(role,c.level):0),0);
  return '<details class="v014-marketing"><summary>'+z2a2Icon('queue')+' 揽客 · '+esc(campaign.name)+' · '+(campaign.cost?campaign.cost+' 金币':'免费')+'</summary><section class="v12c-marketing" aria-label="今晚揽客计划"><div class="v12c-marketing-title"><b>选择今晚的揽客方式</b>'+(nfCrewVisible(game)?'<span>工资 '+wage+' · 欠薪 '+m.wageDebt+'</span>':'')+'</div><div class="v12c-campaigns">'+Object.values(CAMPAIGNS).filter(c=>!nfProgressive(game)||!c.stars||(game.chapterProgress?.stars||0)>=c.stars).map(c=>'<button type="button" data-act="promo:'+c.id+'" aria-pressed="'+(campaign.id===c.id)+'" class="'+(campaign.id===c.id?'selected':'')+'" '+(c.stars&&(activeWorld(game)==='cloud'?game.cloudProgress?.stars||0:game.chapterProgress?.stars||0)<c.stars?'disabled':'')+'><b>'+esc(c.name)+'</b><small>'+(c.cost?'🪙'+c.cost:'免费')+' · +'+c.guests.length+'客</small></button>').join('')+'</div><small class="v12c-marketing-note">'+esc(campaign.desc)+' · 开门时才扣费；真实成交后才有收入。</small></section></details>';
 }
+function prepLabel(id){
+ // A long generated recipe name must not push the next tap off its dish.
+ const name=RECIPES[id].name;
+ return name.length<=6?name:`第 ${game.menu.indexOf(id)+1} 道菜`;
+}
 function prepHint(){
  const slow=nfPrepRecommendation(game);
- return slow?'慢菜先备 · '+esc(RECIPES[slow.id].name):'点菜品备一份';
+ return slow?'慢菜先备 · '+esc(prepLabel(slow.id)):'点菜品备一份';
 }
 function cookoffNote(v){
  const plate=v?.judgePlate;
@@ -967,7 +1045,8 @@ function refreshPrepPanel(id,made){
   b.querySelector('strong').textContent=b.disabled?(n?'不可加做':'缺料'):'＋1';
   if(made&&rid===id)b.dataset.prepared='true';
  }
- panel.querySelector('.prep-hint').textContent=made?RECIPES[id].name+' · 已备 '+game.prep[id]+' 份':'食材不足';
+ panel.querySelector('.prep-hint').textContent=made?prepLabel(id)+' · 已备 '+game.prep[id]+' 份':'食材不足';
+ panel.querySelector('.prep-commitment').outerHTML=prepCommitment();
  panel.querySelector('.v095-stock-check').outerHTML=prepInventoryCheck();
  const shelf=panel.querySelector('.judge-shelf');if(shelf)shelf.outerHTML=cookoffShelf();
  if(scroll)scroll.scrollTop=y;
@@ -976,13 +1055,13 @@ function refreshPrepPanel(id,made){
 function ui2PrepPanel(){
  const k=ensureKitchen(game),preview=kitchenPreview(game);
  const order=kitchenDisplayOrder(k.slots),slotCards=order.map(i=>{const slot=k.slots[i];return `<div class="kitchen-config-slot" ${ui2PrepSlot>=0&&ui2PrepSlot!==i?'hidden':''}><div class="z2b-station-identity">${z2bCookIcon(slot.type)}<span><b>${['左厨位','右厨位','中厨位'][i]}</b><small>Lv.${slot.level}${slot.level===2?' · -2s':''}</small></span></div><div class="kitchen-choice">${['WOK','POT',...(k.steamerOwned?['STEAM']:[]),...(k.grillOwned?['GRILL']:[])].map(type=>`<button data-act="kitchen:${i}:${type}" class="${slot.type===type?'active':''}" aria-pressed="${slot.type===type}" aria-label="${['左厨位','右厨位','中厨位'][i]}：${cookName(type)}">${z2bCookIcon(type)}<small>${type==='STEAM'?'蒸笼':cookName(type)}</small></button>`).join('')}</div></div>`;}).join('');
- const dayPlan=serviceDayPlan(game,{walkable:true}),availableUpgrades=earnedPromotions(),stockForecast=prepStockForecast(game);
+ const dayPlan=serviceDayPlan(game,{walkable:true}),availableUpgrades=earnedPromotions();
  const pressure=preview.pressure.map(p=>`${cookName(p.type)} ${p.menu}菜 / ${p.capacity}位`).join('　');
  // Keep the selected control under the finger, even when refitting breaks coverage.
  const quickPrep=ui2PrepSlot<0,fee=kitchenRefitCost(game);
  const charge=fee?(fee>game.coins&&!kitchenHasMenuCoverage(game)?'金币不足 · 恢复菜单所需厨具可免单':'换锅每次 '+fee+' 金币'):'首次换锅免费 · 之后每次 12 金币';
  const stations=`<div class="kitchen-config-head" data-covered="${preview.valid}">${preview.valid?'厨具齐全':'缺少：'+preview.risk.map(t=>cookName(t)).join(' / ')}</div><p class="kitchen-refit">${charge}</p><div class="ui2-kitchen-slots">${order.map(i=>{const slot=k.slots[i];return `<button class="ui2-slot" data-act="ui2-prep:${i}" aria-pressed="${ui2PrepSlot===i}">${z2bCookIcon(slot.type)}<small>${['左厨位','右厨位','中厨位'][i]}</small><b>Lv.${slot.level}</b></button>`;}).join('')}<button class="ui2-slot" data-act="ui2-prep" aria-pressed="${ui2PrepSlot<0}">${z2a2Icon('cook')}<small>全部</small></button></div><div class="kitchen-config-slots">${slotCards}</div><p class="kitchen-pressure">${pressure}</p>`;
- const dishes=`<div class="prep-divider">开业前预制 <span class="prep-hint" role="status">${prepHint()}</span></div><div class="prep-items">${game.menu.filter(id=>!(formalCBChapter(game)&&premiumMenuActive(game)&&game.premiumMenu.recipeId===id)).map(id=>`<button class="prep-item" data-act="prep:${id}" ${!canUse(game,recipeCraftSnapshot(game,id).ingredientIds)?'disabled':''}>${art22dActiveDish(id)}<div><b>${esc(RECIPES[id].name)}</b><small aria-live="polite">已备 ${game.prep[id]||0}</small></div><strong>${canUse(game,recipeCraftSnapshot(game,id).ingredientIds)?'＋1':game.prep[id]?'不可加做':'缺料'}</strong></button>`).join('')}</div>`;
+ const dishes=`<div class="prep-divider">开业前预制 <span class="prep-hint" role="status">${prepHint()}</span></div>${prepCommitment()}<div class="prep-items">${game.menu.filter(id=>!(formalCBChapter(game)&&premiumMenuActive(game)&&game.premiumMenu.recipeId===id)).map(id=>`<button class="prep-item" data-act="prep:${id}" aria-describedby="prep-cost" ${!canUse(game,recipeCraftSnapshot(game,id).ingredientIds)?'disabled':''}>${art22dActiveDish(id)}<div><b>${esc(RECIPES[id].name)}</b><small aria-live="polite">已备 ${game.prep[id]||0}</small></div><strong>${canUse(game,recipeCraftSnapshot(game,id).ingredientIds)?'＋1':game.prep[id]?'不可加做':'缺料'}</strong></button>`).join('')}</div>`;
  return `<div class="prep-card kitchen-prep-card"><h2>${z2a2Icon('cook')} 厨位与备餐</h2>${quickPrep?dishes+stations:stations+dishes}${cookoffShelf()}${nfCrewVisible(game)?`<button class="staff-open-prep ${availableUpgrades.length?'v12e-staff-ready':''}" data-act="crew">${z2a2Icon('queue')} 排班、工资与晋升 <span>${availableUpgrades.length?availableUpgrades.length+'人可晋升 ✦':Object.values(ensureCrew(game)).filter(x=>x.hired).length+(nfProgressive(game)?'':'/'+(k.thirdUnlocked?'3':'2'))+' 人 ›'}</span></button>`:''}${pledgeLink(game,judgedTonight())}<div class="service-day-brief"><b>${firstChallenge(game)?'爆炎厨王踢馆':dayPlan.pressure}${dayPlan.starred?' · ✦ 星章口碑热潮':''}</b><span>预计 ${dayPlan.count} 人${dayPlan.goal?' · '+dayPlan.goal.label:''}${dayPlan.starred?' · 高峰可能等位':''}</span></div>${ldRequestNote(game,dayPlan.dailyRequest)}${premiumMenuActive(game)?`<div class="v101-premium-summary" aria-label="今晚隐藏菜单">${formalCBChapter(game)?art22dActiveDish(game.premiumMenu.recipeId):'<span aria-hidden="true">✨</span>'}<div><strong>隐藏菜 · ${esc(RECIPES[game.premiumMenu.recipeId]?.name)}</strong><small>限量 ${game.premiumMenu.limit} 份 · 食材已预留</small></div></div>`:''}${starInvite()}${preOpenMarketing()}${prepInventoryCheck()}</div>`;}
 function prep(){const g=dinerFloor(game),k=ensureKitchen(game),preview=kitchenPreview(game),slots=[g.stoveLeft,g.stoveRight,g.reservedStove];if(formalCBChapter(game))return ui2Room('prep',kitchenDisplayOrder(k.slots).map(i=>ui2Spot('ui2-prep:'+i,k.slots[i].type.toLowerCase(),['左厨位','右厨位','中厨位'][i],slots[i])).join(''),t3Tool('ui2-menu','menu','菜单')+t3Tool('stock','bag','库存')+(nfCrewVisible(game)?t3Tool('crew','queue','伙伴'):'')+t3Tool('ui2-prep','cook','备餐','core'),t3Tool('open','play','开始营业','advance',!preview.valid,nfDay1Cue(game,'prep')||'进入晚间 →'),preview.valid?(ldSceneFirstRoom(game)?'':'营业前准备 · 厨房就绪'):'营业前准备 · 请配置菜单需要的厨具');return ui2Room('prep',kitchenDisplayOrder(k.slots).map(i=>ui2Spot('ui2-prep:'+i,k.slots[i].type.toLowerCase(),['左厨位','右厨位','中厨位'][i],slots[i])).join(''),ui2Tool('ui2-menu','menu','菜单')+ui2Tool('stock','bag','库存')+ui2Tool('crew','queue','伙伴')+ui2Tool('ui2-prep','cook','备餐'),ui2Tool('open','play','开业',true,!preview.valid),preview.valid?'厨房就绪 · 点击开业':'先配置菜单需要的厨具');}
 function serviceLegacy(){const v=game.service;if(!v)return ['<div class="empty">餐厅正在准备...</div>',b('open','开业','primary')];
@@ -1096,11 +1175,21 @@ function upgrade(){
 // Z2d.1: DOM-only focus state; never persisted with the game.
 const drawerFocusable='button,input,select,textarea,a[href],summary,[tabindex]';
 let drawerReturnFocus=null,drawerClickFocus=null;
+// One parent, like ui2Back. Keep only serialisable control keys, never detached DOM.
+let drawerParent=null;
+function drawerPosition(previous,next,back,phase,focus,top){
+ if(previous===next)return {top,focus};
+ const returning=drawerParent?.phase===phase&&drawerParent.parent===next&&drawerParent.child===previous;
+ const position=returning?drawerParent:{top:0,focus:null};
+ drawerParent=previous&&next&&back===previous?{parent:previous,child:next,phase,focus,top}:null;
+ return position;
+}
 function drawerControls(root){
  return Array.from(root?.querySelectorAll(drawerFocusable)||[]).filter(el=>el.tabIndex>=0&&!el.matches(':disabled')&&el.getClientRects().length>0);
 }
 function drawerFocusKey(el){
  if(!el)return null;
+ if(el.dataset?.supperSlot!==undefined)return 'supper:'+el.dataset.supperSlot;
  return JSON.stringify([el.tagName,...Array.from(el.attributes).filter(a=>a.name.startsWith('data-')||['id','name','href','type','aria-label'].includes(a.name)).map(a=>[a.name,a.value]).sort()]);
 }
 function drawerFocusSnapshot(root,el){
@@ -1113,13 +1202,13 @@ function drawerFindFocus(root,snapshot){
  const candidate=Array.from(root.querySelectorAll(drawerFocusable)).filter(e=>drawerFocusKey(e)===snapshot.key)[snapshot.index];
  return drawerControls(root).includes(candidate)?candidate:null;
 }
-function drawerFocusAfterRender(previousKind,previousFocus,origin){
+function drawerFocusAfterRender(previousKind,previousFocus,origin,restored=null){
  const shell=app.querySelector('.game-shell'),sheet=app.querySelector('.z2c13-sheet');
  if(sheet){
   if(!previousKind)drawerReturnFocus={phase:game.phase,snapshot:origin};
   for(const child of shell.children)if(child!==sheet&&!child.classList.contains('sheet-backdrop'))child.inert=true;
-  const target=previousKind===sheet.dataset.sheetKind?drawerFindFocus(sheet,previousFocus):null;
-  (target||sheet.querySelector('.sheet-close')||sheet.querySelector('.nf-passage')||drawerControls(sheet)[0])?.focus({preventScroll:true});
+  const target=drawerFindFocus(sheet,restored||(previousKind===sheet.dataset.sheetKind?previousFocus:null));
+  (target||sheet.querySelector('[data-sheet-default]')||sheet.querySelector('.sheet-close')||sheet.querySelector('.nf-passage')||drawerControls(sheet)[0])?.focus({preventScroll:true});
  }else if(previousKind){
   if(drawerReturnFocus?.phase===game.phase)drawerFindFocus(shell,drawerReturnFocus.snapshot)?.focus({preventScroll:true});
   drawerReturnFocus=null;
@@ -1172,11 +1261,12 @@ function t1StartTransition(mode){
  t1Mode=mode;t1Start=performance.now();t2Elapsed=0;t2Last=t1Start;t2Pending=mode!=='enter';
  if(mode==='enter')t1Paint();return true;
 }
+let t1FirstVisit=false;
 function t1Enter(fresh){
  if(!fresh&&!t1HadSave)return;
- if(fresh&&t1Stored&&!confirm('开始新游戏将覆盖本设备的新版料理试玩档。旧版存档不受影响。确定开始？'))return;
+ if(fresh&&t1Stored&&!confirm('重新开始将覆盖本设备上'+(t1HadSave?'第 '+totalBusinessDay(game)+' 天的':'已有的')+'游戏进度。确定从第 1 天重新开始吗？'))return;
  if(fresh){t3RouteDraft='';game=createGame();nfStoryInit(game);selectedIngredients=['chicken','chili'];selectedMethod='stir';selectedRegion='forest';overlay='';ui2Back='';}
- t1Settings=false;
+ t1Settings=false;t1FirstVisit=fresh;
  globalThis.__oddpotWarmInitialPortraits?.();
  if(!app.querySelector('.t1-screen[data-art21-fallback]')&&t1StartTransition('enter'))return;
  t1Mode='';globalThis.__oddpotTitleRenderer?.leave();lastFrame=0;serviceTickAt=performance.now();render();
@@ -1187,22 +1277,29 @@ function t1Finish(){
  t1Mode='';t2Pending=false;globalThis.__oddpotTitleRenderer?.leave();lastFrame=0;serviceTickAt=performance.now();flashUntil=performance.now()+1900;
  t2Curtain(1);t2FadeAt=performance.now();render();
 }
+function t1ResumeLine(s,day,weather){
+ // Static while the title is open. Keep the action independent of status length.
+ const moment=({forecast:'开店前',field:s.field?'野外探索':'门前整装',research:'料理研发',
+  menu:'今晚菜单',prep:'开业备餐',service:s.service?.done?'打烊':'营业中',report:'营业结算',upgrade:'打烊后'})[s.phase];
+ const fields=['第 '+day+' 天',moment||'边境厨房',weather].filter(Boolean);
+ return '<span class="t1-save">'+fields.map(text=>'<span>'+esc(text)+'</span>').join('')+'</span>';
+}
 function t1Paint(){
  hearthScene(app,game,'',true);
  const title=t1Mode==='title',cloud=activeWorld(game)==='cloud',chapter=cloud?'云港（外景待制作）':'边境厨房',day=totalBusinessDay(game),initialHour=title||t1Mode==='enter'?oddpotPhaseHour(game.phase,game):t2Timing(t1Mode,0).time;
  const emblem='<svg class="t1-emblem" viewBox="0 0 90 64" aria-hidden="true"><path d="M12 30Q8 14 27 15Q34 1 45 12Q60 1 67 16Q85 15 78 31Z" fill="#fff0c6" stroke="#704b33" stroke-width="3"/><path d="M13 34H77L70 49Q45 65 20 49Z" fill="#b87c4c" stroke="#704b33" stroke-width="3"/><path d="M4 35H15M76 35H87" stroke="#704b33" stroke-width="5" stroke-linecap="round"/><path d="M26 34H63" stroke="#ffd991" stroke-width="3"/></svg>';
- let controls=title?(t1Settings?`<div class="t1-settings"><h2>游戏设置</h2><small>移动摇杆 · 野外与营业共用</small>${['floating','fixed'].map(m=>`<button data-t1="stick:${m}" aria-pressed="${stickMode===m}">${m==='floating'?'浮动摇杆':'固定摇杆'}</button>`).join('')}<button data-t1="back">返回标题</button></div>`:`<button class="${t1HadSave?'t1-primary':''}" data-t1="continue" ${t1HadSave?'':'disabled'}>继续游戏${t1HadSave?`<span class="t1-save">${esc(chapter)} · 第 ${day} 天</span>`:''}</button><button class="${t1HadSave?'':'t1-primary'}" data-t1="new">${!t1HadSave?z2a2Icon('sprout'):''}开始新游戏</button><button data-t1="settings" aria-label="设置" title="设置">${z2a2Icon('gear')}</button>`):'<button data-t1="skip">跳过演出 ›</button>';
- const heading=title?`<div class="t1-brand"><img class="t2-lockup t3-logo" data-title-logo="cozy-v1" src="${ODDPOT_TITLE_LOGO_URL}" width="1024" height="768" alt="Oddpot Kitchen · 怪味食堂" decoding="async" fetchpriority="high" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><div class="t3-logo-fallback" hidden><svg class="t2-lockup t22-lockup" viewBox="0 0 380 184" role="img" aria-label="Oddpot Kitchen · 怪味食堂"><defs><linearGradient id="t2gold" x1="0" y1="0" x2=".13" y2="1"><stop stop-color="#fff3c6"/><stop offset=".28" stop-color="#f0d28c"/><stop offset=".63" stop-color="#ce9b51"/><stop offset="1" stop-color="#946036"/></linearGradient><linearGradient id="t2wood" x2="0" y2="1"><stop stop-color="#4b6650"/><stop offset=".48" stop-color="#344e3d"/><stop offset="1" stop-color="#20372f"/></linearGradient><linearGradient id="t22copper" x2="1" y2=".8"><stop stop-color="#83512e"/><stop offset=".31" stop-color="#d39955"/><stop offset=".59" stop-color="#f0c47c"/><stop offset="1" stop-color="#8d512e"/></linearGradient><pattern id="t22grain" width="37" height="11" patternUnits="userSpaceOnUse"><path d="M0 3Q17 0 37 3M0 8Q22 11 37 7" fill="none" stroke="#c5c09a" stroke-opacity=".09" stroke-width=".7"/></pattern></defs><path d="M37 66Q190 39 343 66L363 93 342 143Q190 164 38 143L17 93Z" fill="#182d25" stroke="#6c4931" stroke-width="7"/><path d="M36 61Q190 37 344 61L357 93 337 138Q190 155 43 138L23 93Z" fill="url(#t2wood)" stroke="url(#t22copper)" stroke-width="4"/><path d="M36 61Q190 37 344 61L357 93 337 138Q190 155 43 138L23 93Z" fill="url(#t22grain)"/><path d="M42 69Q190 47 338 69L348 93 332 132Q190 145 48 132L32 93Z" fill="none" stroke="#d4b173" stroke-width="1.1"/><path d="M48 74Q190 55 331 74M52 129Q190 140 328 129" fill="none" stroke="#a9b196" stroke-opacity=".35" stroke-width=".6"/><g transform="translate(190 31)"><path d="M-6-21Q-14-30-6-38M9-21Q19-32 11-42" stroke="#fff2c7" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".88"/><path d="M-29-1Q-28-18-10-18Q-2-25 8-18Q24-19 30-1" fill="url(#t2gold)" stroke="#6b492e" stroke-width="2.4"/><ellipse cx="0" cy="-18" rx="5.5" ry="3.5" fill="#d6ad61" stroke="#68482e" stroke-width="1.6"/><path d="M-42 7H42L35 27Q27 42 0 45Q-27 42-35 27Z" fill="url(#t22copper)" stroke="#583c29" stroke-width="2.8"/><path d="M-43 10Q-57 7-53 19Q-49 23-38 21M43 10Q57 7 53 19Q49 23 38 21" fill="none" stroke="#d8a864" stroke-width="4" stroke-linecap="round"/><ellipse cx="0" cy="6" rx="43" ry="4.6" fill="#6f482e" stroke="#f1d392" stroke-width="2.8"/><path d="M-30 14Q-26 29-12 34" fill="none" stroke="#ffe7b0" stroke-width="2.5" stroke-linecap="round" opacity=".7"/><path d="M12 33Q25 29 30 17" fill="none" stroke="#80512e" stroke-width="1.2" opacity=".6"/></g><g fill="#172d25" opacity=".7" font-family="Georgia,serif" font-weight="900" text-anchor="middle"><text x="190" y="110" font-size="59" letter-spacing="-2.7">Oddpot</text><text x="190" y="135" font-size="23" letter-spacing="7.5">KITCHEN</text></g><g fill="url(#t2gold)" stroke="#253228" stroke-width="1.25" paint-order="stroke" font-family="Georgia,serif" font-weight="900" text-anchor="middle"><text x="190" y="107" font-size="59" letter-spacing="-2.7">Oddpot</text><text x="190" y="132" font-size="23" letter-spacing="7.5">KITCHEN</text></g><path d="M104 150L121 145H259L276 150 260 171H120Z" fill="#60462f" stroke="url(#t2gold)" stroke-width="1.8"/><path d="M119 153H261M124 167H256" stroke="#d4b27a" stroke-opacity=".53" stroke-width=".75"/><text x="190" y="164" fill="#fff0c4" font-size="14" letter-spacing="4.5" text-anchor="middle" font-weight="bold">怪味食堂</text><g fill="url(#t2gold)" stroke="#684c30" stroke-width=".7"><circle cx="44" cy="89" r="2.8"/><circle cx="44" cy="100" r="2.8"/><circle cx="336" cy="89" r="2.8"/><circle cx="336" cy="100" r="2.8"/><path d="M48 94l10-5 5 5-5 5zM332 94l-10-5-5 5 5 5z"/></g></svg></div></div>`:`<div class="t1-transition"><h1>${t1Mode==='enter'?'': 'Day '+(t1Mode==='dawn'&&ldDawnPrevious?ldDawnPrevious.day:day)}</h1><p>${({enter:'欢迎回到怪味食堂',depart:'清晨 · 出发探索',noon:'正午 · 料理研发',dawn:'清晨 · 新的一天',dusk:'夜幕降临 · 开门营业'})[t1Mode]}</p><p>${t1Mode==='enter'?'':esc(chapter)+' · '+(LD_WEATHER[(t1Mode==='dawn'&&ldDawnPrevious?ldDawnPrevious.id:ldWeatherProfile(game)?.id)]?.name||'')}</p></div>`;
+ let controls=title?(t1Settings?`<div class="t1-settings"><h2>游戏设置</h2><small>移动摇杆 · 野外与营业共用</small>${['floating','fixed'].map(m=>`<button data-t1="stick:${m}" aria-pressed="${stickMode===m}">${m==='floating'?'浮动摇杆':'固定摇杆'}</button>`).join('')}<button data-t1="back">返回标题</button></div>`:`<button class="${t1HadSave?'t1-primary':''}" data-t1="continue" ${t1HadSave?'':'disabled'}><span class="t1-label">继续游戏</span>${t1HadSave?t1ResumeLine(game,day,cloud?'云港':LD_WEATHER[ldWeatherProfile(game)?.id]?.name):''}</button><button class="${t1HadSave?'':'t1-primary'}" data-t1="new">${!t1HadSave?z2a2Icon('sprout'):''}开始新游戏</button><button data-t1="settings" aria-label="设置" title="设置">${z2a2Icon('gear')}</button>`):'<button data-t1="skip">跳过演出 ›</button>';
+ const heading=title?`<div class="t1-brand"><img class="t2-lockup t3-logo" data-title-logo="cozy-v1" src="${ODDPOT_TITLE_LOGO_URL}" width="1024" height="768" alt="Oddpot Kitchen · 怪味食堂" decoding="async" fetchpriority="high" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><div class="t3-logo-fallback" hidden><svg class="t2-lockup t22-lockup" viewBox="0 0 380 184" role="img" aria-label="Oddpot Kitchen · 怪味食堂"><defs><linearGradient id="t2gold" x1="0" y1="0" x2=".13" y2="1"><stop stop-color="#fff3c6"/><stop offset=".28" stop-color="#f0d28c"/><stop offset=".63" stop-color="#ce9b51"/><stop offset="1" stop-color="#946036"/></linearGradient><linearGradient id="t2wood" x2="0" y2="1"><stop stop-color="#4b6650"/><stop offset=".48" stop-color="#344e3d"/><stop offset="1" stop-color="#20372f"/></linearGradient><linearGradient id="t22copper" x2="1" y2=".8"><stop stop-color="#83512e"/><stop offset=".31" stop-color="#d39955"/><stop offset=".59" stop-color="#f0c47c"/><stop offset="1" stop-color="#8d512e"/></linearGradient><pattern id="t22grain" width="37" height="11" patternUnits="userSpaceOnUse"><path d="M0 3Q17 0 37 3M0 8Q22 11 37 7" fill="none" stroke="#c5c09a" stroke-opacity=".09" stroke-width=".7"/></pattern></defs><path d="M37 66Q190 39 343 66L363 93 342 143Q190 164 38 143L17 93Z" fill="#182d25" stroke="#6c4931" stroke-width="7"/><path d="M36 61Q190 37 344 61L357 93 337 138Q190 155 43 138L23 93Z" fill="url(#t2wood)" stroke="url(#t22copper)" stroke-width="4"/><path d="M36 61Q190 37 344 61L357 93 337 138Q190 155 43 138L23 93Z" fill="url(#t22grain)"/><path d="M42 69Q190 47 338 69L348 93 332 132Q190 145 48 132L32 93Z" fill="none" stroke="#d4b173" stroke-width="1.1"/><path d="M48 74Q190 55 331 74M52 129Q190 140 328 129" fill="none" stroke="#a9b196" stroke-opacity=".35" stroke-width=".6"/><g transform="translate(190 31)"><path d="M-6-21Q-14-30-6-38M9-21Q19-32 11-42" stroke="#fff2c7" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".88"/><path d="M-29-1Q-28-18-10-18Q-2-25 8-18Q24-19 30-1" fill="url(#t2gold)" stroke="#6b492e" stroke-width="2.4"/><ellipse cx="0" cy="-18" rx="5.5" ry="3.5" fill="#d6ad61" stroke="#68482e" stroke-width="1.6"/><path d="M-42 7H42L35 27Q27 42 0 45Q-27 42-35 27Z" fill="url(#t22copper)" stroke="#583c29" stroke-width="2.8"/><path d="M-43 10Q-57 7-53 19Q-49 23-38 21M43 10Q57 7 53 19Q49 23 38 21" fill="none" stroke="#d8a864" stroke-width="4" stroke-linecap="round"/><ellipse cx="0" cy="6" rx="43" ry="4.6" fill="#6f482e" stroke="#f1d392" stroke-width="2.8"/><path d="M-30 14Q-26 29-12 34" fill="none" stroke="#ffe7b0" stroke-width="2.5" stroke-linecap="round" opacity=".7"/><path d="M12 33Q25 29 30 17" fill="none" stroke="#80512e" stroke-width="1.2" opacity=".6"/></g><g fill="#172d25" opacity=".7" font-family="Georgia,serif" font-weight="900" text-anchor="middle"><text x="190" y="110" font-size="59" letter-spacing="-2.7">Oddpot</text><text x="190" y="135" font-size="23" letter-spacing="7.5">KITCHEN</text></g><g fill="url(#t2gold)" stroke="#253228" stroke-width="1.25" paint-order="stroke" font-family="Georgia,serif" font-weight="900" text-anchor="middle"><text x="190" y="107" font-size="59" letter-spacing="-2.7">Oddpot</text><text x="190" y="132" font-size="23" letter-spacing="7.5">KITCHEN</text></g><path d="M104 150L121 145H259L276 150 260 171H120Z" fill="#60462f" stroke="url(#t2gold)" stroke-width="1.8"/><path d="M119 153H261M124 167H256" stroke="#d4b27a" stroke-opacity=".53" stroke-width=".75"/><text x="190" y="164" fill="#fff0c4" font-size="14" letter-spacing="4.5" text-anchor="middle" font-weight="bold">怪味食堂</text><g fill="url(#t2gold)" stroke="#684c30" stroke-width=".7"><circle cx="44" cy="89" r="2.8"/><circle cx="44" cy="100" r="2.8"/><circle cx="336" cy="89" r="2.8"/><circle cx="336" cy="100" r="2.8"/><path d="M48 94l10-5 5 5-5 5zM332 94l-10-5-5 5 5 5z"/></g></svg></div></div>`:`<div class="t1-transition"><h1>${t1Mode==='enter'?'': '第 '+(t1Mode==='dawn'&&ldDawnPrevious?ldDawnPrevious.day:day)+' 天'}</h1><p>${({enter:t1FirstVisit?'欢迎来到怪味食堂':'欢迎回到怪味食堂',depart:'清晨 · 出发探索',noon:'正午 · 料理研发',dawn:'清晨 · 新的一天',dusk:'夜幕降临 · 开门营业'})[t1Mode]}</p><p>${t1Mode==='enter'?'':esc(chapter)+' · '+(LD_WEATHER[(t1Mode==='dawn'&&ldDawnPrevious?ldDawnPrevious.id:ldWeatherProfile(game)?.id)]?.name||'')}</p></div>`;
  const existing=app.querySelector('.t1-screen');
  if(t1Mode==='enter'&&existing?.dataset.mode==='title'){existing.dataset.mode='enter';existing.querySelector('.t1-brand').outerHTML=heading;existing.querySelector('.t1-menu').innerHTML=controls;return;}
- if(existing?.dataset.mode===t1Mode){existing.querySelector('.t1-menu').innerHTML=controls+'<small class="t1-version">v0.16-CB3-ART32</small>';return;}
+ if(existing?.dataset.mode===t1Mode){existing.querySelector('.t1-menu').innerHTML=controls+'<small class="t1-version">v0.16-CB3-ART33</small>';return;}
  globalThis.__oddpotY2Renderer?.leave();globalThis.__oddpotY3Renderer?.leave();globalThis.__oddpotY4bRenderer?.leave();globalThis.__oddpotDepartureRenderer?.leave();
- app.innerHTML=`<section class="t1-screen" data-mode="${t1Mode}" style="--t1-night:${1-oddpotCelestialAt(initialHour).day}"><div class="t1-world" data-world="${cloud?'cloud':'hearth'}" data-t1-renderer="2d"><svg viewBox="0 0 400 500" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="t1grass" x2="0" y2="1"><stop stop-color="#9fb775"/><stop offset="1" stop-color="#55764d"/></linearGradient><linearGradient id="t1roof" x2="0" y2="1"><stop stop-color="#b66948"/><stop offset="1" stop-color="#74452f"/></linearGradient></defs><g class="t1-cloud" fill="#fff6da" opacity=".85"><ellipse cx="49" cy="48" rx="48" ry="13"/><ellipse cx="51" cy="39" rx="23" ry="17"/><ellipse cx="283" cy="75" rx="58" ry="14"/><ellipse cx="279" cy="62" rx="28" ry="21"/></g><path d="M0 214Q83 113 160 198Q270 82 400 210V500H0Z" fill="#72947b"/><path d="M0 259Q100 190 205 245Q319 173 400 251V500H0Z" fill="url(#t1grass)"/><path d="M194 338Q232 392 130 500H294Q291 410 227 338Z" fill="#c9ab76"/><g fill="#436e4a"><path d="M30 110L0 248H67Z"/><path d="M366 120L323 250H400Z"/><path d="M83 154L46 269H115Z"/></g><g stroke="#593e2f" stroke-width="4" stroke-linejoin="round"><path d="M85 223L208 174L321 229V332L208 366L85 313Z" fill="#e6c695"/><path d="M208 174L208 366L321 332V229Z" fill="#b99465"/><path d="M62 228L200 125L333 225L214 252Z" fill="url(#t1roof)"/><path d="M200 125L350 197L333 225L214 252Z" fill="#965738"/><path d="M248 170V111L272 117V184Z" fill="#826c59"/><path d="M153 288V340L193 352V283Z" fill="#78513b"/><path d="M103 259L141 267V302L103 292Z" fill="#ffd381"/><path d="M230 269L275 255V295L230 310Z" fill="#ffd381"/><path d="M113 260V294M103 276L141 285M251 263V303M230 289L275 275" stroke="#875e40" stroke-width="3"/><path d="M100 235L179 253V272L100 255Z" fill="#7f5035"/></g><text x="110" y="250" fill="#ffdc93" font-size="11" font-family="serif" font-weight="bold" transform="rotate(12 110 250)">ODDPOT</text><g class="t1-smoke" fill="#fff2d5" opacity=".55"><circle cx="264" cy="101" r="12"/><circle cx="274" cy="85" r="16"/><circle cx="288" cy="68" r="18"/></g><g class="t1-walker" transform="translate(0 0)"><ellipse cx="122" cy="379" rx="17" ry="5" fill="#314b35" opacity=".4"/><rect x="111" y="352" width="22" height="25" rx="9" fill="#527f8c"/><circle cx="122" cy="343" r="12" fill="#e6b18a"/><path d="M109 338Q100 323 114 323Q122 311 132 323Q145 323 135 338Z" fill="#fff1cb"/><rect x="116" y="356" width="12" height="16" rx="3" fill="#f4dfb2"/></g>${t1Mode==='depart'&&game.cb3Trial&&!cloud&&['raccoon','boar'].includes(game.field?.companionId)?`<g class="nf04d4-t1-mate" style="display:none" data-companion="${game.field.companionId}"><ellipse cx="122" cy="379" rx="13" ry="4" fill="#314b35" opacity=".4"/><rect x="114" y="358" width="16" height="20" rx="6" fill="${game.field.companionId==='boar'?'#ac6b47':'#776b58'}"/><circle cx="122" cy="351" r="11" fill="${game.field.companionId==='boar'?'#c69172':'#a7a08f'}"/>${game.field.companionId==='boar'?'<ellipse cx="122" cy="355" rx="7" ry="4" fill="#e5a28d"/><path d="M113 345l-3-7 8 3M131 345l3-7-8 3" fill="#b77e62"/>':'<path d="M112 344l1-7 7 5M132 344l-1-7-7 5" fill="#675b4f"/><path d="M113 350h18" stroke="#514b42" stroke-width="5" stroke-linecap="round"/>'}<circle cx="118" cy="350" r="1.7" fill="#332c30"/><circle cx="126" cy="350" r="1.7" fill="#332c30"/><path d="M115 361h14v12h-14z" fill="#f0dcaf"/></g>`:'' }<g class="t1-slime"><ellipse cx="304" cy="383" rx="18" ry="5" fill="#405b37" opacity=".5"/><path d="M288 378Q286 357 304 352Q323 358 322 378Q306 387 288 378Z" fill="#8bcbb1"/><circle cx="299" cy="368" r="2" fill="#305a4b"/><circle cx="309" cy="368" r="2" fill="#305a4b"/></g></svg><svg class="t23b-fallback-celestial" data-kind="sun" viewBox="0 0 48 48" aria-hidden="true" style="opacity:0"><defs><radialGradient id="t23b-sun"><stop stop-color="#fff1a8"/><stop offset=".7" stop-color="#f4c85d"/><stop offset="1" stop-color="#f4c85d" stop-opacity="0"/></radialGradient></defs><g class="t23b-sun"><circle cx="24" cy="24" r="24" fill="url(#t23b-sun)" opacity=".5"/><circle cx="24" cy="24" r="17" fill="#ffdb79"/></g></svg><svg class="t23b-fallback-celestial" data-kind="moon" viewBox="0 0 48 48" aria-hidden="true" style="opacity:0"><g class="t23b-moon"><circle cx="24" cy="24" r="17" fill="#dae8ff"/><g fill="#a8bedb"><circle cx="18" cy="19" r="4"/><circle cx="29" cy="27" r="3"/><circle cx="21" cy="33" r="2"/></g></g></svg></div>${heading}<nav class="t1-menu" aria-label="${title?'游戏标题':'转场'}">${controls}<small class="t1-version">v0.16-CB3-ART32</small></nav></section>`;
+ app.innerHTML=`<section class="t1-screen" data-mode="${t1Mode}" style="--t1-night:${1-oddpotCelestialAt(initialHour).day}"><div class="t1-world" data-world="${cloud?'cloud':'hearth'}" data-t1-renderer="2d"><svg viewBox="0 0 400 500" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="t1grass" x2="0" y2="1"><stop stop-color="#9fb775"/><stop offset="1" stop-color="#55764d"/></linearGradient><linearGradient id="t1roof" x2="0" y2="1"><stop stop-color="#b66948"/><stop offset="1" stop-color="#74452f"/></linearGradient></defs><g class="t1-cloud" fill="#fff6da" opacity=".85"><ellipse cx="49" cy="48" rx="48" ry="13"/><ellipse cx="51" cy="39" rx="23" ry="17"/><ellipse cx="283" cy="75" rx="58" ry="14"/><ellipse cx="279" cy="62" rx="28" ry="21"/></g><path d="M0 214Q83 113 160 198Q270 82 400 210V500H0Z" fill="#72947b"/><path d="M0 259Q100 190 205 245Q319 173 400 251V500H0Z" fill="url(#t1grass)"/><path d="M194 338Q232 392 130 500H294Q291 410 227 338Z" fill="#c9ab76"/><g fill="#436e4a"><path d="M30 110L0 248H67Z"/><path d="M366 120L323 250H400Z"/><path d="M83 154L46 269H115Z"/></g><g stroke="#593e2f" stroke-width="4" stroke-linejoin="round"><path d="M85 223L208 174L321 229V332L208 366L85 313Z" fill="#e6c695"/><path d="M208 174L208 366L321 332V229Z" fill="#b99465"/><path d="M62 228L200 125L333 225L214 252Z" fill="url(#t1roof)"/><path d="M200 125L350 197L333 225L214 252Z" fill="#965738"/><path d="M248 170V111L272 117V184Z" fill="#826c59"/><path d="M153 288V340L193 352V283Z" fill="#78513b"/><path d="M103 259L141 267V302L103 292Z" fill="#ffd381"/><path d="M230 269L275 255V295L230 310Z" fill="#ffd381"/><path d="M113 260V294M103 276L141 285M251 263V303M230 289L275 275" stroke="#875e40" stroke-width="3"/><path d="M100 235L179 253V272L100 255Z" fill="#7f5035"/></g><text x="110" y="250" fill="#ffdc93" font-size="11" font-family="serif" font-weight="bold" transform="rotate(12 110 250)">ODDPOT</text><g class="t1-smoke" fill="#fff2d5" opacity=".55"><circle cx="264" cy="101" r="12"/><circle cx="274" cy="85" r="16"/><circle cx="288" cy="68" r="18"/></g><g class="t1-walker" transform="translate(0 0)"><ellipse cx="122" cy="379" rx="17" ry="5" fill="#314b35" opacity=".4"/><rect x="111" y="352" width="22" height="25" rx="9" fill="#527f8c"/><circle cx="122" cy="343" r="12" fill="#e6b18a"/><path d="M109 338Q100 323 114 323Q122 311 132 323Q145 323 135 338Z" fill="#fff1cb"/><rect x="116" y="356" width="12" height="16" rx="3" fill="#f4dfb2"/></g>${t1Mode==='depart'&&game.cb3Trial&&!cloud&&['raccoon','boar'].includes(game.field?.companionId)?`<g class="nf04d4-t1-mate" style="display:none" data-companion="${game.field.companionId}"><ellipse cx="122" cy="379" rx="13" ry="4" fill="#314b35" opacity=".4"/><rect x="114" y="358" width="16" height="20" rx="6" fill="${game.field.companionId==='boar'?'#ac6b47':'#776b58'}"/><circle cx="122" cy="351" r="11" fill="${game.field.companionId==='boar'?'#c69172':'#a7a08f'}"/>${game.field.companionId==='boar'?'<ellipse cx="122" cy="355" rx="7" ry="4" fill="#e5a28d"/><path d="M113 345l-3-7 8 3M131 345l3-7-8 3" fill="#b77e62"/>':'<path d="M112 344l1-7 7 5M132 344l-1-7-7 5" fill="#675b4f"/><path d="M113 350h18" stroke="#514b42" stroke-width="5" stroke-linecap="round"/>'}<circle cx="118" cy="350" r="1.7" fill="#332c30"/><circle cx="126" cy="350" r="1.7" fill="#332c30"/><path d="M115 361h14v12h-14z" fill="#f0dcaf"/></g>`:'' }<g class="t1-slime"><ellipse cx="304" cy="383" rx="18" ry="5" fill="#405b37" opacity=".5"/><path d="M288 378Q286 357 304 352Q323 358 322 378Q306 387 288 378Z" fill="#8bcbb1"/><circle cx="299" cy="368" r="2" fill="#305a4b"/><circle cx="309" cy="368" r="2" fill="#305a4b"/></g></svg><svg class="t23b-fallback-celestial" data-kind="sun" viewBox="0 0 48 48" aria-hidden="true" style="opacity:0"><defs><radialGradient id="t23b-sun"><stop stop-color="#fff1a8"/><stop offset=".7" stop-color="#f4c85d"/><stop offset="1" stop-color="#f4c85d" stop-opacity="0"/></radialGradient></defs><g class="t23b-sun"><circle cx="24" cy="24" r="24" fill="url(#t23b-sun)" opacity=".5"/><circle cx="24" cy="24" r="17" fill="#ffdb79"/></g></svg><svg class="t23b-fallback-celestial" data-kind="moon" viewBox="0 0 48 48" aria-hidden="true" style="opacity:0"><g class="t23b-moon"><circle cx="24" cy="24" r="17" fill="#dae8ff"/><g fill="#a8bedb"><circle cx="18" cy="19" r="4"/><circle cx="29" cy="27" r="3"/><circle cx="21" cy="33" r="2"/></g></g></svg></div>${heading}<nav class="t1-menu" aria-label="${title?'游戏标题':'转场'}">${controls}<small class="t1-version">v0.16-CB3-ART33</small></nav></section>`;
 }
 function t1Click(act){
  if(act==='continue')t1Enter(false);else if(act==='new')t1Enter(true);
- else if(act==='settings'||act==='back'){t1Settings=act==='settings';t1Paint();}
- else if(act.startsWith('stick:')){stickMode=writeStickMode(deviceStorage(),act.slice(6));t1Paint();}
+ else if(act==='settings'||act==='back'){t1Settings=act==='settings';t1Paint();app.querySelector(t1Settings?'.t1-settings [aria-pressed=true]':'[data-t1=settings]')?.focus({preventScroll:true});}
+ else if(act.startsWith('stick:')){stickMode=writeStickMode(deviceStorage(),act.slice(6));t1Paint();app.querySelector('.t1-settings [aria-pressed=true]')?.focus({preventScroll:true});}
  else if(act==='skip')t1Finish();
 }
 function t1Frame(now){
@@ -1225,8 +1322,7 @@ function t1Frame(now){
  const current={day:totalBusinessDay(game),id:ldWeatherProfile(game)?.id||null},weatherView=ldFxDayView(ldDawnPrevious,current,t1Mode,hour);
  const weatherId=weatherView.id,weatherName=LD_WEATHER[weatherId]?.name||'',weatherStrength=t1Mode==='dawn'&&ldDawnPrevious&&ldDawnPrevious.id!==current.id?Math.min(1,Math.abs(hour-6)*2+.08):1;
  host.dataset.ldWeather=weatherId||'';
- if(title){const saveLine=el.querySelector('.t1-save');if(saveLine&&t1HadSave)saveLine.textContent=(activeWorld(game)==='cloud'?'云港':'边境厨房')+' · Day '+current.day+(weatherName?' · '+weatherName:'');}
- else if(t1Mode!=='enter'){const heading=el.querySelector('.t1-transition');if(heading){heading.querySelector('h1').textContent='Day '+weatherView.day;const p=heading.querySelectorAll('p');if(p[1])p[1].textContent=(activeWorld(game)==='cloud'?'云港':'边境厨房')+(weatherName?' · '+weatherName:'');}}
+ if(!title&&t1Mode!=='enter'){const heading=el.querySelector('.t1-transition');if(heading){heading.querySelector('h1').textContent='第 '+weatherView.day+' 天';const p=heading.querySelectorAll('p');if(p[1])p[1].textContent=(activeWorld(game)==='cloud'?'云港':'边境厨房')+(weatherName?' · '+weatherName:'');}}
  const returning=!!game.field?.settled,walker=host.querySelector('.t1-walker');
  if(walker&&!title){const p=timing.p,go=t1Mode==='depart',back=t1Mode==='enter'||t1Mode==='noon'&&returning;walker.style.animation='none';walker.style.display=go&&p>.18||back&&p<.84?'':'none';const k=go?Math.max(0,(p-.18)/.82):1-p;walker.setAttribute('transform','translate('+(52+52*k)+' '+(-43+86*k)+')');}
  const actualDeparture=t1Mode==='depart'&&game.cb3Trial&&activeWorld(game)==='hearth'&&game.field&&!game.field.settled;
@@ -1299,7 +1395,7 @@ function render(){
  const previousFocus=previousSheet?(drawerClickFocus||drawerFocusSnapshot(previousSheet,document.activeElement)):null;
  const origin=previousSheet?null:(drawerClickFocus||drawerFocusSnapshot(app.querySelector('.game-shell'),document.activeElement));
  drawerClickFocus=null;
- const prevSheetScroll=previousSheet?.dataset.sheetKind===(overlay.startsWith('menu:')?'menu':overlay.startsWith('growth-offer:')?'growth-offer':overlay)?app.querySelector('.sheet-body')?.scrollTop||0:0;
+ const drawerState=drawerPosition(previousKind,overlay.split(':')[0],ui2Back,game.phase,previousFocus,previousSheet?.querySelector('.sheet-body')?.scrollTop||0);
  if(overlay||t1Mode||game.phase!=='field')cancelFieldSkill(game.field);
  if(overlay){if(walking){clearInterval(walking);walking=null;}if(stick.pointer!==null)releaseStick();livePanPointer=null;drag=null;gestureTouches.clear();}
  if(!keyboardMovementAllowed(game,overlay))keys.clear();
@@ -1347,10 +1443,10 @@ function render(){
  if(overlay==='crew'||overlay==='book')ui2SyncPortraits(app);
  const pantry=app.querySelector('.z2b-pantry');if(pantry){pantry.scrollTop=prevPantryScroll;if(pantry.classList.contains('r42a-shelf'))pantry.scrollLeft=prevPantryLeft;}
  const target=app.querySelector('.target-scroller');if(target)target.scrollLeft=prevTargetScroll;
- const sheet=app.querySelector('.sheet-body');if(sheet)sheet.scrollTop=prevSheetScroll;
+ const sheet=app.querySelector('.sheet-body');if(sheet)sheet.scrollTop=drawerState.top;
  const scroller=app.querySelector(stageScrollSelector);if(scroller)scroller.scrollTop=prevStageScroll;
  restoreEventScroll(app,previousEvent);
- drawerFocusAfterRender(previousKind,previousFocus,origin);
+ drawerFocusAfterRender(previousKind,previousFocus,origin,drawerState.focus);
  nfSyncPresentation();
  if(game.phase==='field'&&!overlay&&(game.field?.segmentStatus==='choice'||game.field?.activeEvent)){const dialog=app.querySelector('.z2ed3-field-dialog,.field-event');if(dialog){for(const child of app.querySelector('.game-shell').children)if(!child.classList.contains('stage'))child.inert=true;for(const child of dialog.parentElement.children)if(child!==dialog)child.inert=true;if(!dialog.contains(document.activeElement))drawerControls(dialog)[0]?.focus({preventScroll:true});}}
  if(game.phase==='report'&&!overlay){const result=app.querySelector('.z2ed1-result');const shell=app.querySelector('.game-shell');for(const child of shell.children)if(!child.classList.contains('stage'))child.inert=true;if(result&&(!previousDinerPhase?.contains('report')||!result.contains(document.activeElement)))result.querySelector('[data-act="to-upgrade"]')?.focus({preventScroll:true});}
@@ -1359,7 +1455,20 @@ function render(){
  paintStick();
  save(game,gameSaveKey);
 }
-function note(txt){message=txt;flashUntil=performance.now()+1900;render()}
+function note(txt){
+ message=txt;flashUntil=performance.now()+1900;
+ const local=overlay&&app.querySelector('.sheet')&&!['ld-life','harvest-result','ui2-star'].includes(overlay);
+ render();
+ if(!local)return;
+ const receipt=app.querySelector('.sheet-header .sheet-feedback');
+ if(!receipt)return;
+ // The existing header holds feedback, leaving the scroll position and controls intact.
+ requestAnimationFrame(()=>{
+  if(!receipt.isConnected)return;
+  receipt.textContent=txt;
+  setTimeout(()=>{if(receipt.isConnected)receipt.textContent='';},Math.max(2200,txt.length*110));
+ });
+}
 function stepMove(dx,dy){const result=moveExplorer(game,dx,dy);if(result.ok)message=result.message;render();return result.ok}
 function findPath(x,y){const f=game.field;if(!f)return [];const start=[f.x,f.y];const seen=new Set([start.join(',')]);let paths=[[...start,[]]];while(paths.length){const [cx,cy,path]=paths.shift();if(cx===x&&cy===y)return path;for(const [dx,dy] of [[0,-1],[1,0],[0,1],[-1,0]]){const nx=cx+dx,ny=cy+dy,key=`${nx},${ny}`;if(nx<0||ny<0||nx>=f.worldW||ny>=f.worldH||seen.has(key)||f.obstacles.some(o=>o.x===nx&&o.y===ny))continue;seen.add(key);paths.push([nx,ny,[...path,[dx,dy]]]);}}return []}
 function walkTo(x,y){if(walking)clearInterval(walking);const path=findPath(x,y);if(!path.length){note('点击可到达的地图格，或用方向键行走。');return}walking=setInterval(()=>{const step=path.shift();if(!step||game.phase!=='field'||!game.field||game.field.settled){clearInterval(walking);walking=null;return}const old=game.field.nodes.filter(n=>n.claimed).length;stepMove(...step);if(game.phase!=='field'||game.field.nodes.filter(n=>n.claimed).length>old||!path.length){clearInterval(walking);walking=null;}},130)}
@@ -1412,7 +1521,17 @@ function action(act){
  if(act.startsWith('cb3-lock:')){note(toggleFormalCBLock(game,decodeURIComponent(act.slice(9)))?'已更新锁定状态。':'无法修改。');return}
  if(act.startsWith('cb3-remove:')){note(removeFormalCBCraft(game,decodeURIComponent(act.slice(11)))?'已移除未引用工艺。':'工艺受锁定或菜单保护。');return}
  if(act==='cb3-resume-research'||act==='back-to-research'){if((act==='back-to-research'||formalCBChapter(game)?.needsReview)&&switchWorkstation(game,'research')){overlay='';ui2Back='';r42aSwitchOpen=false;note('返回料理研发；当前菜单与研发成果已保留。')}return}
- if(act.startsWith('cb3-pick:')){const [,slot,id]=act.split(':');const c=formalCBChapter(game);if(!c)return;const deck=[...c.deck];deck[Number(slot)]=decodeURIComponent(id);if(setFormalCBDeck(game,deck)){overlay='ui2-menu';ui2Back='';note('新版工艺已上架。')}else note('不符合菜单预算或厨具条件。');return}
+ if(act.startsWith('cb3-pick:')){
+  const [,slot,id]=act.split(':'),c=formalCBChapter(game);if(!c)return;
+  const deck=[...c.deck],chosen=decodeURIComponent(id);
+  if(deck[Number(slot)]===chosen)return;
+  deck[Number(slot)]=chosen;
+  if(setFormalCBDeck(game,deck)){
+   overlay='ui2-menu';ui2Back='';
+   note('第 '+(Number(slot)+1)+' 道已换成'+RECIPES[game.menu[Number(slot)]].name);
+  }else note('菜单容量不足，或缺少对应厨具。');
+  return;
+ }
  if(act.startsWith('cb3-formula:')){const id=decodeURIComponent(act.slice(12)),f=Object.values(CB_FORMULAS).find(x=>x.formulaId===id);if(!f||!formalCBChapter(game)||game.phase!=='research'||game.cook||game.researchReceipt||!game.cbBuild.discoveredFormulas.includes(id))return;selectedIngredients=[...f.ingredientIds];selectedMethod=({WOK:'stir',POT:'stew',GRILL:'grill',STEAM:'steam'})[f.vessel];overlay='';note('已载入发现过的配方。');return}
  if(game.phase==='upgrade'&&(act==='growth-overview'||act==='growth-portal'||act.startsWith('growth-offer:'))){if(nfProgressive(game)&&act.startsWith('growth-offer:')&&!growthGroups().has(act.slice(13)))return;overlay=act;render();return}
  if(act.startsWith('growth-buy:')){const id=act.slice(11),o=growthOffers(game).find(o=>o.id===id);if(!o?.affordable)return;overlay='';action(id);return}
@@ -1452,18 +1571,32 @@ function action(act){
  if(act==='field-bag'){if(game.phase==='field'&&game.field){releaseStick();overlay='field-bag';render()}return}
  if(act==='book'&&formalCBChapter(game)&&game.researchReceipt&&game.lastCook?.cbCandidate){recipeType=game.lastCook.vessel||recipeType;cb3AtlasSelected=game.lastCook.cbCandidate.recipeId;cb3AtlasTier='all';}
  if(act==='book'){bookTab='recipes';overlay='book';render();return}
+ if(act==='stock'&&overlay!=='stock')delete ui2Selection['stock:stock'];
  if(act==='stock'||act==='premium'||act==='settings'||act==='details'||act==='bento'){ui2Back=overlay&&overlay!==act&&['ui2-prep','ui2-menu','service-ledger'].includes(overlay)?overlay:'';overlay=act;render();return}
  if(act==='managed-freight-claim'){const st=managedFreightStatus(game),box=st.pending;note(claimManagedFreight(game)?'到港物资入库：'+Object.entries(box.items).map(([id,n])=>ING[id].name+'×'+n).join('、'):'当前无待收货物，或尚不可签收。');return}
  if(act.startsWith('managed-freight:')){const id=act.slice('managed-freight:'.length);note(configureManagedFreight(game,id)?(id==='off'?'后续发车暂停；已出货物仍可领取。':'已开通 '+MANAGED_FREIGHT_FOCUS[id].name+'，两晚云港营业后尝试真实旧仓调拨。'):'需要在云港、安全营业阶段且旧店已有真实雇员。');return}
  if(act==='ferry-supply'||act.startsWith('ferry-supply:')){const id=act.split(':')[1]||'staple',pack=Object.hasOwn(FERRY_SUPPLY_PACKS,id)?FERRY_SUPPLY_PACKS[id]:null;note(redeemFerrySupply(game,id)?'已兑 '+pack.name+'：'+Object.entries(pack.items).map(([item,n])=>ING[item].name+'×'+n).join('、')+'，合计8份入云港仓库。':'今天已兑换、委托不足或当前阶段不可领取。');return}
  if(act==='reset'){if(confirm(devMode?'重新建立当前测试预设？正式与旧版存档不受影响。':cb3TrialMode?'将删除本设备上的《炉火旅记》进度，从第 1 天重新开始。旧版存档不受影响。确定重置吗？':'清空本设备的旧版试玩存档？')){localStorage.removeItem(gameSaveKey);t3RouteDraft='';game=createGame();if(!devMode)nfStoryInit(game);selectedIngredients=['chicken','chili'];overlay='';note(devMode?'当前测试预设已重建。':'新旅程开始，祝你研究出奇味料理！')}return}
  if(act.startsWith('buy:')){const [,id,n]=act.split(':'),count=n?Number(n):1;
-  note(purchase(game,id,count)?'已采购 '+count+' 份，食材进入仓库。':'金币不足、当日售罄或当前阶段不能采购。');return}
+  const before=game.coins;
+  note(purchase(game,id,count)?ING[id].name+' ×'+count+' · 花费 '+(before-game.coins)+' 金币':'金币不足、当日售罄或当前阶段不能采购。');return}
  if(act==='to-field'||act==='ui2-depart'){if(switchWorkstation(game,'field')){overlay='';ui2Back='';note('想做什么菜，就去寻找那道菜缺少的食材。')}return}
  if(act==='back-from-departure'){if(switchWorkstation(game,'forecast')){overlay='';ui2Back='';note('返回食堂，尚未开始探索。')}return}
  if(act==='departure-notebook'&&game.phase==='field'&&!game.field){overlay='departure-notebook';render();return}
  if(act==='t3-depart'){if(formalCBChapter(game))t3EnterRoute(t3RouteDraft);return}
- if(act==='skip-field'){t3RouteDraft='';skipField(game);note('跳过探索，直接开始今天的料理研发。');return}
+ if(act==='skip-field'||act==='skip-field-confirm'){
+  if(game.phase!=='field'||game.field)return;
+  if(act==='skip-field'){
+   if(overlay)return;
+   if(formalCBChapter(game)&&activeWorld(game)==='hearth'){
+    ui2Back='';overlay='skip-field';render();return;
+   }
+  }else if(overlay!=='skip-field')return;
+  if(skipField(game)){
+   t3RouteDraft='';overlay='';ui2Back='';note('跳过探索，直接开始今天的料理研发。');
+  }
+  return;
+ }
  if(act==='skill'){pressFieldSkill();return}
  if(act==='finish-segment'){releaseStick();if(completeFieldSegment(game))note(game.phase==='research'?'探索结束，收获已入库！':'本区完成，请选择前进或回饭店。');else note('尚未达成采集目标，或 Mini Boss 仍在战斗。');return}
  if(act==='retreat'){releaseStick();if(walking){clearInterval(walking);walking=null}const result=settleField(game);note(result?(Object.values(game.field?.winnings||{}).some(n=>n>0)?'已带着背包回店，收获已入库！':'空手回店，先看看仓库吧。'):'本次探索已结算。');return}
@@ -1501,13 +1634,15 @@ function action(act){
  if(act==='to-menu'){if(switchWorkstation(game,'menu')){r42aSwitchOpen=false;overlay='';ui2Back='';note('把今天的发现写在店门前的菜单上。')}return}
  if(act==='prep-back-to-menu'){if(switchWorkstation(game,'menu')){overlay='ui2-menu';ui2Back='';r42aSwitchOpen=false;note('已返回菜单；今日采购和评鉴报名保留。')}return}
  if(act==='to-prep'){if(canMenu(game)){overlay='';ui2Back='';nextPhase(game,'prep');note('安排员工和预制餐点，营业时靠近厨位工作、到餐桌上菜。')}return}
- if(act.startsWith('kitchen:')){const [,i,type]=act.split(':');note(configureKitchenSlot(game,Number(i),type)?`设备已改为${cookName(type)}；订单将按新配置分流。`:'配置未更改，或改装金币不足。');return}
+ if(act.startsWith('kitchen:')){const [,i,type]=act.split(':');note(configureKitchenSlot(game,Number(i),type)?`已换成${cookName(type)}，订单会按新配置分流。`:'配置未更改，或改装金币不足。');return}
  if(act.startsWith('hold-dish:')&&overlay==='ui2-prep'){
   if(markCookoffDish(game,act.slice(10))){
    for(const d of cookoffCandidates(game)){
     const b=app.querySelector('[data-act="hold-dish:'+d.id+'"]');
     if(b){b.setAttribute('aria-pressed',String(d.selected));b.textContent=RECIPES[d.id].name+' · '+(d.selected?'已留 1 份，点此撤回':d.ready?'给厨王留一份':'请先预制');}
    }
+   const stock=app.querySelector('.kitchen-prep-card .v095-stock-check');
+   if(stock)stock.outerHTML=prepInventoryCheck();
    save(game,gameSaveKey);
   }return;
  }
@@ -1623,6 +1758,7 @@ app.addEventListener('pointerdown',e=>{const skill=e.target.closest('.field-skil
 app.addEventListener('pointerdown',e=>{const a=e.target.closest('[data-tile]');if(a&&game.cook&&game.cook.tiles[+a.dataset.tile])drag={i:+a.dataset.tile,x:e.clientX,y:e.clientY};},{passive:true});
 app.addEventListener('pointerup',e=>{if(!drag)return;const from=drag;drag=null;if(Math.hypot(e.clientX-from.x,e.clientY-from.y)<25)return;const to=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-tile]');if(to){tileSelected=null;note(moveTile(game,from.i,+to.dataset.tile)?'拖动翻炒成功。':'本拍只能换位一次。')}},{passive:true});
 document.addEventListener('keydown',e=>{
+ if(t1Mode==='title'&&t1Settings&&e.key==='Escape'){e.preventDefault();t1Click('back');return;}
  if(!overlay&&r42aSwitchOpen&&r42aPreparing()&&e.key==='Escape'){
   e.preventDefault();action('r42a-switch');return;
  }
