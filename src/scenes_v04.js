@@ -1,32 +1,32 @@
 import {drawArt20Ingredient} from './ingredient_icon_art20.js?v=cb3-art20';
-import {z2a2LiveSpeech,z2a2DrawSpeech} from './diner_speech_z2a2.js?v=hl1';
+import {z2a2LiveSpeech,z2a2DrawSpeech} from './diner_speech_z2a2.js?v=hl2';
 import {z2aOrderMark,z2aDrawMark} from './scene_hud_z2a.js?v=z2a3';
 import {a21AtlasReady,a21Sprite,a21Tile} from './hearth_assets_v016a21.js?v=0.16-a21';
 import {fieldHitPose,fieldAttackPose} from './field_hit_response_v011h.js?v=0.12.0-alpha.1';
-import {drawFieldHitEffects,drawHearthCover} from './field_effects_v011e2.js?v=hl1';
-import {drawEcologyWarning} from './field_ecology_v011b2.js?v=hl1';
-import {drawPixelMiniBoss,drawMiniBossWarning,drawBossZones} from './field_bosses_v011g.js?v=hl1';
+import {drawFieldHitEffects,drawHearthCover} from './field_effects_v011e2.js?v=hl2';
+import {drawEcologyWarning} from './field_ecology_v011b2.js?v=hl2';
+import {drawPixelMiniBoss,drawMiniBossWarning,drawBossZones} from './field_bosses_v011g.js?v=hl2';
 import {isHybridFieldArt,drawHybridFieldGround,drawHybridFieldObstacle,drawHybridFieldHazard,drawHybridFieldAtmosphere} from './field_hybrid_biomes_v011f.js?v=0.12.0-alpha.1';
-import {drawFieldImpact,drawFieldProjectile,drawFieldSwipe,drawFieldSkillWave,drawFieldBurst,drawFieldCollection,drawFieldDeath,drawFieldActorIndicators,drawFieldNodeMarkers} from './field_effects_v011e2.js?v=hl1';
-import {nfBoarThrustPose,nfBoarGait} from './field_v04.js?v=hl1';
+import {drawFieldImpact,drawFieldProjectile,drawFieldSwipe,drawFieldSkillWave,drawFieldBurst,drawFieldCollection,drawFieldDeath,drawFieldActorIndicators,drawFieldNodeMarkers} from './field_effects_v011e2.js?v=hl2';
+import {nfBoarThrustPose,nfBoarGait,fieldPotTarget} from './field_v04.js?v=hl2';
 import {fieldWokPose,fieldPotPose} from './field_pose_v083.js?v=0.8.5';
 import {drawPixelWok,drawPixelPot,drawPixelFork,drawForkThrustFx,drawForkFlameFx} from './field_cookware_v014c.js?v=y5c2';
 import {drawPixelSteamBasket,drawSteamMistField,drawSteamPulse} from './field_steam_visuals_v015e.js?v=0.15.0-alpha.7';
 import {drawCloudPortProps,drawCloudCrystalTable,drawCloudSteamerStation} from './cloud_diner_assets_v015e.js?v=0.15.0-alpha.7';
-import {hazardPhase,fieldTilePath,hearthMeleePivot} from './field_rules_v011a.js?v=hl1';
+import {hazardPhase,fieldTilePath,hearthMeleePivot} from './field_rules_v011a.js?v=hl2';
 import {fieldCamera} from './field_camera_v011b1.js';
 import {drawExpandedLandscape,drawExpandedObstacle} from './field_world_render_v011b1.js';
 import {isHerbPixelSlice,drawHerbPixelGround,drawHerbPixelObstacle,drawHerbPixelNode,drawHerbPixelHazard,drawHerbPixelEnemy,drawHerbPixelProjectile} from './field_pixel_herb_v011c.js?v=cb3-art20';
 import {isHybridMeadow,drawHybridMeadowGround,drawHybridMeadowObstacle,drawHybridMeadowHazard} from './field_hybrid_meadow_v011e.js?v=0.12.0-alpha.1';
 import {meleeProfile,meleeWindupProgress} from './field_combat_feedback_v084.js?v=0.8.4';
 import {pixelActor,pixelEnemy,pixelImpact} from './pixels_v041.js?v=ld01a2';
-import {ldCrewId} from './engine.js?v=hl1';
+import {ldCrewId} from './engine.js?v=hl2';
 import {nf09BoarResident,nf09AppraiserActor,homeKitchenActors,homeKitchenChatter,ldHomeSpeechPalette,nfSyncCrewMarker} from './home_kitchen_v013j.js?v=nf11';
 // Lightweight procedural game graphics: original Canvas shapes, no art pack.
 import {ING,RECIPES,CUSTOMERS} from './data.js?v=0.14.0-alpha.5';
 import {heroZone,waiterDeliveryPose,HERO_PASS} from './walkable_restaurant_v07.js?v=y4d-ld02d';
-import {DINER_FLOOR,dinerFloor,dinerGuestRoute,dinerWeather,dinerQueueGuests,ldDinerEnabled,ldRoutePoint,ldStationPoint,ldWeatherId,ldFxRain,ldFxLeaf,ldFxRandom,ldFxSplash,ldFxRipple} from './restaurant_scene_v075.js?v=y4d-ld02d-nf09';
-import {selectDiningSpeech,selectStaffSpeech,diningBubbleLines,speechOpacity} from './diner_ambience_v077.js?v=hl1';
+import {DINER_FLOOR,dinerFloor,dinerGuestRoute,dinerWeather,dinerQueueGuests,dinerGuide,drawHearthPath,ldDinerEnabled,ldRoutePoint,ldStationPoint,ldWeatherId,ldFxRain,ldFxLeaf,ldFxRandom,ldFxSplash,ldFxRipple} from './restaurant_scene_v075.js?v=y4d-ld02d-nf09-hl2';
+import {selectDiningSpeech,selectStaffSpeech,diningBubbleLines,speechOpacity} from './diner_ambience_v077.js?v=hl2';
 import {selectOutdoorQueueSpeech} from './outdoor_queue_speech_v012f.js';
 const color={ink:'#24382a',leaf:'#386b43',soil:'#806044',stone:'#a6b392',cream:'#f4dfb0',gold:'#dfb873'};
 function rect(c,x,y,w,h,fill){c.fillStyle=fill;c.fillRect(x,y,w,h)}
@@ -324,6 +324,22 @@ export function drawField(canvas,s,clock){const size=setCanvas(canvas);if(!size|
  for(const e of f.enemies||[])drawEcologyWarning(c,e,f);
  for(const e of f.enemies||[])if(e.isBoss)drawMiniBossWarning(c,e);
  drawBossZones(c,f);}
+ const locked=s.cb3Trial&&f.region!=='cloud'&&fieldPotTarget(f);
+ if(locked){
+  const p=anchored(locked),radius=locked.isBoss?32:locked.kind==='boar'?26:19;
+  c.save();c.translate(p.x,p.y);c.scale(1/sc,.69/sc);c.lineCap='round';
+  // Broken arcs leave the red attack lane and the enemy's body legible.
+  for(const [color,width] of [['#613819',5],['#ffdf63',2.5]]){
+   c.strokeStyle=color;c.lineWidth=width;
+   for(let j=0;j<4;j++){
+    const a=Math.PI*.5*j;
+    c.beginPath();c.arc(0,0,radius,a+.23,a+1.34);
+    c.moveTo((radius-4)*Math.cos(a),(radius-4)*Math.sin(a));
+    c.lineTo((radius+3)*Math.cos(a),(radius+3)*Math.sin(a));c.stroke();
+   }
+  }
+  c.restore();
+ }
  for(const e of f.enemies||[]){
   if(e.hp<=0&&!(e.deathFx>0))continue;
   if(three){drawFieldActorIndicators(c,anchored(e),sc);continue;}
@@ -1052,11 +1068,25 @@ export function restaurantActorsV075(s,t){
    const route=dinerGuestRoute(o.tableId,o.seatId??0,s);
    const age=Math.max(0,t-(Number.isFinite(o.doorAt)?o.doorAt:Number.isFinite(o.arrival)?o.arrival:t));
    const leaving=o.status==='served'&&t-(o.reviewedAt??o.served??t)>.65||(['left','rejected'].includes(o.status)&&Number.isFinite(o.leftAt));
-   const progress=leaving?Math.max(0,1-(t-(o.status==='served'?(o.reviewedAt??o.served??t)+.65:o.leftAt))/2.2):
-       (o.status==='entering'?Math.max(0,Math.min(1,age/2.4)):1);
+   const hearth=ldDinerEnabled(s);
+   const exitTime=hearth&&o.status==='served'?1.55:2.2;
+   const progress=leaving?Math.max(0,1-(t-(o.status==='served'?(o.reviewedAt??o.served??t)+.65:o.leftAt))/exitTime):
+       (o.status==='entering'?Math.max(0,Math.min(1,age/(hearth?2:2.4))):1);
    if(leaving&&progress<=0)continue;
    const loc=progress>=.999?route.at(-1):ldDinerEnabled(s)?ldRoutePoint(route,progress):routePoint(route,progress);if(!Number.isFinite(loc?.x)||!Number.isFinite(loc?.y))continue;
-   actors.push({id:o.id,x:loc.x,y:loc.y,kind:o.segment,walk:progress>0&&progress<1,seat:progress>=.999&&!leaving,order:o});
+   const guest={id:o.id,x:loc.x,y:loc.y,kind:o.segment,walk:progress>0&&progress<1,seat:progress>=.999&&!leaving,order:o};
+   if(hearth){
+    // Distance drives the gait. Sample a short length ahead/behind to turn
+    // through each corner, then plant the feet before settling on the stool.
+    const length=route.slice(1).reduce((d,p,i)=>d+Math.hypot((p.x-route[i].x)*10,(p.y-route[i].y)*16),0);
+    const a=ldRoutePoint(route,progress-.45/length),b=ldRoutePoint(route,progress+.45/length);
+    const travel=(leaving?-1:1),yaw=Math.atan2(travel*(b.x-a.x)*10,travel*(b.y-a.y)*16);
+    const sit=Math.max(0,1-(1-progress)*length/.82),seatYaw=o.seatId===1?-Math.PI/2:Math.PI/2;
+    guest.stride=progress*length*travel;
+    guest.seatBlend=sit*sit*(3-2*sit);
+    guest.yaw=yaw+Math.atan2(Math.sin(seatYaw-yaw),Math.cos(seatYaw-yaw))*guest.seatBlend;
+   }
+   actors.push(guest);
   }
   const crew=v.crew||s.crew;
   // The worker visibly walks between stations; the kitchen rules only credit
@@ -1190,7 +1220,7 @@ function drawRestaurantV075(c,s,t,w,h){
  const pending=v?.orders?.filter(o=>o.status==='pickup')||[];
  pending.slice(0,3).forEach((o,i)=>{dish(c,x(g.passFurniture.x+(i-(Math.min(pending.length,3)-1)/2)*.038),y(g.passFurniture.y+.003),RECIPES[o.recipeId]?.station||'WOK')});
  const target=v?.hero?.carryOrderId?v.orders.find(o=>o.id===v.hero.carryOrderId&&o.status==='carried'):null;
- if(target){const p=g.tableWork[target.tableId];if(p){c.beginPath();c.ellipse(x(p.x),y(p.y),w*.081,h*.034,0,0,Math.PI*2);c.fillStyle='#ffe6a325';c.fill();c.lineWidth=2;c.strokeStyle='#f6d37d';c.stroke();}}
+ if(target&&!ldDinerEnabled(s)){const p=g.tableWork[target.tableId];if(p){c.beginPath();c.ellipse(x(p.x),y(p.y),w*.081,h*.034,0,0,Math.PI*2);c.fillStyle='#ffe6a325';c.fill();c.lineWidth=2;c.strokeStyle='#f6d37d';c.stroke();}}
  // Real two-person SQUARE tables. Seats, plates, collision and serving target
  // all correspond to the same canonical room coordinates, even after expansion.
  for(const [i,pt] of g.tables.entries()){
@@ -1327,6 +1357,7 @@ function drawRestaurantV075(c,s,t,w,h){
   }
  }
  drawLDWeather(c,w,h,ldWeatherId(s),t,true,globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches||false);
+ if(v&&s.phase==='service')drawHearthPath(c,s,dinerGuide(s),(px,py,height=0)=>({x:x(px),y:y(py)-height*24}),t,globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
 }
 
 export function drawDiner(canvas,s,clock,simTime=s.service?.time??clock){

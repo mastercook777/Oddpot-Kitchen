@@ -310,6 +310,10 @@ export function diningSpeechCue(o,t){
   const lines=hearthTeaVoices[o.segment]||hearthTeaVoices.regular;
   return speechCue(o,t,lines[o.hearthTea.kind==='pair'?1:0],'tea',8,o.hearthTea.t,2.4);
  }
+ if(o.hearthHot&&(o.status==='flying'||o.status==='eating')&&speechWhen(t,o.hearthHot.at,1.85)){
+  const warm={gardener:'热气像春雾！',adventurer:'烫得胡子直翘！',family:'吹一吹，别烫着。',critic:'刚出锅，正好。',stargazer:'热气都冒到星星上了！',regular:'咕噜，热乎乎！'};
+  return speechCue(o,t,warm[o.segment]||'刚出锅，真香！','eating',8,o.hearthHot.at,1.85);
+ }
  if(o.status==='eating'&&speechWhen(t,o.landedAt,1.8))
   return mk(v.eat,'eat','eating',7,o.landedAt,1.8);
  if(o.status==='ordering'&&speechWhen(t,o.seatedAt,1.7)&&o.regularRequest)

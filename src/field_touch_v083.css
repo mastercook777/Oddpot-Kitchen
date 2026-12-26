@@ -78,3 +78,29 @@
 #app :is(.sheet-body,.book-list,.route-panel,.v063-setup,.menu-scene,.kitchen-prep-card,.report-scene,.kitchen-upgrade-card){overscroll-behavior:contain;touch-action:pan-y;}
 #app .target-scroller{touch-action:pan-x;}
 #app :is(.floating-joystick,.diner-float-stick){pointer-events:none;}
+
+/* The last 180 ms can accept a single input. A queued press cannot be
+   pressed a second time, even while the press animation is visible. */
+html[data-hearth] #app .t3b-hearthcraft .field-skill:is([data-skill-state=window],[data-skill-state=queued]){
+ border-color:#bafad8!important;filter:none;opacity:1;
+ box-shadow:0 0 0 2px #143d37,0 0 12px #7df6cbcc,0 4px 0 #53422a!important;
+}
+html[data-hearth] #app .field-skill:is([data-skill-state=window],[data-skill-state=queued]) .skill-cooldown{
+ font-size:16px;letter-spacing:1px;line-height:1.2;color:#fff5c5;
+ background:radial-gradient(#176150f5 36%,#144334f0 69%,#75c7a8);
+ text-shadow:0 2px 1px #15342b;
+}
+html[data-hearth] #app .field-skill[data-skill-state=queued] .skill-cooldown{
+ color:#49260e;text-shadow:0 1px #ffe5ae;
+ background:radial-gradient(#ffe8ad,#eca04e);
+}
+html[data-hearth] #app .field-skill[data-skill-state=cooldown] .skill-cooldown{
+ font-variant-numeric:tabular-nums;font-size:18px;
+}
+html[data-hearth] #app .t3b-hearthcraft .field-skill[data-pot-aim=locked]{
+ border-color:#fff0ad!important;
+ box-shadow:0 0 0 2px #774626,0 0 0 4px #ffdf63,0 0 15px #ffbf57!important;
+}
+html[data-hearth] #app .field-skill[data-pot-aim=search] .skill-glyph{
+ opacity:.56;filter:saturate(.4);
+}

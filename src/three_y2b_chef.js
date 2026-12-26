@@ -23,7 +23,7 @@ export function makeChefY2(T,rounded,signature=true){
   const flap=mesh(body,bib,red,0,.734,.224);flap.name='chef-scarf-bib';
   ell(body,red,-.105,.738,.203,.057,.034,.034);
  }
- const legs=[],arms=[],elbows=[],grips=[];
+ const legs=[],arms=[],elbows=[],grips=[],blinkParts=[];
  for(const k of [-1,1]){
   const leg=group(root,k*.125,.36,0);legs.push(leg);ell(leg,navy,0,-.12,0,.11,.15,.11);ell(leg,shoe,0,-.265,.045,.125,.09,.17);
   const arm=group(body,k*.265,.685,0);arms.push(arm);arm.rotation.z=k*.19;ell(arm,blue,0,-.075,0,.105,.125,.10);const elbow=group(arm,0,-.15,0);elbows.push(elbow);ell(elbow,blue,0,-.035,0,.093,.085,.092);ell(elbow,navy,0,-.055,0,.096,.045,.09);const wrist=group(elbow,0,-.125,.015);ell(wrist,skin,0,0,0,.085,.095,.082);grips.push(wrist);
@@ -41,6 +41,7 @@ export function makeChefY2(T,rounded,signature=true){
   if(signature){
    const x=k*.101,y=.015,eye=ell(head,ink,x,y,faceZ(x,y)+.003,.024,.036,.013);eye.rotation.y=k*.22;eye.name='chef-eye';
    const glint=ell(head,hat,x-.007,y+.012,faceZ(x,y)+.015,.006,.008,.004);glint.name='chef-eye-glint';
+   blinkParts.push({eye,glint});
    const blush=ell(head,cheek,k*.153,-.061,faceZ(k*.153,-.061)+.001,.034,.011,.005);blush.rotation.y=k*.40;
    const brow=ell(head,hair,x,.073,faceZ(x,.073)+.003,.038,.010,.010);brow.rotation.z=-k*.08;
   }else{ell(head,ink,k*.103,.015,.286,.030,.044,.014);ell(head,hat,k*.103-.009,.031,.297,.009,.010,.006);ell(head,cheek,k*.165,-.072,.266,.050,.019,.009);
@@ -60,8 +61,8 @@ export function makeChefY2(T,rounded,signature=true){
  // The roaming chef has an asymmetrical silhouette and recognizable back view.
 // Staff retain the simpler uniform and never receive the signature equipment.
  const copper=mat('#b66b3c'),gold=mat('#e4b474'),leather=mat('#865236'),seam=mat('#c59260'),scarf=group(body,.10,.74,-.08);
- const tail2=box(scarf,red,.08,-.12,-.11,.12,.32,.045);tail2.rotation.z=.32;
- const tail3=box(scarf,red,.17,-.20,-.10,.09,.25,.04);tail3.rotation.z=-.22;
+ const tail2=box(scarf,red,signature?.189:.08,-.12,signature?-.16:-.11,.12,.32,.045);tail2.rotation.z=signature?.69:.32;
+ const tail3=box(scarf,red,signature?.142:.17,-.20,signature?-.15:-.10,.09,.25,.04);tail3.rotation.z=signature?.16:-.22;
  if(!signature)scarf.visible=false;else ell(scarf,red,.035,0,-.075,.072,.052,.048);
  if(signature){
   // Rebuild the cap from a tilted, single broad soft crown, not the original tower of puffs.
@@ -70,8 +71,22 @@ export function makeChefY2(T,rounded,signature=true){
   const brim=lathe(cap,fold,[[0,0],[.275,0],[.315,.025],[.316,.065],[.292,.115],[.265,.13],[0,.13]],0,-.01,0);brim.name='chef-soft-cap-brim';
   // One continuous soft crown eliminates the overlapping sphere seams.
   const crown=new T.SphereGeometry(1,48,32),cp=crown.attributes.position;
-  for(let i=0;i<cp.count;i++){const x=cp.getX(i),y=cp.getY(i),z=cp.getZ(i);const fullness=1+.045*Math.cos(3*Math.atan2(z,x)+.4)*Math.max(0,y);cp.setXYZ(i,x*.37*fullness-.045-.042*Math.max(0,y),y*.235+.217,z*.315*fullness-.018);}
-  crown.computeVertexNormals();mesh(cap,crown,hat,0,0,0).name='chef-soft-cap-crown';
+  for(let i=0;i<cp.count;i++){const x=cp.getX(i),y=cp.getY(i),z=cp.getZ(i);const angle=Math.atan2(z,x);
+   // Pinch the cloth into broad pleats over the band. Ease them out towards the crown.
+   const foldPhase=angle*8+.65*y, lobe=Math.cos(foldPhase);
+   const fullness=1+.045*Math.cos(3*angle+.4)*Math.max(0,y)+.065*lobe*(1-y*y);
+   cp.setXYZ(i,x*.379*fullness-.038-.038*Math.max(0,y),y*.245+.22+.014*lobe*(1-y*y),z*.333*fullness-.018);}
+  crown.computeVertexNormals();
+  const linen=hat.clone(),tint=[];
+  linen.vertexColors=true;
+  for(let i=0;i<cp.count;i++){
+   const u=i%49/48, v=Math.floor(i/49)/32;
+   const crease=Math.pow(.5-.5*Math.cos(16*Math.PI*u-.65*Math.cos(Math.PI*v)),2);
+   const shade=.18*crease*Math.sin(v*Math.PI)+.15*v;
+   tint.push(1-shade*.46,1-shade,1-shade*1.32);
+  }
+  crown.setAttribute('color',new T.Float32BufferAttribute(tint,3));
+  mesh(cap,crown,linen,0,0,0).name='chef-soft-cap-crown';
   const badge=mesh(cap,new T.CylinderGeometry(.073,.073,.025,24),copper,.09,.083,.30);badge.rotation.x=Math.PI/2;
   const inset=mesh(cap,new T.CylinderGeometry(.051,.051,.027,20),gold,.09,.083,.315);inset.rotation.x=Math.PI/2;
   box(cap,copper,.09,.083,.337,.056,.018,.014);
@@ -101,5 +116,15 @@ export function makeChefY2(T,rounded,signature=true){
   const rim=mesh(kit,new T.TorusGeometry(.225,.025,8,32),gold,0,0,-.035);
   box(kit,leather,0,.31,-.012,.072,.28,.075);box(kit,gold,0,.19,-.012,.085,.07,.085);
  }
- let heading=0;return {root,rig:{body,head,arms,elbows,grips},update(t,s){const aim={front:0,right:Math.PI/2,back:Math.PI,left:-Math.PI/2}[s.facing]??0;heading+=Math.atan2(Math.sin(aim-heading),Math.cos(aim-heading))*.18;root.rotation.y=heading;const a=s.moving?Math.sin(t*11):0,work=s.working&&!s.carrying;body.position.y=s.moving?Math.abs(a)*.035:Math.sin(t*2.1)*.008;body.rotation.z=a*.035+(work?Math.sin(t*5)*.04:0);body.rotation.x=s.moving?.075:work?.14:0;head.rotation.z=-a*.025;head.rotation.x=work?.12:0;scarf.rotation.x=s.moving?-.22+Math.sin(t*11)*.10:Math.sin(t*2)*.025;for(let i=0;i<2;i++){const k=i?1:-1;legs[i].rotation.x=k*a*.47;arms[i].rotation.x=s.carrying?-1.05:work?-.75+Math.sin(t*7+i*1.5)*.38:-k*a*.34;arms[i].rotation.z=s.carrying?-k*.23:k*.19;}}};
+ let heading=0;return {root,rig:{body,head,arms,elbows,grips,legs},update(t,s){const aim={front:0,right:Math.PI/2,back:Math.PI,left:-Math.PI/2}[s.facing]??0;heading+=Math.atan2(Math.sin(aim-heading),Math.cos(aim-heading))*.18;root.rotation.y=heading;const a=s.moving?Math.sin(t*11):0,work=s.working&&!s.carrying;body.position.y=s.moving?Math.abs(a)*.035:Math.sin(t*2.1)*.008;body.rotation.z=a*.035+(work?Math.sin(t*5)*.04:0);body.rotation.x=s.moving?.075:work?.14:0;head.rotation.z=-a*.025;head.rotation.x=work?.12:0;const calm=!s.moving&&!work&&!s.carrying;
+  const blink=calm?Math.max(0,1-Math.abs(((t+1.2)%4.3)-2.15)*11):0;
+  for(const {eye,glint} of blinkParts){eye.scale.y=.036*(1-.91*blink);glint.visible=blink<.42;}
+  if(signature){
+   head.rotation.x+=calm?-.065+.035*Math.sin(t*1.7):0;
+   head.rotation.y=calm?.12*Math.sin(t*.88):0;
+   scarf.rotation.z=a*.16;
+   tail2.rotation.x=-.17+Math.sin(t*8)*Math.abs(a)*.20;
+   tail3.rotation.x=-.25+Math.sin(t*8-.85)*Math.abs(a)*.26;
+  }
+  scarf.rotation.x=s.moving?-.22+Math.sin(t*11)*.10:Math.sin(t*2)*.025;for(let i=0;i<2;i++){const k=i?1:-1;legs[i].rotation.x=k*a*.47;arms[i].rotation.x=s.carrying?-1.05:work?-.75+Math.sin(t*7+i*1.5)*.38:-k*a*.34;arms[i].rotation.z=s.carrying?-k*.23:k*.19;}}};
 }

@@ -44,12 +44,12 @@ for path in ('recipe_profiles_v063.js','data.js','grill_cooking_v014b.js','grill
   s='\n'.join('const NF02B_URLS='+json.dumps(urls,separators=(',',':'))+';' if line.startswith('const NF02B_URLS=') else line for line in s.splitlines())
  s='\n'.join(line for line in s.splitlines() if not line.startswith(('import ','export {')))
  s=s.replace('export const ','const ').replace('export function ','function ')
- scoped={'cooking_formulas_p1.js':'CB_FORMULAS,resolveCBFormula,cbFormulaIngredientsAllowed','cooking_quality_r1.js':'judgeCooking,seeded,hearthTiming','cb3_migration_a1.js':'cb3MigrationPlan,cb3SafeBoundary','cb_build_rules.js':'AFFIX,TIERS,COLORS,identify,evaluateCBDeck,compileCBDeck','cb3_formal_data.js':'createCB3Staging,cb3MigrationCurrent,discardCB3Migration'}
+ scoped={'cooking_formulas_p1.js':'CB_FORMULAS,resolveCBFormula,cbFormulaIngredientsAllowed','cooking_quality_r1.js':'judgeCooking,seeded,hearthTiming,hearthFinishEvidence','cb3_migration_a1.js':'cb3MigrationPlan,cb3SafeBoundary','cb_build_rules.js':'AFFIX,TIERS,COLORS,identify,evaluateCBDeck,compileCBDeck','cb3_formal_data.js':'createCB3Staging,cb3MigrationCurrent,discardCB3Migration'}
  if path in scoped:
   names=scoped[path]
   s='const {'+names+'}=(()=>{\n'+s+'\nreturn {'+names+'};\n})();'
  code.append(s)
 script='\n'.join(code).replace('</script>','<\\/script>')
-markup='''<!doctype html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,viewport-fit=cover,user-scalable=no"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#1b3c2b"><title>怪味食堂 · v0.16-CB3-ART25 离线版</title><style>'''+css+'''</style></head><body><div id="app"></div><script>'''+script+'''</script></body></html>'''
+markup='''<!doctype html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,viewport-fit=cover,user-scalable=no"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#1b3c2b"><title>怪味食堂 · v0.16-CB3-ART26 离线版</title><style>'''+css+'''</style></head><body><div id="app"></div><script>'''+script+'''</script></body></html>'''
 (root/'standalone.html').write_text(markup)
 print('Standalone bytes:',len(markup.encode('utf-8')))

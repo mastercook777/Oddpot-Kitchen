@@ -1,6 +1,6 @@
 // v0.11-B1: expand freshly generated 9x11 ecology maps without migrating
 // already-running 0.11-A/B0 saves. All simulation entities share tile space.
-import {fieldTilePath} from './field_rules_v011a.js?v=hl1';
+import {fieldTilePath} from './field_rules_v011a.js?v=hl2';
 const seedNext=n=>(Math.imul(1664525,n>>>0)+1013904223)>>>0;
 const worldKey=(x,y)=>x+','+y;
 const worldTileX=x=>Math.max(1,Math.min(10,Math.round(x*1.29+.2)));

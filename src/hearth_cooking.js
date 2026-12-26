@@ -1,10 +1,10 @@
 // 炉火旅记 · 师傅的铜勺。One optional clock control per real CB3 cook.
 // No inventory, ingredient, unlock, score or RNG writes live in the guide.
-import {hearthTiming} from './cooking_quality_r1.js?v=hl1';
+import {hearthTiming,hearthFinishEvidence} from './cooking_quality_r1.js?v=hl2';
 import {GRILL_LANES} from './grill_cooking_v014c.js?v=cb2p1';
 import {grillHeat} from './grill_cooking_v014b.js?v=cb2r1c';
 import {liveIngredientState,liveHeatEvidence} from './cooking_v063.js?v=cb2p1';
-import {ING} from './data.js';
+import {ING,RECIPES} from './data.js';
 
 const HEARTH_TECHNIQUES={
  WOK:[['flip','翻炒'],['toss','颠勺']],
@@ -26,6 +26,48 @@ export function hearthCookAction(c){
  if(!s.enabled||s.focusAt!=null)return false;
  s.focusAt=c.elapsed;
  return true;
+}
+// 'Tender' lets the cook take a dish straight off the heat when it is done.
+// 'Infuse' follows lingering heat and the actual times of the last strokes.
+// The knob changes the guidance only. Both choices still use live-finish.
+export function hearthTasteAction(c){
+ if(!hearthSpoonEligible(c)||!c.hearthSpoon.enabled||!c.live)return false;
+ c.hearthSpoon.tender=!c.hearthSpoon.tender;
+ return true;
+}
+function hearthTasteEvidence(c,t){
+ return hearthFinishEvidence({...c,rate:GRILL_LANES[c.lane]?.rate},t);
+}
+const hearthFlavour={flip:'锅气',toss:'焦香',gentle:'汤味',reduce:'酱汁',seal:'蒸汽',vent:'鲜香',brush:'酱汁',smoke:'烟香'};
+export function hearthFinishCue(c,t=c?.elapsed){
+ if(!hearthSpoonEligible(c)||!c.live||!c.hearthSpoon.enabled)return null;
+ const e=hearthTasteEvidence(c,t);
+ if(!e)return null;
+ const name=id=>ING[id]?.name||'食材',grill=c.vessel==='GRILL',finish=grill?'出炉':'起锅';
+ const cue=(state,label,details,tone='warming')=>({state,label,details,tone});
+ if(e.burnt)return cue('burnt',name(e.burnt)+'已焦','尽快'+finish+'，下回提前收火','bad');
+ if(e.missing)return cue('missing',name(e.missing)+'还没放',e.near?name(e.near)+'将焦':'先把食材放齐',e.near?'warning':'warming');
+ if(!e.ready)return cue('raw',name(e.raw)+(grill?'还没烤透':'未熟'),e.near?name(e.near)+'将焦':grill?'等两面熟透再出炉':'先别起锅，留意金线',e.near?'warning':'warming');
+ if(e.near||t>18)return cue('urgent',e.near?name(e.near)+'将焦':'快到时限了','已经熟透，尽快'+finish,'warning');
+ const flavour=e.waiting&&hearthFlavour[e.waiting.type];
+ if(e.falling&&!flavour)return cue('past','再等就老了','尽快'+finish,'warning');
+ if(c.hearthSpoon.tender)return cue('tender','趁嫩'+finish,flavour?flavour+'还没融透':'已熟透，别等老了','good');
+ if(flavour)return cue('fusion','熟透 · 等入味',flavour+'还需 '+(Math.ceil(e.waiting.left*10)/10).toFixed(1)+' 秒');
+ if(e.rising)return cue('rest','已熟透',grill?'留一留，让焦香出来':c.vessel==='STEAM'?'再焖一会儿，等香气拢住':c.vessel==='WOK'?'再炒一会儿，等香味出来':'再煨一会儿，等味道融进来');
+ return cue('serve',c.actions.length?'香气已足':'食材熟透','现在'+finish,'good');
+}
+// Use the same individual menu yields as the real service stock display.
+// A recipe sharing an ingredient need not actually lose a serving.
+export function hearthStockNote(s,ids,available){
+ if(!ids?.length||!available)return '';
+ const inventory={...s.inventory};
+ for(const id of ids)if(!inventory[id]||!ING[id])return '';else inventory[id]--;
+ const after={...s,inventory};
+ const loss=[...new Set(s.menu||[])].filter(id=>RECIPES[id]).map(id=>({
+  id,before:available(s,id),left:available(after,id)
+ })).filter(x=>x.before>x.left).sort((a,b)=>a.left-b.left)[0];
+ const lowest=ids.slice().sort((a,b)=>inventory[a]-inventory[b])[0];
+ return '各耗 1 · '+(loss?RECIPES[loss.id].name+'可做 '+loss.before+'→'+loss.left+' 份':ING[lowest].name+'余 '+inventory[lowest]);
 }
 // Store an absolute simulated instant, not a wall-clock timeout. The last frame
 // can straddle the end of focus. Only the part inside the window is slowed.
@@ -52,7 +94,7 @@ export function hearthBeats(c,t=c.elapsed){
   const level=value(at),declining=level<value(Math.max(0,at-.1));
   const kind=burnt?'burnt':level>=HEARTH_GOLD?'gold':declining?'late':'early';
   const label=({gold:used?'正好':'动勺',early:used?'偏早':'蓄热',late:used?'偏晚':'已过',burnt:'已焦'})[kind];
-  return {type,name,level,kind,label,used:!!used};
+  return {type,name,level,kind,label,used:!!used,declining};
  });
 }
 
@@ -83,7 +125,7 @@ export function hearthCookPanel(c){
  const skip=c.vessel==='GRILL'?'直接穿串':'直接下料';
  const steam=s.enabled&&hearthSteamCue(c);
  const words=!s.enabled?'<b>师傅说，先看食材，再听火。</b><span>指针过金线再动勺，或'+skip+'。</span>':
-  '<b>'+(steam?'先蒸'+ING[steam.id].name+'，快熟的后放。':'手法选一种就够了。')+'</b><span>开火后可按一次「定神」放慢火候。</span>';
+  '<b>'+(steam?'先蒸'+ING[steam.id].name+'，快熟的后放。':'手法合拍，还得等味道融进去。')+'</b><span>可换「趁嫩」，定神能慢火一次。</span>';
  const tips={WOK:'在锅里划圈翻炒，向上划颠勺。',POT:'划圈轻搅，向下划收汁。',STEAM:'放齐食材后，聚汽或排汽。',GRILL:'烤串自动翻面。留意正反两面的火候。'};
  const last=c.actions.at(-1),action=HEARTH_TECHNIQUES[c.vessel].find(([type])=>last?.type===type);
  const body=show&&steam?'<div class="hl-maxim"><b data-steam-next role="status">'+steam.text+'</b><span>食材放齐，才能聚汽或排汽。</span></div>':
@@ -91,7 +133,8 @@ export function hearthCookPanel(c){
   '<div class="hl-maxim">'+(c.live?'<b>'+(action?'已'+action[1]+' · 给风味一点时间。':tips[c.vessel])+'</b>':words)+'</div>';
  const label=show?hearthFocusLabel(c,c.elapsed):s.enabled?'合上':'听火';
  return '<div class="r3-research-feedback hl-listen" aria-label="师傅的铜勺" data-vessel="'+c.vessel+'" data-focus="'+(label==='慢火中')+'">'+
-  hearthSpoonIcon+body+(c.live&&!s.enabled?'':'<button type="button" data-act="hearth-spoon" '+(show&&s.focusAt!=null?'disabled ':'')+'>'+label+'</button>')+'</div>';
+  (show?'<button type="button" data-act="hearth-taste" aria-label="切换收火提示，当前'+(s.tender?'趁嫩':'入味')+'"><b>'+(s.tender?'趁嫩':'入味')+'</b><small>切换</small></button>':hearthSpoonIcon)+body+
+  (c.live&&!s.enabled?'':'<button type="button" data-act="hearth-spoon" '+(show&&s.focusAt!=null?'disabled ':'')+'>'+label+'</button>')+'</div>';
 }
 export function hearthCookTick(app,c,dt){
  const step=hearthCookSeconds(c,dt);
@@ -113,12 +156,39 @@ export function hearthCookTick(app,c,dt){
    row.querySelector('span').textContent=beat.label;
   }
  }
- const button=panel.querySelector('button'),label=hearthFocusLabel(c,t);
+ const button=panel.querySelector('[data-act="hearth-spoon"]'),label=hearthFocusLabel(c,t);
  if(button&&button.textContent!==label){
   button.textContent=label;
   panel.dataset.focus=String(label==='慢火中');
  }
  return step;
+}
+
+export function hearthReviewTip(r){
+ // A successful legacy result may carry the author's recipe-balancing
+ // rationale in reason. Speak only about the food and the actual attempt.
+ const praise={
+  POT:r.ids?.includes('beef')&&r.ids.includes('onion')?'洋葱的甜味炖进牛肉里了，趁热连汤一起端。':'汤汁收得刚好，舀一勺尝尝鲜。',
+  WOK:'锅气正足，趁热盛盘，别让香味跑了。',
+  GRILL:'两面都烤出了焦香，趁热上桌。',
+  STEAM:'一揭笼盖，热气里全是鲜香。'
+ }[r.vessel]||'火候合适，趁热上桌。';
+ const fallback=r.cbVerdict?.tip||((r.sellable||r.cbVerdict?.baseTier)?praise:'这一锅没做成，下次看准火候再收火。');
+ if(!r.hearthSpoon?.enabled||!r.cbVerdict?.baseTier||!r.events?.length||!r.actions)return fallback;
+ const c={...r,dropped:r.events,lane:r.facts?.lane};
+ const e=hearthTasteEvidence(c,r.duration);
+ if(!e?.ready)return fallback;
+ if(e.near)return '这锅已经接近焦糊，下次趁香气刚出来就收火。';
+ if(e.waiting)return hearthFlavour[e.waiting.type]+'没来得及融进去，下次动勺后再等一等。';
+ if(!r.actions.length)return '下次等指针越过金线，选一种手法试试。';
+ const weakest=hearthBeats(c,r.duration).filter(b=>b.used).sort((a,b)=>a.level-b.level)[0];
+ if(weakest&&weakest.kind!=='gold')return '这次'+weakest.name+weakest.label+'，下回等指针进了金区再动勺。';
+ if(r.cbVerdict.baseTier===3)return praise;
+ if(e.falling)return '这锅有点老了，下次等香气一出来就收火。';
+ if(e.rising)return '刚熟就收了火，下次试试「入味」，多等一会儿。';
+ if(weakest&&weakest.level<.92)return '已经踩中金线。下次'+weakest.name+'再'+(weakest.declining?'早':'晚')+'一点，试试金区深处。';
+ if(r.vessel==='GRILL')return '下次留意两面火候，趁嫩出炉。';
+ return fallback;
 }
 
 export function hearthCookReview(r){
@@ -130,5 +200,6 @@ export function hearthCookReview(r){
  }).join('');
  const quality=r.cbVerdict?.baseTier;
  return '<div class="hl-review"><b>'+hearthSpoonIcon+'铜勺手记</b><small>'+(quality?'基础品质 · '+['','普通','良好','优秀'][quality]:'未成菜')+'</small>'+
+  '<div class="hl-outcome"><span>'+r.duration.toFixed(1)+'s '+(r.duration>=19?'自动':'')+'收火</span><span>'+r.ids.length+' 种食材各耗 1</span></div>'+
   '<div>'+(steps||'<span>这次没有动勺</span>')+'</div></div>';
 }

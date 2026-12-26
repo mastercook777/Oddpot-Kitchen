@@ -157,3 +157,39 @@ html[data-hearth] #app .ui2-shell.t3b-hearthcraft[data-ui2-scene=departure] .z2c
  html[data-hearth] #app .ui2-shell.t3b-hearthcraft[data-ui2-scene=departure] .z2c4-route-food>.hl-stock-label{display:none}
 }
 html[data-hearth] #app .ui2-shell.t3b-hearthcraft[data-ui2-scene=departure] .z2c4-route-food:has(b[data-large])>.hl-stock-label{display:none}
+
+/* Keep the opponent and its timing marks visible on the north edge. */
+html[data-hearth] #app .t3b-hearthcraft .action-forest #field-action-notice{
+ top:auto!important;bottom:clamp(12px,4%,30px)!important;left:calc(50% - 38px)!important;
+ max-width:calc(100% - 99px)!important;text-align:center;white-space:normal!important;
+ transform:translateX(-50%)!important;pointer-events:none;line-height:1.4;
+}
+html[data-hearth] #app .z2ed3-branch-scene .z2ed3-field-body .v082-bag-reminder{
+ color:#654126!important;opacity:1!important;margin:8px 0 0!important;font-size:13px!important;
+}
+html[data-hearth] #app .z2ed3-branch-scene button.v08-branch-card{
+ background:linear-gradient(150deg,#316247,#204238)!important;color:#fff6d7!important;
+ border:1px solid #8f5f37!important;box-shadow:inset 0 0 0 2px #e9b76b66!important;
+}
+html[data-hearth] #app .z2ed3-branch-scene button.v08-branch-card:active{filter:brightness(1.2)}
+html[data-hearth] #app .z2ed3-branch-scene button.v08-branch-card strong{color:#ffdd93!important;font-size:15px}
+html[data-hearth] #app .z2ed3-branch-scene button.v08-branch-card span{color:#fff8dd!important;}
+
+html[data-hearth] #app .hl-supper{
+ background:#244d3e;color:#fff1d7;border-radius:12px;padding:6px 10px;margin:0 0 8px;
+ box-shadow:inset 0 0 0 2px #80613b,inset 0 0 0 3px #f4cb82
+}
+html[data-hearth] #app .hl-supper summary{display:flex;gap:9px;align-items:center;cursor:pointer;min-height:46px;list-style:none}
+.hl-supper summary::-webkit-details-marker{display:none}
+.hl-supper summary>svg{width:32px;height:32px;flex:none}
+.hl-supper summary>span{flex:1;min-width:0}
+html[data-hearth] #app .hl-supper b{font-size:15px;color:#fff0ce}
+html[data-hearth] #app .hl-supper summary small{display:block;color:#f6da9c;font-size:13px}
+.hl-supper strong{font-size:14px;color:#4f301c;line-height:30px;padding:0 10px;background:#f9d68a;border-radius:18px}
+.hl-supper strong:after{content:' ▾'}
+.hl-supper[open] strong:after{content:' ▴'}
+html[data-hearth] #app .hl-supper p{color:#ffdfaa;font-size:14px;margin:5px 0}
+.hl-supper>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding-bottom:5px}
+html[data-hearth] #app .hl-supper button{font:700 13px/1.4 system-ui;min-width:0;min-height:51px;white-space:normal;padding:5px 1px;background:#fae8bf;color:#432c17;border:1px solid #c29355;border-radius:8px}
+html[data-hearth] #app .hl-supper button small{display:block;font-size:12px;color:#754522}
+html[data-hearth] #app .hl-supper button:disabled{opacity:.68}

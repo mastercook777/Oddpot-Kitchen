@@ -1,5 +1,5 @@
 // One warm pot for a single guest. Read from the live shift, never a second queue.
-import {totalBusinessDay,firstChallenge,ldFixedEventsRetired,formalCBChapter} from './engine.js?v=hl1';
+import {totalBusinessDay,firstChallenge,ldFixedEventsRetired,formalCBChapter} from './engine.js?v=hl2';
 import {RECIPES,CUSTOMERS} from './data.js';
 
 const hearthTeaWait = new Set(['queued','cooking','pickup','carried','delivering']);
@@ -84,10 +84,45 @@ export function hearthTeaPause(s) {
 }
 
 export function hearthTeaReport(s){
+ const hot=s?.phase==='report'&&s.service?.orders?.filter(o=>o.status==='served'&&o.hearthHot&&o.deliveryMode==='hero');
+ const summary=hot?.length?`<section class="ht-report"><div><b>亲送热菜 ${hot.length} 份 · 最高连送 ${Math.max(...hot.map(o=>o.hearthHot.chain||1))} 份</b><small>趁热上桌 · 满意累计 +${hot.reduce((n,o)=>n+(o.hearthHot.bonus||0),0)}（每位满分 100）</small></div></section>`:'';
+ return summary+hearthTeaReceipt(s);
+}
+function hearthTeaReceipt(s){
  const v=s?.service,tea=hearthTeaUsed(v);
  if(s?.phase!=='report'||!tea)return '';
  const o=v.orders.find(o=>o.id===tea.order);
  if(!o)return '';
  const result=o.status==='served'?`已上菜 · 满意 ${o.sat}`:'未完成上菜';
  return `<section class="ht-report">${hearthTeaCup}<div><b>${hearthTeaWho(o)} · ${hearthTeaDish(o)}</b><small>${tea.kind==='refill'?'续茶':'配茶'}${hearthTeaBenefit(tea.kind)} · ${result}</small></div></section>`;
+}
+
+// Copy follows the actual chef zone, plate, clock and crew, including old shifts.
+export function hearthGuideCopy(s,g){
+ const v=s?.service;
+ if(!s?.cb3Trial||s.activeWorld==='cloud'||!v?.walkable||!g)return null;
+ const now=v.time+(v.clockAccumulator||0);
+ const delivered=v.orders.find(o=>o.hearthHot&&now>=o.hearthHot.at&&now-o.hearthHot.at<1.1);
+ const hot=g.hotLeft>0?'热菜 '+g.hotLeft.toFixed(1)+'秒':'';
+ const patience=g.patience!=null?'耐心余 '+Math.ceil(g.patience)+'秒':'';
+ const table=(g.table+1)+' 号桌';
+ if(g.mode==='serve')return {title:'送至 '+table+' · '+(hot||hearthTeaDish(g)),
+  detail:g.near?'站稳，马上上菜':g.viaGap?'先穿过中间缺口':'走进亮框，停留半秒'};
+ if(delivered)return {title:'亲送热菜 ×'+delivered.hearthHot.chain,detail:(delivered.tableId+1)+' 号桌 · 满意最高 +4'};
+ if(g.mode==='pickup'){
+  const automatic=g.waiter?'跑堂可代送':g.selfLeft>0&&g.selfLeft<=g.patience?Math.ceil(g.selfLeft)+' 秒后自取':'';
+  const prompt=g.viaGap?'穿过中间缺口，再往左':'站到出餐台前的光圈';
+  return {title:'左侧取餐 · '+(hot||hearthTeaDish(g)),
+   detail:g.near?'站稳，马上端起':automatic&&(g.waiter||!hot)?(g.viaGap?'穿过缺口':'站进光圈')+' · '+automatic:prompt};
+ }
+ if(g.station){
+  const action=g.near?'留在':g.helper?'帮厨在':'前往';
+  const work=g.work?Math.ceil(g.work)+'秒':'开锅';
+  return {title:action+g.label+' · '+work,
+   detail:g.clearing?'客人已走，清锅接下一单':g.viaGap?'从中间缺口回后厨':g.near||g.helper?table+' · '+patience:'跟着光点走，站稳开火'};
+ }
+ const active=v.orders.find(o=>['eating','review','delivering'].includes(o.status));
+ if(active)return {title:(active.tableId+1)+' 号桌 · '+({eating:'用餐中',review:'正在点评',delivering:'跑堂送餐中'})[active.status],detail:hearthTeaDish(active)};
+ const arrivals=v.orders.filter(o=>!['served','rejected','left'].includes(o.status));
+ return arrivals.length?{title:'等客人点单',detail:'接单后跟着光点去灶前'}:{title:'客人已离席',detail:'正在收拾餐厅'};
 }

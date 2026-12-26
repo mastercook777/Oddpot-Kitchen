@@ -9,6 +9,48 @@ export function solveArm(shoulder,target,pole,l1=.15,l2=Math.hypot(.125,.015)){
 }
 const lerp=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
 const ease=t=>t*t*(3-2*t);
+const wrapAngle=a=>Math.atan2(Math.sin(a),Math.cos(a));
+// Legs stay on the travel line, even when the torso is tracking a target
+// behind the chef. Fold large twists into a backwards step. A planted sole
+// moves back exactly one step in body space during the support half-cycle.
+export function hearthFooting(f,aim,sine=Math.sin(55*Math.PI/180)){
+ const h=f.hearthStep,walking=!!(h&&f.moving&&Math.hypot(h.moveX||0,h.moveY||0)>.01);
+ const travel=walking?Math.atan2(h.moveX,h.moveY/sine):aim;
+ const retreat=Math.cos(aim-travel)<-.001;
+ const root=wrapAngle(travel+(retreat?Math.PI:0));
+ const step=.386,cycle=((h?.steps||0)/(2*step))%1;
+ const phase=cycle*2*Math.PI;
+ const length=step*Math.hypot(h?.moveX||0,(h?.moveY||0)/sine)/.82;
+ const feet=[0,1].map(i=>{
+  if(!walking)return {pitch:0,height:.36,z:0};
+  const t=(cycle+i*.5)%1,swing=t>=.5,u=(t*2)%1;
+  const shift=(swing?ease(u)-.5:.5-u)*length*(retreat?-1:1);
+  const pitch=-Math.asin(clamp(shift*.68/.265,-.70,.70));
+  const c=Math.cos(pitch),s=Math.sin(pitch);
+  // Offset for the local shoe centre and its ellipsoidal sole.
+  const sole=Math.hypot(.09*c,.17*s);
+  return {pitch,height:.265*c+.045*s+sole+(swing?.072*Math.sin(u*Math.PI)**2:0),
+   z:shift+.045-.045*c+.265*s};
+ });
+ return {root,torso:wrapAngle(aim-root),walking,retreat,feet,
+  time:(phase+Math.PI*.5+(retreat?Math.PI:0))/11};
+}
+// Wind-up, bright contact, counterweight and return to the travelling grip.
+// The backswing has a lower contact angle to keep it clear of the chef's cap.
+const cleaveFrames=[
+ [0,[-.46,.65,.12],[-.88,.1,.46],-.34],
+ [.14,[-.28,.61,.26],[.21,-.08,.97],.08],
+ [.36,[-.19,.57,.215],[.91,-.13,.39],.48],
+ [.60,[-.25,.48,.135],[.64,-.55,.43],.24],
+ [1,[-.40,.49,.055],[-.52,-.67,.53],0]
+];
+const returnFrames=[
+ [0,[-.21,.535,.196],[.87,-.32,.4],.42],
+ [.14,[-.255,.575,.24],[.20,-.25,.94],.09],
+ [.38,[-.43,.64,.16],[-.93,.22,.28],-.51],
+ [.64,[-.463,.61,.083],[-.78,.04,.54],-.29],
+ [1,[-.40,.49,.055],[-.52,-.67,.53],0]
+];
 const frames=[
  // phase, hand target, spatula direction, torso yaw
  [0,[-.29,.61,.24],[-.48,.02,.88],-.13],
@@ -31,12 +73,30 @@ export function skillMotion(f){
 export function meleePose(f,t=0){
  const active=f.attackFx?.ttl>0,p=active?clamp(1-f.attackFx.ttl/(f.attackFx.duration||.33)):1,guard=f.guardTime>0||f.shieldFlash>0,g=gaitPose(f,t),skill=skillMotion(f);
  let hand=[-.40,.49+g.rightY,.075+g.rightZ],direction=[-.52,-.67,.53+g.rightZ*1.8],yaw=g.yaw;
+ if(f.hearthStep){
+  // Carry the wider blade clear of the floor, including the low point of a step.
+  hand=[-.412,.532+g.rightY,.075+g.rightZ];
+  direction=[-.73,-.37,.56+g.rightZ*1.8];
+ }
  let shield=guard?[.39,.64,.23]:[.41,.49+g.leftY,.08+g.leftZ];
  if(skill?.type==='WOK'){
   const k=Math.sin(Math.PI*skill.p),u=ease(Math.min(1,skill.p*5)),v=ease(Math.min(1,(1-skill.p)*5)),w=u*v;
   hand=lerp(hand,[-.47,.61,.105],w);direction=lerp(direction,[-.98,-.08,.22],w);
   yaw=.10*k;shield=lerp(shield,[.35,.62,.16],k*.60);
- }else if(active){let j=1;while(j<frames.length-1&&p>frames[j][0])j++;const a=frames[j-1],b=frames[j],u=ease(clamp((p-a[0])/(b[0]-a[0])));hand=lerp(a[1],b[1],u);direction=unit(lerp(a[2],b[2],u));yaw=a[3]+(b[3]-a[3])*u;}
+ }else if(active){
+  const poses=f.hearthStep?(f.attackFx.reverse?returnFrames:cleaveFrames):frames;
+  let j=1;while(j<poses.length-1&&p>poses[j][0])j++;
+  const a=poses[j-1],b=poses[j],u=ease(clamp((p-a[0])/(b[0]-a[0])));
+  const recover=f.hearthStep?ease(clamp((p-.65)/.35)):0;
+  hand=lerp(lerp(a[1],b[1],u),hand,recover);
+  direction=unit(lerp(lerp(a[2],b[2],u),direction,recover));
+  yaw=(a[3]+(b[3]-a[3])*u)*(1-recover)+yaw*recover;
+  if(f.hearthStep&&!guard)shield=lerp(shield,[.45,.63,.093],Math.sin(p*Math.PI));
+ }else if(f.hearthStep?.wind>0&&!guard){
+  const h=f.hearthStep,reverse=f.elapsed-h.swingTime<1.1&&!h.reverse;
+  const a=(reverse?returnFrames:cleaveFrames)[0],u=ease(clamp(h.wind));
+  hand=lerp(hand,a[1],u);direction=unit(lerp(direction,a[2],u));yaw+=u*(a[3]-yaw);
+ }
  return {active,p,guard,hand,direction:unit(direction),shield,yaw,lean:skill?.type==='WOK'?.08:active?.025+Math.sin(p*Math.PI)*.035:g.lean};
 }
 export function potIdlePose(f,t=0){const g=gaitPose(f,t),m=skillMotion(f);let hand=[-.40,.51+g.rightY,.075+g.rightZ*.76],direction=[-.38,-.65,.65+g.rightZ],pot=[.42,.465+g.leftY*.7,.05+g.leftZ*.6];if(m?.type==='POT'){const u=Math.sin(Math.PI*Math.min(1,m.p*1.8));hand=lerp(hand,[-.31,.68,.23],u);direction=lerp(direction,[-.10,.50,.86],u);pot=lerp(pot,[.36,.60,.19],u*.85);}return {hand,direction:unit(direction),pot};}

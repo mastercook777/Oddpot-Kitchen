@@ -1,4 +1,5 @@
 // Oddpot v0.7.5 canonical restaurant floor plan.
+import {RECIPES} from './data.js';
 // Every live-scene station, zone, furniture shape and route uses this world.
 // Coordinates are fractions of the SAME untransformed Canvas drawing space.
 // Internal worldbuilding IDs are deliberately NOT drawn as room labels.
@@ -49,6 +50,14 @@ export function dinerFloor(s){
 }
 const clamp075=(x,a,b)=>Math.max(a,Math.min(b,x));
 const close075=(a,b,rx,ry)=>((a.x-b.x)/rx)**2+((a.y-b.y)/ry)**2<1;
+// Carrying reaches the guest on any open side of their own table.
+// Keep a neutral strip down the centre and between adjacent rows.
+export function dinerTableEdges(g,i){
+ const p=g.tables[i];
+ if(!p)return null;
+ return {left:Math.max(.075,p.x-.221),right:Math.min(.925,p.x+.221),
+  top:i===2?.512:p.y-(g.tables.length>2?.09:.113),bottom:p.y+(i<2?.116:.09)};
+}
 export function dinerSpot(hero,s=null){
  if(!hero)return null;
  const g=dinerFloor(s);
@@ -56,6 +65,14 @@ export function dinerSpot(hero,s=null){
  if(close075(hero,g.left,.108,.060))return 'WOK';
  if(close075(hero,g.right,.108,.060))return 'POT';
  if((s?.service?.kitchenSnapshot?.length||0)>=3&&close075(hero,g.centre,.085,.056))return 'CENTER';
+ if(ldDinerEnabled(s)&&hero.carryOrderId){
+  if(dinerBlocked(hero.x,hero.y,s))return null;
+  for(let i=0;i<g.tables.length;i++){
+   const edge=dinerTableEdges(g,i);
+   if(hero.x>=edge.left&&hero.x<=edge.right&&hero.y>=edge.top&&hero.y<=edge.bottom)return 'TABLE'+i;
+  }
+  return null;
+ }
  for(let i=0;i<g.tableWork.length;i++)if(close075(hero,g.tableWork[i],.078,.070))return 'TABLE'+i;
  return null;
 }
@@ -211,7 +228,139 @@ export function dinerQueueGuests(s,at=s?.service?.time||0){
 }
 
 // Presentation of the one authoritative pickup/delivery interaction; no state writes.
-export function dinerGuide(s){const v=s?.service,h=v?.hero,g=dinerFloor(s);if(!v?.walkable||!h||v.done)return null;const carry=v.orders.find(o=>o.id===h.carryOrderId&&o.status==='carried'),ready=v.orders.find(o=>o.status==='pickup'),o=carry||ready;if(o){const mode=carry?'serve':'pickup',target=carry?g.tableWork[o.tableId]:g.pass;if(!target)return null;const focus=mode+':'+o.id,required=carry?.48:.36;return {mode,target,table:o.tableId,recipeId:o.recipeId,progress:h.dwellZone===focus?clamp075(h.dwell/required,0,1):0,near:carry?dinerSpot(h,s)==='TABLE'+o.tableId:dinerSpot(h,s)==='PASS'};}return {mode:'cook',target:null,progress:0,near:false};}
+export function dinerGuide(s){
+ const v=s?.service,h=v?.hero,g=dinerFloor(s);
+ if(!v?.walkable||!h||v.done)return null;
+ const carry=v.orders.find(o=>o.id===h.carryOrderId&&o.status==='carried');
+ // Preserve the engine's pickup order, even when another plate is more urgent.
+ const o=carry||v.orders.find(o=>o.status==='pickup');
+ const local=ldDinerEnabled(s),now=v.time+(v.clockAccumulator||0),zone=dinerSpot(h,s);
+ if(o){
+  const mode=carry?'serve':'pickup',target=carry?g.tableWork[o.tableId]:g.pass;
+  if(!target)return null;
+  const focus=mode+':'+o.id,required=carry?.48:.36;
+  const guide={mode,target,table:o.tableId,recipeId:o.recipeId,
+   progress:h.dwellZone===focus?clamp075(h.dwell/required,0,1):0,
+   near:carry?zone==='TABLE'+o.tableId:zone==='PASS'};
+  if(!local)return guide;
+  const hotLeft=Number.isFinite(o.pickupAt)?Math.max(0,o.pickupAt+5-now):0;
+  const landing=carry?{x:o.tableId%2?.588:.412,y:g.tables[o.tableId].y-.048}:target;
+  const waiter=!!v.crew?.waiter?.hired;
+  const selfLeft=!waiter&&Number.isFinite(o.pickupAt)?Math.max(0,o.pickupAt+9-now):null;
+  return {...guide,target:landing,hotLeft,waiter,selfLeft,viaGap:h.y<.446,patience:Math.max(0,o.arrival+o.patience-v.time)};
+ }
+ const idle={mode:'cook',target:null,progress:0,near:false};
+ if(!local)return idle;
+ const candidates=[];
+ for(const [i,st] of ['WOK','POT','CENTER'].entries()){
+  const slot=v.kitchenSnapshot?.[i];
+  if(!slot)continue;
+  const job=v.stations?.[st];
+  const queuedId=!job&&v.queued?.find(id=>{
+   const r=RECIPES[v.orders.find(a=>a.id===id)?.recipeId];
+   return (r?.method==='steam'?'STEAM':r?.station)===slot.type;
+  });
+  const order=v.orders.find(a=>a.id===(job?.orderId||queuedId));
+  if(!order)continue;
+  const helper=['helper','helper2'].some(role=>{
+   const staff=v.crew?.[role];
+   return staff?.hired&&!(staff.moveUntil>0)&&(staff.currentStation??staff.station)===i;
+  });
+  const near=zone===st,work=(job?.left||0)/(near&&helper?2:1),clearing=order.status==='left';
+  const patience=clearing?0:Math.max(0,order.arrival+order.patience-v.time);
+  // Keep an active stove in focus. Next cover unstaffed ranges, then
+  // help the crew with the tightest deadline.
+  const rank=(near&&!helper?0:!helper?1:near?2:3)+(clearing&&!near?4:0);
+  candidates.push({...idle,rank,station:st,label:['左灶','右灶','中灶'][i],
+   target:[g.left,g.right,g.centre][i],table:order.tableId,recipeId:order.recipeId,
+   near,helper,work,patience,clearing,viaGap:h.y>.37});
+ }
+ candidates.sort((a,b)=>a.rank-b.rank||(a.patience-a.work)-(b.patience-b.work));
+ return candidates[0]||idle;
+}
+
+// Guide around the real counter without moving the player.
+export function hearthGuidePath(s,guide){
+ const h=s?.service?.hero;
+ if(!ldDinerEnabled(s)||!h||!guide?.target||guide.near)return [];
+ const points=[{x:h.x,y:h.y}];
+ const point=(x,y)=>points.push({x,y});
+ // Route around the nearest table if the chef is on the outer side.
+ // The centre aisle and the lane between two rows stay free of furniture.
+ const down=guide.mode!=='cook';
+ if(h.y>.51){
+  if(h.x<.38||h.x>.62){
+   const lane=h.y>.791?.826:h.y>.601?.645:.475;
+   point(h.x,lane);point(.5,lane);
+  }
+  if(guide.mode!=='serve')point(.5,.47);
+ }
+ if(guide.viaGap){
+  if(h.y>=.446||h.y<=.37)point(.5,down?.344:.47);
+  point(.5,down?.47:.344);
+ }else if(guide.mode==='serve'&&h.y<.51)point(.48,.48);
+ if(!down&&h.y<.305){
+  // A save can begin behind a stove. Use the closest clear vertical lane.
+  const lane=[.11,.37,.63,.89].reduce((a,b)=>Math.abs(h.x-a)<Math.abs(h.x-b)?a:b);
+  point(lane,h.y);point(lane,.344);
+ }
+ point(guide.target.x,guide.target.y);
+ const route=[];
+ let carry=.07;
+ for(let i=1;i<points.length;i++){
+  const a=points[i-1],b=points[i],dx=b.x-a.x,dy=b.y-a.y;
+  const d=Math.hypot(dx,dy*1.45);
+  if(!d)continue;
+  for(;carry<d;carry+=.047){
+   const x=a.x+dx*carry/d,y=a.y+dy*carry/d;
+   if(dinerBlocked(x,y,s))return [];
+   route.push({x,y});
+  }
+  carry-=d;
+ }
+ return route;
+}
+export function drawHearthPath(c,s,guide,project,t,calm){
+ if(!ldDinerEnabled(s)||!guide?.target)return;
+ const points=hearthGuidePath(s,guide);
+ c.save();c.lineWidth=1.2;c.strokeStyle='#59351eba';
+ const accent=guide.mode==='serve'?'#adffc8':guide.mode==='pickup'?'#ffe0a4':'#ffbc55';
+ for(const [i,p] of points.entries()){
+  const {x,y}=project(p.x,p.y);
+  const light=calm?0:.5+.5*Math.cos(1.1*i-6*t);
+  c.beginPath();c.arc(x,y,2.1+light*.8,0,Math.PI*2);
+  c.fillStyle=light>.75?'#fff3bf':accent;c.fill();c.stroke();
+ }
+ const hero=s.service.hero;
+ if(guide.mode!=='serve'&&!guide.near){
+  const p=project(guide.target.x,guide.target.y);
+  c.lineWidth=3;c.strokeStyle='#513024';c.beginPath();c.arc(p.x,p.y,10,0,2*Math.PI);c.stroke();
+  c.lineWidth=1.7;c.strokeStyle=accent;c.stroke();
+ }
+ if(guide.mode==='serve'){
+  const edge=dinerTableEdges(dinerFloor(s),guide.table);
+  const a=project(edge.left,edge.top),b=project(edge.right,edge.bottom);
+  const r=guide.near?'#ffe3a1':'#aaffca';
+  c.beginPath();c.roundRect(a.x,a.y,b.x-a.x,b.y-a.y,9);
+  c.fillStyle='#6df69f14';c.fill();
+  c.strokeStyle='#192e2abd';c.lineWidth=4;c.stroke();
+  c.strokeStyle=r;c.lineWidth=2;c.stroke();
+  const p=project(hero.x,hero.y,1.5),x=p.x,y=p.y-11;
+  c.fillStyle='#203931';c.beginPath();c.roundRect(x-22,y-10,44,20,9);c.fill();
+  c.lineWidth=1.5;c.strokeStyle=r;c.stroke();
+  // A tiny cloche on the carrier stays visible even behind a customer.
+  c.fillStyle=r;c.beginPath();c.arc(x-11,y+1,5,Math.PI,2*Math.PI);c.fill();
+  c.fillRect(x-17,y+2,12,1.5);c.fillRect(x-12,y-6,2,2);
+  c.textBaseline='middle';c.textAlign='center';c.font='bold 12px system-ui';
+  c.fillText((guide.table+1)+'桌',x+7,y+1);
+ }
+ if(guide.near&&guide.mode!=='cook'){
+  const p=project(hero.x,hero.y);
+  c.strokeStyle='#29251e';c.lineWidth=5;c.beginPath();c.arc(p.x,p.y,13,0,Math.PI*2);c.stroke();
+  c.strokeStyle='#aaffe1';c.lineWidth=3;c.beginPath();c.arc(p.x,p.y,13,-Math.PI/2,-Math.PI/2+2*Math.PI*guide.progress);c.stroke();
+ }
+ c.restore();
+}
 
 /** LD02B visual-only particle motion; no camera or gameplay RNG input. */
 export function ldFxRandom(i,k=0){let n=Math.imul((i+1)^Math.imul(k+17,0x9e3779b9),0x85ebca6b);n=Math.imul(n^(n>>>13),0xc2b2ae35);return ((n^(n>>>16))>>>0)/4294967296;}

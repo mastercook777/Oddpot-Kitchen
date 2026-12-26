@@ -1,11 +1,11 @@
-import {ldWeatherId,ldWeatherActive,ldWeatherStock,ldWeatherNodes,ldWeatherFit} from './restaurant_scene_v075.js?v=y4d-ld02-nf08';
+import {ldWeatherId,ldWeatherActive,ldWeatherStock,ldWeatherNodes,ldWeatherFit} from './restaurant_scene_v075.js?v=y4d-ld02-nf08-hl2';
 import {identify,evaluateCBDeck,compileCBDeck} from './cb_build_rules.js?v=ld04bc';
 import {cb3SafeBoundary} from './cb3_migration_a1.js?v=cb3a1';
 import {createCB3Staging,cb3MigrationCurrent,discardCB3Migration} from './cb3_formal_data.js?v=cb3a2';
 export {cb3MigrationCurrent,discardCB3Migration};
 import {cb3MigrationPlan} from './cb3_migration_a1.js?v=cb3a1';
 import {resolveCBFormula,cbFormulaIngredientsAllowed} from './cooking_formulas_p1.js?v=cb2p1';
-import {judgeCooking} from './cooking_quality_r1.js?v=hl1';
+import {judgeCooking} from './cooking_quality_r1.js?v=hl2';
 import {fieldHarvestTargetSuffix} from './field_target_v012f.js?v=0.13.0-alpha.9';
 import {craftedPrice} from './recipe_value_v013j.js';
 import {makeSpecialEncounterPlan,previewSpecialEncounter,SPECIAL_ENCOUNTER_KINDS} from './field_encounters_v011c.js?v=art16';
@@ -15,7 +15,7 @@ import {GRILL_LANES,grillPreview,evaluatePlacedGrill} from './grill_cooking_v014
 import {RECIPE_PROFILES} from './recipe_profiles_v063.js?v=0.13.0-alpha.9';
 import {generateBiomeMap,getFieldBiome} from './field_biomes_v081.js?v=0.13.0-alpha.9';
 import {makeFieldEncounterPlan,insertPlannedFieldEncounter} from './field_encounter_plan_v011b.js?v=art16';
-import {expandFieldMap} from './field_world_v011b1.js?v=hl1';
+import {expandFieldMap} from './field_world_v011b1.js?v=hl2';
 import {newServiceHero,heroZone} from './walkable_restaurant_v07.js?v=y4d-ld02';
 import {CAMPAIGNS,CREW_GROWTH,CREW_XP_THRESHOLDS,ensureManagement,selectedCampaign,chooseCampaign,crewWage,ensureStaffProgress,setCrewDuty,crewPromotion,applyCrewPromotion,payroll,settleCrewExperience} from './restaurant_management_v012c.js?v=ld01';
 export {CAMPAIGNS,CREW_GROWTH,CREW_XP_THRESHOLDS,ensureManagement,selectedCampaign,chooseCampaign,crewWage,setCrewDuty,crewPromotion};
@@ -1668,18 +1668,27 @@ function finishOrder(s,o,quality){
  o.status='flying';o.flightAt=v.time;
  record(s,{type:'throw',order:o.id,recipeId:o.recipeId,quality});
 }
-function deliverWalkableOrder(s,o,by){
+function deliverWalkableOrder(s,o,by,elapsed=0){
  const v=s.service;
  if(!v.walkable||!['pickup','carried','delivering'].includes(o.status))return false;
  if(o.status==='carried'&&by!=='hero')return false;
  if(o.status==='delivering'&&!['waiter','waiter2'].includes(by))return false;
  if(o.status==='pickup'&&by!=='self')return false;
  if(v.hero?.carryOrderId===o.id)v.hero.carryOrderId=null;
+ // A hot handoff is a real hero delivery, not a pickup, press or preview.
+ // Missing timestamps on old saves do not retroactively qualify.
+ // The movement frame is applied just before the same delta enters the clock.
+ const at=v.time+(v.clockAccumulator||0)+elapsed;
+ if(by==='hero'&&s.cb3Trial&&activeWorld(s)==='hearth'&&formalCBChapter(s)&&
+    Number.isFinite(o.pickupAt)&&at>=o.pickupAt&&at-o.pickupAt<=5){
+  const last=v.events.slice().reverse().find(e=>e.type==='delivered');
+  o.hearthHot={at,chain:1+(last?.hotChain||0)};
+ }
  o.status='flying';o.deliveryMode=by;
  // The physical delivery is already complete. A one-tick landing closes
  // the same existing sale transaction, without an additional throw animation.
  o.flightAt=v.time-(DINER_TIMING.flight-1);
- record(s,{type:'delivered',order:o.id,recipeId:o.recipeId,by});
+ record(s,{type:'delivered',order:o.id,recipeId:o.recipeId,by,...(o.hearthHot?{hotChain:o.hearthHot.chain}:{})});
  return true;
 }
 export function walkableSpecial(s){
@@ -1728,7 +1737,7 @@ export function advanceWalkableInteraction(s,dt){
  h.dwell+=dt;
  if(h.dwell<(delivery?.48:.36))return false;
  if(delivery){
-  if(!deliverWalkableOrder(s,delivery,'hero'))return false;
+  if(!deliverWalkableOrder(s,delivery,'hero',dt))return false;
   h.delivered++;h.dwell=0;h.dwellZone=null;
   return true;
  }
@@ -1816,6 +1825,10 @@ function advanceGuestMeals(s){
    const serviceScore=clamp(Math.round(100*(1-wait/o.patience)),0,100);
    o.sat=clamp(Math.round(.5*o.fit+.3*o.quality+.2*serviceScore+(v.guestMood||0)*(o.wave===v.eventMoodWave?1:0)+(o.ldEventMood||0)),0,100);
    if((s.cbExperiment||formalCBChapter(s))&&o.craft?.cb?.sat){const old=o.sat;o.sat=clamp(o.sat+o.craft.cb.sat,0,100);record(s,{type:'cb_affix',affix:'aftertaste',order:o.id,recipeId:o.recipeId,value:o.sat-old});}
+   if(o.hearthHot&&o.deliveryMode==='hero'){
+    o.hearthHot.bonus=Math.min(4,100-o.sat);
+    o.sat+=o.hearthHot.bonus;
+   }
    const review=guestReview(o);if(ldWishMatches(o.regularRequest,o.recipeId,o.craft)&&o.sat>=80)review.text=o.regularRequest.thanks;o.reviewText=review.text;o.reviewType=review.type;
    o.status='review';o.reviewAt=v.time;
    s.reputation+=o.sat>=70?1:o.sat<50?-1:0;
@@ -1949,7 +1962,34 @@ v.cost+=materialCost(materialIds);o.status='cooking';o.started=v.time;v.stations
  const role=shiftHelperAt(v.crew,ix);
  if(role){const withoutHelper=Math.max(1,(o.craft?.baseTime??r.time)+(o.craft?.timeDelta||0)-(slot.level-1)*2-(v.eventEffects?.[r.station]||0));const prefix=role==='helper2'?'helper2':'helper';v.staffStats[prefix+'Seconds']+=Math.max(0,withoutHelper-v.stations[st].left);v.staffStats[prefix+'Orders']++;}
  record(s,{type:'started',order:id,station:st,cookType:r.station,level:slot.level});}
-if(v.orders.every(o=>['served','left','rejected'].includes(o.status))&&Object.values(v.stations).every(x=>!x)&&v.time>=44){v.done=true;break}if(v.time>=100){for(const o of v.orders)if(!['served','left','rejected'].includes(o.status)){o.status='left';o.leftReason='营业结束';o.leftAt=v.time;record(s,{type:'left',order:o.id,reason:'营业结束'})}v.done=true;break}
+const settled=v.orders.every(o=>['served','left','rejected'].includes(o.status));
+if(settled&&v.time>=44){
+ // Once every guest has left there is no later order that could reuse a
+ // salvaged dish. Do not hold the room open for an abandoned, unstaffed pan.
+ if(v.walkable&&s.cb3Trial&&activeWorld(s)==='hearth'){
+  for(const [st,job] of Object.entries(v.stations)){
+   if(!job||shiftHelperAt(v.crew,stationIdx(st))||heroZone(v.hero,s)===st)continue;
+   if(!v.orders.some(o=>o.id===job.orderId&&o.status==='left'))continue;
+   record(s,{type:'waste',order:job.orderId,reason:'已离席'});
+   v.stations[st]=null;
+  }
+ }
+ if(Object.values(v.stations).every(x=>!x)){v.done=true;break}
+}
+if(v.time>=100){
+ for(const o of v.orders)if(!['served','left','rejected'].includes(o.status)){
+  o.status='left';o.leftReason='营业结束';o.leftAt=v.time;
+  record(s,{type:'left',order:o.id,reason:'营业结束'});
+ }
+ if(v.walkable&&s.cb3Trial&&activeWorld(s)==='hearth'){
+  for(const [st,job] of Object.entries(v.stations))if(job){
+   record(s,{type:'waste',order:job.orderId,reason:'营业结束'});
+   v.stations[st]=null;
+  }
+  if(v.hero)v.hero.carryOrderId=null;
+ }
+ v.done=true;break;
+}
 v.wave=v.time<21?0:v.time<42?1:2;
 if(Array.isArray(v.ldEventSchedule)&&!v.done&&ldTriggerServiceEvent(s,v))break;
  const goalNow=serviceGoalResult(v);

@@ -30,7 +30,11 @@ export function hearthScene(app,game,overlay,title=false){
 export function hearthKey(e,app){
  if(e.repeat||e.defaultPrevented||e.metaKey||e.ctrlKey||e.altKey||e.isComposing||e.target?.closest?.('input,textarea,select,summary,[contenteditable]'))return;
  const key=e.code;
- if(key==='Space'&&e.target?.closest?.('button,a'))return;
+ const focused=key==='Space'&&e.target?.closest?.('button,a');
+ // Escape restores focus to the pack. Enter still operates it, Space belongs to the weapon.
+ const pack=focused&&focused.dataset?.act==='field-bag'&&app.querySelector('.action-forest')&&!app.querySelector('.sheet,.sheet-backdrop,.nf-stage-dialogue');
+ if(focused&&!pack)return;
+ if(pack)e.preventDefault();
  const talk=app.querySelector('.nf-stage-dialogue');
  const shell=app.querySelector('.game-shell');
  let target;
@@ -68,4 +72,28 @@ export function hearthGuide(root,f){
  if(arrow.getAttribute('transform')!==angle)arrow.setAttribute('transform',angle);
  const label=guide.querySelector('b');
  if(label.textContent!==b.label)label.textContent=b.label;
+}
+
+// Count raw portions only; already prepared dishes and reserved specials are not interchangeable.
+export function hearthSharedStock(dishes,stock){
+ const common=new Map();
+ for(const dish of dishes){
+  if(!dish?.ingredientIds)continue;
+  const counts=new Map();
+  for(const id of dish.ingredientIds)counts.set(id,(counts.get(id)||0)+1);
+  for(const [id,n] of counts){
+   const hit=common.get(id)||{id,uses:0,perDish:n};
+   hit.uses++;hit.perDish=Math.min(hit.perDish,n);common.set(id,hit);
+  }
+ }
+ return [...common.values()].filter(x=>x.uses>1)
+  .map(x=>({...x,limit:Math.max(0,Math.floor((stock[x.id]||0)/x.perDish))}))
+  .sort((a,b)=>a.limit/a.uses-b.limit/b.uses||b.uses-a.uses)[0]||null;
+}
+
+export function hearthPackHint(f){
+ const loose=f.nodes?.find(n=>!n.claimed&&/^boss-reward-/.test(n.key));
+ if(loose)return '首领奖励未捡';
+ if(f.nodes?.some(n=>!n.claimed&&/-drop-/.test(n.key)))return '还有掉落物';
+ return Object.values(f.bag||{}).some(n=>n>0)?'带回收获':'背包空空';
 }

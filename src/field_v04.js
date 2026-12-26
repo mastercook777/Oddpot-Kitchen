@@ -1,15 +1,15 @@
 import {beginFieldHit,stepFieldHit,queueFieldImpact} from './field_hit_response_v011h.js?v=0.12.0-alpha.1';
-import {createEcologyEnemies,ecologyEngagedEnemies,stepEcologyEnemy} from './field_ecology_v011b2.js?v=hl1';
-import {stepMiniBoss,stepBossZones} from './field_bosses_v011g.js?v=hl1';
+import {createEcologyEnemies,ecologyEngagedEnemies,stepEcologyEnemy} from './field_ecology_v011b2.js?v=hl2';
+import {stepMiniBoss,stepBossZones} from './field_bosses_v011g.js?v=hl2';
 // v0.4 real-time forest encounter. The underlying kitchen inventory remains
 // governed by engine.settleField; this file only mutates the expedition bag.
 import {ING} from './data.js?v=0.15.0-alpha.3';
 import {steamPulseStats,steamPulseTargets,startSteamMist,steamMistContains,stepSteamMist,STEAM_COMBAT} from './field_steam_v015e.js?v=0.15.0-alpha.5';
 import {fieldHarvestTargetSuffix} from './field_target_v012f.js?v=0.13.0-alpha.9';
 import {meleeProfile,meleeAttackWouldHit} from './field_combat_feedback_v084.js?v=0.8.4';
-import {clamp, rand, settleField,addFieldBag,resolveSpecialFieldEvent,nfBoarSpawn,nfBoarContact,nfBoarRescuePending} from './engine.js?v=hl1';
-import {hazardPhase,fieldTilePath,hearthCoverStop} from './field_rules_v011a.js?v=hl1';
-import {fieldEnemySpawnCandidates} from './field_world_v011b1.js?v=hl1';
+import {clamp, rand, settleField,addFieldBag,resolveSpecialFieldEvent,nfBoarSpawn,nfBoarContact,nfBoarRescuePending} from './engine.js?v=hl2';
+import {hazardPhase,fieldTilePath,hearthCoverStop} from './field_rules_v011a.js?v=hl2';
+import {fieldEnemySpawnCandidates} from './field_world_v011b1.js?v=hl2';
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 export const FORK_FLAME={range:2.7,halfAngle:35*Math.PI/180,damage:2};
 export function inForkFlameCone(origin,facing,point,level=1){
@@ -21,6 +21,7 @@ export function inForkFlameCone(origin,facing,point,level=1){
 const pushMsg=(f,message)=>{f.actionMessage=message;f.actionMessageTTL=2.7;};
 export function startActionField(s){
  const f=s.field;if(!f||f.action)return false;
+ cancelFieldSkill(f);
  f.action=true;f.pos={...(f.spawn||{x:4.5,y:9.4})};f.x=f.pos.x;f.y=f.pos.y;
  if(['raccoon','boar'].includes(f.companionId)){const offsets=[{x:.8,y:0},{x:-.8,y:0},{x:0,y:-.8},{x:0,y:.8}];const p=offsets.map(d=>({x:f.pos.x+d.x,y:f.pos.y+d.y})).find(p=>!blocked(f,p,nf10CompanionRadius(f.companionId))&&clearLineOfFire(f,f.pos,p))||f.pos;f.companion={id:f.companionId,x:p.x,y:p.y,facing:{x:0,y:-1},cooldown:.4,attackFx:0,moving:false};}
  f.elapsed=0;f.harvestProgress=0;f.harvestNode=null;f.attackCd=0;f.skillCd??=0;f.damageCd=0;f.guardTime??=0;f.shieldCharge??=(f.weapon?.type==='WOK');f.shieldCooldown??=0;f.shieldFlash??=0;f.activeEvent=null;
@@ -293,8 +294,57 @@ function gather(f,n){
  pushMsg(f,(bonus?'🍱 便当采集加成！':'')+'采到 '+ING[n.id].name+' ×'+gained+fieldHarvestTargetSuffix(f,n,{action:true}));
  return true;
 }
+// A press belongs to one live field object and never travels through a save.
+// The cooldown still runs on simulation time. Neither a UI timer nor another
+// press is allowed to advance it, extend the input window or stack casts.
+const fieldSkillPresses=new WeakMap();
+const FIELD_SKILL_BUFFER=.18;
+function canFieldCast(f){
+ return !!f?.action&&!f.finished&&!f.settled&&!f.activeEvent&&f.segmentStatus!=='choice'&&f.nfRescue?.status!=='talking';
+}
+export function cancelFieldSkill(f){fieldSkillPresses.delete(f);}
+// Preview and release both choose the same nearest unobstructed ground
+// target. Ties keep encounter order. A queued cast does not reserve a foe.
+export function fieldPotTarget(f){
+ if(f?.weapon?.type!=='POT'||f.skillCd>0||!canFieldCast(f))return null;
+ let nearest=null,range=3.9;
+ for(const e of f.enemies||[]){
+  if(!(e.hp>0))continue;
+  const d=dist(f.pos,e);
+  if(!(d<=range)||(nearest&&d===range)||!clearLineOfFire(f,f.pos,e))continue;
+  nearest=e;range=d;
+ }
+ return nearest;
+}
+export function fieldSkillState(s){
+ const f=s.field;
+ if(s.phase!=='field'||!canFieldCast(f))return 'locked';
+ if(!(f.skillCd>0))return 'ready';
+ if(!s.cb3Trial||f.region==='cloud'||f.skillCd>FIELD_SKILL_BUFFER)return 'cooldown';
+ return fieldSkillPresses.has(f)?'queued':'window';
+}
+export function requestFieldSkill(s){
+ const f=s.field,state=fieldSkillState(s);
+ if(state==='ready')return useFieldSkill(s);
+ if(state!=='window')return false;
+ fieldSkillPresses.set(f,{segment:f.segmentIndex,weapon:f.weapon?.type,at:f.elapsed});
+ return true;
+}
+function consumeFieldSkill(s){
+ const f=s.field,queued=fieldSkillPresses.get(f);
+ if(!queued)return;
+ if(!canFieldCast(f)||queued.segment!==f.segmentIndex||queued.weapon!==f.weapon?.type||
+  f.elapsed<queued.at||f.elapsed-queued.at>FIELD_SKILL_BUFFER+.061){
+  cancelFieldSkill(f);return;
+ }
+ if(f.skillCd>0)return;
+ cancelFieldSkill(f);
+ // Target, line of sight, origin and facing are rechecked at dispatch.
+ useFieldSkill(s);
+}
 export function useFieldSkill(s){
  const f=s.field;if(s.phase!=='field'||!f?.action||f.skillCd>0||f.finished||f.segmentStatus==='choice'||f.activeEvent)return false;
+ cancelFieldSkill(f);
  if(f.weapon?.type==='STEAM'){
   startSteamMist(f);
   f.skillCd=6.5;f.skillFx=.58;
@@ -312,9 +362,8 @@ export function useFieldSkill(s){
   pushMsg(f,'🔥 烤叉喷焰！扇区命中 '+hits.length+' 个敌人。');return true;
  }
  if(f.weapon?.type==='POT'){
-  const target=f.enemies.filter(e=>e.hp>0&&dist(f.pos,e)<=3.9&&clearLineOfFire(f,f.pos,e))
-   .sort((a,b)=>dist(f.pos,a)-dist(f.pos,b))[0];
-  if(!target){pushMsg(f,'沸汤爆裂：附近没有可瞄准的敌人。');return false;}
+  const target=fieldPotTarget(f);
+  if(!target){pushMsg(f,s.cb3Trial&&f.region!=='cloud'?'靠近敌人，绕开掩体。金圈亮起就能投！':'沸汤爆裂：附近没有可瞄准的敌人。');return false;}
   const delay=f.weapon?.level>1?.30:.38,radius=f.weapon?.level>1?1.25:1.1,duration=delay+.48;
   const d=dist(f.pos,target)||1;f.facing={x:(target.x-f.pos.x)/d,y:(target.y-f.pos.y)/d};
   f.potBurst={x:target.x,y:target.y,time:0,delay,radius,dx:f.facing.x,dy:f.facing.y};
@@ -358,6 +407,9 @@ function traceHearthStep(f,before,dt){
  const moved=dist(before,f.pos);
  f.moving=moved>.00001;
  h.steps+=moved;
+ if(f.moving){
+  h.moveX=(f.pos.x-before.x)/moved;h.moveY=(f.pos.y-before.y)/moved;
+ }
  if(!f.moving||f.damageCd>0||h.readyAt>f.elapsed)return;
  if(!trail.length||f.elapsed-dt-trail.at(-1).t>=.025)trail.push({...before,t:f.elapsed-dt});
 }
@@ -411,10 +463,9 @@ function stepHostileShots(s,dt){
  f.projectiles=f.projectiles.filter(p=>p.life>0&&!blocked(f,p,0));
 }
 export function stepActionField(s,axisX,axisY,dt){
- const f=s.field;if(s.phase!=='field'||!f?.action||f.finished||f.settled||f.activeEvent)return null;
- if(f.segmentStatus==='choice'||f.nfRescue?.status==='talking')return null;
+ const f=s.field;if(s.phase!=='field'||!canFieldCast(f)){cancelFieldSkill(f);return null;}
  nf08PrepareRescueActor(s);
- if(f.nfRescue?.status==='trapped'&&!s.nfStory?.completed.includes('hearth.crew.boar.distress'))return 'nf_rescue';
+ if(f.nfRescue?.status==='trapped'&&!s.nfStory?.completed.includes('hearth.crew.boar.distress')){cancelFieldSkill(f);return 'nf_rescue';}
  dt=clamp(Number(dt)||0,0,.06); f.elapsed+=dt;stepSteamMist(f,dt);f.guardTime=Math.max(0,(f.guardTime||0)-dt);
  f.shieldFlash=Math.max(0,(f.shieldFlash||0)-dt);
  f.combatJolt=Math.max(0,(f.combatJolt||0)-dt);
@@ -445,6 +496,7 @@ export function stepActionField(s,axisX,axisY,dt){
  if(len>.08){const px={x:f.pos.x+dx*speed*dt,y:f.pos.y};if(!blocked(f,px))f.pos.x=px.x;const py={x:f.pos.x,y:f.pos.y+dy*speed*dt};if(!blocked(f,py))f.pos.y=py.y;f.x=f.pos.x;f.y=f.pos.y;}
  if(f.ecologyStats&&len>.08&&(f.pos.x!==beforeMove.x||f.pos.y!==beforeMove.y))f.ecologyStats.movingSeconds+=dt;
  traceHearthStep(f,beforeMove,dt);
+ consumeFieldSkill(s);
  const engaged=ecologyEngagedEnemies(f);
  const enemyActions={blocked,hurt:(amount,source,attacker)=>hurt(s,amount,source,attacker),
   nearMiss:f.hearthStep?(e,wouldHit)=>offerHearthStep(f,e,wouldHit):null};
@@ -506,7 +558,14 @@ export function stepActionField(s,axisX,axisY,dt){
  stepBossZones(f,dt,(amount,source,attacker)=>hurt(s,amount,source,attacker));
  stepHostileShots(s,dt);
  resolveHearthStep(f);
+ // A genuine near miss can also finish the cooldown in this frame.
+ if(f.skillCd===0)consumeFieldSkill(s);
  advancePlayerProjectiles(s,dt);advancePotBurst(s,dt);
+ if(f.hearthStep){
+  // Only chamber the spatula for a visible enemy still within reach.
+  const canWind=f.weapon?.type==='WOK'&&f.attackCd>0&&f.attackCd<.16&&!(f.skillFx>0);
+  f.hearthStep.wind=canWind&&f.enemies.some(e=>e.hp>0&&dist(f.pos,e)<1.25&&clearLineOfFire(f,f.pos,e))?1-f.attackCd/.16:0;
+ }
  if(f.attackCd<=0){
   const isPot=f.weapon?.type==='POT',isFork=f.weapon?.type==='GRILL',isSteam=f.weapon?.type==='STEAM';
   const range=isPot?3.5:isFork?(f.weapon?.level>1?2.35:2.1):isSteam?steamPulseStats(f.weapon?.level).range:1.25;
@@ -537,6 +596,11 @@ export function stepActionField(s,axisX,axisY,dt){
    }else{
     f.attackCd=f.weapon?.level>1?.62:.70;
     f.attackFx={ttl:.33,duration:.33,dx:f.facing.x,dy:f.facing.y,x:f.pos.x,y:f.pos.y};
+    if(f.hearthStep){
+     const h=f.hearthStep;
+     h.reverse=f.elapsed-(h.swingTime??-2)<1.1&&!h.reverse;h.swingTime=f.elapsed;
+     f.attackFx.reverse=h.reverse;
+    }
     const maxHits=2,span=f.weapon?.level>1?1.84:1.57;
     let hit=0;
     for(const enemy of f.enemies){
@@ -549,7 +613,7 @@ export function stepActionField(s,axisX,axisY,dt){
   }
  }
  nfStepCompanion(s,dt);
- if(f.nfRescue?.status==='waiting'&&clearLineOfFire(f,f.pos,f.nfRescue)&&nfBoarContact(s))return 'nf_rescue';
+ if(f.nfRescue?.status==='waiting'&&clearLineOfFire(f,f.pos,f.nfRescue)&&nfBoarContact(s)){cancelFieldSkill(f);return 'nf_rescue';}
  if(f.nfRescue?.status==='escort')nfStepCompanion(s,dt,f.nfRescue);
  const nearby=f.nodes.find(n=>!n.claimed&&dist(f.pos,n)<.86&&n.type!=='combat');
  if(nearby){if(nearby.type==='event'){
@@ -560,5 +624,6 @@ export function stepActionField(s,axisX,axisY,dt){
  }}else{f.harvestNode=null;f.harvestProgress=0;}
  // Combat side reward is claimable once nearby hostile units have been defeated.
  for(const n of f.nodes){if(n.type==='combat'&&!n.claimed&&dist(f.pos,n)<.90){const alive=f.enemies.some(e=>e.hp>0&&dist(e,n)<3);if(!alive){if(gather(f,n))event='harvest'}else if(f.actionMessageTTL<=0)pushMsg(f,'食材被怪物看守。可以战斗，也可以绕开。')}}
+ if(!canFieldCast(f))cancelFieldSkill(f);
  return event;
 }

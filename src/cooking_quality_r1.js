@@ -1,6 +1,6 @@
 // CB2-R1: workshop-only adjudication based on actual recorded ingredient/action heat.
 import {ING} from './data.js';
-import {liveHeatEvidence} from './cooking_v063.js?v=cb2r1c';
+import {liveHeatEvidence,liveIngredientHeatFeedback} from './cooking_v063.js?v=cb2r1c';
 import {grillHeatBounds,grillHeat} from './grill_cooking_v014b.js?v=cb2r1c';
 const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
 const mean=xs=>xs.length?xs.reduce((a,b)=>a+b,0)/xs.length:0;
@@ -74,22 +74,58 @@ export function hearthTiming(c,a){
  if(c.vessel==='GRILL')return grillTiming(c.ids,c.rate,a);
  return liveTiming(c.dropped,c.actions,c.vessel,true,c.ids.length,a).timing;
 }
+// Both the copper spoon and the verdict read these curves. Contact, fusion
+// after contact and the texture of the ingredients are independent.
+function infusionTime(v,type){
+ return v==='GRILL'?(type==='brush'?1.15:1.65):v==='POT'?1.25:.85;
+}
+function textureOf(d,h,v){
+  const p=clamp(Math.max((h.age-h.age/Math.max(1,h.ratio))/Math.max(.1,h.ageLimit-h.age/Math.max(1,h.ratio)),h.dense?(h.ratio-1)/2.4:0));
+  // Aromatics can release flavor early; long stew exposure is not a texture defect by itself.
+  return {p,grade:.25+.75*(aromatic(d)?peak(p,v==='POT'?.40:.36,.35):peak(p,v==='POT'?.20:.17,.15))};
+}
+const grillTexture=p=>.25+.75*peak(p,.24,.19);
+function grillSamples(f){
+ const {low,high}=grillHeatBounds(f.id);
+ return [f.front,f.back].map(x=>clamp((x-low)/(high-low)));
+}
+// Short look-ahead for a player choosing whether to rest the pot on the
+// stove a little longer. No recipe lookup, random roll, tier or auto-finish.
+export function hearthFinishEvidence({vessel:v,ids,dropped,actions,rate},t){
+ const grill=v==='GRILL';
+ if(grill&&!rate)return null;
+ const missing=ids.find(id=>!dropped.some(d=>d.id===id));
+ const sample=(d,time)=>{
+  if(grill){
+   const h=grillHeat(d.id,time,[],rate,true);
+   const near=Math.max(h.front,h.back)>=grillHeatBounds(d.id).high-rate*1.1;
+   return {id:d.id,state:h.state,near,heat:mean(grillSamples({...h,id:d.id}).map(grillTexture))};
+  }
+  const h=liveIngredientHeatFeedback(d,time,actions,v,true);
+  return {id:d.id,state:h.baseState,near:h.nearBurn,heat:textureOf(d,liveHeatEvidence(d,time,actions,v,true),v).grade};
+ };
+ const readings=dropped.map(d=>sample(d,t));
+ const burnt=readings.find(x=>x.state==='焦糊')?.id,raw=readings.find(x=>x.state!=='熟透')?.id;
+ const near=readings.find(x=>x.near)?.id;
+ const fusion=actions.map(a=>({type:a.type,left:Math.max(0,infusionTime(v,a.type)-(t-a.t))}))
+  .sort((a,b)=>b.left-a.left)[0];
+ const waiting=fusion?.left>1e-6?fusion:null;
+ const ready=!missing&&!burnt&&!raw;
+ const slope=ready?mean(dropped.map((d,i)=>sample(d,Math.min(19,t+.65)).heat-readings[i].heat)):0;
+ return {missing,burnt,raw,near,ready,waiting,rising:slope>.009,falling:slope<-.045};
+}
 // Evaluate actions at their actual time, excluding the action itself from the heat reading.
 function liveEvidence(r){
  const drops=r.events,actions=r.actions||[],t=r.duration,v=r.vessel;
- const hs=drops.map(d=>liveHeatEvidence(d,t,actions,v,!!r.baseOnly));
- const texture=hs.map((h,i)=>{
-  const p=clamp(Math.max((h.age-h.age/Math.max(1,h.ratio))/Math.max(.1,h.ageLimit-h.age/Math.max(1,h.ratio)),h.dense?(h.ratio-1)/2.4:0));
-  // Aromatics can release flavor early; long stew exposure is not a texture defect by itself.
-  return {p,grade:.25+.75*(aromatic(drops[i])?peak(p,v==='POT'?.40:.36,.35):peak(p,v==='POT'?.20:.17,.15))};
- });
- const progress=texture.map(x=>x.p),heat=mean(texture.map(x=>x.grade));
+ const texture=drops.map(d=>textureOf(d,liveHeatEvidence(d,t,actions,v,!!r.baseOnly),v));
+ const heat=mean(texture.map(x=>x.grade));
  // Shared time to integrate flavor, not synchronized readiness. Order has no independent bonus.
  const together=Math.max(0,t-Math.max(...drops.map(d=>d.t)));
  const coordination=.35+.65*(1-Math.exp(-together/(v==='POT'?1.25:.85)));
  const grades=actions.map(a=>{
   const {timing,early}=liveTiming(drops,actions,v,!!r.baseOnly,drops.length,a);
-  return {type:a.type,grade:clamp(timing*smooth(t-a.t,.12,v==='POT'?1.25:.85)),early,late:t-a.t<(v==='POT'?1.25:.85)};
+  const rest=infusionTime(v,a.type);
+  return {type:a.type,grade:clamp(timing*smooth(t-a.t,.12,rest)),early,late:t-a.t<rest};
  });
  // A good technique is enough; optional extra technique is not a checklist.
  let tech=.12;
@@ -101,8 +137,8 @@ function liveEvidence(r){
  return {coordination,tech,heat,tips};
 }
 function grillEvidence(r){
- const faces=r.facts.frontBack||[],heatSamples=faces.flatMap(f=>{const {low,high}=grillHeatBounds(f.id);return [f.front,f.back].map(x=>clamp((x-low)/(high-low)))});
- const heat=mean(heatSamples.map(x=>.25+.75*peak(x,.24,.19)));
+ const faces=r.facts.frontBack||[],heatSamples=faces.flatMap(grillSamples);
+ const heat=mean(heatSamples.map(grillTexture));
  const balance=mean(faces.map(f=>1-smooth(Math.abs(f.front-f.back),.55,4.6)));
  // Each skewer has two faces; judge balance within each ingredient, never between different ingredients.
  const coordination=.45+.55*balance;
@@ -111,7 +147,7 @@ function grillEvidence(r){
  let tech=clamp(.14+.77*balance+.09*brushGrade);
  if(r.baseOnly){
   const grades=r.actions.filter(a=>['brush','smoke'].includes(a.type)).map(a=>{
-   return grillTiming(r.ids,r.facts.rate,a,smooth(r.duration-a.t,.15,a.type==='brush'?1.15:1.65));
+   return grillTiming(r.ids,r.facts.rate,a,smooth(r.duration-a.t,.15,infusionTime('GRILL',a.type)));
   });
   tech=grades.length?.12+.88*(.7*Math.max(...grades)+.3*mean(grades)):.12;
  }

@@ -1,5 +1,30 @@
 // Shared field enemy geometry: combat and read-only departure preview.
 export function createFieldEnemyModel(T,actors,e,{group,ball,cyl,box,branch},{basalt,basaltLight,red,ember,sulfur,ink,purple,cream,barkLight,gold,bark,stone2,moss,copper,green,blue}){const p=group(actors),body=group(p),kind=e.kind,limbs=[],wings=[];let skull=null;
+  // Sweep oval sections through the actual contour. A whole fan of feathers
+  // (or both horns) shares one mesh, one material and the actor's hit flash.
+  const ownedGeos=[];
+  function crest(parent,name,paths,axis=[1,0,0]){
+   const xyz=[],colors=[],indices=[],ref=new T.Vector3(...axis),n=8;
+   for(const path of paths){
+    const line=path.map(([x,y,z])=>new T.Vector3(x,y,z));
+    for(let i=0;i<path.length;i++){
+     const tangent=line[Math.min(i+1,line.length-1)].clone().sub(line[Math.max(0,i-1)]).normalize();
+     const across=new T.Vector3().crossVectors(ref,tangent).normalize(),along=new T.Vector3().crossVectors(tangent,across);
+     const [,,,a,b,tint]=path[i],c=new T.Color(tint),start=xyz.length/3;
+     for(let j=0;j<n;j++){
+      const angle=j*Math.PI*2/n;
+      const point=line[i].clone().addScaledVector(across,a*Math.cos(angle)).addScaledVector(along,b*Math.sin(angle));
+      xyz.push(point.x,point.y,point.z);colors.push(c.r,c.g,c.b);
+      if(i>0){const u=start+j,v=start+(j+1)%n;indices.push(u-n,v-n,u,u,v-n,v);}
+     }
+    }
+   }
+   const shape=new T.BufferGeometry();
+   shape.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
+   shape.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+   shape.setIndex(indices);shape.computeVertexNormals();ownedGeos.push(shape);
+   const m=new T.Mesh(shape,cream);m.name=name;m.castShadow=true;parent.add(m);
+  }
   if(e.kind==='boss_ember'){ball(body,basalt,0,.48,0,.60,.48,.48);ball(body,red,0,.73,.27,.38,.35,.29);for(let j=0;j<7;j++){const a=j*.9;const spike=cyl(body,j%2?ember:sulfur,Math.cos(a)*.33,1.04+Math.abs(Math.sin(a))*.12,Math.sin(a)*.29,0,.12,.46,5);spike.rotation.z=Math.cos(a)*.32;}for(const k of [-1,1]){const arm=group(body,k*.54,.45,0);ball(arm,basaltLight,0,-.08,0,.22,.30,.20);ball(arm,ember,0,-.24,.13,.16,.13,.15);limbs.push(arm);ball(body,ink,k*.15,.77,.53,.055,.07,.025);ball(body,sulfur,k*.15,.79,.55,.025,.03,.015);}for(let j=0;j<4;j++)box(body,ember,(j-1.5)*.17,.40,.43,.065,.19,.035);}
   else if(kind==='boss_spore'){
    ball(body,purple,0,.47,-.025,.46,.43,.42);
@@ -21,20 +46,54 @@ export function createFieldEnemyModel(T,actors,e,{group,ball,cyl,box,branch},{ba
    }
   }
   else if(e.isBoss){ball(body,purple,0,.46,0,.56,.46,.47);cyl(body,cream,0,.60,0,.21,.24,.60);ball(body,barkLight,0,.87,0,.73,.12,.66);ball(body,red,0,.99,0,.76,.27,.69);ball(body,purple,0,1.18,-.07,.34,.10,.30);for(let i=0;i<7;i++){let a=i*.90;ball(body,cream,Math.cos(a)*.49,1.15,Math.sin(a)*.45,.09,.025,.09);}for(const k of [-1,1]){ball(body,red,k*.57,.43,0,.18,.28,.20);ball(body,ink,k*.14,.70,.39,.06,.065,.035);}}
-  else if(kind==='chicken'){ball(body,cream,0,.27,0,.27,.24,.24);ball(body,cream,0,.53,.16,.18,.17,.17);for(let j=0;j<3;j++)ball(body,red,0,.68+j*.025,.10+j*.07,.045,.075,.045);for(let j=0;j<3;j++){const tail=ball(body,cream,(j-1)*.07,.40,-.26,.07,.20,.16);tail.rotation.x=-.6;}ball(body,gold,0,.50,.32,.10,.055,.08);for(const k of [-1,1]){const wing=group(body,k*.24,.30,0);ball(wing,cream,0,0,0,.11,.15,.19);wings.push(wing);ball(body,ink,k*.08,.56,.29,.025,.028,.018);}}
+  else if(kind==='chicken'){
+   ball(body,cream,0,.289,-.025,.27,.256,.29);
+   skull=group(body,0,.416,.111);ball(skull,cream,0,.127,.08,.199,.19,.19);
+   for(let j=0;j<3;j++)ball(skull,red,0,.293+j*.019,.17-j*.084,.065,.086,.075).rotation.x=-.36;
+   ball(skull,red,0,.03,.229,.057,.085,.044);
+   branch(skull,[0,.118,.217],[0,.078,.393],.009,.092,gold);
+   crest(body,'grouse-fan',[-2,-1,0,1,2].map(j=>{
+    const h=.78-.083*Math.abs(j);
+    return [[j*.04,.31,-.14,.06,.05,'#71312b'],[j*.065,.4,-.27,.09,.069,'#ae3d27'],[j*.084,h-.15,-.38,.077,.085,'#da6125'],[j*.109,h-.058,-.49,.05,.064,'#ffb941'],[j*.115,h,-.587,.001,.001,'#fff6be']];
+   }));
+   for(const k of [-1,1]){
+    const wing=group(body,k*.216,.37,0);
+    ball(wing,cream,k*.056,-.053,0,.121,.144,.208);
+    crest(wing,'grouse-flight',[-1,0,1].map(j=>[
+     [.062*k,-.04,j*.048,.055,.044,'#e7b278'],[.117*k,-.13,j*.084-.05,.068,.037,'#fff3d7'],
+     [.142*k,-.19,j*.098-.13,.051,.032,'#ffc661'],[.168*k,-.242,j*.11-.207,.001,.001,'#bd5723']
+    ]));
+    wings.push(wing);
+    ball(skull,ink,k*.093,.16,.232,.036,.041,.026);
+    const leg=group(body,k*.104,.192,0);limbs.push(leg);
+    cyl(leg,gold,0,-.08,0,.044,.035,.165);
+    ball(leg,gold,0,-.148,.035,.056,.045,.102);
+   }
+  }
   else if(kind==='boar'){
    // The internal legacy id is boar; the GDD/data identify Ironhorn Bison.
    ball(body,bark,0,.44,-.08,.37,.35,.52);ball(body,bark,0,.55,.14,.40,.43,.34);
    skull=group(body,0,.49,.38);ball(skull,barkLight,0,-.01,.02,.26,.27,.29);ball(skull,stone2,0,-.14,.23,.24,.135,.16);
+   crest(skull,'ironhorn-sweep',[-1,1].map(k=>[
+    [k*.128,.14,.018,.118,.122,'#432521'],[k*.273,.173,.008,.13,.129,'#593927'],
+    [k*.328,.19,.003,.13,.123,'#d18a3d'],[k*.35,.196,.006,.137,.128,'#ffca73'],
+    [k*.381,.202,.018,.105,.098,'#704942'],[k*.457,.238,.068,.089,.089,'#c0a78a'],
+    [k*.516,.315,.136,.07,.072,'#edd6a3'],[k*.545,.418,.201,.048,.049,'#fff3c4'],
+    [k*.528,.534,.268,.018,.018,'#fff5db'],[k*.503,.586,.297,.001,.001,'#fffbeb']
+   ]),[0,0,1]);
    for(const k of [-1,1]){
-    ball(skull,bark,k*.27,.15,-.03,.15,.09,.08);
-    branch(skull,[k*.17,.18,.02],[k*.33,.32,.02],.067,.095,stone2);
-    branch(skull,[k*.33,.32,.02],[k*.40,.49,.06],.012,.067,cream);
-    ball(skull,ink,k*.13,.04,.22,.035,.035,.025);ball(skull,ink,k*.095,-.14,.36,.042,.025,.018);
+    ball(skull,bark,k*.294,.082,-.091,.15,.084,.091).rotation.y=k*.5;
+    ball(skull,ink,k*.14,.056,.249,.045,.042,.031);ball(skull,ink,k*.095,-.14,.36,.042,.025,.018);
+    ball(skull,bark,k*.156,.122,.212,.132,.049,.074).rotation.z=k*.31;
     for(const zz of [-.37,.26]){const leg=group(body,k*.24,.33,zz);cyl(leg,bark,0,-.15,0,.09,.10,.30);box(leg,ink,0,-.275,.025,.19,.11,.22);limbs.push(leg);}
    }
    branch(body,[0,.47,-.56],[.08,.31,-.79],.035,.045,bark);ball(body,ink,.08,.26,-.81,.065,.10,.06);
-   for(let j=0;j<3;j++)ball(body,moss,(j-1)*.13,.85,-.03+j*.08,.12,.045,.15);
+   crest(body,'ironhorn-mane',[-2,-1,0,1,2].map(j=>{
+    const h=1.069-Math.abs(j)*.073,c=j%2?'#73331d':'#af5826';
+    return [[j*.076,.676,.307,.122,.104,'#3a211d'],[j*.11,h-.12,.161,.204,.122,c],
+     [j*.123,h,.001,.115,.111,c],[j*.124,h-.019,-.161,.098,.086,'#da843a'],
+     [j*.131,h-.033,-.366,.001,.001,'#72351e']];
+   }));
   }
   else if(kind==='steam_crab'){ball(body,basaltLight,0,.26,0,.37,.24,.31);ball(body,copper,0,.43,-.04,.33,.16,.27);for(let j=0;j<3;j++){const a=(j-1)*.18;ball(body,sulfur,a,.53,0,.045,.045,.065);}for(const k of [-1,1]){for(let j=0;j<3;j++){const leg=group(body,k*.25,.20,-.18+j*.18);branch(leg,[0,0,0],[k*.19,-.05,0],.045,.06,copper);branch(leg,[k*.19,-.05,0],[k*.25,-.17,.05],.025,.045,basalt);limbs.push(leg);}const claw=group(body,k*.31,.29,.24);ball(claw,copper,k*.13,0,.07,.17,.12,.14);for(const sign of [-1,1]){const tip=ball(claw,red,k*.16+sign*.065,.02,.20,.075,.09,.13);tip.rotation.y=sign*.35;}wings.push(claw);ball(body,cream,k*.12,.48,.22,.07,.08,.06);ball(body,ink,k*.12,.49,.27,.027,.032,.018);}}
   else if(kind==='gust_moth'){ball(body,cream,0,.40,0,.12,.27,.13);ball(body,blue,0,.62,.04,.14,.13,.13);for(const k of [-1,1]){const wing=group(body,k*.10,.49,0);ball(wing,blue,k*.27,.025,0,.34,.065,.26);ball(wing,cream,k*.22,.045,.025,.20,.04,.13);wings.push(wing);branch(body,[k*.045,.70,.04],[k*.14,.82,.10],.012,.018,bark);ball(body,ink,k*.055,.65,.14,.027,.03,.02);}}
@@ -52,7 +111,19 @@ export function createFieldEnemyModel(T,actors,e,{group,ball,cyl,box,branch},{ba
    }
   }
   else {ball(body,cream,0,.23,0,.22,.24,.20);ball(body,blue,0,.49,0,.36,.17,.31);for(const k of [-1,1])ball(body,ink,k*.075,.29,.19,.03,.035,.018);}
-  for(const k of [-1,1])if(!['pepper','sporeling','boar'].includes(kind)&&!e.isBoss)for(let j=0;j<(kind==='boar'?2:1);j++)ball(body,bark,k*.14,.075,j*.26-.08,.07,.08,.10);
-  if(e.art16Leader){if(kind==='boar'){for(let j=0;j<3;j++)ball(body,gold,(j-1)*.13,.91,-.03+j*.08,.065,.045,.085);}else if(kind==='pepper'){for(const k of [-1,1])branch(body,[0,.63,0],[k*.18,.77,.02],.02,.065,gold);}else{for(let j=0;j<5;j++){const a=j*Math.PI*2/5;ball(body,gold,Math.cos(a)*.24,.62,Math.sin(a)*.21,.06,.025,.055);}}}
-  p.userData.body=body;p.userData.limbs=limbs;p.userData.wings=wings;p.userData.skull=skull;const own=new Map();body.traverse(o=>{if(o.isMesh&&o.material?.emissive){if(!own.has(o.material))own.set(o.material,o.material.clone());o.material=own.get(o.material);}});p.userData.flashMats=[...own.values()];return p;
+  for(const k of [-1,1])if(!['pepper','sporeling','boar','chicken'].includes(kind)&&!e.isBoss)ball(body,bark,k*.14,.075,-.08,.07,.08,.10);
+  if(e.art16Leader){if(kind==='boar'){for(let j=0;j<3;j++)ball(body,gold,(j-1)*.15,1.16-.075*Math.abs(j-1),.018,.062,.056,.092);}else if(kind==='pepper'){for(const k of [-1,1])branch(body,[0,.63,0],[k*.18,.77,.02],.02,.065,gold);}else{for(let j=0;j<5;j++){const a=j*Math.PI*2/5;ball(body,gold,Math.cos(a)*.24,.62,Math.sin(a)*.21,.06,.025,.055);}}}
+  p.userData={body,limbs,wings,skull,ownedGeos};
+  const own=new Map();
+  body.traverse(o=>{
+   if(!o.isMesh||!o.material?.emissive)return;
+   const tint=ownedGeos.includes(o.geometry),key=tint?'crest':o.material;
+   if(!own.has(key)){
+    const m=o.material.clone();
+    if(tint){m.vertexColors=true;m.color.set(0xffffff);}
+    own.set(key,m);
+   }
+   o.material=own.get(key);
+  });
+  p.userData.flashMats=[...own.values()];return p;
  }

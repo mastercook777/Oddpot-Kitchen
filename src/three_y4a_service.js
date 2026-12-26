@@ -1,5 +1,5 @@
 // Y4a: presentation only. Real actor and order flags remain authoritative.
-import {applyArm} from './three_y3d_pose.js?v=ld01a2';
+import {applyArm} from './three_y3d_pose.js?v=ld01a2-hl2';
 export function dinerAction(a,layout,service){
  if(a.plate)return {mode:'carry'};
  if((!service||a.kind==='boarResident'||a.kind==='appraiser')&&a.activity&&!a.walk){
@@ -20,6 +20,11 @@ export function dishStyle(recipe){
 }
 export function servicePose(action,t,moving=false){
  const speed=action.type==='POT'?3.3:action.type==='GRILL'?3.8:action.type==='STEAM'?2.1:5.2,s=Math.sin(t*speed),c=Math.cos(t*speed),bob=moving?Math.sin(t*10)*.006:0;
+ if(action.mode==='carry'&&action.liftPlate){
+  const reach=action.serve||0;
+  const z=.31+.075*reach,y=.63+bob-.08*reach;
+  return {right:[-.24,y,z],left:[.24,y,z],tray:[0,y+.055,z+.11],lean:.038+.15*reach};
+ }
  if(action.mode==='carry')return {right:[-.21,.53+bob,.20],left:[.21,.53+bob,.20],tray:[0,.59+bob,.30],lean:.025};
  if(action.mode!=='cook')return null;
  switch(action.type){
@@ -65,7 +70,12 @@ export function createServiceRig(T,model,rounded){
   const offset=role==='helper'?1.13:role==='helper2'?2.31:role==='waiter'?.73:0;const phase=t+offset;const pose=servicePose(action,phase,moving);if(!pose){if(!moving&&role!=='chef'){const q=Math.max(0,Math.sin(phase*1.8));head.rotation.y=Math.sin(phase*.95)*.16;applyArm(T,model.rig,0,ldProfile?handTarget(0,[-.27,.49,.05+.035*q]):[-.31,.46,.07+.055*q],[-1,-.3,0]);applyArm(T,model.rig,1,ldProfile?handTarget(1,[.27,.49,.04]):[.30,.46,.04], [1,-.3,0]);}else head.rotation.y=0;return;}head.rotation.y=0;
   body.rotation.x=pose.lean;body.rotation.z=0;
   applyArm(T,model.rig,0,handTarget(0,pose.right),[-1,-.3,0],pose.direction||null);applyArm(T,model.rig,1,handTarget(1,pose.left),[1,-.3,0]);
-  if(action.mode==='carry'){tray.position.set(...(ldProfile?[0,pose.tray[1]+ldProfile.shoulderY-.685,pose.tray[2]*.80]:pose.tray));if(ldProfile)tray.scale.setScalar(Math.max(.68,Math.min(1,ldProfile.shoulder/.23)));tray.quaternion.copy(body.quaternion).invert();head.rotation.x=.06;}
+  if(action.mode==='carry'){
+   tray.position.set(...(ldProfile?[0,pose.tray[1]+ldProfile.shoulderY-.685,pose.tray[2]*.80]:pose.tray));
+   if(ldProfile)tray.scale.setScalar(Math.max(.68,Math.min(1,ldProfile.shoulder/.23)));
+   if(action.liftPlate)tray.scale.setScalar(1.19);
+   tray.quaternion.copy(body.quaternion).invert();head.rotation.x=.06+(action.serve||0)*.15;
+  }
   else{const tool=tools[action.type]||tools.WOK;tool.visible=true;head.rotation.x=.17;if(targetWorld){model.root.updateMatrixWorld(true);const target=body.worldToLocal(targetWorld.clone());const speed=action.type==='POT'?3.3:action.type==='GRILL'?3.8:action.type==='STEAM'?2.1:5.2;target.x+=Math.sin(phase*speed)*(action.type==='GRILL'?.20:.12);target.z+=Math.cos(phase*speed)*.09;target.y+=action.type==='GRILL'?Math.max(0,Math.cos(phase*speed))*.11:action.type==='STEAM'?.035*Math.sin(phase*speed):0;const hand=applyArm(T,model.rig,0,handTarget(0,pose.right),[-1,-.3,0],pose.direction||null).hand,dir=target.clone().sub(new T.Vector3(...hand)),len=dir.length();if(len>.001){applyArm(T,model.rig,0,handTarget(0,pose.right),[-1,-.3,0],dir.normalize().toArray());const tip=action.type==='STEAM'?.31:action.type==='GRILL'?.55:.62;tool.scale.y=Math.max(.80,Math.min(1.35,len/tip));}}}
  }};
 }

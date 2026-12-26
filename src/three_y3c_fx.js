@@ -3,7 +3,7 @@ import {makeSkillFluidLayer} from './three_y5c2_fluid_fx.js?v=y5c2';
 // Native 3D effects derived only from authoritative simulation state.
 const clamp=x=>Math.max(0,Math.min(1,x));
 import {meleeProfile,meleeWindupProgress} from './field_combat_feedback_v084.js?v=0.8.4';
-import {hazardPhase,hearthCoverStop,hearthMeleePivot} from './field_rules_v011a.js?v=hl1';
+import {hazardPhase,hearthCoverStop,hearthMeleePivot} from './field_rules_v011a.js?v=hl2';
 const polar=(p,r,a)=>({x:p.x+r*Math.cos(a),y:p.y+r*Math.sin(a)});
 const direction=(a,b)=>Math.atan2(b.y-a.y,b.x-a.x);
 const valid=p=>Number.isFinite(p?.x)&&Number.isFinite(p?.y);
@@ -119,15 +119,36 @@ export function makeFieldFx3D(T,scene,sine){
  const arc=new T.RingGeometry(.78,1,40,1,-Math.PI/2-.84,1.68);arc.rotateX(-Math.PI/2);
  const cone=new T.ConeGeometry(1,1,10);cone.rotateX(Math.PI/2);const streak=new T.SphereGeometry(1,10,6);
  // Tapered curved ribbon with vertical lift; unlike a flat ground ring.
- const ribbon=new T.BufferGeometry(),verts=[],indices=[];
- for(let j=0;j<=40;j++){const u=j/40,a=u*Math.PI*1.65,w=.025+.19*Math.sin(Math.PI*u);for(const side of [-1,1])verts.push(Math.cos(a)*(1+side*w),.10+.25*u+side*w*.36,Math.sin(a)*(1+side*w));if(j<40){const k=j*2;indices.push(k,k+1,k+2,k+1,k+3,k+2);}}
+ const ribbon=new T.BufferGeometry(),verts=[],indices=[],bands=[];
+ const ribbonMat=new T.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,toneMapped:false,side:T.DoubleSide});
+ // One cast, two tapered edges. Keep the whole sweep inside the hit radius.
+ for(let i=0;i<2;i++)for(let j=0;j<=28;j++){
+  const u=j/28,a=i*Math.PI+u*2.58,w=(i?.124:.188)*Math.sin(Math.PI*u)**.78;
+  const start=verts.length/3;
+  for(const [edge,tint] of [[1,'#df641f'],[.55,'#ffac22'],[.24,'#fff1a5'],[0,'#fffef4']]){
+   const d=1-w*edge;
+   verts.push(Math.cos(a)*d,.12+.17*u+.1*i-w*edge*.52,Math.sin(a)*d);
+   bands.push(...new T.Color(tint).toArray());
+  }
+  if(j<28)for(let k=start;k<start+3;k++)indices.push(k,k+1,k+4,k+1,k+5,k+4);
+ }
+ ribbon.setAttribute('color',new T.Float32BufferAttribute(bands,3));
  ribbon.setAttribute('position',new T.Float32BufferAttribute(verts,3));ribbon.setIndex(indices);
  function create(){const g=new T.Group();root.add(g);const mat=new T.MeshBasicMaterial({color:'#fff0bf',transparent:true,opacity:1,depthWrite:false,side:T.DoubleSide});const meshes={};for(const [k,geo] of Object.entries({orb,ring,arc,cone,streak,ribbon})){const o=new T.Mesh(geo,mat);g.add(o);meshes[k]=o;}const sparks=[];for(let i=0;i<8;i++){const o=new T.Mesh(orb,mat);g.add(o);sparks.push(o);}const slot={g,mat,meshes,sparks};pool.push(slot);return slot;}
  return {draw(f,t,nativeBlade=false,fork=null,camera=null){const all=fieldFx3D(f).filter(d=>!nativeBlade||d.kind!=='slash');const volume=fire.draw(all.find(d=>d.kind==='flame'),t,fork?.tip,camera,f.skillOrigin);const count=fluid.draw(all.filter(d=>d.kind!=='flame'),t)+volume;const data=all.filter(d=>!['flame','thrust','potErupt'].includes(d.kind)).slice(0,96);for(let i=0;i<Math.max(data.length,pool.length);i++){const d=data[i],s=pool[i]||(d?create():null);if(!s)continue;s.g.visible=!!d;if(!d)continue;const {g,mat,meshes,sparks}=s;g.position.set(d.x,d.h||0,d.y/sine);g.scale.set(1,1,1/sine);g.rotation.set(0,0,0);mat.color.set(d.color||'#ffe4a0');mat.opacity=Math.max(0,Math.min(1,d.alpha??1));for(const o of Object.values(meshes)){o.visible=false;o.position.set(0,0,0);o.rotation.set(0,0,0);o.scale.set(1,1,1);}for(const o of sparks){o.visible=false;o.rotation.set(0,0,0);}
   const q=1-(d.alpha??1),r=Math.max(.02,d.r||.2),angle=Math.atan2(d.dx||0,d.dy||0);
   if(d.kind==='slash'){const o=meshes.arc;o.visible=true;o.rotation.y=angle+(q-.5)*.45;o.scale.set(r,1,r);o.position.y=.12;for(let j=0;j<5;j++){const v=sparks[j],a=angle-.75+j*.375+(q-.5)*.45;v.visible=true;v.position.set(Math.sin(a)*r,.13+.12*Math.sin(j*Math.PI/4),Math.cos(a)*r);v.scale.set(.035,.055,.035);}}
     else if(d.kind==='orb'){const o=meshes.orb;o.visible=true;o.scale.set(r,r,r);const tail=meshes.streak;tail.visible=true;tail.rotation.y=angle;tail.position.set(-Math.sin(angle)*r*1.35,0,-Math.cos(angle)*r*1.35);tail.scale.set(r*.48,r*.48,r*2.4);for(let j=0;j<5;j++){const v=sparks[j];v.visible=true;const d=r*(1+j*.64);v.position.set(-Math.sin(angle)*d+Math.sin(t*13+j)*r*.3,.03+Math.sin(t*10+j)*r*.4,-Math.cos(angle)*d);v.scale.setScalar(r*(.48-j*.065));}}
-  else if(d.kind==='whirl'){const p=d.phase,o=meshes.ribbon,edge=meshes.arc;const extent=Math.min(r,r*(.55+p*1.3));o.visible=true;o.rotation.y=-p*Math.PI*2;o.scale.set(extent,1,extent);edge.visible=true;edge.rotation.y=o.rotation.y+Math.PI*.8;edge.position.y=.36;edge.scale.set(extent*.84,1,extent*.84);mat.opacity=Math.sin(Math.PI*Math.min(1,p*1.35))*.85;for(let j=0;j<8;j++){const v=sparks[j],a=-p*6.28+j*.78;v.visible=true;v.position.set(Math.cos(a)*extent,.13+(j%3)*.15,Math.sin(a)*extent);v.scale.set(.045,.09,.045);}}
+  else if(d.kind==='whirl'){
+   const p=d.phase,o=meshes.ribbon,extent=r*Math.min(1,.61+p*1.34);
+   o.visible=true;o.material=ribbonMat;o.rotation.y=p*p*(3-2*p)*Math.PI*2;o.scale.set(extent,1,extent);
+   ribbonMat.opacity=mat.opacity=Math.min(.96,.5+p*3,(1-p)*2.15);
+   for(let j=0;j<8;j++){
+    const v=sparks[j],a=-o.rotation.y+(j%4)*.58+(j<4?0:Math.PI),d=extent*(.96-(j%3)*.059);
+    v.visible=true;v.position.set(Math.cos(a)*d,.17+Math.sin(Math.PI*p)*(.21+j%3*.12),Math.sin(a)*d);
+    v.rotation.set(.22,-a,0,'YXZ');v.scale.set(.031,.04,.114);
+   }
+  }
   else if(d.kind==='potPressure'){const o=meshes.ring;o.visible=true;o.scale.set(r,1,r);mat.opacity=.30+d.phase*.28;}
   else if(d.kind==='mist'){mat.opacity=Math.min(.35,d.alpha*.48);for(let j=0;j<8;j++){const v=sparks[j],a=j*Math.PI/4+t*.55;v.visible=true;v.position.set(Math.cos(a)*r*.61,.18+Math.sin(t*2+j)*.12,Math.sin(a)*r*.61);v.scale.set(r*.37,.22+.13*Math.sin(t+j),r*.34);}}
   else if(['wave','burst'].includes(d.kind)){const o=meshes.ring;o.visible=true;o.scale.set(r,1,r);if(d.kind==='burst')for(let j=0;j<8;j++){const v=sparks[j],a=j*Math.PI/4+t*.4;v.visible=true;v.position.set(Math.cos(a)*r*.65,.14+Math.sin(t*4+j)*.09,Math.sin(a)*r*.65);v.scale.set(.11,.22,.20);} }
@@ -150,13 +171,14 @@ export function makeFieldFx3D(T,scene,sine){
    }
   }
   else if(d.kind==='spark'){
-   const flash=meshes.orb;flash.visible=q<.33;flash.scale.setScalar(.14*(1-q*2.2));
+   if(d.dx||d.dy)g.position.y=.50;
+   const flash=meshes.orb;flash.visible=q<.33;flash.scale.setScalar(.204*(1-q*2.2));
    for(let j=0;j<8;j++){
-    const v=sparks[j],a=angle+(j-3.5)*.64,extent=r*(.29+.94*Math.sqrt(q))*(1-j%3*.16);
-    v.visible=true;v.position.set(Math.sin(a)*extent,.08+Math.sin(q*Math.PI)*.29+j%3*.078,Math.cos(a)*extent);
-    v.rotation.set(-.42+q*.8,a,0,'YXZ');v.scale.set(.037*(1-q),.04*(1-q),r*(.45-.31*q));
+    const v=sparks[j],a=angle+(j-3.5)*.71,extent=r*(.39+1.11*Math.sqrt(q))*(1-j%3*.15);
+    v.visible=true;v.position.set(Math.sin(a)*extent,.08+Math.sin(q*Math.PI)*.34+j%3*.085,Math.cos(a)*extent);
+    v.rotation.set(-.62+q*.85,a,0,'YXZ');v.scale.set(.054*(1-q),.055*(1-q),r*(.52-.38*q));
    }
   }
   else if(d.kind==='dust'){for(let j=0;j<8;j++){const v=sparks[j],a=j*2.399;v.visible=true;v.position.set(Math.cos(a)*r*(.2+q),.08+Math.sin(q*Math.PI)*.32+(j%3)*.04,Math.sin(a)*r*(.2+q));v.scale.set(.035+(1-q)*.045,.035,.055);}}
- }return {count,volume,kinds:all.filter(d=>['flame','thrust','potPressure','potErupt'].includes(d.kind)).map(d=>d.kind).join(',')};},dispose(){fire.dispose();fluid.dispose();for(const s of pool)s.mat.dispose();for(const g of [orb,ring,arc,cone,streak,ribbon])g.dispose();scene.remove(root);}};
+ }return {count,volume,kinds:all.filter(d=>['flame','thrust','potPressure','potErupt'].includes(d.kind)).map(d=>d.kind).join(',')};},dispose(){fire.dispose();fluid.dispose();ribbonMat.dispose();for(const s of pool)s.mat.dispose();for(const g of [orb,ring,arc,cone,streak,ribbon])g.dispose();scene.remove(root);}};
 }

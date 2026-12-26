@@ -1,16 +1,16 @@
-import {makeHearthTrailhead} from './three_hearth_trailhead.js?v=hl1';
+import {makeHearthTrailhead} from './three_hearth_trailhead.js?v=hl2';
 import {makeLD02Weather} from './three_ld02_weather.js?v=cb3-ld02d';
-import {ldWeatherId} from './restaurant_scene_v075.js?v=y4d-ld02d';
-import {makeChefY2} from './three_y2b_chef.js?v=z2c12-nf04d4';
+import {ldWeatherId} from './restaurant_scene_v075.js?v=y4d-ld02d-hl2';
+import {makeChefY2} from './three_y2b_chef.js?v=z2c12-nf04d4-hl2';
 import {makeLivingCrew} from './three_ld01_crew.js?v=nf04d2';
-import {applyArm} from './three_y3d_pose.js?v=y5c3';
-import {nfBoarThrustPose,nfBoarGait} from './field_v04.js?v=hl1';
+import {applyArm} from './three_y3d_pose.js?v=y5c3-hl2';
+import {nfBoarThrustPose,nfBoarGait} from './field_v04.js?v=hl2';
 import {previewCadence,previewAtlas,ecologyIdle} from './three_z2c5_preview_motion.js?v=z2c5';
-import {createWeaponRig} from './three_y3b_weapon_pose.js?v=z2c4-nf04d4';
-import {createFieldEnemyModel} from './three_y3_enemy_models.js?v=art23';
-import {departureEcologyZ2c4} from './field_ecology_v011b2.js?v=hl1';
+import {createWeaponRig} from './three_y3b_weapon_pose.js?v=z2c4-nf04d4-hl2';
+import {createFieldEnemyModel} from './three_y3_enemy_models.js?v=art23-hl2';
+import {departureEcologyZ2c4} from './field_ecology_v011b2.js?v=hl2';
 import {createRecovery,sharedThree,visibleHost} from './three_y6a_recovery.js?v=art21-r170';
-import {makeLandscapeY5d,makeOrganicCanopy,makeArtRock,makeArtShrub,makeArtGrass,makeNeedleCanopy,vegetationPocketPlan} from './three_y5d_landscape.js?v=hl1';
+import {makeLandscapeY5d,makeOrganicCanopy,makeArtRock,makeArtShrub,makeArtGrass,makeNeedleCanopy,vegetationPocketPlan} from './three_y5d_landscape.js?v=hl2';
 import {roundedFactory} from './three_y1_models.js?v=y1';
 // Art-only scene: the existing DOM buttons remain authoritative for every action.
 let instance=null,entered=false,lastAt=-Infinity,cadence=previewCadence();

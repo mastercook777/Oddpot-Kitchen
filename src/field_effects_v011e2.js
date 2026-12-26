@@ -50,6 +50,7 @@ export function drawFieldSwipe(c,f){
  const fx=f.attackFx;if(!(fx?.ttl>0)||fx.pot)return;
  const p=fieldFxClamp(1-fx.ttl/fx.duration),a=Math.atan2(fx.dy,fx.dx),fade=(1-p)**1.5;
  c.save();c.translate(fx.x??f.pos.x,fx.y??f.pos.y);c.rotate(a);c.globalAlpha=fade;c.lineCap='round';
+ if(fx.reverse)c.scale(1,-1);
  // Contact is immediate in the simulation: the bright edge crosses the front
  // on frame zero, then sweeps outwards and thins into recovery.
  for(const [r,w,color] of [[.80,.16,'#cb996c'],[1.03,.11,'#f8dc9e'],[1.17,.035,'#fff8dc']]){
@@ -81,8 +82,15 @@ export function drawFieldSkillWave(c,f){
   }
  }else{
   const radius=.25+Math.min(1,p*2.7)*1.6;
-  fieldFxRing(c,o.x,o.y,radius,'#edc37f',.12*q);
-  fieldFxRing(c,o.x,o.y,Math.max(.1,radius-.12),'#fff2c5',.045*q);
+  const turn=-Math.PI*2*p*p*(3-2*p);
+  fieldFxRing(c,o.x,o.y,radius,'#edc37f',.033*q);
+  for(let j=0;j<2;j++){
+   const start=turn+Math.PI*j;
+   for(const [size,thick,color] of [[.935,.125,'#e88523'],[.96,.062,'#ffce5f'],[.994,.025,'#fff9d6']]){
+    c.beginPath();c.arc(o.x,o.y,radius*size,start,start+2.46);
+    c.strokeStyle=color;c.lineWidth=thick*q;c.stroke();
+   }
+  }
   for(let i=0;i<8;i++){
    const a=i*Math.PI/4;c.beginPath();c.moveTo(o.x+Math.cos(a)*radius*.82,o.y+Math.sin(a)*radius*.82);
    c.lineTo(o.x+Math.cos(a)*radius,o.y+Math.sin(a)*radius);c.strokeStyle='#fff0c1';c.lineWidth=.035*q;c.stroke();
