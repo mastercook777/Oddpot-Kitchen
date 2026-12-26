@@ -1,4 +1,4 @@
-import {makeBodyTurn,makeFootwork,profile} from './three_character_form.js?v=art28';
+import {makeBodyTurn,makeFootwork,profile,makeExpression,chefEmotion} from './three_character_form.js?v=art29';
 
 // Only rigid pieces sharing a joint are painted into the same vertex buffer.
 // Eyes, eyelights, cap, fabric ties and all six arm pivots remain independent.
@@ -115,14 +115,17 @@ export function makeHearthChef(T,rounded){
   const eye=bulb(head,ink,x,y,z+.003,.029,.036,.015,'chef-eye');
   eye.rotation.y=side*.31;
   const glint=bulb(head,cream,x-.008,y+.014,z+.018+side*.003,.007,.009,.004,'chef-eye-glint');
-  eyes.push({eye,glint});
+  eyes.push({eye,glint,k:side});
   const b=bulb(head,cheek,side*.16,-.057,skinZ(.16,-.057)+.001,.043,.016,.006);
   b.rotation.order='YXZ';b.rotation.y=side*.55;b.rotation.x=.11;
-  curve(head,dark,[[side*.064,.075,.299],[side*.101,.084,.289],[side*.134,.072,.275]],.008);
+  eyes.at(-1).blush=b;
  }
  bulb(head,skin,0,-.04,.318,.036,.032,.031);
- const smile=[[-.048,-.099],[-.023,-.11],[0,-.113],[.026,-.109],[.05,-.095]];
- curve(head,ink,smile.map(([x,y])=>[x,y,skinZ(x,y)+.002]),.007,'chef-smile');
+ const smile=add(head,new T.BufferGeometry(),ink,0,0,0,'chef-smile');
+ const expression=makeExpression(T,root,eyes,{
+  mesh:smile,width:.051,y:-.107,z:(x,y)=>skinZ(x,y)+.005
+ },true);
+ expression();
  lock(head,-.153,.162,.227,.081,.114,.087,-.56,.33);
  lock(head,-.047,.154,.259,.105,.099,.079,.30,.41);
  lock(head,.091,.164,.248,.115,.107,.08,.53,.19);
@@ -292,12 +295,15 @@ export function makeHearthChef(T,rounded){
   body.position.y=.007*breath+wave*step*step*(s.carrying?.011:.025);
   body.rotation.set(working?.14:.069*wave,.21*lead-.043*step*wave,
    .045*weight*wave-.052*lead+(working&&!s.calm?Math.sin(t*5)*.04:0));
-  const blink=idle?Math.max(0,1-Math.abs(((t+1.2)%4.3)-2.15)*11):0;
-  for(const {eye,glint} of eyes){
-   eye.scale.y=.036*(1-.90*blink);glint.visible=blink<.47;
-  }
+  const blink=idle&&Math.abs(((t+1.2)%4.3)-2.15)<.062;
+  const mood=chefEmotion(s);
+  expression(mood,blink);
   head.rotation.set(working?.12:-.071+wave*.021*Math.sin(phase*2-.9)+(idle?.018*Math.sin(t*1.7):0),
    lead*.58+(idle?.12*(1-walk)*Math.sin(t*.88):0),-.032*wave*weight+.045*lead);
+  if(s.field&&!s.calm){
+   if(mood==='hurt')head.rotation.z+=.17*Math.min(1,s.field.hurtFx*3);
+   else if(mood==='joy')head.rotation.x-=.084*Math.min(1,(s.field.shieldFlash||s.field.skillFx)*4);
+  }
   scarf.rotation.x=-.31*wave+.086*wave*Math.sin(phase-.43)+(s.calm?0:.04*Math.sin(t*2));
   scarf.rotation.z=.16*wave*weight-.22*lead;
   pouch.rotation.z=-.14-.09*wave*Math.sin(phase-.65)+.16*lead;

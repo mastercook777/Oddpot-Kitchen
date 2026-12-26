@@ -1,12 +1,12 @@
-import {startPledgeShift,streetRecommendation,streetWelcome,streetStove,settlePledge} from './street_pledges.js?v=hl4';
-import {ldWeatherId,ldWeatherActive,ldWeatherStock,ldWeatherNodes,ldWeatherFit} from './restaurant_scene_v075.js?v=y4d-ld02-nf08-hl4';
+import {startPledgeShift,streetRecommendation,streetWelcome,streetStove,settlePledge} from './street_pledges.js?v=hl5';
+import {ldWeatherId,ldWeatherActive,ldWeatherStock,ldWeatherNodes,ldWeatherFit} from './restaurant_scene_v075.js?v=y4d-ld02-nf08-hl5';
 import {identify,evaluateCBDeck,compileCBDeck} from './cb_build_rules.js?v=ld04bc';
 import {cb3SafeBoundary} from './cb3_migration_a1.js?v=cb3a1';
 import {createCB3Staging,cb3MigrationCurrent,discardCB3Migration} from './cb3_formal_data.js?v=cb3a2';
 export {cb3MigrationCurrent,discardCB3Migration};
 import {cb3MigrationPlan} from './cb3_migration_a1.js?v=cb3a1';
 import {resolveCBFormula,cbFormulaIngredientsAllowed} from './cooking_formulas_p1.js?v=cb2p1';
-import {judgeCooking} from './cooking_quality_r1.js?v=hl4';
+import {judgeCooking} from './cooking_quality_r1.js?v=hl5';
 import {fieldHarvestTargetSuffix} from './field_target_v012f.js?v=0.13.0-alpha.9';
 import {craftedPrice} from './recipe_value_v013j.js';
 import {makeSpecialEncounterPlan,previewSpecialEncounter,SPECIAL_ENCOUNTER_KINDS} from './field_encounters_v011c.js?v=art16';
@@ -16,7 +16,7 @@ import {GRILL_LANES,grillPreview,evaluatePlacedGrill} from './grill_cooking_v014
 import {RECIPE_PROFILES} from './recipe_profiles_v063.js?v=0.13.0-alpha.9';
 import {generateBiomeMap,getFieldBiome} from './field_biomes_v081.js?v=0.13.0-alpha.9';
 import {makeFieldEncounterPlan,insertPlannedFieldEncounter} from './field_encounter_plan_v011b.js?v=art16';
-import {expandFieldMap} from './field_world_v011b1.js?v=hl4';
+import {expandFieldMap} from './field_world_v011b1.js?v=hl5';
 import {newServiceHero,heroZone} from './walkable_restaurant_v07.js?v=y4d-ld02';
 import {CAMPAIGNS,CREW_GROWTH,CREW_XP_THRESHOLDS,ensureManagement,selectedCampaign,chooseCampaign,crewWage,ensureStaffProgress,setCrewDuty,crewPromotion,applyCrewPromotion,payroll,settleCrewExperience} from './restaurant_management_v012c.js?v=ld01';
 export {CAMPAIGNS,CREW_GROWTH,CREW_XP_THRESHOLDS,ensureManagement,selectedCampaign,chooseCampaign,crewWage,setCrewDuty,crewPromotion};
@@ -271,7 +271,7 @@ export function ldDailyRequest(s,naturalGuests){
 // Read status is presentation-only, never a fulfillment or reward condition.
 export function ldMailboxState(s){
  if(!ldMemoryEnabled(s))return null;
- const request=serviceDayPlan(s).dailyRequest||null;
+ const request=serviceDayPlan(s,{walkable:true}).dailyRequest||null;
  return {request,unread:!!request&&s.ldReadLetterId!==request.id};
 }
 export function readLDMailbox(s){
@@ -1127,7 +1127,7 @@ export function selectMenuRecipe(s,slot,id){
 // Pre-cooked meals count as already supplied; their ingredients are not needed
 // again. No material, gold, customer or save ledger mutations occur here.
 export function prepStockForecast(s){
- const plan=serviceDayPlan(s),guestCount=plan.count;
+ const plan=serviceDayPlan(s,{walkable:true}),guestCount=plan.count;
  const menu=Array.isArray(s.menu)?formalCBRegularMenu(s):[];
  const planned={};
  if(menu.length){
@@ -1259,7 +1259,7 @@ export function selectArrivalDish(s,o){
  auditChoice(o.recipeId);return chosen;
 }
 // v0.5C: seeded nightly scenarios. Save/restore does not reroll guests or goals.
-export function serviceDayPlan(s){
+export function serviceDayPlan(s,{walkable=false}={}){
  const key=rand(s.seed+s.cycle*3109+s.day*701+Math.max(0,s.reputation)*11);
  // The LCG multiplier is divisible by 5, so key % 5 was CONSTANT.
  // Use mixed high bits or every night falsely advertises the same scenario.
@@ -1326,13 +1326,14 @@ export function serviceDayPlan(s){
  const campaign=selectedCampaign(s);
  if(!campaign.stars||localStars(s)>=campaign.stars)guests.push(...campaign.guests);
  const fullCount=guests.length;
- const goals=[
+ const retired=walkable&&s.cb3Trial&&activeWorld(s)==='hearth';
+ const goals=retired?null:[
   {kind:'served',target:Math.max(5,Math.ceil(fullCount*.75)),label:`完成 ${Math.max(5,Math.ceil(fullCount*.75))} 份上菜`},
   {kind:'comfort',target:72,label:'平均满意达到 72'},
   {kind:'pair',target:2,label:'服务至少 2 位同桌食客'},
   nfProgressive(s)?{kind:'variety',target:2,label:'卖出至少 2 种不同料理'}:{kind:'flavor',target:2,label:'卖出至少 2 道辛辣料理'}
  ];
- const goal=activeWorld(s)==='cloud'?{kind:'cloud_local',target:2,label:'卖出至少 2 份云港食材料理'}:goals[(key>>>9)%goals.length];
+ const goal=retired?null:activeWorld(s)==='cloud'?{kind:'cloud_local',target:2,label:'卖出至少 2 份云港食材料理'}:goals[(key>>>9)%goals.length];
  const weatherId=ldWeatherId(s),weatherActive=ldWeatherActive(s);
  const displayedPressure=weatherId?(pressure==='雨夜暖汤'&&weatherId!=='rain'?'街坊暖汤夜':pressure):pressure;
  return {seed:key,pressure:displayedPressure,...(dailyRequest?{dailyRequest}:{}),...(weatherId?{weatherId,weatherActive}:{}),count:fullCount,baseCount:count,starred,guests,goal,feastSeats:feast?feastSeats(count):[],arrivalSpacing:rule.spacing,campaignId:campaign.id,marketingCost:campaign.cost,marketingGuests:fullCount-count};
@@ -1378,7 +1379,7 @@ export function serviceGoalResult(v){
  return {kind:goal.kind,label:goal.label,value,target:goal.target,success:value>=goal.target};
 }
 export function createService(s,options={}){if(s.phase!=='service'||s.service||!kitchenHasMenuCoverage(s)||((s.cbExperiment||formalCBChapter(s))&&!canMenu(s)))return false;
- const plan=s.cbExperiment?.plan||serviceDayPlan(s),size=plan.count;
+ const plan=s.cbExperiment?.plan||serviceDayPlan(s,options),size=plan.count;
  if(s.coins<plan.marketingCost)return false;
  if(plan.marketingCost&&!transact(s,`marketing-${kitchenDayKey(s)}`,'marketing',{},-plan.marketingCost))return false;
  const namedToday=new Set();
@@ -1399,7 +1400,7 @@ export function createService(s,options={}){if(s.phase!=='service'||s.service||!
  }
  const planEvents=activeWorld(s)==='cloud'?{...CLOUD_SERVICE_EVENTS}:{1:SERVICE_EVENT_POOL[1][(plan.seed>>>2)%SERVICE_EVENT_POOL[1].length],
                    2:SERVICE_EVENT_POOL[2][(plan.seed>>>4)%SERVICE_EVENT_POOL[2].length]};
- s.service={orders,time:0,scenario:plan.pressure,scenarioSeed:plan.seed,...(plan.dailyRequest?{dailyRequest:clone(plan.dailyRequest)}:{}),...(plan.weatherId?{weatherId:plan.weatherId,weatherActive:plan.weatherActive}:{}),goal:clone(plan.goal),eventPlan:planEvents,
+ s.service={orders,time:0,scenario:plan.pressure,scenarioSeed:plan.seed,...(plan.dailyRequest?{dailyRequest:clone(plan.dailyRequest)}:{}),...(plan.weatherId?{weatherId:plan.weatherId,weatherActive:plan.weatherActive}:{}),...(plan.goal?{goal:clone(plan.goal)}:{}),eventPlan:planEvents,
   judgeOrderId:firstChallenge(s)?[...orders].reverse().find(o=>o.segment==='critic')?.id:null,
   marketing:{id:plan.campaignId,cost:plan.marketingCost,guests:plan.marketingGuests},
   ratingAttempt:ensureChapterProgress(s).stars===0&&
@@ -1425,7 +1426,7 @@ export function createService(s,options={}){if(s.phase!=='service'||s.service||!
   if(held&&forOrder)s.service.judgePlate={id:held.id,variantId:held.variantId,forOrder,taken:false};
   delete s.management.judgeHold;
  }
- startPledgeShift(s,firstChallenge(s)||s.service.ratingAttempt||s.service.secondStarStage||s.service.thirdStarJudgeIds?.length);
+ startPledgeShift(s,firstChallenge(s)||s.service.ratingAttempt||s.service.secondStarStage||s.service.thirdStarJudgeIds?.length,options.walkable===true);
  spawnArrivals(s);return true;
 }
 

@@ -1,8 +1,8 @@
 import {getFieldBiome} from './field_biomes_v081.js';
 // B2 applies only to newly spawned expanded segments. Existing enemies keep
 // their saved controller. All movement uses the real obstacle grid.
-import {fieldTilePath,hearthCoverStop} from './field_rules_v011a.js?v=hl4';
-import {fieldEnemySpawnCandidates} from './field_world_v011b1.js?v=hl4';
+import {fieldTilePath,hearthCoverStop} from './field_rules_v011a.js?v=hl5';
+import {fieldEnemySpawnCandidates} from './field_world_v011b1.js?v=hl5';
 import {meleeProfile,meleeAttackWouldHit} from './field_combat_feedback_v084.js?v=0.8.4';
 export const ECOLOGY_ENCOUNTERS={
  meadow:{base:2,mix:['chicken','boar']},glow:{base:3,mix:['chicken','sporeling']},

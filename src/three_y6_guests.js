@@ -1,8 +1,8 @@
 // Y6: species-specific silhouettes, anatomy and state-driven gestures.
 // All geometry is shared by guest instances where possible; no simulation writes.
-import {makeFootwork,profile} from './three_character_form.js?v=art28';
+import {makeFootwork,makeExpression,profile} from './three_character_form.js?v=art29';
 import {guestLife} from './three_y6_life.js?v=y6';
-import {solveArm} from './three_y3d_pose.js?v=y5c3-hl4';
+import {solveArm} from './three_y3d_pose.js?v=y5c3-hl5';
 
 // Triggered by service timestamps, never by the wall clock. A seated guest
 // greets the host with the free hand, then settles back into the meal.
@@ -19,6 +19,30 @@ export function hearthGuestGesture(order,t,life,calm=false){
  const tilt=calm?0:.15*Math.sin(t*10)*tea+.11*Math.sin(t*9)*delight;
  return {tea,served,delight,chew,tilt,hot};
 }
+// The voiced verdict is more specific than a numeric score. A late dish
+// can still earn high satisfaction, and a regular can replace the review
+// with an explicit thank-you or a gift. Legacy orders may only carry sat.
+export function reviewEmotion(order={}){
+ if(order.regularGift||order.reviewText&&order.reviewText===order.regularRequest?.thanks)return 'joy';
+ switch(order.reviewType){
+ case 'delicious':case 'happy':return 'joy';
+ case 'late':return 'cross';
+ case 'quality':case 'taste':case 'bad':return 'sad';
+ case 'okay':return 'neutral';
+ }
+ return !Number.isFinite(order.sat)?'neutral':order.sat>=70?'joy':'sad';
+}
+
+export function guestEmotion(order,v,beat){
+ if(!order)return 'neutral';
+ if(order.status==='review'||order.status==='served')return reviewEmotion(order);
+ if(order.status==='left'||order.status==='rejected')return 'sad';
+ if(v.mode==='eat')return v.meal.chew?'taste':v.meal.lift>.28||beat?.served>.12?'eager':'neutral';
+ if(beat?.tea>.12)return 'joy';
+ if(v.impatient&&!['entering','flying'].includes(order.status))return 'cross';
+ return ['pickup','carried','delivering','flying'].includes(order.status)?'eager':'neutral';
+}
+
 export function makeGuestFactory(T,rounded){
  const sphere=new T.SphereGeometry(1,16,12),small=new T.SphereGeometry(1,12,7),cyl=new T.CylinderGeometry(1,1,1,16),torus=new T.TorusGeometry(1,.12,8,24);
  // A double-sided faceted star replaces the travel-cap button at the same draw cost.
@@ -104,12 +128,13 @@ export function makeGuestFactory(T,rounded){
     if(!isDwarf&&!isDeer){
      const cx=k*(span+.059),cy=y-.064;
      const red=ball(p,blush,cx,cy,curve(cx,cy),.041,.018,.007);
-     red.rotation.y=k*(isSlime?.47:.71);
+     red.rotation.y=k*(isSlime?.47:.71);eyes.at(-1).blush=red;
     }
    }
    if(!isDwarf&&!isDeer){
     const my=isSlime?-.041:y-.103;
-    special.mouth=ball(p,ink,0,my,curve(0,my)+.003,.032,.019,.011);
+    special.mouth={mesh:mesh(p,new T.BufferGeometry(),ink,0,0,0),
+     width:.051,y:my,z:(x,h)=>curve(x,h)+.004};
    }
   }
   if(isSlime){
@@ -127,7 +152,10 @@ export function makeGuestFactory(T,rounded){
    const robe=new T.LatheGeometry([[0,0],[.10,.035],[.23,.12],[.32,.28],[.29,.53],[.19,.70],[0,.75]].map(a=>new T.Vector2(...a)),24);
    mesh(body,robe,ghostDark,0,.08,0);special.tail=group(body,0,.14,-.04);for(let j=0;j<3;j++){const o=ball(special.tail,ghostDark,(j-1)*.14,.03-j%2*.055,-.05,.13,.18,.12);o.rotation.z=(j-1)*.28;}
    ball(head,ghost,0,0,0,.26,.26,.24);face(head,.015);
-   for(const k of [-1,1])ball(head,ghostDark,k*.104,.109,.204,.056,.013,.015).rotation.z=k*.23;
+   for(const e of eyes){
+    e.brow=ball(head,ghostDark,e.k*.104,.109,.204,.056,.013,.015);
+    e.brow.rotation.z=e.k*.23;
+   }
    for(const k of [-1,1])ring(head,bronze,k*.107,.02,.255,.077);box(head,bronze,0,.02,.264,.06,.018,.02);
    const collar=ring(body,bronze,0,.677,.017,.256);collar.rotation.x=Math.PI/2;
    ball(body,bronze,0,.627,.294,.058,.073,.027);
@@ -189,10 +217,20 @@ export function makeGuestFactory(T,rounded){
    hip:.12,ankle:.195,toe:.055,radius:.075,depth:.16,
    stride:isDwarf?.241:.283,clearance:.047
   }):null;
+  const expression=makeExpression(T,root,eyes,special.mouth,!isGhost);
+  expression();
   let identityKey=null;
   function update(t,s){
    const v=guestLife(kind,s.order,t,{moving:s.moving,seated:s.seated,waiting:s.waiting},s.id),phase=v.identity.phase,walk=v.mode==='walk',eat=v.mode==='eat',review=v.mode==='review',lift=v.meal.lift;
-   if(identityKey!==String(s.id)){identityKey=String(s.id);for(const a of accents){if(a.kind==='beard')a.o.material=beardMats[v.identity.variant];else if(a.kind==='cap')a.o.material=capMats[v.identity.variant];else if(cloth[kind])a.o.material=cloth[kind][v.identity.variant];}root.rotation.y=0;}
+   if(review){
+    v.positive=reviewEmotion(s.order)==='joy';
+    if(s.calm)v.reaction=.66;
+   }
+   if(identityKey!==String(s.id)){
+    identityKey=String(s.id);
+    const tint=isFamily?capMats[v.identity.variant]:isDwarf?beardMats[v.identity.variant]:null;
+    if(tint)root.userData.speakerTint='#'+tint.color.getHexString();
+    for(const a of accents){if(a.kind==='beard')a.o.material=beardMats[v.identity.variant];else if(a.kind==='cap')a.o.material=capMats[v.identity.variant];else if(cloth[kind])a.o.material=cloth[kind][v.identity.variant];}root.rotation.y=0;}
    const seat=s.seatBlend??(s.seated?1:0);
    const floor=s.hearth&&feet?feet(t,{id:s.id,targetYaw:s.yaw,
     moving:walk,facing:s.facing,calm:s.calm}):null;
@@ -202,17 +240,23 @@ export function makeGuestFactory(T,rounded){
    root.rotation.y=floor?.heading??s.yaw??({front:0,right:Math.PI/2,back:Math.PI,left:-Math.PI/2}[s.facing]||0);
    body.position.set(0,isGhost?.17+Math.sin(a*2.6)*.036:isSlime&&seat?.16*seat:isSlime?.01:s.calm?0:walk?step*step*.031:0,0);
    body.rotation.set(eat?.035+lift*.10:review?(v.positive?-.06:.065)*v.reaction:0,0,walk&&!s.calm?(floor?.sway??step)*.036*(1-seat):0);
-   head.rotation.set(eat?-.08*lift:review?(v.positive?-.11:.09)*v.reaction:Math.sin(a*1.35)*.035,eat?0:review&&!v.positive?Math.sin(a*8)*.18*v.reaction:s.calm?0:v.look+(floor?.lead||0)*.44,0);
+   head.rotation.set(eat?-.08*lift:review?(v.positive?-.11:.09)*v.reaction:Math.sin(a*1.35)*.035,eat?0:review&&!v.positive&&!s.calm?Math.sin(a*8)*.18*v.reaction:s.calm?0:v.look+(floor?.lead||0)*.44,0);
    const blink=!s.calm&&((a%4.7+4.7)%4.7<.13||beat?.delight>.6||beat?.hot>.7);
    if(special.hat)special.hat.rotation.set(.036*(walk?step:0)+(beat?.hot||0)*.09,0,-.088+.044*(walk?step:0)-.075*(beat?.delight||0));
    if(special.star)special.star.rotation.set(-.60,0,s.calm?0:-.32*step*(walk?1:0)+.085*Math.sin(2*a)+.45*(beat?.hot||0));
-   const pleased=v.positive&&review?v.reaction:Math.max(beat?.delight||0,beat?.hot||0);
-   for(const {eye,glint,k} of eyes){
-    eye.scale.y=blink?.007:.050*(1-.60*pleased);
-    eye.rotation.z=k*(.13*pleased-(v.impatient&&!review?.12:0));
-    glint.visible=!blink&&pleased<.52;
+   const mood=guestEmotion(s.order,v,beat);
+   expression(mood,blink);
+   const impatient=mood==='cross',upset=mood==='sad'||impatient;
+   const waiting=s.seated&&!eat&&!review;
+   if(waiting){
+    if(mood==='eager'){
+     body.rotation.x+=.063;
+     head.rotation.x-=.16;
+    }else if(impatient){
+     head.rotation.x+=.068;
+     head.rotation.z+=.115*(s.order.seatId===1?-1:1);
+    }
    }
-   if(special.mouth){special.mouth.scale.y=eat&&v.meal.chew?.028+Math.abs(Math.sin(a*18))*.014:review&&v.positive?.023:.014;special.mouth.scale.x=eat&&v.meal.chew?.057:.043;}
    if(isSlime){
     const stretch=s.calm?0:walk?.12*step:eat?.07*Math.sin(v.meal.cycle*6.28):.025*Math.sin(a*2.7);body.scale.set(1-stretch*.45,1+stretch,1-stretch*.35);body.position.z=eat?.22*(1-lift):0;body.rotation.x=eat?.17*(1-lift):0;head.rotation.y=0;
     for(const sign of [-1,1])special['pseudopod'+sign].scale.z=.15+(eat?.08*(1-lift):0);
@@ -242,7 +286,11 @@ export function makeGuestFactory(T,rounded){
       }else target=[.19,.40,.27];
      }else if(v.mode==='order'&&dominant){target=[-.19,.51+.12*Math.max(0,Math.sin(a*1.8)),.25];}
      else if(v.mode==='anticipate'&&dominant){target=[-.18,.47,.27+.055*Math.sin(a*3)];}
-     else if(review){target=[sign*.26,.39+(v.positive?.23:.07)*v.reaction,.15+.10*v.reaction];}
+     else if(review){
+      const weight=v.reaction;
+      target=upset?[sign*(.26-.112*weight),.39+.008*weight,.15+.09*weight]:
+       [sign*.26,.39+(v.positive?.23:.07)*weight,.15+.10*weight];
+     }
      else if(v.impatient&&s.seated&&dominant)target=[-.21,.40+.025*Math.sin(a*8),.25];
      if(beat?.tea&&!dominant){
       const wave=[.32+beat.tilt,.72,.21];
@@ -256,7 +304,16 @@ export function makeGuestFactory(T,rounded){
    if(beat){
     const {tea,served,delight,chew,tilt,hot}=beat;
     const watch=['cooking','pickup','carried'].includes(s.order?.status);
-    if(watch&&!s.calm)head.rotation.y+=(s.order.seatId===1?-1:1)*(.26+.18*Math.cos(a*2.5));
+    if(s.reaction&&!isSlime){
+     const delta=s.reaction.watchYaw-root.rotation.y;
+     const gaze=Math.max(-.8,Math.min(.8,Math.atan2(Math.sin(delta),Math.cos(delta))));
+     head.rotation.y+=gaze*s.reaction.power;
+    }else if(watch&&!s.calm&&!isSlime)head.rotation.y+=(s.order.seatId===1?-1:1)*(.26+.18*Math.cos(a*2.5));
+    if(review&&upset){
+     body.rotation.x+=.063*v.reaction;
+     head.rotation.x+=.068*v.reaction;
+     head.rotation.z+=.116*v.reaction;
+    }
     body.rotation.x+=.065*served-.055*delight+.11*hot;
     head.rotation.x+=tilt+.09*tea+.07*served+.025*chew+.18*hot;
     head.rotation.z+=(s.order?.seatId===1?1:-1)*(.085*delight+.065*tea);
@@ -265,7 +322,7 @@ export function makeGuestFactory(T,rounded){
      special['pseudopod-1'].position.y=.22+.08*delight;
      body.scale.y+=.10*tea+.065*delight+.13*hot;
     }
-    if(special.ears)for(const [i,ear] of special.ears.entries())ear.rotation.z+=(i?1:-1)*(.39*tea+.33*delight);
+    if(special.ears)for(const [i,ear] of special.ears.entries())ear.rotation.z+=(i?1:-1)*(.39*tea+.33*delight-(upset?.37:0));
    }else if(isSlime){
     special.pseudopod1.position.y=special['pseudopod-1'].position.y=.22;
    }

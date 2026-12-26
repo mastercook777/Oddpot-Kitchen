@@ -141,6 +141,95 @@ export function makeFootwork(root,legs,profile={}){
  };
 }
 
+
+// A single indexed surface per eye or mouth, with an optional brow in the same
+// draw. Reuse the vertex buffers through blinks, reviews and pooled actor IDs.
+function expressionSurface(T,mesh,brow=false){
+ const g=new T.BufferGeometry(),index=[];
+ const rings=(offset,n,m)=>{
+  for(let i=0;i<n;i++)for(let j=0;j<m;j++){
+   const a=offset+i*m+j,b=offset+i*m+(j+1)%m;
+   index.push(a,b,a+m,b,b+m,a+m);
+  }
+ };
+ rings(0,10,5);
+ if(brow)rings(55,6,4);
+ const pos=new T.BufferAttribute(new Float32Array((brow?83:55)*3),3);
+ g.setIndex(index);g.setAttribute('position',pos);mesh.geometry=g;
+ function line(offset,n,m,xr,yr,depth,y,bend,slope,z){
+  for(let i=0;i<=n;i++){
+   const t=-Math.cos(i/n*Math.PI),r=Math.sin(i/n*Math.PI);
+   const x=xr*t,mid=y+bend*(1-t*t)+slope*t;
+   for(let j=0;j<m;j++){
+    const a=j/m*2*Math.PI,h=mid+Math.cos(a)*r*yr;
+    pos.setXYZ(offset+i*m+j,x,h,(typeof z==='function'?z(x,h):z)+Math.sin(a)*depth*r);
+   }
+  }
+ }
+ return (face,arch)=>{
+  line(0,10,5,...face);
+  if(brow)line(55,6,4,...arch);
+  pos.needsUpdate=true;g.computeVertexNormals();g.computeBoundingSphere();
+ };
+}
+
+// Eye and lip shapes are in local face space. The mouth hugs the actual skin,
+// even when the corners curl under a nose or over a muzzle.
+const shapes={
+ //       eye width, height, bend, tilt, brow tilt, lip width, opening, bend
+ neutral:[1,1,0,0,0,1,.008,-.016],
+ eager:[1.13,1.13,0,0,-.12,.56,.031,0],
+ joy:[1.47,.245,.54,0,-.14,1.28,.023,-.032],
+ taste:[1.30,.22,-.35,0,0,.68,.020,-.008],
+ sad:[.92,.82,-.12,-.22,-.48,1.01,.009,.023],
+ focus:[1.02,.88,0,.16,.23,.92,.009,-.008],
+ cross:[1.06,.71,0,.31,.49,.93,.011,.010],
+ hurt:[1.38,.26,-.24,.39,.36,1.09,.025,.026],
+ blink:[1.08,.15,-.09,0,0,1,.008,-.016]
+};
+export function makeExpression(T,root,eyes,mouth,withBrow=false){
+ if(!T.BufferGeometry)return ()=>{};
+ for(const e of eyes){
+  e.paint=expressionSurface(T,e.eye,withBrow);
+  if(e.blush)e.width=e.blush.scale.x;
+  if(e.brow)e.restBrow=e.brow.rotation.z;
+ }
+ const lips=mouth&&expressionSurface(T,mouth.mesh);
+ let last;
+ return (mood='neutral',blink=false)=>{
+  const key=shapes[mood]?mood:'neutral';
+  root.userData.emotion=key;
+  const displayed=blink&&key==='neutral'?'blink':key;
+  if(last===displayed)return;
+  last=displayed;
+  const [w,h,arc,tilt,brow,lw,lh,curl]=shapes[displayed];
+  const warm=key==='joy'||key==='taste';
+  for(const e of eyes){
+   const k=e.k;
+   e.paint([w,h,.93,-arc*.55,arc,k*tilt,.04],
+    [1.34,.244,.38,key==='cross'?1.22:1.54,.20,k*brow,-.53]);
+   e.glint.visible=h>.5;
+   if(e.pupil){
+    e.pupil.visible=h>.5;
+    e.pupil.scale.y=.039*h;
+   }
+   if(e.blush)e.blush.scale.x=e.width*(warm?1.3:key==='sad'?.68:1);
+   if(e.brow)e.brow.rotation.z=e.restBrow+k*brow;
+  }
+  if(lips)lips([mouth.width*lw,lh,.006,mouth.y-curl*.46,curl,0,mouth.z]);
+ };
+}
+
+export function chefEmotion(s){
+ const f=s.field;
+ if(f){
+  if(f.hurtFx>0)return 'hurt';
+  if(f.shieldFlash>0||f.skillFx>0)return 'joy';
+  if(f.attackFx?.ttl>0||f.hearthStep?.wind>0||f.guardTime>0)return 'cross';
+ }
+ return s.emotion||(s.working?'focus':s.carrying?'eager':'neutral');
+}
+
 // Track the shortest arc in seconds.
 const yaw={front:0,right:Math.PI/2,back:Math.PI,left:-Math.PI/2};
 export function makeBodyTurn(){

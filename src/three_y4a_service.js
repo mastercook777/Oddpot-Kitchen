@@ -1,5 +1,5 @@
 // Y4a: presentation only. Real actor and order flags remain authoritative.
-import {applyArm} from './three_y3d_pose.js?v=ld01a2-hl4';
+import {applyArm} from './three_y3d_pose.js?v=ld01a2-hl5';
 export function dinerAction(a,layout,service){
  if(a.plate)return {mode:'carry'};
  if((!service||a.kind==='boarResident'||a.kind==='appraiser')&&a.activity&&!a.walk){
@@ -90,7 +90,37 @@ export function createServiceRig(T,model,rounded){
    else {head.rotation.x=.07+Math.sin(e*1.3)*.025;arm(0,[-.25,.47,.09]);arm(1,[.25,.47,.09]);}
    finish(action,t,calm,id);return;
   }
-  const offset=role==='helper'?1.13:role==='helper2'?2.31:role==='waiter'?.73:0;const phase=calm?offset:t+offset;const pose=servicePose(action,phase,moving&&!calm);if(!pose){if(!moving&&role!=='chef'){const q=Math.max(0,Math.sin(phase*1.8));head.rotation.y+=calm?0:Math.sin(phase*.95)*.16;applyArm(T,model.rig,0,ldProfile?handTarget(0,[-.27,.49,.05+.035*q]):[-.31,.46,.07+.055*q],[-1,-.3,0]);applyArm(T,model.rig,1,ldProfile?handTarget(1,[.27,.49,.04]):[.30,.46,.04], [1,-.3,0]);}finish(action,t,calm,id);return;}
+  const offset=role==='helper'?1.13:role==='helper2'?2.31:role==='waiter'?.73:0;
+  const phase=calm?offset:t+offset;
+  const pose=servicePose(action,phase,moving&&!calm);
+  if(!pose){
+   if(!moving&&role!=='chef'){
+    const q=Math.max(0,Math.sin(phase*1.8));
+    head.rotation.y+=calm?0:Math.sin(phase*.95)*.16;
+    applyArm(T,model.rig,0,ldProfile?handTarget(0,[-.27,.49,.05+.035*q]):[-.31,.46,.07+.055*q],[-1,-.3,0]);
+    applyArm(T,model.rig,1,ldProfile?handTarget(1,[.27,.49,.04]):[.30,.46,.04],[1,-.3,0]);
+   }
+   // Answer the table only with empty hands. A raised palm for praise
+   // and a small bow for a refused dish, without turning the feet away.
+   const r=action.reaction;
+   if(r&&!moving){
+    const delta=r.watchYaw-model.root.rotation.y;
+    const glance=Math.max(-1,Math.min(1,Math.atan2(Math.sin(delta),Math.cos(delta))));
+    const joy=r.emotion==='joy',k=r.power;
+    const nod=calm?0:Math.sin(Math.min(1,r.age/.92)*2*Math.PI);
+    body.rotation.y+=.28*k*glance;
+    body.rotation.x+=k*(joy?-.06:.13);
+    head.rotation.y+=.56*k*glance;
+    head.rotation.x+=k*(joy?-.13+.1*nod:.24+.08*nod);
+    head.rotation.z-=k*(joy?.10:.07)*glance;
+    if(joy){
+     arms[0].rotation.x-=1.14*k;
+     arms[0].rotation.z-=.58*k;
+     elbows[0].rotation.x-=k*(.68+.29*nod);
+    }
+   }
+   finish(action,t,calm,id);return;
+  }
   head.rotation.y*=.74;
   const carrying=action.mode==='carry';
   const speed=action.type==='POT'?3.3:action.type==='GRILL'?3.8:action.type==='STEAM'?2.1:5.2;

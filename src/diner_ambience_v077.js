@@ -335,8 +335,13 @@ export function diningSpeechCue(o,t){
    return mk(v.delivery,'carried','arrival',6,o.carriedAt??o.pickupAt,1.65);
   if(o.status==='pickup'&&speechWhen(t,o.pickupAt,1.65))
    return mk(grill?.ready||v.ready,'ready','arrival',5,o.pickupAt,1.65);
-  if(o.status==='queued'&&speechWhen(t,o.orderedAt,2.1))
+  if(o.status==='queued'&&speechWhen(t,o.orderedAt,2.1)){
+   if(o.streetPick)return speechCue(o,t,'就吃招牌'+speechName(o)+'！','order',6,o.orderedAt,2.1);
+   if(o.streetTea)return speechCue(o,t,'有迎客茶，'+speechName(o)+'慢慢来。','order',6,o.orderedAt,2.1);
    return speechCue(o,t,speechName(o)+'！'+speechVariant(o,'order',grill?.order||v.order),'order',6,o.orderedAt,2.1);
+  }
+  if(o.status==='cooking'&&o.streetStove&&speechWhen(t,o.started+1,1.5))
+   return speechCue(o,t,'温灶石一热，真快！','ambient',2,o.started+1,1.5);
   if(o.status==='cooking'&&speechWhen(t,o.started+3,1.7))
    return mk(grill?.kitchen||v.kitchen,'kitchen','ambient',2,o.started+3,1.7);
  }

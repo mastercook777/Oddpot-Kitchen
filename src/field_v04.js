@@ -1,15 +1,16 @@
+import {initializeLandmark,advanceLandmark,strikeLandmark,collideLandmark,landmarkSlows,landmarkIntercept} from './field_landmark.js?v=hl5';
 import {beginFieldHit,stepFieldHit,queueFieldImpact} from './field_hit_response_v011h.js?v=0.12.0-alpha.1';
-import {createEcologyEnemies,ecologyEngagedEnemies,stepEcologyEnemy} from './field_ecology_v011b2.js?v=hl4';
-import {stepMiniBoss,stepBossZones} from './field_bosses_v011g.js?v=hl4';
+import {createEcologyEnemies,ecologyEngagedEnemies,stepEcologyEnemy} from './field_ecology_v011b2.js?v=hl5';
+import {stepMiniBoss,stepBossZones} from './field_bosses_v011g.js?v=hl5';
 // v0.4 real-time forest encounter. The underlying kitchen inventory remains
 // governed by engine.settleField; this file only mutates the expedition bag.
 import {ING} from './data.js?v=0.15.0-alpha.3';
 import {steamPulseStats,steamPulseTargets,startSteamMist,steamMistContains,stepSteamMist,STEAM_COMBAT} from './field_steam_v015e.js?v=0.15.0-alpha.5';
 import {fieldHarvestTargetSuffix} from './field_target_v012f.js?v=0.13.0-alpha.9';
 import {meleeProfile,meleeAttackWouldHit} from './field_combat_feedback_v084.js?v=0.8.4';
-import {clamp, rand, settleField,addFieldBag,resolveSpecialFieldEvent,nfBoarSpawn,nfBoarContact,nfBoarRescuePending} from './engine.js?v=hl4';
-import {hazardPhase,fieldTilePath,hearthCoverStop} from './field_rules_v011a.js?v=hl4';
-import {fieldEnemySpawnCandidates} from './field_world_v011b1.js?v=hl4';
+import {clamp, rand, settleField,addFieldBag,resolveSpecialFieldEvent,nfBoarSpawn,nfBoarContact,nfBoarRescuePending} from './engine.js?v=hl5';
+import {hazardPhase,fieldTilePath,hearthCoverStop} from './field_rules_v011a.js?v=hl5';
+import {fieldEnemySpawnCandidates} from './field_world_v011b1.js?v=hl5';
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 export const FORK_FLAME={range:2.7,halfAngle:35*Math.PI/180,damage:2};
 export function inForkFlameCone(origin,facing,point,level=1){
@@ -33,6 +34,7 @@ export function startActionField(s){
   if(f.region!=='cloud'){
    f.hearthStep.borrowRush=true;
    f.hearthStep.cadence={firstDay:s.day===1&&(s.cycle||1)===1,nextAt:0,taught:{}};
+   initializeLandmark(f);
   }
   f.actionMessage='主厨：跟红针，借掩体，擦身回气';f.actionMessageTTL=5;
  }else delete f.hearthStep;
@@ -241,6 +243,7 @@ export function advancePotBurst(s,dt){
   }
  }
  queueFieldImpact(f,{kind:'burst',x:b.x,y:b.y,radius:b.radius,strong:true,ttl:.48,duration:.48});
+ strikeLandmark(f,b,'POT',(_,d)=>d<=b.radius,clearLineOfFire);
  return true;
 }
 const WOK_SHIELD_RECHARGE=8;
@@ -367,6 +370,8 @@ export function useFieldSkill(s){
   f.skillCd=6.5;f.skillFx=.58;
   f.skillOrigin={x:f.steamMist.x,y:f.steamMist.y,type:'STEAM',duration:.58};
   pushMsg(f,'☁️ 凝雾结界！在当前位置留下减速雾域，持续 '+f.steamMist.duration+' 秒。');
+  strikeLandmark(f,f.steamMist,'STEAM',(_,d)=>d<=f.steamMist.radius,clearLineOfFire,
+   '☁️ 凝雾结界减速 '+f.steamMist.duration+' 秒');
   return true;
  }
  if(f.weapon?.type==='GRILL'){
@@ -376,7 +381,10 @@ export function useFieldSkill(s){
   for(const e of hits)damageEnemy(s,e,FORK_FLAME.damage,'fork_flame');
   f.skillCd=6.5;f.skillFx=.85;f.skillOrigin={...f.pos,type:'GRILL',duration:.85,dx:facing.x,dy:facing.y,level:f.weapon?.level||1};
   f.attackFx={ttl:.38,duration:.38,dx:facing.x,dy:facing.y,forkFlame:true,x:f.pos.x,y:f.pos.y};
-  pushMsg(f,'🔥 烤叉喷焰！扇区命中 '+hits.length+' 个敌人。');return true;
+  pushMsg(f,'🔥 烤叉喷焰！扇区命中 '+hits.length+' 个敌人。');
+  strikeLandmark(f,f.pos,'GRILL',p=>inForkFlameCone(f.pos,facing,p,f.weapon.level),clearLineOfFire,
+   '🔥 烤叉喷焰命中 '+hits.length+' 敌');
+  return true;
  }
  if(f.weapon?.type==='POT'){
   const target=fieldPotTarget(f);
@@ -398,6 +406,8 @@ export function useFieldSkill(s){
   hits++;
  }
  pushMsg(f,hits?'🌀 旋风斩！击退 '+hits+' 个敌人':'🌀 旋风斩！短暂防御迎面攻击。');
+ strikeLandmark(f,f.pos,'WOK',(_,d)=>d<=f.skillOrigin.radius,clearLineOfFire,
+  hits?'🌀 旋风斩击退 '+hits+' 敌':'🌀 旋风斩守住正面');
  return true;
 }
 export function resolveFieldEvent(s,choice){const f=s.field;if(f?.nodes?.some(n=>n.key===f.activeEvent&&['merchant','traveler','ecology'].includes(n.kind)))return resolveSpecialFieldEvent(s,choice);if(!f?.action||!f.activeEvent||f.finished)return false;const n=f.nodes.find(n=>n.key===f.activeEvent);if(!n||n.claimed)return false;let label='';if(choice==='trade'){
@@ -453,6 +463,7 @@ function lockHearthRush(f,e){
   const p={x:origin.x+attack.heading.x*travel,y:origin.y+attack.heading.y*travel};
   if(blocked(f,p,.18)){
    attack.wall=p.x>=.18&&p.y>=.18&&p.x<=f.worldW-.18&&p.y<=f.worldH-.18;
+   if(attack.wall&&f.hearthStep.landmark?.phase==='ready')attack.wallPoint=p;
    break;
   }
   attack.end=p;
@@ -490,6 +501,7 @@ function rushHearthImpact(f,e,atEnd){
   o.brainVersion==='0.11-B2'&&!o.stagger&&(o.x-e.x)*x+(o.y-e.y)*y>=0&&
   dist(e,o)<.72&&clearLineOfFire(f,e,o));
  if(!other&&!(atEnd&&a.wall))return;
+ if(!other)collideLandmark(f,a.wallPoint,e);
  stunHearthEnemy(e,a.heading);
  if(other)stunHearthEnemy(other,{x:-x,y:-y});
  const stamp={x:e.x+x*.26,y:e.y+y*.26,dx:-x,dy:-y};
@@ -521,6 +533,12 @@ function stepHostileShots(s,dt){
   const travel=p.salvoRadius?Math.min(p.life,dt):dt;
   p.x+=p.vx*travel;p.y+=p.vy*travel;p.life-=dt;
   const stop=hearthCoverStop(f,before,p);
+  const intercept=landmarkIntercept(f,p,before,stop);
+  if(intercept){
+   p.life=0;
+   queueFieldImpact(f,{...intercept,kind:'contact',dx:0,dy:0,color:'#ffdb89',ttl:.23,duration:.23});
+   continue;
+  }
   if(stop<=1){
    queueFieldImpact(f,{kind:'contact',x:before.x+p.vx*travel*stop,y:before.y+p.vy*travel*stop,
     dx:0,dy:0,color:'#fff0cb',ttl:.15,duration:.15});
@@ -576,6 +594,7 @@ export function stepActionField(s,axisX,axisY,dt){
  if(len>.08){const px={x:f.pos.x+dx*speed*dt,y:f.pos.y};if(!blocked(f,px))f.pos.x=px.x;const py={x:f.pos.x,y:f.pos.y+dy*speed*dt};if(!blocked(f,py))f.pos.y=py.y;f.x=f.pos.x;f.y=f.pos.y;}
  if(f.ecologyStats&&len>.08&&(f.pos.x!==beforeMove.x||f.pos.y!==beforeMove.y))f.ecologyStats.movingSeconds+=dt;
  traceHearthStep(f,beforeMove,dt);
+ advanceLandmark(f);
  consumeFieldSkill(s);
  const engaged=ecologyEngagedEnemies(f);
  const enemyActions={blocked,
@@ -592,6 +611,7 @@ export function stepActionField(s,axisX,axisY,dt){
   if(e.hp<=0)continue;
   e.cooldown-=dt;e.slowTime=Math.max(0,(e.slowTime||0)-dt);
   if(steamMistContains(f.steamMist,e))e.slowTime=Math.max(e.slowTime||0,STEAM_COMBAT.mistSlowTick);
+  if(landmarkSlows(f,e))e.slowTime=Math.max(e.slowTime||0,dt);
   if(e.hearthSpit&&(e.hearthSpit.ttl-=dt)<=0)delete e.hearthSpit;
   if(e.stagger){
    e.stagger.ttl-=dt;

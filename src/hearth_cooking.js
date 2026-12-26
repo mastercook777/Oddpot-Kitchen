@@ -1,6 +1,6 @@
 // 炉火旅记 · 师傅的铜勺。One optional clock control per real CB3 cook.
 // No inventory, ingredient, unlock, score or RNG writes live in the guide.
-import {hearthTiming,hearthFinishEvidence} from './cooking_quality_r1.js?v=hl4';
+import {hearthTiming,hearthFinishEvidence} from './cooking_quality_r1.js?v=hl5';
 import {GRILL_LANES} from './grill_cooking_v014c.js?v=cb2p1';
 import {grillHeat} from './grill_cooking_v014b.js?v=cb2r1c';
 import {liveIngredientState,liveHeatEvidence} from './cooking_v063.js?v=cb2p1';

@@ -1,6 +1,6 @@
 // v0.11-B1: expand freshly generated 9x11 ecology maps without migrating
 // already-running 0.11-A/B0 saves. All simulation entities share tile space.
-import {fieldTilePath} from './field_rules_v011a.js?v=hl4';
+import {fieldTilePath} from './field_rules_v011a.js?v=hl5';
 const seedNext=n=>(Math.imul(1664525,n>>>0)+1013904223)>>>0;
 const worldKey=(x,y)=>x+','+y;
 const worldTileX=x=>Math.max(1,Math.min(10,Math.round(x*1.29+.2)));
@@ -258,6 +258,7 @@ export function art16ExpandFieldMap(source,seed=0){
  const checkpoints=[...map.nodes.map(n=>({x:n.x+.5,y:n.y+.5})),map.bossSpawn],target=map.nodes.find(n=>n.key==='target');
  const reserved=new Set();
  let added=placeHearthCover(map,coverSites,entropy,checkpoints,reserved);
+ if(map.obstacles.some(o=>o.landmark))map.biome.landmarkVersion=1;
  for(const p of candidates){
   if(added>=9+layout)break;
   if(reserved.has(worldKey(p.x,p.y)))continue;

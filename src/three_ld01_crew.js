@@ -1,6 +1,6 @@
 // Living Days: species-specific bodies built on the existing service rig contract.
 // No gameplay state is changed here. Coordinates retain the original hand targets.
-import {makeBodyTurn,makeFootwork} from './three_character_form.js?v=art28';
+import {makeBodyTurn,makeFootwork,makeExpression,chefEmotion} from './three_character_form.js?v=art29';
 export const LD_CREW_SPECIES=Object.freeze({helper:'raccoon',waiter:'rabbit',helper2:'boar'});
 export function ldCrewSpecies(state,kind){if(!state?.cb3Trial||state.activeWorld==='cloud'||!LD_CREW_SPECIES[kind])return null;const id=state.crew?.[kind]?.ldId;return ['raccoon','rabbit','boar','otter','mushroom','owl','red_panda','dwarf','deer'].includes(id)?id:LD_CREW_SPECIES[kind];}
 // Shoulder, torso, pelvis, head and limb proportions are species-specific,
@@ -30,7 +30,12 @@ export function makeLivingCrew(T,rounded,species){
  function box(p,m,x,y,z,w,h,d,name){return mesh(p,rounded(w,h,d,.04),m,x,y,z,name);}
  const p=LD_BODY[species]||LD_BODY.raccoon,[tw,th,td]=p.torso;
  const featured=species==='raccoon'||species==='boar',iris=featured?mat('#4f3023'):ink,stitch=featured?mat('#d6b78b'):cream;
- function smile(parent,z,y,width){const points=[new T.Vector3(-width,y,z),new T.Vector3(-width*.5,y-.015,z+.006),new T.Vector3(0,y-.020,z+.009),new T.Vector3(width*.5,y-.015,z+.006),new T.Vector3(width,y,z)];const curve=new T.CatmullRomCurve3(points);return mesh(parent,new T.TubeGeometry(curve,12,.006,6,false),dark,0,0,0,'friendly-smile');}
+ let lips;
+ function smile(parent,z,y,width){
+  if(!T.BufferGeometry)return;
+  const lip=mesh(parent,new T.BufferGeometry(),ink,0,0,0,'friendly-smile');
+  lips={mesh:lip,width,y:y-.011,z:x=>z+.009-.008*(x/width)**2};
+ }
  const cy=p.leg+th*.67,head=group(body,0,p.headY,0);
  // Rounded animal bodies, no squared human shoulder pads.
  ell(body,fur,0,cy,0,tw,th,td,'crew-torso');
@@ -69,7 +74,7 @@ export function makeLivingCrew(T,rounded,species){
   ell(wrist,species==='rabbit'?cream:dark,0,0,0,p.paw,p.paw*.96,p.paw*.89,'paw');
   if(featured){ell(wrist,dark,-k*p.paw*.65,.006,.018,p.paw*.42,p.paw*.59,p.paw*.48,'grip-thumb');if(species==='boar')ell(elbow,wood,0,-p.fore*.78,0,p.paw*.87,.028,p.paw*.85,'leather-cuff');}
  }
- const [hw,hh,hd]=p.head,eyes=[],ears=[];
+ const [hw,hh,hd]=p.head,eyes=[],ears=[],patches=[];
  ell(head,fur,0,0,0,hw,hh,hd,'species-head');
  for(const k of [-1,1]){
   if(species==='mushroom'||species==='owl'||species==='dwarf'){
@@ -96,7 +101,8 @@ export function makeLivingCrew(T,rounded,species){
    ell(ear,cream,0,.044,.071,.066,.087,.025);
    ell(head,cream,k*.15,-.06,.17,.132,.10,.093,'cheek-mark');
    if(species==='raccoon'){
-    ell(head,cream,k*.135,.074,.186,.139,.096,.064,'cream-brow').rotation.z=-k*.18;
+    const patch=ell(head,cream,k*.135,.074,.186,.139,.096,.064,'cream-brow');
+    patch.rotation.z=-k*.18;patches.push({patch,k});
     ell(head,dark,k*.135,.025,.210,.137,.086,.061,'eye-mask').rotation.z=-k*.23;
    }
    else ell(head,cream,k*.14,.115,.177,.094,.058,.047,'white-brow');
@@ -104,11 +110,15 @@ export function makeLivingCrew(T,rounded,species){
   const ex=species==='raccoon'?.10:hw*.42,ez=species==='raccoon'?.268:species==='boar'?.277:species==='rabbit'?.212:hd*.94,ey=species==='rabbit'?.027:featured?.047:.035;
   const ew=featured||species==='rabbit'?.035:.027,eh=featured||species==='rabbit'?.054:.041;
   const lid=group(head,k*ex,ey,ez);
-  eyes.push(lid);
-  ell(lid,featured?iris:ink,0,0,0,ew,eh,.020,'eye');
-  if(featured)ell(lid,ink,0,.009,.014,ew*.72,eh*.73,.012,'pupil');
-  ell(lid,cream,-.009,.018,featured?.025:.016,.009,.011,.005,'eye-glint');
-  if(species==='boar')ell(head,dark,k*ex,ey+.078,ez-.027,.057,.019,.023,'brow').rotation.z=k*.24;
+  const eye=ell(lid,featured?iris:ink,0,0,0,ew,eh,.020,'eye');
+  const pupil=featured?ell(lid,ink,0,.009,.014,ew*.72,eh*.73,.012,'pupil'):null;
+  const glint=ell(lid,cream,-.009,.018,featured?.025:.016,.009,.011,.005,'eye-glint');
+  const e={eye,pupil,glint,k};
+  if(species==='boar'){
+   e.brow=ell(head,dark,k*ex,ey+.078,ez-.027,.057,.019,.023,'brow');
+   e.brow.rotation.z=k*.24;
+  }
+  eyes.push(e);
  }
  if(species==='mushroom'){
   ell(head,mat('#a64f4f'),0,.25,-.025,.39,.15,.34,'mushroom-cap');for(let i=0;i<6;i++){const q=i*Math.PI/3;ell(head,cream,Math.cos(q)*.25,.33,Math.sin(q)*.23,.055,.026,.055,'cap-speckle');}
@@ -135,7 +145,8 @@ export function makeLivingCrew(T,rounded,species){
    ell(head,cream,k*.088,-.089,.147,.144,.128,.097,'rabbit-cheek');
    ell(head,pink,k*.145,-.067,.236,.034,.017,.008,'blush').rotation.y=k*.42;
    ell(head,cream,k*.044,-.068,.216,.058,.045,.036);
-   ell(head,dark,k*.088,.14,.171,.035,.009,.011).rotation.z=-k*.22;
+   const brow=ell(head,dark,k*.088,.14,.171,.035,.009,.011);
+   brow.rotation.z=-k*.22;eyes[k<0?0:1].brow=brow;
   }
   ell(head,fur,-.021,.187,.118,.062,.094,.062,'rabbit-fringe').rotation.z=.47;
   smile(head,.244,-.078,.051);
@@ -185,6 +196,8 @@ export function makeLivingCrew(T,rounded,species){
   box(body,paper,-.23,cy-.02,td+.094,.125,.19,.015,'appraiser-pages').rotation.z=-.16;
   for(let i=0;i<4;i++)box(body,dark,-.23,cy+.04-i*.04,td+.105,.085,.008,.008,'appraiser-notes');
  }
+ const expression=makeExpression(T,root,eyes,lips,!['rabbit','raccoon','boar','red_panda'].includes(species));
+ expression();
  const turn=makeBodyTurn();
  const walk=makeFootwork(root,legs,{
   hip:p.hip,ankle:p.leg-.045,toe:.05,radius:.045,
@@ -202,10 +215,17 @@ export function makeLivingCrew(T,rounded,species){
  // highlight, instead of leaving bright dots over closed lids.
  const phase=p.headY*11+species.length,cycle=((t+phase)%4.71+4.71)%4.71;
  const shut=s.calm?0:Math.max(0,1-Math.abs(cycle-2.6)*10);
- for(const lid of eyes)lid.scale.y=1-.88*shut;
+ const mood=chefEmotion(s);
+ expression(mood,shut>.34);
+ if(species==='raccoon'){
+  // The dark mask needs a light crease when the lids close.
+  iris.color.set?.(mood==='joy'||mood==='taste'?'#e8b784':'#4f3023');
+  for(const {patch,k} of patches)patch.rotation.z=k*(mood==='sad'?-.44:mood==='cross'?.26:-.18);
+ }
+ const alert=mood==='sad'?-.66:mood==='cross'?-.29:mood==='eager'?.24:mood==='joy'?.39:0;
  for(const {ear,k,rest} of ears){
   const attention=s.calm?0:Math.max(0,Math.sin(t*1.56+phase+k))**12;
-  ear.rotation.z=rest+k*(attention*.166+(s.calm?0:.026*a))+.12*lead;
+  ear.rotation.z=rest+k*(attention*.166+(s.calm?0:.026*a)+alert*.58)+.12*lead;
   ear.rotation.x=s.calm?-.06:-.06-.089*attention+
    weight*(-.13+.135*Math.sin((floor?.phase??t*speed)-.8+k*.17));
  }

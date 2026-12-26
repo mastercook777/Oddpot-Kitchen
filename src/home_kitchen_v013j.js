@@ -1,4 +1,4 @@
-import {ldWeatherId,ldWeatherActive} from './restaurant_scene_v075.js?v=y4d-ld02d-nf09-hl4';
+import {ldWeatherId,ldWeatherActive} from './restaurant_scene_v075.js?v=y4d-ld02d-nf09-hl5';
 // Visual idle choreography only. Positions are normalized restaurant floor
 // coordinates; the real service actors take over as soon as a shift starts.
 export function homeKitchenActors(s,time,reducedMotion=false){

@@ -133,7 +133,7 @@ function liveEvidence(r){
  const weak=grades.slice().sort((a,b)=>a.grade-b.grade)[0];
  const over=texture.filter((x,i)=>x.p>(aromatic(drops[i])?(v==='POT'?.40:.36):(v==='POT'?.20:.17))).reduce((n,x)=>n+1-x.grade,0);
  const under=texture.reduce((n,x)=>n+1-x.grade,0)-over;
- const tips={coord:'食材一起烹制的时间偏短，风味还没有充分融合。',tech:!grades.length?'试着在烹饪过程中运用一种合适的技法。':weak?.early?'食材还没充分受热，技法或许可以稍晚一些。':weak?.late?'技法施展后还需要一点时间，让风味融入料理。':'技法的时机还有改善空间，留意锅中食材的状态。',heat:over>=under?'料理已经熟了，再早一些起锅或许会更鲜嫩。':'食材刚刚熟透，再稍微融合一下或许会更好。'};
+ const tips={coord:'食材一起烹制的时间偏短，风味还没有充分融合。',tech:!grades.length?'试着在烹饪过程中运用一种合适的技法。':weak?.early?'刚才动勺时食材还偏生，下次晚一点再试。':weak?.late?'技法施展后还需要一点时间，让风味融入料理。':'技法的时机还有改善空间，留意锅中食材的状态。',heat:over>=under?'料理已经熟了，再早一些起锅或许会更鲜嫩。':'食材刚刚熟透，再稍微融合一下或许会更好。'};
  return {coordination,tech,heat,tips};
 }
 function grillEvidence(r){

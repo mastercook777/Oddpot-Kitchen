@@ -1,10 +1,10 @@
 // Reference photography, not a new character model or a game state editor.
 import {roundedFactory} from './three_y1_models.js?v=y1';
-import {makeChefY2} from './three_y2b_chef.js?v=z2c12-nf04d4-hl4';
+import {makeChefY2} from './three_y2b_chef.js?v=z2c12-nf04d4-hl5';
 import {makeGuestFactory} from './three_y6_guests.js?v=y6';
 import {dinerIdentity} from './three_y6_life.js?v=y6';
 import {sharedThree} from './three_y6a_recovery.js?v=art21-r170';
-import {makeLivingCrew} from './three_ld01_crew.js?v=nf04d2-hl4';
+import {makeLivingCrew} from './three_ld01_crew.js?v=nf04d2-hl5';
 import {REGULAR_GUESTS,LD_CREW} from './engine.js?v=nf01-rpg';
 import {devMakeState} from './devtools_01.js?v=devtools01';
 

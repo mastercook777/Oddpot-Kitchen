@@ -1,4 +1,5 @@
-import {carving} from './three_artisan.js?v=hl4';
+import {carving} from './three_artisan.js?v=hl5';
+import {landmarkView} from './field_landmark.js?v=hl5';
 
 // Each site is built on the joined cover cells. Nothing is drawn across a
 // gap. All the masonry, timbers and copperwork share one static batch.
@@ -272,5 +273,97 @@ export function makeTrailLandmark(T,parent,field,sine){
   build(x,z,i===0,i);
  }
  const body=b.finish(parent,'trail-'+kind);body.castShadow=true;parts.push(body);
- return {kind,parts,update(t,reduced){if(wheel)wheel.rotation.z=reduced?0:t*.76;}};
+ return {kind,parts,update(t,reduced,signal){
+  const hit=signal?.phase==='loading'&&!reduced?Math.sin(signal.progress*Math.PI):0;
+  if(wheel)wheel.rotation.z=reduced?0:t*.76+hit*.47;
+  body.material.emissive.setRGB(hit*.16,hit*.078,hit*.023);
+ }};
+}
+
+// One floor layer and one spray batch per active landmark. World-space
+// coordinates stay aligned with the actual overlap disc under camera shake.
+export function makeLandmarkReaction(T,parent,sine){
+ const u={progress:{value:1},phase:{value:0},time:{value:0},mode:{value:0},
+  tint:{value:new T.Color()},ground:{value:new T.Color()},rim:{value:new T.Color()}};
+ const material=new T.ShaderMaterial({
+  uniforms:u,transparent:true,depthWrite:false,toneMapped:false,
+  vertexShader:'varying vec2 v; void main(){v=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader:`
+   varying vec2 v;
+   uniform float progress,phase,time,mode;
+   uniform vec3 tint,ground,rim;
+   void main(){
+    float r=length(v)*1.055;
+    if(r>1.035)discard;
+    float a=atan(v.x,v.y+.00001);
+    float turn=fract(a/6.2831853+1.);
+    float border=1.-smoothstep(.009,.03,abs(1.-r));
+    float arc=border*step(turn,progress);
+    float alpha=0.;
+    vec3 color=ground;
+    if(phase<.5){
+     float petal=smoothstep(.22,.43,-cos(a*4.));
+     alpha=border*petal*.94;
+     color=vec3(1.,.809,.36);
+    }else if(phase<1.5){
+     alpha=.065+border*.38+arc*.55;
+     color=mix(tint,vec3(1.,.781,.32),border);
+    }else{
+     // Rolled wave fronts, puffballs or lapping smoke in three regional hues.
+     float wave=sin(3.*a+time*.8)*.075+cos(a*5.-time*1.1)*.038;
+     float current=fract(2.4*r+wave-time*.53);
+     float glint=(1.-smoothstep(.006,.107,abs(current-.5)))*smoothstep(.11,.44,r);
+     float foam=sin(7.*v.y+time*.95+sin(6.*v.x))*sin(6.*v.x-time);
+     float band=smoothstep(.16,.87,r)*.56+.18*foam+.25;
+     if(mode>.5)glint*=.43;
+     vec3 pool=mix(ground,tint,clamp(band+glint*.5,0.,1.));
+     color=mix(pool,rim,max(arc,glint*.59));
+     alpha=.24+.16*band+glint*.22+border*.29+arc*.43;
+    }
+    gl_FragColor=vec4(color,min(.97,alpha)*(1.-smoothstep(1.01,1.035,r)));
+    #include <colorspace_fragment>
+   }`
+ });
+ const plane=new T.PlaneGeometry(2,2);plane.rotateX(-Math.PI/2);
+ const disk=new T.Mesh(plane,material);disk.renderOrder=-2;disk.visible=false;disk.name='landmark-arc';
+ const count=16,drop=new T.SphereGeometry(1,7,4);
+ const mist=new T.MeshBasicMaterial({transparent:true,opacity:.78,depthWrite:false,toneMapped:false});
+ const spray=new T.InstancedMesh(drop,mist,count),dummy=new T.Object3D(),color=new T.Color();
+ spray.name='landmark-spray';spray.frustumCulled=false;spray.visible=false;
+ parent.add(disk,spray);
+ let lastMode=null;
+ return {resources:[material,plane,drop,mist,spray],update(f,reduced){
+  const z=landmarkView(f);
+  disk.visible=!!z;spray.visible=!!z&&z.phase!=='ready'&&!reduced;
+  if(!z)return null;
+  const live=z.phase==='active',hot=z.mode==='ash',leaf=z.mode==='petal';
+  const r=z.radius||.631,t=reduced?0:f.elapsed;
+  disk.position.set(z.x,.06,z.y/sine);
+  disk.scale.set(r*1.055,1,r*1.055/sine);
+  u.time.value=t;u.progress.value=z.progress??1;
+  u.phase.value=z.phase==='ready'?0:live?2:1;
+  u.mode.value=hot?2:leaf?1:0;
+  u.ground.value.set(z.layer.ground);u.tint.value.set(z.layer.tint);u.rim.value.set(z.layer.edge);
+  if(!spray.visible)return z;
+  if(lastMode!==z.mode){
+   for(let i=0;i<count;i++)spray.setColorAt(i,color.set(i%3===0?z.layer.edge:z.layer.tint));
+   spray.instanceColor.needsUpdate=true;lastMode=z.mode;
+  }
+  mist.opacity=live&&hot?.39:.82;
+  for(let i=0;i<count;i++){
+   const a=i*2.39996+(live?t*.19:0);
+   const life=live?(t*.69+i*.382)%1:z.progress;
+   const k=Math.sin(life*Math.PI),radius=r*(.40+.53*life);
+   const x=z.x+radius*Math.cos(a),y=z.y+radius*Math.sin(a);
+   const size=(hot?.107:leaf?.049:.037)*(.22+.78*k);
+   const height=live?.094+k*(hot?.41:.24):.45*(1-life)+.098+(.42+.2*(i%3))*k;
+   dummy.position.set(live?x:z.contact.x*(1-life)+x*life,height,
+    (live?y:z.contact.y*(1-life)+y*life)/sine);
+   dummy.rotation.set(leaf?t*2+i:.43,a,t*.62+i);
+   dummy.scale.set(size*(leaf?2.05:1),size*(hot?1:leaf?.36:1.88),size);
+   dummy.updateMatrix();spray.setMatrixAt(i,dummy.matrix);
+  }
+  spray.instanceMatrix.needsUpdate=true;
+  return z;
+ }};
 }
