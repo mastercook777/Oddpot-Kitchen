@@ -197,6 +197,32 @@ export function drawFieldDeath(c,e){
   fieldFxEllipse(c,e.x+Math.cos(a)*(.12+p*.3),e.y-.10-p*.4+Math.sin(a)*.1,.035,.055,'#e4d8b4');}
  c.restore();
 }
+// The projected status is shared by WebGL and Canvas. Gold stars mark
+// the one vulnerable hit. An empty orbit fades during recovery.
+function drawHearthStars(c,stagger,y){
+ const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+ const ratio=fieldFxClamp(stagger.ttl/stagger.duration),phase=reduced?0:(1-ratio)*Math.PI*2.45;
+ c.save();c.translate(0,y);
+ c.globalAlpha=Math.min(1,ratio*5)*(stagger.open?1:.64);
+ c.lineWidth=3;c.strokeStyle='#623c27';
+ c.beginPath();c.ellipse(0,0,13,4,-.13,0,2*Math.PI);c.stroke();
+ c.strokeStyle=stagger.open?'#ffda63':'#fff1c0';c.lineWidth=1.3;c.stroke();
+ const after=stagger.open?0:fieldFxClamp((stagger.spark||0)/.28);
+ if(!stagger.open)c.globalAlpha*=after;
+ if(stagger.open||after>0)for(let i=0;i<3;i++){
+  const a=phase+i*Math.PI*2/3;
+  const retreat=after&&!reduced?1+(1-after)*.56:1;
+  c.save();c.translate(Math.cos(a)*13*retreat,(Math.sin(a)*4-Math.cos(a)*1.5)*retreat);
+  c.rotate(.18+Math.cos(a)*.28);c.beginPath();
+  for(let j=0;j<10;j++){
+   const u=j*Math.PI/5,r=j%2?2.7:5.2;
+   c.lineTo(Math.sin(u)*r,-Math.cos(u)*r);
+  }
+  c.closePath();c.lineWidth=2;c.lineJoin='round';c.strokeStyle='#7d4921';c.stroke();
+  c.fillStyle=i===0?'#fff4ae':'#ffc835';c.fill();c.restore();
+ }
+ c.restore();
+}
 // Indicators use screen pixels, so they do not shrink when the map expands.
 export function drawFieldActorIndicators(c,e,sc){
  if(e.hp<=0)return;
@@ -214,6 +240,7 @@ export function drawFieldActorIndicators(c,e,sc){
    c.beginPath();c.moveTo(x,barY+1);c.lineTo(x,barY+4);c.lineWidth=1;c.strokeStyle='#5d382d';c.stroke();
   }
  }
+ if(e.stagger?.ttl>0)drawHearthStars(c,e.stagger,barY-10);
  if(e.warning>0){
   const q=fieldFxClamp(1-e.warning/(e.windupTotal||.7));
   const y=barY-10;

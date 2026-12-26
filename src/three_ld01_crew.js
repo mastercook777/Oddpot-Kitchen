@@ -1,5 +1,6 @@
 // Living Days: species-specific bodies built on the existing service rig contract.
 // No gameplay state is changed here. Coordinates retain the original hand targets.
+import {makeBodyTurn} from './three_character_form.js?v=art27';
 export const LD_CREW_SPECIES=Object.freeze({helper:'raccoon',waiter:'rabbit',helper2:'boar'});
 export function ldCrewSpecies(state,kind){if(!state?.cb3Trial||state.activeWorld==='cloud'||!LD_CREW_SPECIES[kind])return null;const id=state.crew?.[kind]?.ldId;return ['raccoon','rabbit','boar','otter','mushroom','owl','red_panda','dwarf','deer'].includes(id)?id:LD_CREW_SPECIES[kind];}
 // Shoulder, torso, pelvis, head and limb proportions are species-specific,
@@ -18,14 +19,14 @@ export const LD_BODY=Object.freeze({
 export function makeLivingCrew(T,rounded,species){
  const appraiser=species==='appraiser';if(appraiser)species='owl';
  const root=new T.Group(),body=new T.Group();root.add(body);root.name=appraiser?'hearth-appraiser':'ld-crew-'+species;
- const palettes={raccoon:['#8e7e70','#42332b','#f0e0c6','#66734a'],rabbit:['#c6aa8e','#805e53','#fff0d8','#557b64'],boar:['#ba8454','#714637','#f3c99e','#a05538'],red_panda:['#b95c32','#332e2e','#fff0d6','#587c58'],otter:['#865b44','#513e36','#e7c5a0','#54818a'],mushroom:['#e6ccaa','#77494d','#fff2d2','#789260'],owl:['#806b52','#4c4038','#eedbc0','#4d6882'],dwarf:['#d9a77c','#7a432d','#e6c8a5','#965b39'],deer:['#b98f63','#614d3c','#ebd6b2','#65835b']};
+ const palettes={raccoon:['#a17a5a','#482b24','#fff2d5','#6b783a'],rabbit:['#e5ae70','#88543c','#fff1d2','#657740'],boar:['#ba8454','#714637','#f3c99e','#a05538'],red_panda:['#b95c32','#332e2e','#fff0d6','#587c58'],otter:['#865b44','#513e36','#e7c5a0','#54818a'],mushroom:['#e6ccaa','#77494d','#fff2d2','#789260'],owl:['#806b52','#4c4038','#eedbc0','#4d6882'],dwarf:['#d9a77c','#7a432d','#e6c8a5','#965b39'],deer:['#b98f63','#614d3c','#ebd6b2','#65835b']};
  const [furColor,darkColor,creamColor,coatColor]=palettes[species]||palettes.raccoon;
  const mat=color=>new T.MeshStandardMaterial({color,roughness:.83});
  const fur=mat(furColor),dark=mat(darkColor),cream=mat(creamColor),coat=mat(coatColor),ink=mat('#29282a'),gold=mat('#c8a567'),wood=mat('#79543c'),pink=mat('#b77871');
- const sphere=new T.SphereGeometry(1,20,14);
+ const sphere=new T.SphereGeometry(1,18,12),detail=new T.SphereGeometry(1,12,8);
  function group(p,x=0,y=0,z=0){const g=new T.Group();g.position.set(x,y,z);p.add(g);return g;}
  function mesh(p,g,m,x,y,z,name){const o=new T.Mesh(g,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;o.name=name||'';p.add(o);return o;}
- function ell(p,m,x,y,z,sx,sy,sz,name){const o=mesh(p,sphere,m,x,y,z,name);o.scale.set(sx,sy,sz);return o;}
+ function ell(p,m,x,y,z,sx,sy,sz,name){const o=mesh(p,Math.max(sx,sy,sz)>.119?sphere:detail,m,x,y,z,name);o.scale.set(sx,sy,sz);return o;}
  function box(p,m,x,y,z,w,h,d,name){return mesh(p,rounded(w,h,d,.04),m,x,y,z,name);}
  const p=LD_BODY[species]||LD_BODY.raccoon,[tw,th,td]=p.torso;
  const featured=species==='raccoon'||species==='boar',iris=featured?mat('#4f3023'):ink,stitch=featured?mat('#d6b78b'):cream;
@@ -33,38 +34,42 @@ export function makeLivingCrew(T,rounded,species){
  const cy=p.leg+th*.67,head=group(body,0,p.headY,0);
  // Rounded animal bodies, no squared human shoulder pads.
  ell(body,fur,0,cy,0,tw,th,td,'crew-torso');
- if(species==='rabbit'){ell(body,fur,0,p.leg+.06,-.04,.215,.16,.19,'rabbit-haunch');ell(body,cream,0,cy+.055,.115,.12,.18,.064,'rabbit-chest');}
+ if(species==='rabbit'){ell(body,fur,0,p.leg+.06,-.04,.221,.181,.196,'rabbit-haunch');ell(body,cream,0,cy+.055,.115,.133,.176,.062,'rabbit-chest');}
+ if(species==='rabbit'||species==='raccoon'){
+  ell(body,coat,0,cy-.105,0,tw*1.30,th*.64,td*1.24,'apron-hem');
+  for(const k of [-1,1])ell(body,gold,k*p.apron*.32,cy+th*.29,td*.86+.028,.023,.023,.011,'brass-button');
+ }
  if(species==='otter')ell(body,cream,0,cy+.015,td*.72,.145,.28,.07,'otter-throat');
  if(species==='red_panda')ell(body,dark,0,cy-.025,.05,tw*.94,th*.78,td*.90,'panda-dark-belly');
  if(species==='owl')ell(body,cream,0,cy,.14,.20,.255,.13,'owl-feather-bib');
  if(species==='boar'||species==='dwarf')ell(body,coat,0,cy+.035,0,tw*.99,th*.88,td*.98,'work-vest');
  // Aprons follow the body surface and stop short of the shoulder.
- ell(body,coat,0,cy-.045,td*.86,p.apron*.49,th*.67,.07,'apron');
- box(body,cream,0,cy-.09,td+.044,p.apron*.64,th*.28,.025,'apron-pocket');
+ ell(body,coat,0,cy-.045,td*.86,p.apron*.54,th*.69,.079,'apron');
+ box(body,cream,0,cy-.09,td+.057,p.apron*.65,th*.31,.026,'apron-pocket');
  for(const k of [-1,1]){
   const strap=ell(body,species==='boar'?dark:coat,k*p.apron*.32,cy+th*.48,td*.76,featured?.033:.023,th*.37,.025,'apron-strap');strap.rotation.z=k*.13;
   if(species==='boar')box(body,gold,k*p.apron*.32,cy+th*.22,td*.91,.057,.061,.021,'apron-buckle');
  }
  if(featured){
-  for(let i=0;i<7;i++)box(body,stitch,(i-3)*p.apron*.10,cy+th*.24,td*.92+.067,.017,.008,.007,'apron-stitch');
-  for(let i=0;i<5;i++)box(body,stitch,(i-2)*p.apron*.105,cy-.09-th*.13,td+.063,.014,.006,.006,'pocket-stitch');
+  for(let i=0;i<7;i++)box(body,stitch,(i-3)*p.apron*.10,cy+th*.24,td*.92+.050,.017,.008,.007,'apron-stitch');
+  for(let i=0;i<5;i++)box(body,stitch,(i-2)*p.apron*.105,cy-.09-th*.13,td+.074,.014,.006,.006,'pocket-stitch');
  }
  const legs=[],arms=[],elbows=[],grips=[];
  for(const k of [-1,1]){
   const leg=group(root,k*p.hip,p.leg,0);legs.push(leg);
-  ell(leg,['rabbit','otter','deer'].includes(species)?fur:dark,0,-p.leg*.43,0,p.legW,p.leg*.46,p.legW*1.08);
+  ell(leg,['rabbit','otter','deer'].includes(species)?fur:dark,0,-p.leg*.406,0,p.legW,p.leg*.518,p.legW*1.08);
   if(species==='rabbit')ell(leg,fur,0,-p.leg*.38,-.035,.106,.15,.125,'hind-leg');
   ell(leg,species==='rabbit'?cream:dark,0,-p.leg+.045,.05,p.legW*1.22,.045,species==='rabbit'?.16:species==='deer'?.08:p.legW*1.35,'paw');
   const arm=group(body,k*p.shoulder,p.shoulderY,0);arms.push(arm);
-  ell(arm,species==='red_panda'?dark:fur,0,-p.arm*.47,0,p.paw*.82,p.arm*.60,p.paw*.88,species==='owl'?'wing':'upper-limb');
+  ell(arm,species==='red_panda'?dark:fur,0,-p.arm*.47,0,p.paw*.94,p.arm*.675,p.paw*.94,species==='owl'?'wing':'upper-limb');
   if(species==='owl')ell(arm,dark,k*.02,-p.arm*.60,-.05,.085,.15,.06,'wing-feathers');
   const elbow=group(arm,0,-p.arm,0);elbows.push(elbow);
-  ell(elbow,species==='red_panda'?dark:fur,0,-p.fore*.40,0,p.paw*.78,p.fore*.60,p.paw*.80,'forelimb');
+  ell(elbow,species==='red_panda'?dark:fur,0,-p.fore*.42,0,p.paw*.90,p.fore*.645,p.paw*.91,'forelimb');
   const wrist=group(elbow,0,-p.fore,.015);grips.push(wrist);
   ell(wrist,species==='rabbit'?cream:dark,0,0,0,p.paw,p.paw*.96,p.paw*.89,'paw');
   if(featured){ell(wrist,dark,-k*p.paw*.65,.006,.018,p.paw*.42,p.paw*.59,p.paw*.48,'grip-thumb');if(species==='boar')ell(elbow,wood,0,-p.fore*.78,0,p.paw*.87,.028,p.paw*.85,'leather-cuff');}
  }
- const [hw,hh,hd]=p.head;
+ const [hw,hh,hd]=p.head,eyes=[],ears=[];
  ell(head,fur,0,0,0,hw,hh,hd,'species-head');
  for(const k of [-1,1]){
   if(species==='mushroom'||species==='owl'||species==='dwarf'){
@@ -74,26 +79,35 @@ export function makeLivingCrew(T,rounded,species){
    ell(head,fur,k*.26,.13,0,.13,.075,.065,'deer-ear').rotation.z=k*.4;
    const antler=group(head,k*.13,.21,-.04);antler.rotation.z=-k*.22;ell(antler,dark,0,.15,0,.035,.20,.039,'antler');ell(antler,dark,k*.065,.17,0,.035,.11,.034).rotation.z=-k*.65;ell(antler,coat,k*.08,.245,.015,.075,.036,.045,'antler-leaf');
   }else if(species==='rabbit'){
-   const ear=group(head,k*.10,.19,-.025);ear.rotation.z=-k*.10;ell(ear,fur,0,.225,0,.067,.31,.060,'rabbit-ear');ell(ear,pink,0,.225,.049,.039,.24,.021);
+   const ear=group(head,k*.10,.186,-.025);
+   ears.push({ear,k,rest:-k*(k<0?.31:.164)});
+   ell(ear,fur,0,.225,0,.095,.29,.069,'rabbit-ear');
+   ell(ear,pink,0,.235,.051,.065,.226,.024);
+   ell(ear,cream,k*.019,.103,.05,.031,.088,.031).rotation.z=-k*.32;
   }else if(species==='boar'){
    const ear=ell(head,fur,k*.25,.19,-.01,.115,.155,.07,'boar-ear');ear.rotation.z=-k*.46;ell(head,pink,k*.25,.19,.045,.058,.095,.025);
   }else if(species==='otter'){
    ell(head,fur,k*.205,.11,-.045,.060,.065,.053,'otter-ear');ell(head,dark,k*.205,.11,.003,.033,.037,.02);
    ell(head,cream,k*.085,-.07,.197,.115,.11,.085,'otter-muzzle');
   }else{
-   ell(head,dark,k*.235,.19,-.025,.103,.105,.085,'round-ear');ell(head,cream,k*.235,.19,.046,.066,.067,.025);
+   const ear=group(head,k*.205,.139,-.025);
+   ears.push({ear,k,rest:-k*.48});
+   ell(ear,dark,0,.039,0,.101,.138,.085,'round-ear');
+   ell(ear,cream,0,.044,.071,.066,.087,.025);
    ell(head,cream,k*.15,-.06,.17,.132,.10,.093,'cheek-mark');
    if(species==='raccoon'){
     ell(head,cream,k*.135,.074,.186,.139,.096,.064,'cream-brow').rotation.z=-k*.18;
-    ell(head,dark,k*.135,.025,.210,.122,.084,.054,'eye-mask').rotation.z=-k*.23;
+    ell(head,dark,k*.135,.025,.210,.137,.086,.061,'eye-mask').rotation.z=-k*.23;
    }
    else ell(head,cream,k*.14,.115,.177,.094,.058,.047,'white-brow');
   }
-  const ex=species==='raccoon'?.115:hw*.42,ez=species==='raccoon'?.268:species==='boar'?.277:hd*.94,ey=species==='rabbit'?.058:featured?.047:.035;
-  const ew=featured?.032:.027,eh=featured?.050:.041;
-  ell(head,featured?iris:ink,k*ex,ey,ez,ew,eh,.020,'eye');
-  if(featured)ell(head,ink,k*ex,ey+.009,ez+.014,ew*.72,eh*.73,.012,'pupil');
-  ell(head,cream,k*ex-.009,ey+.018,ez+(featured?.025:.016),.009,.011,.005,'eye-glint');
+  const ex=species==='raccoon'?.10:hw*.42,ez=species==='raccoon'?.268:species==='boar'?.277:species==='rabbit'?.212:hd*.94,ey=species==='rabbit'?.027:featured?.047:.035;
+  const ew=featured||species==='rabbit'?.035:.027,eh=featured||species==='rabbit'?.054:.041;
+  const lid=group(head,k*ex,ey,ez);
+  eyes.push(lid);
+  ell(lid,featured?iris:ink,0,0,0,ew,eh,.020,'eye');
+  if(featured)ell(lid,ink,0,.009,.014,ew*.72,eh*.73,.012,'pupil');
+  ell(lid,cream,-.009,.018,featured?.025:.016,.009,.011,.005,'eye-glint');
   if(species==='boar')ell(head,dark,k*ex,ey+.078,ez-.027,.057,.019,.023,'brow').rotation.z=k*.24;
  }
  if(species==='mushroom'){
@@ -116,13 +130,21 @@ export function makeLivingCrew(T,rounded,species){
   ell(head,mane,-.040,.165,.226,.071,.110,.046,'front-mane').rotation.z=-.38;
   ell(head,mane,0,-.224,.166,.095,.048,.052,'chin-tuft');
  }else if(species==='rabbit'){
-  for(const k of [-1,1])ell(head,cream,k*.063,-.09,.176,.083,.086,.071,'rabbit-cheek');
-  ell(head,pink,0,-.045,.25,.034,.023,.021,'rabbit-nose');box(head,cream,0,-.14,.24,.042,.045,.015,'rabbit-incisors');
+  for(const k of [-1,1]){
+   ell(head,cream,k*.088,.027,.156,.075,.117,.055,'rabbit-eye-mark');
+   ell(head,cream,k*.088,-.089,.147,.144,.128,.097,'rabbit-cheek');
+   ell(head,pink,k*.145,-.067,.236,.034,.017,.008,'blush').rotation.y=k*.42;
+   ell(head,cream,k*.044,-.068,.216,.058,.045,.036);
+   ell(head,dark,k*.088,.14,.171,.035,.009,.011).rotation.z=-k*.22;
+  }
+  ell(head,fur,-.021,.187,.118,.062,.094,.062,'rabbit-fringe').rotation.z=.47;
+  smile(head,.244,-.078,.051);
+  ell(head,pink,0,-.045,.25,.034,.023,.021,'rabbit-nose');box(head,cream,0,-.115,.238,.043,.045,.017,'rabbit-incisors');
  }else if(species==='otter'){
   ell(head,dark,0,-.035,.277,.064,.034,.030,'otter-nose');
   for(const k of [-1,1])for(let i=0;i<3;i++){ell(head,dark,k*(.065+i*.024),-.065-i%2*.028,.278-i*.008,.008,.008,.006,'whisker-dot');const whisker=ell(head,cream,k*.16,-.105+i*.027,.24,.095,.007,.008,'whisker');whisker.rotation.z=k*(i-1)*.15;}
  }else if(species==='raccoon'){
-  ell(head,cream,0,-.100,.225,.145,.098,.105,'raccoon-tapered-snout');
+  ell(head,cream,0,-.096,.225,.182,.100,.105,'raccoon-tapered-snout');
   ell(head,ink,0,-.040,.333,.043,.029,.027,'nose');
   smile(head,.334,-.117,.055);
   ell(head,cream,-.025,.163,.168,.065,.055,.045,'forehead-tuft').rotation.z=-.43;
@@ -163,11 +185,21 @@ export function makeLivingCrew(T,rounded,species){
   box(body,paper,-.23,cy-.02,td+.094,.125,.19,.015,'appraiser-pages').rotation.z=-.16;
   for(let i=0;i<4;i++)box(body,dark,-.23,cy+.04-i*.04,td+.105,.085,.008,.008,'appraiser-notes');
  }
- let heading=0;
+ const turn=makeBodyTurn();
  return {root,rig:{body,head,arms,elbows,grips,ldProfile:p},update(t,s){
- const aim={front:0,right:Math.PI/2,back:Math.PI,left:-Math.PI/2}[s.facing]??0;
- heading+=Math.atan2(Math.sin(aim-heading),Math.cos(aim-heading))*.18;root.rotation.y=heading;
+ root.rotation.y=turn(t,s);
+
  const [speed,bob,swing,lean]=p.gait,gait=species==='boar'?s.gait:null,a=s.moving?(gait?Math.sin(gait.phase)*gait.amplitude:Math.sin(t*speed)):0;
+ // Ear drag trails the hop. Blink the whole eye, including pupil and
+ // highlight, instead of leaving bright dots over closed lids.
+ const phase=p.headY*11+species.length,cycle=((t+phase)%4.71+4.71)%4.71;
+ const shut=s.calm?0:Math.max(0,1-Math.abs(cycle-2.6)*10);
+ for(const lid of eyes)lid.scale.y=1-.88*shut;
+ for(const {ear,k,rest} of ears){
+  const attention=s.calm?0:Math.max(0,Math.sin(t*1.56+phase+k))**12;
+  ear.rotation.z=rest+k*(attention*.166+.026*a);
+  ear.rotation.x=s.moving?-.19+.135*Math.sin(t*speed-.8+k*.17):-.06-.089*attention;
+ }
  const hop=s.moving?Math.abs(a)*(gait?.020:bob):Math.sin(t*2.1)*.006;if(gait)body.rotation.y=0;
  body.position.y=hop;body.rotation.z=a*(species==='otter'?.065:.025);body.rotation.x=s.moving?lean:0;
  head.rotation.z=-a*.025;head.rotation.x=s.working?.10:0;tail.rotation.y=Math.sin(t*(s.moving?speed*.5:2))*(species==='red_panda'?.26:.12);

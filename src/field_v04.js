@@ -1,15 +1,15 @@
 import {beginFieldHit,stepFieldHit,queueFieldImpact} from './field_hit_response_v011h.js?v=0.12.0-alpha.1';
-import {createEcologyEnemies,ecologyEngagedEnemies,stepEcologyEnemy} from './field_ecology_v011b2.js?v=hl2';
-import {stepMiniBoss,stepBossZones} from './field_bosses_v011g.js?v=hl2';
+import {createEcologyEnemies,ecologyEngagedEnemies,stepEcologyEnemy} from './field_ecology_v011b2.js?v=hl3';
+import {stepMiniBoss,stepBossZones} from './field_bosses_v011g.js?v=hl3';
 // v0.4 real-time forest encounter. The underlying kitchen inventory remains
 // governed by engine.settleField; this file only mutates the expedition bag.
 import {ING} from './data.js?v=0.15.0-alpha.3';
 import {steamPulseStats,steamPulseTargets,startSteamMist,steamMistContains,stepSteamMist,STEAM_COMBAT} from './field_steam_v015e.js?v=0.15.0-alpha.5';
 import {fieldHarvestTargetSuffix} from './field_target_v012f.js?v=0.13.0-alpha.9';
 import {meleeProfile,meleeAttackWouldHit} from './field_combat_feedback_v084.js?v=0.8.4';
-import {clamp, rand, settleField,addFieldBag,resolveSpecialFieldEvent,nfBoarSpawn,nfBoarContact,nfBoarRescuePending} from './engine.js?v=hl2';
-import {hazardPhase,fieldTilePath,hearthCoverStop} from './field_rules_v011a.js?v=hl2';
-import {fieldEnemySpawnCandidates} from './field_world_v011b1.js?v=hl2';
+import {clamp, rand, settleField,addFieldBag,resolveSpecialFieldEvent,nfBoarSpawn,nfBoarContact,nfBoarRescuePending} from './engine.js?v=hl3';
+import {hazardPhase,fieldTilePath,hearthCoverStop} from './field_rules_v011a.js?v=hl3';
+import {fieldEnemySpawnCandidates} from './field_world_v011b1.js?v=hl3';
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 export const FORK_FLAME={range:2.7,halfAngle:35*Math.PI/180,damage:2};
 export function inForkFlameCone(origin,facing,point,level=1){
@@ -29,6 +29,7 @@ export function startActionField(s){
  const profile=f.biome||{},mix=profile.enemyMix||[f.region==='spring'?'pepper':'chicken'];
  if(s.cb3Trial&&profile.hearthCover&&!f.legacyField){
   f.hearthStep={trail:[],readyAt:0,steps:0};
+  if(f.region!=='cloud')f.hearthStep.borrowRush=true;
   f.actionMessage='主厨：跟红针，借掩体，擦身回气';f.actionMessageTTL=5;
  }else delete f.hearthStep;
  const risk=/risk/.test(f.route),wave=f.segmentIndex||1;
@@ -89,11 +90,23 @@ function blocked(f,p,r=.20){return p.x<r||p.y<r||p.x>f.worldW-r||p.y>f.worldH-r|
 export function addBag(f,id,n){return addFieldBag(f,id,n)}
 function damageEnemy(s,e,amount=1,kind='wok',origin=s.field.pos){
  const f=s.field;if(!e||e.hp<=0)return false;
+ const exploit=f.hearthStep?.borrowRush&&e.stagger?.open&&origin!==f.companion&&origin!==f.nfRescue;
+ if(exploit){amount++;e.stagger.open=false;e.stagger.spark=.28;}
  e.hp=Math.max(0,e.hp-amount);e.hurtFx=.36;
  beginFieldHit(f,e,kind,origin);
- f.popFx??=[];f.popFx.push({x:e.x,y:e.y,text:'-'+amount,ttl:.72,color:'#ffeab4'});
+ // A regular hit may recoil the model, never move a committed lane off
+ // its telegraph. A wok special still interrupts the rush and shoves.
+ if(e.ecologyAttack?.heading&&kind!=='wok_skill')e.hitResponse.distance=0;
+ if(exploit){
+  f.combatJolt=Math.max(f.combatJolt||0,.09);
+  if(f.actionMessage?.endsWith('趁冒星追击')&&!f.enemies.some(o=>o.stagger?.open)){
+   pushMsg(f,'冒星追击！额外伤害 +1');f.actionMessageTTL=.88;
+  }
+  queueFieldImpact(f,{kind:'burst',x:e.x,y:e.y,radius:.62,ttl:.24,duration:.24,color:'#ffcf63'});
+ }
+ f.popFx??=[];f.popFx.push({x:e.x,y:e.y,text:(exploit?'破绽 -':'-')+amount,ttl:.72,color:exploit?'#ffec87':'#ffeab4',...(exploit?{critical:true}:{})});
  if(e.hp>0||e.lootDropped)return true;
- e.lootDropped=true;e.deathFx=.45;
+ e.lootDropped=true;e.deathFx=.45;delete e.stagger;
  e.ecologyAttack=null;e.ecologyRush=null;e.warning=0;
  if(e.isBoss){
   e.rush=null;e.bossAttack=null;e.warning=0;
@@ -421,6 +434,58 @@ function offerHearthStep(f,source,wouldHit){
  h.pending={x:last.x,y:last.y};
  return true;
 }
+// A committed bull runs past the position it saw, so the player can leave
+// a rock or a second animal in the lane. Use the normal body radius; map
+// edges and empty lane endpoints do not count as physical cover.
+function lockHearthRush(f,e){
+ const origin={...e.attackOrigin},dx=e.aim.x-origin.x,dy=e.aim.y-origin.y,length=Math.hypot(dx,dy);
+ if(length<.001)return null;
+ const attack={origin,end:{...origin},heading:{x:dx/length,y:dy/length}};
+ // A sporeling backs away to about 1.65 cells. Include the length of
+ // that retreat, less the two actors' footprints, before locking aim.
+ const distance=e.art16Leader?3.42:3.06,steps=Math.ceil(distance/.06);
+ for(let i=1;i<=steps;i++){
+  const travel=distance*i/steps;
+  const p={x:origin.x+attack.heading.x*travel,y:origin.y+attack.heading.y*travel};
+  if(blocked(f,p,.18)){
+   attack.wall=p.x>=.18&&p.y>=.18&&p.x<=f.worldW-.18&&p.y<=f.worldH-.18;
+   break;
+  }
+  attack.end=p;
+ }
+ if(!f.hearthStep.warned){
+  f.hearthStep.warned=true;
+  pushMsg(f,'侧身闪！让牛撞树或撞怪');
+  f.actionMessageTTL=e.warning+dist(attack.origin,attack.end)/3.2;
+ }
+ return attack;
+}
+
+function stunHearthEnemy(e,heading){
+ const duration=1.35;
+ e.stagger={...heading,duration,ttl:duration,open:true};
+ e.warning=0;e.ecologyRush=null;e.ecologyAttack=null;e.attackOrigin=null;e.strikeFx=null;
+ e.moving=false;delete e.hearthSpit;e.cooldown=Math.max(e.cooldown||0,duration+.35);
+}
+function rushHearthImpact(f,e,atEnd){
+ const a=e.ecologyAttack,run=e.ecologyRush;
+ if(!a?.heading||run.touched||f.finished||dist(e,a.origin)<.42)return;
+ // Only the first actual body in the path intercepts the charge. A boss
+ // cannot be interrupted, and another bull cannot chain new stuns.
+ const {x,y}=a.heading;
+ const other=f.enemies.find(o=>o!==e&&o.hp>0&&!o.isBoss&&o.kind!=='boar'&&
+  o.brainVersion==='0.11-B2'&&!o.stagger&&(o.x-e.x)*x+(o.y-e.y)*y>=0&&
+  dist(e,o)<.72&&clearLineOfFire(f,e,o));
+ if(!other&&!(atEnd&&a.wall))return;
+ stunHearthEnemy(e,a.heading);
+ if(other)stunHearthEnemy(other,{x:-x,y:-y});
+ const stamp={x:e.x+x*.26,y:e.y+y*.26,dx:-x,dy:-y};
+ queueFieldImpact(f,{...stamp,kind:'contact',strong:true,ttl:.32,duration:.32,color:'#ffca5b'});
+ f.combatJolt=Math.max(f.combatJolt||0,.09);
+ pushMsg(f,other?'撞成一团！趁冒星追击':'撞晕了！趁冒星追击');
+ f.actionMessageTTL=e.stagger.duration;
+}
+
 function resolveHearthStep(f){
  const h=f.hearthStep;
  if(!h?.pending)return;
@@ -432,7 +497,8 @@ function resolveHearthStep(f){
  h.readyAt=f.elapsed+1.4;h.trail.length=0;
  const refund=Math.min(1,f.skillCd);
  f.skillCd-=refund;
- const text=!refund?'擦身！':!f.skillCd?'擦身 · 技能就绪':'擦身 · 回气 1 秒';
+ if(h.borrowRush)f.attackCd=Math.min(f.attackCd,.12);
+ const text=!refund?(h.borrowRush?'擦身 · 快攻':'擦身！'):!f.skillCd?'擦身 · 技能就绪':'擦身 · 回气 1 秒';
  f.popFx.push({x:f.pos.x,y:f.pos.y-.49,text,ttl:.88,color:'#aeffdf'});
 }
 function stepHostileShots(s,dt){
@@ -498,7 +564,10 @@ export function stepActionField(s,axisX,axisY,dt){
  traceHearthStep(f,beforeMove,dt);
  consumeFieldSkill(s);
  const engaged=ecologyEngagedEnemies(f);
- const enemyActions={blocked,hurt:(amount,source,attacker)=>hurt(s,amount,source,attacker),
+ const enemyActions={blocked,
+  lockRush:f.hearthStep?.borrowRush?e=>lockHearthRush(f,e):null,
+  rushImpact:f.hearthStep?.borrowRush?(e,end)=>rushHearthImpact(f,e,end):null,
+  hurt:(amount,source,attacker)=>hurt(s,amount,source,attacker),
   nearMiss:f.hearthStep?(e,wouldHit)=>offerHearthStep(f,e,wouldHit):null};
  if(!f.art16LeaderSeen&&f.enemies.some(e=>e.art16Leader&&engaged.has(e.id))){f.art16LeaderSeen=true;pushMsg(f,'主厨：是领地头领！注意它的攻击预警。');}
  let event=null;
@@ -507,6 +576,13 @@ export function stepActionField(s,axisX,axisY,dt){
   if(e.hp<=0)continue;
   e.cooldown-=dt;e.slowTime=Math.max(0,(e.slowTime||0)-dt);
   if(steamMistContains(f.steamMist,e))e.slowTime=Math.max(e.slowTime||0,STEAM_COMBAT.mistSlowTick);
+  if(e.hearthSpit&&(e.hearthSpit.ttl-=dt)<=0)delete e.hearthSpit;
+  if(e.stagger){
+   e.stagger.ttl-=dt;
+   if(e.stagger.spark>0)e.stagger.spark=Math.max(0,e.stagger.spark-dt);
+   if(e.stagger.ttl>0){e.moving=false;continue;}
+   delete e.stagger;
+  }
   if(aiDt<=0){e.moving=false;continue;}
   if(e.isBoss){stepMiniBoss(f,e,aiDt,enemyActions);continue;}
   if(e.brainVersion==='0.11-B2'){stepEcologyEnemy(f,e,aiDt,engaged.has(e.id),enemyActions);continue;}

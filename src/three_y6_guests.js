@@ -1,7 +1,8 @@
 // Y6: species-specific silhouettes, anatomy and state-driven gestures.
 // All geometry is shared by guest instances where possible; no simulation writes.
+import {profile} from './three_character_form.js?v=art27';
 import {guestLife} from './three_y6_life.js?v=y6';
-import {solveArm} from './three_y3d_pose.js?v=y5c3-hl2';
+import {solveArm} from './three_y3d_pose.js?v=y5c3-hl3';
 
 // Triggered by service timestamps, never by the wall clock. A seated guest
 // greets the host with the free hand, then settles back into the meal.
@@ -19,7 +20,7 @@ export function hearthGuestGesture(order,t,life,calm=false){
  return {tea,served,delight,chew,tilt,hot};
 }
 export function makeGuestFactory(T,rounded){
- const sphere=new T.SphereGeometry(1,16,12),cone=new T.ConeGeometry(1,1,12),cyl=new T.CylinderGeometry(1,1,1,16),torus=new T.TorusGeometry(1,.12,8,24);
+ const sphere=new T.SphereGeometry(1,16,12),small=new T.SphereGeometry(1,12,7),cyl=new T.CylinderGeometry(1,1,1,16),torus=new T.TorusGeometry(1,.12,8,24);
  // A double-sided faceted star replaces the travel-cap button at the same draw cost.
  const star=new T.BufferGeometry(),starVertices=[0,0,.30,0,0,-.30],starFaces=[];
  for(let i=0;i<10;i++){
@@ -30,18 +31,53 @@ export function makeGuestFactory(T,rounded){
  star.setAttribute('position',new T.Float32BufferAttribute(starVertices,3));
  star.setIndex(starFaces);star.computeVertexNormals();
  const mat=(c,extra={})=>new T.MeshStandardMaterial({color:c,roughness:.79,...extra});
- const skin=mat('#e6b38d'),warm=mat('#ad7454'),cream=mat('#f2dbad'),ink=mat('#292830'),bronze=mat('#c89957',{metalness:.38}),iron=mat('#627981',{metalness:.43}),leather=mat('#634838'),bark=mat('#97724a'),leaf=mat('#7ca654'),mint=mat('#b2e2c5'),white=mat('#f7f2dc'),blue=mat('#46698b'),violet=mat('#897ba8'),ghost=mat('#b7c7d3',{transparent:true,opacity:.86,depthWrite:false}),ghostDark=mat('#70849c'),slime=mat('#5eaa91',{roughness:.28,metalness:.05}),slimeLight=mat('#b4e8b5',{roughness:.32}),slimeDark=mat('#3a746c');
+ const blush=mat('#e88858'),skin=mat('#fac293'),warm=mat('#ad7454'),cream=mat('#f2dbad'),ink=mat('#292830'),bronze=mat('#c89957',{metalness:.38}),iron=mat('#627981',{metalness:.43}),leather=mat('#634838'),bark=mat('#97724a'),leaf=mat('#7ca654'),mint=mat('#b2e2c5'),white=mat('#f7f2dc'),blue=mat('#46698b'),violet=mat('#897ba8'),ghost=mat('#b7c7d3',{transparent:true,opacity:.86,depthWrite:false}),ghostDark=mat('#70849c'),slime=mat('#5eaa91',{roughness:.28,metalness:.05}),slimeLight=mat('#b4e8b5',{roughness:.32}),slimeDark=mat('#3a746c');
  const coats={gardener:['#718c4f','#8b9c5a','#66865a','#8b9869'],adventurer:['#55656c','#856448','#526c66','#7b5751'],family:['#b95e4b','#c78259','#aa7776','#c19b64'],stargazer:['#344d69','#56607e','#665879','#38626b']};
  const cloth=Object.fromEntries(Object.entries(coats).map(([k,cs])=>[k,cs.map(c=>mat(c))]));
- const beardMats=['#7b5037','#b48758','#64514a','#c9b7a1'].map(c=>mat(c));
- const capMats=['#b45c47','#bb8b5e','#9a6f9b','#c79357'].map(c=>mat(c));
+ const beardMats=['#925435','#c88344','#79472f','#dbc3a1'].map(c=>mat(c));
+ const capMats=['#cb4833','#e0803d','#a75971','#d69234'].map(c=>mat(c));
  const group=(p,x=0,y=0,z=0)=>{const g=new T.Group();g.position.set(x,y,z);p?.add(g);return g;};
  function mesh(p,g,m,x,y,z,sx=1,sy=1,sz=1){const o=new T.Mesh(g,m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=true;o.receiveShadow=true;p.add(o);return o;}
- const ball=(p,m,x,y,z,a,b,c)=>mesh(p,sphere,m,x,y,z,a,b,c);
+ const ball=(p,m,x,y,z,a,b,c)=>mesh(p,Math.max(a,b,c)<.17?small:sphere,m,x,y,z,a,b,c);
  const box=(p,m,x,y,z,w,h,d)=>mesh(p,rounded(w,h,d,.022),m,x,y,z);
  const cylinder=(p,m,x,y,z,r,h)=>mesh(p,cyl,m,x,y,z,r,h,r);
  const ring=(p,m,x,y,z,r)=>mesh(p,torus,m,x,y,z,r,r,r);
  function branch(p,m,a,b,r){const u=new T.Vector3(...a),v=new T.Vector3(...b),delta=v.clone().sub(u),o=cylinder(p,m,0,0,0,r,delta.length());o.position.copy(u.add(v).multiplyScalar(.5));o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),delta.normalize());return o;}
+ // Reuse these species-specific surfaces across the diner pool.
+ const helmet=profile(T,[[.082,0],[.082,.289,.257],[.099,.319,.283],[.14,.32,.282],
+  [.20,.301,.268],[.259,.261,.232],[.325,.18,.169],[.358,.105,.096],[.366,0]],24);
+ const ivory=profile(T,[[-.04,.063],[.025,.081,.074,.06],[.09,.069,.062,.12],[.151,.046,.041,.148],[.224,0,0,.167]],14);
+ const braid=profile(T,[[-.195,0,0,-.02],[-.148,.063,.053,.011],[-.103,.069,.068,.022],
+  [-.036,.107,.081,.021],[.018,.101,.084,0],[.083,.071,.067,-.032],[.109,0,0,-.057]],14);
+ const wizardHat=profile(T,[[.09,0],[.085,.282,.259],[.098,.334,.32],[.141,.357,.315],
+  [.164,.262,.24],[.257,.201,.205,-.018],[.38,.132,.137,-.056],[.448,.09,.102,-.054],
+  [.51,.047,.055,-.009],[.531,0,0,.066]],24,(p,c,j,a)=>{
+   if(j>0&&j<=4)p.y+=.03*Math.sin(a*2+.38);
+  });
+ const capRim=profile(T,[[-.070,0],[-.049,.278,.242],[-.021,.365,.33],
+  [.009,.39,.356],[.04,.359,.33],[.03,0]],32);
+ const capSkin=profile(T,Array.from({length:11},(_,j)=>{
+  const a=j*Math.PI/20;
+  return [.012+.264*Math.sin(a),.394*Math.cos(a),.36*Math.cos(a)];
+ }),32);
+ const capDots=new T.BufferGeometry(),dots=[],dotIdx=[];
+ for(const [u,v,r] of [[0,-.21,.24],[.08,.86,.128],[.68,.46,.141],[-.54,.59,.163],
+  [-.8,-.06,.117],[.76,-.20,.122],[-.43,-.68,.13],[.4,-.71,.139]]){
+  const anchor=dots.length/3,steps=16;
+  // Concentric loops follow the cap. A single flat fan would cut through
+  // the mushroom on its steep flanks, especially near the brim.
+  for(let j=0;j<=4;j++)for(let i=0;i<steps;i++){
+   const a=i*Math.PI/8,x=u+r*j*.25*Math.sin(a),z=v+r*j*.25*Math.cos(a);
+   dots.push(x*.394,.0145+.264*Math.sqrt(Math.max(0,1-x*x-z*z)),z*.36);
+   if(j){
+    const prev=anchor+(j-1)*steps+i,next=anchor+(j-1)*steps+(i+1)%steps;
+    dotIdx.push(prev,prev+steps,next+steps);
+    if(j>1)dotIdx.push(prev,next+steps,next);
+   }
+  }
+ }
+ capDots.setAttribute('position',new T.Float32BufferAttribute(dots,3));
+ capDots.setIndex(dotIdx);capDots.computeVertexNormals();
  const armLength=.21,foreLength=.20;
  function aimArm(arm,target,tipTarget=null){const s=arm.shoulder.position.toArray(),q=solveArm(s,target,[arm.sign,-.35,-.30],armLength,foreLength),v=a=>new T.Vector3(...a),upper=v(q.elbow).sub(v(s)).normalize(),lower=v(q.hand).sub(v(q.elbow)).normalize();
   arm.shoulder.quaternion.setFromUnitVectors(new T.Vector3(0,-1,0),upper);arm.elbow.quaternion.setFromUnitVectors(new T.Vector3(0,-1,0),lower.applyQuaternion(arm.shoulder.quaternion.clone().invert()));
@@ -54,39 +90,92 @@ export function makeGuestFactory(T,rounded){
   const isSlime=kind==='regular',isGhost=kind==='critic',isDwarf=kind==='adventurer',isFamily=kind==='family',isDeer=kind==='gardener';
   const outfit=cloth[kind]?.[0]||violet;
   function accent(o,kind='cloth'){accents.push({o,kind});return o;}
-  function face(p,y,z,span=.10){for(const k of [-1,1]){const eye=ball(p,ink,k*span,y,z,.032,.047,.018);eyes.push(eye);ball(p,white,k*span-.009,y+.012,z+.014,.009,.012,.006);ball(p,warm,k*(span+.06),y-.075,z-.011,.037,.019,.012);}special.mouth=ball(p,ink,0,y-.115,z+.003,.043,.016,.012);}
+  // Follow the actual head surface instead of floating a flat face in front.
+  function face(p,y,span=.10){
+   const [rx,ry,rz,z0]=isSlime?[.43,.36,.39,0]:isGhost?[.26,.26,.24,0]:isDwarf?[.285,.22,.24,.025]:[.245,.245,.24,.025];
+   const curve=(x,h)=>z0+rz*Math.sqrt(Math.max(0,1-(x/rx)**2-(h/ry)**2));
+   for(const k of [-1,1]){
+    const x=k*span,z=curve(x,y);
+    const eye=ball(p,ink,x,y,z,.035,.050,.016);
+    eye.rotation.y=k*.36;
+    const glint=ball(p,white,x-.008,y+.015,z+.012+k*.003,.009,.011,.006);
+    eye.name='guest-eye';glint.name='guest-eye-glint';
+    eyes.push({eye,glint,k});
+    if(!isDwarf&&!isDeer){
+     const cx=k*(span+.059),cy=y-.064;
+     const red=ball(p,blush,cx,cy,curve(cx,cy),.041,.018,.007);
+     red.rotation.y=k*(isSlime?.47:.71);
+    }
+   }
+   if(!isDwarf&&!isDeer){
+    const my=isSlime?-.041:y-.103;
+    special.mouth=ball(p,ink,0,my,curve(0,my)+.003,.032,.019,.011);
+   }
+  }
   if(isSlime){
    head.position.set(0,.34,0);
-   special.blob=ball(body,slime,0,.34,0,.43,.36,.39);ball(body,slimeDark,0,.13,0,.37,.12,.34);ball(body,slimeLight,-.19,.52,.18,.13,.045,.05);ball(body,slimeLight,.15,.46,-.16,.07,.036,.05);
-   face(head,.09,.354,.125);special.mouth.position.y=-.04;mouth=[0,.30,.36];for(const k of [-1,1])special['pseudopod'+k]=ball(body,slime,k*.30,.22,.11,.14,.12,.15);
+   special.blob=ball(body,slime,0,.35,0,.43,.36,.39);
+   ball(body,slimeDark,0,.14,0,.358,.118,.333);
+   const gleam=ball(body,slimeLight,-.176,.604,.21,.081,.022,.041);
+   gleam.rotation.set(.58,.2,.54);
+   ball(body,white,-.266,.517,.234,.029,.032,.022);
+   ball(body,slimeLight,.094,.681,-.037,.071,.019,.044).rotation.z=-.24;
+
+   face(head,.09,.125);mouth=[0,.30,.36];for(const k of [-1,1])special['pseudopod'+k]=ball(body,slime,k*.30,.22,.11,.14,.12,.15);
   }else if(isGhost){
    baseHeadY=.87;head.position.y=baseHeadY;skinMat=ghost;shoulderY=.59;shoulderX=.23;mouth=[0,.77,.25];
    const robe=new T.LatheGeometry([[0,0],[.10,.035],[.23,.12],[.32,.28],[.29,.53],[.19,.70],[0,.75]].map(a=>new T.Vector2(...a)),24);
    mesh(body,robe,ghostDark,0,.08,0);special.tail=group(body,0,.14,-.04);for(let j=0;j<3;j++){const o=ball(special.tail,ghostDark,(j-1)*.14,.03-j%2*.055,-.05,.13,.18,.12);o.rotation.z=(j-1)*.28;}
-   ball(head,ghost,0,0,0,.26,.26,.24);face(head,.015,.229);box(head,ghostDark,0,.13,.211,.29,.055,.052);
+   ball(head,ghost,0,0,0,.26,.26,.24);face(head,.015);
+   for(const k of [-1,1])ball(head,ghostDark,k*.104,.109,.204,.056,.013,.015).rotation.z=k*.23;
    for(const k of [-1,1])ring(head,bronze,k*.107,.02,.255,.077);box(head,bronze,0,.02,.264,.06,.018,.02);
-   const collar=ring(body,bronze,0,.67,.03,.20);collar.rotation.x=Math.PI/2;special.book=group(body,.20,.41,-.14);box(special.book,leather,0,0,0,.20,.25,.065);box(special.book,cream,0,0,.04,.16,.20,.025);
+   const collar=ring(body,bronze,0,.677,.017,.256);collar.rotation.x=Math.PI/2;
+   ball(body,bronze,0,.627,.294,.058,.073,.027);
+   ball(body,mint,0,.628,.309,.036,.047,.023);
+   special.book=group(body,.20,.41,-.14);box(special.book,leather,0,0,0,.20,.25,.065);box(special.book,cream,0,0,.04,.16,.20,.025);
   }else{
    baseHeadY=isDwarf?.72:isFamily?.78:isDeer?.84:.81;head.position.y=baseHeadY;shoulderY=isDwarf?.52:.56;shoulderX=isDwarf?.27:.23;mouth=[0,baseHeadY-.10,.29];
    accent(ball(body,outfit,0,.42,0,isDwarf?.32:.25,isDwarf?.25:.28,.22));
    accent(ball(body,outfit,0,.27,0,.24,.14,.19));
    ball(head,isDeer?warm:skin,0,0,.025,isDwarf?.285:.245,isDwarf?.22:.245,.24);
-   face(head,.015,.25);
-   for(const k of [-1,1]){const leg=group(body,k*.12,.27,0);ball(leg,leather,0,-.12,.015,.11,.145,.12);ball(leg,isDwarf?iron:leather,0,-.235,.055,.125,.075,.16);legs.push(leg);}
+   face(head,.011);
+   for(const k of [-1,1]){const leg=group(body,k*.12,.27,0);ball(leg,leather,0,-.106,.015,.11,.145,.12);ball(leg,isDwarf?iron:leather,0,-.195,.055,.125,.075,.16);legs.push(leg);}
    if(isDwarf){
-    accent(ball(head,beardMats[0],0,-.13,.16,.25,.19,.18),'beard');for(const k of [-1,1]){accent(ball(head,beardMats[0],k*.14,-.19,.22,.095,.17,.085),'beard');cylinder(head,bronze,k*.14,-.28,.22,.063,.038);ball(head,skin,k*.275,-.035,0,.075,.08,.07);}
-    ball(head,iron,0,.14,-.025,.31,.21,.28);box(head,bronze,0,.14,.265,.055,.29,.035);for(const k of [-1,1]){ball(head,bronze,k*.26,.11,.07,.075,.11,.075);branch(head,cream,[k*.24,.20,0],[k*.39,.31,-.02],.065);}
+    // The helmet flares over the eyes; its crest stops at the visor.
+    accent(ball(head,beardMats[0],0,-.16,.173,.263,.182,.163),'beard');
+    mesh(head,helmet,iron,0,0,0);
+    box(head,bronze,0,.151,.287,.051,.143,.025);
+    ball(head,skin,0,-.06,.275,.072,.047,.06);
+    for(const k of [-1,1]){
+     ball(head,skin,k*.275,-.035,0,.075,.08,.07);
+     const tuft=accent(mesh(head,braid,beardMats[0],k*.117,-.172,.264),'beard');
+     tuft.scale.x=k;
+     cylinder(head,bronze,k*.135,-.264,.26,.079,.035);
+     const moustache=accent(ball(head,beardMats[0],k*.11,-.117,.292,.13,.067,.057),'beard');
+     moustache.rotation.z=-k*.26;
+     ball(head,bronze,k*.27,.125,.075,.078,.114,.084);
+     const horn=mesh(head,ivory,cream,k*.245,.174,0);horn.scale.x=k;
+    }
     for(const k of [-1,1]){ball(body,iron,k*.265,.55,.01,.115,.12,.14);box(body,leather,k*.14,.41,.206,.065,.28,.042);}box(body,bronze,0,.29,.235,.13,.09,.04);box(body,leather,0,.39,-.22,.38,.41,.18);
    }else if(isFamily){
-    accent(ball(head,capMats[0],0,.24,-.025,.38,.16,.35),'cap');ball(head,cream,0,.17,0,.33,.065,.31);for(let j=0;j<7;j++){const a=j*2.399,r=j%2?.25:.13;ball(head,cream,Math.cos(a)*r,.31+(j%2?0:.05),Math.sin(a)*r,.052,.020,.043);}
-    ball(body,cream,0,.44,.193,.17,.22,.045);box(body,leather,0,.29,.22,.29,.06,.045);
+    // Printed spots on the warped skin of the cap remain flush as it tilts.
+    special.hat=group(head,0,.145,-.015);
+    accent(mesh(special.hat,capSkin,capMats[0],0,0,0),'cap');
+    mesh(special.hat,capRim,cream,0,0,0);
+    mesh(special.hat,capDots,cream,0,0,0);
+    ball(body,cream,0,.428,.187,.167,.204,.069);
+    for(const k of [-1,1])box(body,cream,k*.089,.54,.19,.041,.143,.043);
+    box(body,leather,0,.29,.222,.29,.06,.045);
    }else if(isDeer){
     ball(head,cream,0,-.08,.21,.19,.12,.10);ball(head,ink,0,-.055,.304,.06,.036,.035);special.ears=[];
     for(const k of [-1,1]){const e=group(head,k*.22,.08,0);ball(e,warm,k*.07,.02,0,.13,.058,.075).rotation.z=k*.35;ball(e,skin,k*.09,.023,.04,.075,.034,.033).rotation.z=k*.35;special.ears.push(e);branch(head,bark,[k*.15,.18,-.015],[k*.22,.43,-.03],.032);branch(head,bark,[k*.19,.33,-.02],[k*.31,.40,.015],.023);const l=ball(head,leaf,k*.24,.40,.01,.085,.038,.05);l.rotation.z=k*.55;}
-    box(body,cream,0,.42,.195,.25,.27,.043);for(const k of [-1,1])ball(body,leaf,k*.12,.64,.12,.10,.045,.08);
+    ball(body,cream,0,.419,.208,.157,.174,.046);for(const k of [-1,1])ball(body,leaf,k*.12,.64,.12,.10,.045,.08);
    }else{
     // Stargazer: asymmetric star-tipped cap and travel cloak.
-    accent(ball(head,outfit,0,.13,-.07,.29,.29,.27));const hat=mesh(head,cone,blue,-.025,.30,-.035,.28,.42,.27);hat.rotation.z=-.25;
+    accent(ball(head,outfit,0,.074,-.09,.267,.222,.247));
+    mesh(head,wizardHat,blue,0,0,0);
+    const cord=ring(head,bronze,-.007,.20,0,.245);
+    cord.rotation.x=Math.PI*.5;cord.scale.y=.233;
     special.star=mesh(head,star,bronze,.039,.54,-.04,.128,.128,.128);
     const cape=ball(body,blue,0,.43,-.16,.27,.30,.10);cape.rotation.x=.18;for(let j=0;j<5;j++)ball(cape,bronze,Math.cos(j*2.4)*.45,Math.sin(j*2.4)*.5,.89,.11,.12,.04);ball(body,bronze,0,.59,.23,.075,.075,.032);box(body,leather,.22,.29,-.025,.19,.26,.16);
    }
@@ -104,12 +193,18 @@ export function makeGuestFactory(T,rounded){
    const a=v.a,step=Number.isFinite(s.stride)?Math.sin(s.stride*(isDwarf?7.4:6.8)+phase)*(1-seat):Math.sin(t*(isDwarf?8:10)*v.identity.tempo+phase);
    const beat=s.hearth&&s.seated?hearthGuestGesture(s.order,t,v,s.calm):null;
    root.rotation.y=s.yaw??({front:0,right:Math.PI/2,back:Math.PI,left:-Math.PI/2}[s.facing]||0);
-   body.position.set(0,isGhost?.09+Math.sin(a*2.6)*.045:isSlime&&seat?.16*seat:walk?Math.abs(step)*.035:0,0);
+   body.position.set(0,isGhost?.17+Math.sin(a*2.6)*.036:isSlime&&seat?.16*seat:isSlime?.01:walk?Math.abs(step)*.035:0,0);
    body.rotation.set(eat?.035+lift*.10:review?(v.positive?-.06:.065)*v.reaction:0,0,walk?step*.045:0);
    head.rotation.set(eat?-.08*lift:review?(v.positive?-.11:.09)*v.reaction:Math.sin(a*1.35)*.035,eat?0:review&&!v.positive?Math.sin(a*8)*.18*v.reaction:v.look,0);
-   const blink=(a%4.7+4.7)%4.7<.13||beat?.delight>.6||beat?.hot>.7;
+   const blink=!s.calm&&((a%4.7+4.7)%4.7<.13||beat?.delight>.6||beat?.hot>.7);
+   if(special.hat)special.hat.rotation.set(.036*(walk?step:0)+(beat?.hot||0)*.09,0,-.088+.044*(walk?step:0)-.075*(beat?.delight||0));
    if(special.star)special.star.rotation.set(-.60,0,s.calm?0:-.32*step*(walk?1:0)+.085*Math.sin(2*a)+.45*(beat?.hot||0));
-   for(const e of eyes)e.scale.y=blink?.008:.047;
+   const pleased=v.positive&&review?v.reaction:Math.max(beat?.delight||0,beat?.hot||0);
+   for(const {eye,glint,k} of eyes){
+    eye.scale.y=blink?.007:.050*(1-.60*pleased);
+    eye.rotation.z=k*(.13*pleased-(v.impatient&&!review?.12:0));
+    glint.visible=!blink&&pleased<.52;
+   }
    if(special.mouth){special.mouth.scale.y=eat&&v.meal.chew?.028+Math.abs(Math.sin(a*18))*.014:review&&v.positive?.023:.014;special.mouth.scale.x=eat&&v.meal.chew?.057:.043;}
    if(isSlime){
     const stretch=walk?.12*step:eat?.07*Math.sin(v.meal.cycle*6.28):.025*Math.sin(a*2.7);body.scale.set(1-stretch*.45,1+stretch,1-stretch*.35);body.position.z=eat?.22*(1-lift):0;body.rotation.x=eat?.17*(1-lift):0;head.rotation.y=0;

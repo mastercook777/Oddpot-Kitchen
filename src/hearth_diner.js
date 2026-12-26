@@ -1,5 +1,5 @@
 // One warm pot for a single guest. Read from the live shift, never a second queue.
-import {totalBusinessDay,firstChallenge,ldFixedEventsRetired,formalCBChapter} from './engine.js?v=hl2';
+import {hearthRelayOffer,crewRoleName,totalBusinessDay,firstChallenge,ldFixedEventsRetired,formalCBChapter} from './engine.js?v=hl3';
 import {RECIPES,CUSTOMERS} from './data.js';
 
 const hearthTeaWait = new Set(['queued','cooking','pickup','carried','delivering']);
@@ -86,7 +86,9 @@ export function hearthTeaPause(s) {
 export function hearthTeaReport(s){
  const hot=s?.phase==='report'&&s.service?.orders?.filter(o=>o.status==='served'&&o.hearthHot&&o.deliveryMode==='hero');
  const summary=hot?.length?`<section class="ht-report"><div><b>亲送热菜 ${hot.length} 份 · 最高连送 ${Math.max(...hot.map(o=>o.hearthHot.chain||1))} 份</b><small>趁热上桌 · 满意累计 +${hot.reduce((n,o)=>n+(o.hearthHot.bonus||0),0)}（每位满分 100）</small></div></section>`:'';
- return summary+hearthTeaReceipt(s);
+ const calls=s?.phase==='report'&&s.service?.orders?.filter(o=>o.hearthRelay);
+ const swaps=calls?.length?`<section class="ht-report"><div><b>换灶 ${calls.length} 次</b><small>接手的订单中，${calls.filter(o=>o.status==='served').length} 份送到了客人桌上</small></div></section>`:'';
+ return summary+swaps+hearthTeaReceipt(s);
 }
 function hearthTeaReceipt(s){
  const v=s?.service,tea=hearthTeaUsed(v);
@@ -116,6 +118,11 @@ export function hearthGuideCopy(s,g){
    detail:g.near?'站稳，马上端起':automatic&&(g.waiter||!hot)?(g.viaGap?'穿过缺口':'站进光圈')+' · '+automatic:prompt};
  }
  if(g.station){
+  if(g.relief&&!g.clearing){
+   const name=crewRoleName(s,g.relief.role);
+   if(!g.helper)return {title:name+'来接'+g.label,detail:'可以先走，接手后继续煮'};
+   return {title:name+'守'+g.label+' · '+Math.ceil(g.work)+'秒',detail:g.near?'一起看火 · '+patience:table+' · '+patience};
+  }
   const action=g.near?'留在':g.helper?'帮厨在':'前往';
   const work=g.work?Math.ceil(g.work)+'秒':'开锅';
   return {title:action+g.label+' · '+work,
@@ -125,4 +132,45 @@ export function hearthGuideCopy(s,g){
  if(active)return {title:(active.tableId+1)+' 号桌 · '+({eating:'用餐中',review:'正在点评',delivering:'跑堂送餐中'})[active.status],detail:hearthTeaDish(active)};
  const arrivals=v.orders.filter(o=>!['served','rejected','left'].includes(o.status));
  return arrivals.length?{title:'等客人点单',detail:'接单后跟着光点去灶前'}:{title:'客人已离席',detail:'正在收拾餐厅'};
+}
+
+const relayLabels={WOK:'左灶',POT:'右灶',CENTER:'中灶'};
+const relayArrow='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"><path d="M3 7h17l-4-4M21 17H4l4 4"/></svg>';
+const relayFlame='<svg aria-hidden="true" viewBox="0 0 16 20"><path fill="#ffe48c" d="M7 0Q15 6 15 12a7 7 0 1 1-14 0q0-3 3-6l1 4Q9 5 7 0Z"/><path fill="#e07822" d="M8 9q6 8 0 9-5-1 0-9Z"/></svg>';
+
+// An optional second use of the same stove, anchored next to the burst.
+// This reads simulated time only. Pausing or refreshing cannot move the cook.
+export function syncHearthRelay(skill,s){
+ let button=skill.nextElementSibling;
+ if(!button?.classList.contains('ht-relay'))button=null;
+ const v=s?.service;
+ const offer=v&&hearthRelayOffer(s);
+ const relay=v?.orders?.find(o=>o.hearthRelay?.until>v.time)?.hearthRelay;
+ const item=relay||offer;
+ if(!item){button?.remove();return;}
+ if(!button){
+  button=document.createElement('button');
+  button.type='button';
+  button.className='ht-relay';
+  button.innerHTML='<b>'+relayArrow+'<span></span>'+relayFlame+'<i>1</i></b><small></small>';
+  skill.after(button);
+ }
+ for(const prop of ['--r32-skill-x','--r32-skill-y']){
+  const value=skill.style.getPropertyValue(prop);
+  if(value!==button.style.getPropertyValue(prop))button.style.setProperty(prop,value);
+ }
+ const stamp=relay?'moving':offer.token+offer.available;
+ const countdown=relay?Math.max(0,Math.ceil(10*(relay.until-v.time-(v.clockAccumulator||0)))):null;
+ const sig=stamp+countdown;
+ if(button.dataset.stamp===sig)return;
+ button.dataset.stamp=sig;
+ const name=crewRoleName(s,item.role),to=relayLabels[item.to],from=relayLabels[item.from];
+ const task=name+'接'+to;
+ button.disabled=!!relay||!offer.available;
+ button.dataset.moving=String(!!relay);
+ if(!relay)button.dataset.act=offer.token;
+ else delete button.dataset.act;
+ button.querySelector('span').textContent=relay?task:'换灶';
+ button.querySelector('small').textContent=relay?(countdown/10).toFixed(1)+' 秒到位':!offer.available?'精力不足':offer.swap?'你接'+from:task;
+ button.setAttribute('aria-label',relay?task+'，正在赶来':('换灶，消耗 1 点精力，'+task+(offer.swap?'，你接'+from:'')));
 }

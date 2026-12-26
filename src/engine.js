@@ -1,11 +1,11 @@
-import {ldWeatherId,ldWeatherActive,ldWeatherStock,ldWeatherNodes,ldWeatherFit} from './restaurant_scene_v075.js?v=y4d-ld02-nf08-hl2';
+import {ldWeatherId,ldWeatherActive,ldWeatherStock,ldWeatherNodes,ldWeatherFit} from './restaurant_scene_v075.js?v=y4d-ld02-nf08-hl3';
 import {identify,evaluateCBDeck,compileCBDeck} from './cb_build_rules.js?v=ld04bc';
 import {cb3SafeBoundary} from './cb3_migration_a1.js?v=cb3a1';
 import {createCB3Staging,cb3MigrationCurrent,discardCB3Migration} from './cb3_formal_data.js?v=cb3a2';
 export {cb3MigrationCurrent,discardCB3Migration};
 import {cb3MigrationPlan} from './cb3_migration_a1.js?v=cb3a1';
 import {resolveCBFormula,cbFormulaIngredientsAllowed} from './cooking_formulas_p1.js?v=cb2p1';
-import {judgeCooking} from './cooking_quality_r1.js?v=hl2';
+import {judgeCooking} from './cooking_quality_r1.js?v=hl3';
 import {fieldHarvestTargetSuffix} from './field_target_v012f.js?v=0.13.0-alpha.9';
 import {craftedPrice} from './recipe_value_v013j.js';
 import {makeSpecialEncounterPlan,previewSpecialEncounter,SPECIAL_ENCOUNTER_KINDS} from './field_encounters_v011c.js?v=art16';
@@ -15,7 +15,7 @@ import {GRILL_LANES,grillPreview,evaluatePlacedGrill} from './grill_cooking_v014
 import {RECIPE_PROFILES} from './recipe_profiles_v063.js?v=0.13.0-alpha.9';
 import {generateBiomeMap,getFieldBiome} from './field_biomes_v081.js?v=0.13.0-alpha.9';
 import {makeFieldEncounterPlan,insertPlannedFieldEncounter} from './field_encounter_plan_v011b.js?v=art16';
-import {expandFieldMap} from './field_world_v011b1.js?v=hl2';
+import {expandFieldMap} from './field_world_v011b1.js?v=hl3';
 import {newServiceHero,heroZone} from './walkable_restaurant_v07.js?v=y4d-ld02';
 import {CAMPAIGNS,CREW_GROWTH,CREW_XP_THRESHOLDS,ensureManagement,selectedCampaign,chooseCampaign,crewWage,ensureStaffProgress,setCrewDuty,crewPromotion,applyCrewPromotion,payroll,settleCrewExperience} from './restaurant_management_v012c.js?v=ld01';
 export {CAMPAIGNS,CREW_GROWTH,CREW_XP_THRESHOLDS,ensureManagement,selectedCampaign,chooseCampaign,crewWage,setCrewDuty,crewPromotion};
@@ -1691,12 +1691,54 @@ function deliverWalkableOrder(s,o,by,elapsed=0){
  record(s,{type:'delivered',order:o.id,recipeId:o.recipeId,by,...(o.hearthHot?{hotChain:o.hearthHot.chain}:{})});
  return true;
 }
+// A handoff is a real crew move. The cook stops working at the old stove
+// immediately, then normal production and reassignment resume on arrival.
+export function hearthRelayOffer(s){
+ const v=s?.service,h=v?.hero;
+ if(s?.phase!=='service'||!v?.walkable||!h||h.carryOrderId||v.paused||v.breakAt||v.done||s.cook||
+   !ldFixedEventsRetired(s)||!formalCBChapter(s)||!(totalBusinessDay(s)>=3)||!v.crew?.waiter?.hired||
+   v.ratingAttempt||v.secondStarStage||v.thirdStarJudgeIds?.length||!v.kitchenSnapshot||!v.stations)return null;
+ const to=heroZone(h,s),dest=stationIdx(to),job=v.stations[to];
+ if(dest<0||!v.kitchenSnapshot[dest]||!(job?.left>2.2)||stationTaken(v,dest,null))return null;
+ const o=v.orders.find(x=>x.id===job.orderId);
+ if(!o||o.status!=='cooking'||o.hearthRelay||h.assistIds?.includes(o.id))return null;
+ const now=v.time+(v.clockAccumulator||0),until=Math.ceil(now+1.4);
+ if(o.arrival+o.patience<=until)return null;
+ // Keep the button contextual. A lone quiet pot still uses normal staff AI.
+ const work=v.orders.some(x=>x!==o&&['queued','cooking','pickup','delivering'].includes(x.status));
+ if(!work)return null;
+ let best=null;
+ for(const role of helperRoles){
+  const w=v.crew[role];
+  if(!w?.hired||w.moveUntil>0||w.autoSupport===false||v.time-(w.lastMoveTime??-999)<4)continue;
+  const src=helperPosition(w),from=stationId(src);
+  if(!from||src===dest||!v.kitchenSnapshot[src])continue;
+  const old=v.stations[from],prior=old&&v.orders.find(x=>x.id===old.orderId);
+  if(old&&(!prior||prior.status!=='cooking'||prior.hearthRelay||prior.arrival+prior.patience<=until))continue;
+  const token=['hearth-relay',role,from,to,o.id,old?.orderId||''].join(':');
+  const offer={token,order:o.id,role,from,to,started:now,until,swap:!!old,energy:1,available:h.energy>=1};
+  if(!old)return offer;
+  best??=offer;
+ }
+ return best;
+}
+export function requestHearthRelay(s,token){
+ const offer=hearthRelayOffer(s);
+ if(!offer?.available||offer.token!==token)return false;
+ const v=s.service,{order,role,from,to,started,until}=offer,w=v.crew[role];
+ const o=v.orders.find(x=>x.id===order);
+ w.moveFrom=stationIdx(from);w.moveTo=stationIdx(to);w.moveStart=started;w.moveUntil=until;w.lastMoveTime=v.time;
+ v.hero.energy-=offer.energy;
+ o.hearthRelay={role,from,to,started,until};
+ record(s,{type:'crew_move',role,from,to,relayOrder:order});
+ return true;
+}
 export function walkableSpecial(s){
  const v=s.service,h=v?.hero;if(s.phase!=='service'||!v?.walkable||!h||v.paused||v.done||v.breakAt||s.cook||h.carryOrderId)return null;
  const zone=heroZone(h,s);
  if(stationIdx(zone)>=0&&v.stations?.[zone]!==undefined){
   const job=v.stations[zone],o=v.orders.find(x=>x.id===job?.orderId);
-  if(!job||!o||o.status!=='cooking'||job.left<=2.2||h.assistIds.includes(o.id))return null;
+  if(!job||!o||o.status!=='cooking'||job.left<=2.2||h.assistIds.includes(o.id)||o.hearthRelay)return null;
   return {kind:'burst',zone,orderId:o.id,energy:2,available:h.energy>=2,icon:'🔥'};
  }
  if(zone?.startsWith('TABLE')){
@@ -2151,7 +2193,10 @@ export function beginLiveResearch(s,ids,vessel='WOK'){
  const txn='live-research-'+s.cycle+'-'+s.day+'-'+s.step++;
  s.cook={mode:vessel==='GRILL'?'v014c-grill':'v063-live',context:'research',vessel,ids:[...ids],
    dropped:[],skewer:[],lane:null,actions:[],elapsed:0,live:false,txn,...((s.cbExperiment||formal)?{cbTiming:true}:{})};
- if(formal)s.cook.hearthSpoon={enabled:false};
+ if(formal){
+  s.cook.hearthSpoon={enabled:false};
+  if(s.cb3Trial&&activeWorld(s)!=='cloud'&&(vessel==='WOK'||vessel==='POT'))s.cook.hearthSpoon.damper=true;
+ }
  s.lastCook=null;s.researchReceipt=false;return true;
 }
 export function threadGrillIngredient(s,id){

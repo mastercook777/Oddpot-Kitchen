@@ -270,10 +270,13 @@ export function dinerGuide(s){
   const patience=clearing?0:Math.max(0,order.arrival+order.patience-v.time);
   // Keep an active stove in focus. Next cover unstaffed ranges, then
   // help the crew with the tightest deadline.
-  const rank=(near&&!helper?0:!helper?1:near?2:3)+(clearing&&!near?4:0);
+  // A relay is on the way. Lead the chef to the newly uncovered stove.
+  const relief=order.hearthRelay,worker=relief&&v.crew?.[relief.role];
+  const incoming=worker?.moveTo===i&&worker.moveUntil>v.time;
+  const rank=(incoming?4:near&&!helper?0:!helper?1:near?2:3)+(clearing&&!near?4:0);
   candidates.push({...idle,rank,station:st,label:['左灶','右灶','中灶'][i],
    target:[g.left,g.right,g.centre][i],table:order.tableId,recipeId:order.recipeId,
-   near,helper,work,patience,clearing,viaGap:h.y>.37});
+   near,helper,work,patience,clearing,viaGap:h.y>.37,...(incoming||helper&&relief?{relief}:{})});
  }
  candidates.sort((a,b)=>a.rank-b.rank||(a.patience-a.work)-(b.patience-b.work));
  return candidates[0]||idle;

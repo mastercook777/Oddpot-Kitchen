@@ -3,7 +3,7 @@ import {makeSkillFluidLayer} from './three_y5c2_fluid_fx.js?v=y5c2';
 // Native 3D effects derived only from authoritative simulation state.
 const clamp=x=>Math.max(0,Math.min(1,x));
 import {meleeProfile,meleeWindupProgress} from './field_combat_feedback_v084.js?v=0.8.4';
-import {hazardPhase,hearthCoverStop,hearthMeleePivot} from './field_rules_v011a.js?v=hl2';
+import {hazardPhase,hearthCoverStop,hearthMeleePivot} from './field_rules_v011a.js?v=hl3';
 const polar=(p,r,a)=>({x:p.x+r*Math.cos(a),y:p.y+r*Math.sin(a)});
 const direction=(a,b)=>Math.atan2(b.y-a.y,b.x-a.x);
 const valid=p=>Number.isFinite(p?.x)&&Number.isFinite(p?.y);
@@ -22,6 +22,7 @@ export function fieldTelegraphs3D(f){
  for(const e of f.enemies||[]){
   if(e.hp<=0)continue;
   const origin=e.attackOrigin||e,aim=e.aim||f.pos,a=valid(origin)&&valid(aim)?direction(origin,aim):0,q=meleeWindupProgress(e),p=meleeProfile(e.kind);
+  if(e.ecologyRush&&e.ecologyAttack?.heading)lane({x:e.x,y:e.y},e.ecologyRush.end,.96,1,'#ff743e','charge');
   if(e.warning>0){
    if(e.isBoss&&e.bossAttack){const b=e.bossAttack,t=valid(b.origin)&&valid(b.aim)?direction(b.origin,b.aim):a,c=e.kind==='boss_spore'?'#e5a9f3':'#ff9b52';
     if(b.kind==='burst')circle(b.aim,.8,q,c,'bossBurst');
@@ -96,6 +97,12 @@ export function fieldFx3D(f){
  if(f.steamMist?.ttl>0){const m=f.steamMist;add('mist',m.x,m.y,{r:m.radius,alpha:Math.min(.75,m.ttl),h:.12,color:'#c2e6d8'});}
  for(const z of f.projectiles||[])add('orb',z.x,z.y,{alpha:1,h:.28,color:z.source==='spore'?'#c7a4f1':'#ff9d4c',r:.12,dx:z.vx||0,dy:z.vy||0});
  for(const z of f.playerProjectiles||[]){const q=clamp(z.time/z.duration);add('orb',z.x,z.y,{alpha:1,h:.30+Math.sin(q*Math.PI)*.48,color:z.empowered?'#d8f5ac':'#eab577',r:z.empowered?.22:.16,dx:(z.targetX-z.fromX)||0,dy:(z.targetY-z.fromY)||0});}
+ for(const enemy of f.enemies||[]){
+  if(enemy.hp>0&&enemy.stagger?.open){
+   const remain=clamp(enemy.stagger.ttl/enemy.stagger.duration);
+   add('wave',enemy.x,enemy.y,{r:.45,alpha:Math.min(.72,remain*4),h:.055,color:'#ffc75d'});
+  }
+ }
  const slip=f.hearthStep?.fx;
  if(slip?.ttl>0)add('sidestep',slip.x,slip.y,{dx:slip.dx,dy:slip.dy,r:.55,alpha:clamp(slip.ttl/slip.duration),h:.095,color:'#99ffdf'});
  for(const z of f.impactFx||[]){

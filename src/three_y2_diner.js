@@ -1,22 +1,23 @@
 import {oddpotRoomLight,oddpotLightFrame} from './celestial_clock.js?v=cb3-art14b';
-import {makeArtGrass,makeArtRock,makeArtShrub} from './three_y5d_landscape.js?v=hl2';
+import {makeArtGrass,makeArtRock,makeArtShrub} from './three_y5d_landscape.js?v=hl3';
 import {makeLD02Weather} from './three_ld02_weather.js?v=cb3-ld02d';
+import {planeWood,innJoinery,innFloor} from './three_artisan.js?v=hl3';
 import {disposeSceneRenderer} from './ui_foundation_z2ed0.js?v=z2ed0';
-import {z2a2LiveSpeech,z2a2DrawSpeech} from './diner_speech_z2a2.js?v=hl2';
+import {z2a2LiveSpeech,z2a2DrawSpeech} from './diner_speech_z2a2.js?v=hl3';
 import {z2aOrderMark,z2aDrawMark} from './scene_hud_z2a.js?v=z2a3';
 import {createRecovery,sharedThree,visibleHost} from './three_y6a_recovery.js?v=art21-r170';
 // Y2a read-only 3D renderer. Original game remains the only simulation.
-import {dinerFloor,dinerQueueGuests,dinerGuide,drawHearthPath,ldWeatherId,ldRainNightFill} from './restaurant_scene_v075.js?v=cb3-art13-hl2';
+import {dinerFloor,dinerQueueGuests,dinerGuide,drawHearthPath,ldWeatherId,ldRainNightFill} from './restaurant_scene_v075.js?v=cb3-art13-hl3';
 import {RECIPES,CUSTOMERS} from './data.js';
 import {homeKitchenChatter,ldHomeSpeechPalette,nfSyncCrewMarker} from './home_kitchen_v013j.js?v=nf11';
 import {roundedFactory} from './three_y1_models.js?v=y1';
-import {makeChefY2} from './three_y2b_chef.js?v=z2c12-nf04d4-hl2';
-import {ldCrewSpecies,makeLivingCrew} from './three_ld01_crew.js?v=nf05a';
-import {dinerAction,createServiceRig} from './three_y4a_service.js?v=y6-ld01c-nf09-hl2';
-import {DINER_TIMING,ldRestaurantGrowth} from './engine.js?v=hl2';
+import {makeChefY2} from './three_y2b_chef.js?v=z2c12-nf04d4-hl3';
+import {ldCrewSpecies,makeLivingCrew} from './three_ld01_crew.js?v=nf05a-hl3';
+import {dinerAction,createServiceRig} from './three_y4a_service.js?v=y6-ld01c-nf09-hl3';
+import {DINER_TIMING,ldRestaurantGrowth} from './engine.js?v=hl3';
 import {mealLife} from './three_y6_life.js?v=y6';
-import {makeGuestFactory} from './three_y6_guests.js?v=hl2';
-import {makeHearthGarden,makeServiceAir} from './three_hearth_diner.js?v=hl2';
+import {makeGuestFactory} from './three_y6_guests.js?v=hl3';
+import {makeHearthGarden,makeServiceAir} from './three_hearth_diner.js?v=hl3';
 import {makeDishFactory} from './three_y6_dishes.js?v=y6';
 
 export function y2Eligible(s){return s?.activeWorld!=='cloud'&&(['forecast','menu','prep','report','upgrade'].includes(s?.phase)&&(!s.service||['report','upgrade'].includes(s.phase))||s?.phase==='service'&&!!s.service?.walkable);}
@@ -245,11 +246,35 @@ function createDiner(T){
  const towelMat=linen.clone();towelMat.side=T.DoubleSide;mesh(towel,towelGeo,towelMat,0,-.04,.06).castShadow=false;
  const pantry=group(scene,1.55,0,1.73);box(pantry,0,1.03,0,1.8,2.06,.52,dark,.04);for(let j=0;j<3;j++){box(pantry,0,.56+j*.56,.12,1.77,.085,.62,top,.025);for(let i=0;i<5;i++){const x=-.66+i*.33+.015*Math.sin(i*2+j),height=[.19,.28,.23,.16,.25][(i+j*2)%5],radius=[.095,.12,.105,.115,.10][(i*2+j)%5],base=.603+j*.56;cyl(pantry,x,base+height/2,.18,radius*.88,radius,height,[terracotta,green,brass,cream][(i+j*3)%4],16);cyl(pantry,x,base+height+.018,.18,radius*.84,radius*.87,.036,dark,16);}}
  const ledger=group(scene,8.3,1.6,1.6);box(ledger,0,0,0,1.12,.82,.13,dark,.035);box(ledger,0,0,.075,.93,.62,.035,cream,.02);for(let i=0;i<4;i++)box(ledger,0,.18-i*.115,.103,.65-i%2*.12,.025,.02,wood);
- for(const [a,b] of [[.075,.390],[.610,.925]]){const x=wx((a+b)/2),w=wx(b-a),z=wz(.408);box(scene,x,.43,z,w,.86,.48,wood,.04);box(scene,x,.91,z,w+.09,.16,.57,top,.04);for(let i=0;i<3;i++){const xx=x+(i-1)*w/3;box(scene,xx,.43,z+.25,w/3-.08,.64,.04,dark,.02);box(scene,xx,.43,z+.28,w/3-.18,.52,.03,wood,.02);box(scene,xx+.18,.56,z+.31,.09,.05,.04,brass,.015);}if(a<.2){for(let j=0;j<3;j++){const h=[.15,.23,.19][j];cyl(scene,x-.55+j*.23,1.0+h/2,z,.08,.10,h,[terracotta,green,cream][j],16);}}else{const board=box(scene,x-.46,1.017,z,.57,.045,.34,wood,.018);board.rotation.y=-.12;const bowl=cyl(scene,x+.53,1.06,z,.18,.12,.10,terracotta,20);bowl.rotation.y=.18;}}
+ // Keep the countertop, ready dishes and their handles at their natural
+ // thickness. Only the cabinet below is shorter during the cutaway shift.
+ const cabinets=group(scene),countertop=group(scene);
+ for(const [a,b] of [[.075,.390],[.610,.925]]){
+  const x=wx((a+b)/2),w=wx(b-a),z=wz(.408);
+  box(cabinets,x,.43,z,w,.86,.48,wood,.04);
+  box(countertop,x,.91,z,w+.09,.16,.57,top,.04);
+  for(let i=0;i<3;i++){
+   const xx=x+(i-1)*w/3;
+   box(cabinets,xx,.43,z+.25,w/3-.08,.64,.04,dark,.02);
+   box(cabinets,xx,.43,z+.28,w/3-.18,.52,.03,wood,.02);
+   box(cabinets,xx+.18,.56,z+.31,.09,.05,.04,brass,.015);
+  }
+  if(a<.2){
+   for(let j=0;j<3;j++){
+    const h=[.15,.23,.19][j];
+    cyl(countertop,x-.55+j*.23,1.0+h/2,z,.08,.10,h,[terracotta,green,cream][j],16);
+   }
+  }else{
+   const board=box(countertop,x-.46,1.017,z,.57,.045,.34,wood,.018);
+   board.rotation.y=-.12;
+   const bowl=cyl(countertop,x+.53,1.06,z,.18,.12,.10,terracotta,20);
+   bowl.rotation.y=.18;
+  }
+ }
  // The existing action buttons point at these real display props.
- const lunch=group(scene,2.45,1.02,wz(.408));box(lunch,0,.10,0,.58,.20,.37,wood,.035);box(lunch,0,.23,0,.62,.085,.41,top,.025);box(lunch,0,.16,0,.08,.26,.43,red,.015);
- const roster=group(scene,7.55,1.0,wz(.408));box(roster,0,.17,0,.47,.34,.13,dark,.025);box(roster,0,.17,.076,.40,.27,.025,cream,.015);for(let i=0;i<3;i++)box(roster,0,.24-i*.075,.095,.27,.018,.015,wood);
- const pass=group(scene,wx(.33),0,wz(.397));box(pass,0,1.01,0,1.13,.10,.42,teal,.025);const passPlates=[-1,0,1].map(i=>{const p=plate(pass,i*.37,1.10,0);p.scale.setScalar(1.15);return p;});
+ const lunch=group(countertop,2.45,1.02,wz(.408));box(lunch,0,.10,0,.58,.20,.37,wood,.035);box(lunch,0,.23,0,.62,.085,.41,top,.025);box(lunch,0,.16,0,.08,.26,.43,red,.015);
+ const roster=group(countertop,7.55,1.0,wz(.408));box(roster,0,.17,0,.47,.34,.13,dark,.025);box(roster,0,.17,.076,.40,.27,.025,cream,.015);for(let i=0;i<3;i++)box(roster,0,.24-i*.075,.095,.27,.018,.015,wood);
+ const pass=group(countertop,wx(.33),0,wz(.397));box(pass,0,1.01,0,1.13,.10,.42,teal,.025);const passPlates=[-1,0,1].map(i=>{const p=plate(pass,i*.37,1.10,0);p.scale.setScalar(1.15);return p;});
  const guideMark=group(scene);const markerMat=new T.MeshBasicMaterial({color:'#ffdf8b',transparent:true,opacity:.85,depthTest:true,depthWrite:false,side:T.DoubleSide});for(let i=0;i<4;i++){const ring=new T.RingGeometry(.36,.44,12,1,i*Math.PI/2+.15,Math.PI/2-.30);ring.rotateX(-Math.PI/2);mesh(guideMark,ring,markerMat,0,.04,0).castShadow=false;}const inner=new T.RingGeometry(.26,.28,32);inner.rotateX(-Math.PI/2);mesh(guideMark,inner,markerMat,0,.045,0).castShadow=false;const arrow=mesh(guideMark,new T.OctahedronGeometry(.18),markerMat,0,.55,0);arrow.scale.y=1.4;arrow.castShadow=false;
  box(scene,5,.045,wz(.93),1.7,.035,1.45,cream,.02);box(scene,5,.067,wz(.93),1.55,.02,1.30,teal,.02);
  const porch=group(scene),porchZ=wz(1.055),pavers=[];
@@ -337,6 +362,8 @@ function createDiner(T){
  const fireflies=new T.Points(fireflyGeo,fireflyMat);fireflies.name='art13-fireflies';fireflies.visible=false;art12Exterior.add(fireflies);
  // ART12-C: tie existing kitchen props together at the wall and below foot level.
  const art12Kitchen=group(scene);art12Kitchen.name='art12-kitchen-structure';art12Kitchen.visible=false;
+ innJoinery(T,art12Kitchen,wz);
+ const innMaps=[innFloor(T,art12Kitchen),...planeWood(T,woods),...planeWood(T,[wood,top,dark],{repeat:.55})];
  for(const x of [2.45,7.55]){
   const pipe=cyl(art12Kitchen,x,2.93,1.99,.13,.13,.99,iron,16);pipe.rotation.x=Math.PI/2;
   box(art12Kitchen,x,2.93,1.53,.34,.34,.10,dark,.025);
@@ -480,6 +507,13 @@ function createDiner(T){
    noticeboard.visible=!!noticeTarget&&s.phase==='forecast';noticeHalo.visible=noticeboard.visible&&(noticeUnread||!noticeEvent);const calm=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;noticeHaloMat.color.set(noticeUnread?'#ffcf70':'#ffe0a0');noticeHaloMat.opacity=noticeUnread?(calm?.96:.83+.13*Math.sin(t*3)):.62;noticeHalo.scale.setScalar(noticeUnread?(calm?1.28:1.28+.09*Math.sin(t*3)):1);element.dataset.ldNoticeboardUnread=noticeboard.visible&&noticeUnread?'1':'0';element.dataset.ldNoticeboard=noticeboard.visible?'1':'0';element.dataset.ldNoticeboardEvent=noticeboard.visible&&noticeEvent?'1':'0';element.dataset.ldNoticeboardHalo=noticeHalo.visible?'1':'0';
    element.dataset.view=frame.view;element.dataset.cameraHalf=String(frame.half);element.dataset.ldGrowth=growthDisplay.update(s).join(',');
   const v=s.service,guide=dinerGuide(s);
+  // The bento box and staffing card are clickable at home. Park them at the
+  // ends of the serving surface only during service, outside the cooks' view.
+  const lowPass=art12&&v&&s.phase==='service'&&s.activeWorld!=='cloud';
+  cabinets.scale.y=lowPass?.69:1;
+  countertop.position.y=.86*(cabinets.scale.y-1);
+  lunch.position.x=lowPass?1.17:2.45;
+  roster.position.x=lowPass?8.81:7.55;
   pass.position.set(wx(layout.floor.passFurniture.x),0,wz(layout.floor.passFurniture.y));
   guideMark.visible=!!guide?.target;
   if(guide?.target){
@@ -576,7 +610,7 @@ function createDiner(T){
     }
     for(let i=0;i<passPlates.length;i++){
      const dish=passPlates[i];
-     if(dish.visible)air.steam(pass.position.x+dish.position.x,1.24,pass.position.z,.29);
+     if(dish.visible)air.steam(pass.position.x+dish.position.x,1.24+countertop.position.y,pass.position.z,.29);
     }
     element.dataset.art14Hour=String(target.hour);element.dataset.art14MainLamps=String(diningFill.length);element.dataset.art14LampStrength=lamps.toFixed(3);element.dataset.art14MainIntensity=diningFill[0].intensity.toFixed(3);element.dataset.art14aLampPositions=diningFill.map(l=>l.position.toArray().join(',')).join(';');
     fireflies.visible=evening&&!wet&&!fog&&frame.view==='restaurant';
@@ -605,11 +639,11 @@ function createDiner(T){
    if(v){const mark=a.order?z2aOrderMark(a.order,t):null;if(mark&&!speaking.has(a.id)){z2aDrawMark(c,p.x,p.y-12,mark,w,h);statusMarks++;}}
    else {const cue=home?.actor===a.id&&a.id!==nfMarker?home.text:null;if(cue){label(c,p,cue,w,h,home.kind==='thought',ldHomeSpeechPalette(s));worldTextLabels++;}}
   }
-  for(const p of layout.stoves){const job=v?.stations?.[p.id];if(job){const at=project(p.x,p.z,1.6,w,h);if(!dialogue.some(q=>at.x>q.x-18&&at.x<q.x+q.width+18&&at.y>q.y-15&&at.y<q.y+q.height+15)){const waiting=art12&&guide?.station===p.id&&!guide.near&&!guide.helper;label(c,at,(waiting?'等你 · ':'')+Math.ceil(job.left)+'s',w,h);worldTextLabels++;}}}
+  for(const p of layout.stoves){const job=v?.stations?.[p.id];if(job){const at=project(p.x,p.z,1.6,w,h);if(!dialogue.some(q=>at.x>q.x-18&&at.x<q.x+q.width+18&&at.y>q.y-15&&at.y<q.y+q.height+15)){const waiting=art12&&guide?.station===p.id&&!guide.near&&!guide.helper&&!guide.relief;label(c,at,(waiting?'等你 · ':'')+Math.ceil(job.left)+'s',w,h);worldTextLabels++;}}}
   for(const p of dialogue)z2a2DrawSpeech(c,p);
   if(art12&&v&&s.phase==='service')drawHearthPath(c,s,guide,(x,z,height=.12)=>project(x,z,height,w,h),t,calm);
   element.dataset.statusMarks=String(statusMarks);element.dataset.worldTextLabels=String(worldTextLabels);element.dataset.speechCount=String(dialogue.length);element.dataset.speechArea=String(dialogue.reduce((n,p)=>n+p.width*p.height,0)/(w*h));element.dataset.speechText=dialogue.map(p=>p.lines.join('')).join('|');element.dataset.ux='z2a3';
   element.dataset.nfVisitActor=actors.find(a=>a.guestId&&!a.order)?.guestId||'';element.dataset.ldActivities=actors.filter(a=>a.activity).map(a=>a.kind+':'+a.activity).join(',');element.dataset.ldHomePositions=JSON.stringify(actors.filter(a=>a.activity).map(a=>[a.kind,a.x,a.y,!!a.walk]));element.dataset.ldCrew=actors.map(a=>ldCrewSpecies(s,a.kind)).filter(Boolean).join(',');const waiting=dinerQueueGuests(s,v?.time||0).length;element.dataset.lifeVersion='y6';element.dataset.guestModes=[...guestModes].join(',');element.dataset.guestSpecies=[...guestSpecies].join(',');element.dataset.eatingCount=String(eatCount);element.dataset.reviewCount=String(reviewCount);element.dataset.mealCount=String(mealCount);element.dataset.foodPieces=String(foodPieces);element.dataset.mealKinds=[...mealKinds].join(',');element.dataset.guestCount=String(actors.filter(a=>a.order&&!a.waiting).length);element.dataset.visibleGuestCount=String(actors.filter(a=>{if(!a.order||a.waiting)return false;const m=byId.get(a.id);if(!m?.root.visible)return false;const pt=tmp.set(m.root.position.x,m.root.position.y+.65,m.root.position.z).project(camera);return Math.abs(pt.x)<1&&Math.abs(pt.y)<1&&Math.abs(pt.z)<1;}).length);element.dataset.queueCount=String(waiting);element.dataset.tableCount=String(layout.tables.length);element.dataset.phase=s.phase;element.dataset.orderCount=String(v?.orders?.length||0);element.dataset.serviceTime=String(v?.time||0);element.dataset.guide=guide?.mode||'';element.dataset.guideTable=String(guide?.table??'');if(v&&Number(element.dataset.guestCount)>0&&Number(element.dataset.visibleGuestCount)===0){console.warn('Y4d guest projection',JSON.stringify(actors.filter(a=>a.order).map(a=>({id:a.id,x:a.x,y:a.y,status:a.order.status,waiting:a.waiting}))));throw Error('All live guests outside projection; fallback to original diner');}
   document.documentElement.dataset.oddpot3d='active';
- },dispose(){disposed=true;cameraLab?.dispose();element.remove();scene.traverse(o=>{if(o.isInstancedMesh)o.dispose();});const errors=disposeSceneRenderer(scene,renderer);if(errors.length)console.warn('Oddpot diner resource release',errors);}};
+ },dispose(){disposed=true;cameraLab?.dispose();for(const map of innMaps)map.dispose();element.remove();scene.traverse(o=>{if(o.isInstancedMesh)o.dispose();});const errors=disposeSceneRenderer(scene,renderer);if(errors.length)console.warn('Oddpot diner resource release',errors);}};
 }

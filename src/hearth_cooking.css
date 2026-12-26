@@ -229,3 +229,17 @@
 #app .cb3-result-world .r43-hero .v063-receipt-head>span>.art22b-dish .art22b-base {
  transform:scale(1.06);
 }
+
+#app .hl-listen button[data-act=wind-stove]{
+ flex:0 0 49px;display:grid;place-content:center;gap:1px;min-height:44px;padding:1px;
+ background:linear-gradient(#36594b,#1a332f);border:1px solid #dfb974;color:#ffe4aa;
+ border-radius:10px;font-size:14px;line-height:1.16
+}
+#app .hl-listen button[data-act=wind-stove][aria-pressed=true]{background:#934126;color:#fff4c2;border-color:#ffdb7a}
+#app .hl-listen button[data-act=wind-stove] small{font-size:11px}
+#app .v063-live-head [data-wind-meter]{font-size:13px;white-space:nowrap;color:#d6fadb}
+#app .v063-live-head [data-wind-meter=high]{color:#ffbd77}
+@media(max-width:374px){
+ #app .hl-listen:has([data-act=wind-stove]) .hl-maxim>*{font-size:11px;line-height:1.22}
+ #app .v063-live-head [data-wind-meter]{font-size:11px}
+}

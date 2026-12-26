@@ -194,7 +194,7 @@ const NF03_EVENTS=Object.freeze([
  nfLesson('field',s=>s.phase==='field'&&!!s.field?.action&&!s.field.settled&&s.field.segmentIndex===1,s=>[
   '呼……好久没来林子里了！师傅不只教我做菜，还教过我怎么带着厨具在野外保护自己。',
   '拖动摇杆就能走路，靠近食材会自动采集，遇到怪物会自动攻击。右下角的厨具技能快亮时，提前按一下就能接着出招！',
-  s.field.hearthStep?'师傅说，跟着红针找目标，借倒木挡住飞弹。擦身躲过一击，手里的厨具就能快一秒回气。想回店时，随时都能走！':'拿到想要的食材就能回店，也可以继续深入。可别把背包塞满才想起回家！']),
+  s.field.hearthStep?.borrowRush?'牛角一低就往旁边闪，让它撞上倒木或孢怪。冒金星时追上去，第一下打得重！跟红针找目标，想回店随时都能走。':s.field.hearthStep?'跟着红针，借倒木挡飞弹。擦身躲过一击，厨具就能快一秒回气！':'拿到想要的食材就能回店，也可以继续深入。可别把背包塞满才想起回家！']),
  nfLesson('research',s=>s.phase==='research'&&!s.cook&&!s.researchReceipt,s=>[
   s.field?.settled?(s.field.reason==='faint'?'刚才真险！还好仓库里的食材没丢，今晚仍然能开门。':Object.values(s.field.winnings||{}).some(n=>n>0)?'新鲜食材带回来了！师傅说，食材到了厨房才算真正开始冒险。':'今天没带回新食材，先用库存也能做菜。'):'今天先用库里的食材吧，不一定每天都要去冒险。',
   '挑两三种食材开锅。师傅说，动勺要合拍，起锅还得看入味。先试试「听火」，做好了别忘了收藏工艺！']),
@@ -285,9 +285,9 @@ const NF03_EVENTS=Object.freeze([
    {speaker:'小芽',sprite:'rabbit',text:s.nfStory.completed.includes('hearth.crew.rabbit.meet')?'老板，早！你们这里还缺人吗？':'老板好！我叫小芽，平时在镇上帮商铺送货。听说你们开了食堂？'},
    nfKett(s.nfStory.completed.includes('hearth.crew.rabbit.meet')?'怎么，今天不去送货了吗？':'是呀，正想把这间小馆好好经营起来。'),
    {speaker:'小芽',sprite:'rabbit',text:'我一直想找个能安定下来的地方。跑来跑去我很在行，就是也想有个能回来的地方。'},
-   ...(s.crew?.helper?.hired?[{speaker:'阿火',sprite:'raccoon',text:'那来帮我们招呼客人吧！我守灶，你送餐，老板就能腾出手来。'}]:[nfKett('那你愿意来帮忙招呼客人、把热菜送到桌上吗？')]),
+   ...(s.crew?.helper?.hired?[{speaker:'阿火',sprite:'raccoon',text:'那来帮我们吧！你送菜，我看火。老板，忙时在锅边喊声“换灶”，我来接手！'}]:[nfKett('那你愿意来帮忙招呼客人、把热菜送到桌上吗？')]),
    {speaker:'小芽',sprite:'rabbit',text:'交给我吧！出锅的菜我会帮忙送到客人的桌上，不让他们干等。'},
-   nfKett('欢迎加入怪味食堂，小芽！今晚就一起试试。')
+   nfKett(s.crew?.helper?.hired?'欢迎你，小芽！阿火，换灶只用一点精力，比猛催火省劲。你的锅就交给我啦！':'欢迎加入怪味食堂，小芽！今晚就一起试试。')
   ],onComplete:s=>nfStoryJoinCrew(s,'waiter')},
  {id:'hearth.market.open',priority:70,eligible:s=>s.phase==='forecast'&&(s.chapterProgress?.stars||0)>=2,
   instance:()=> 'hearth.market.open',lines:()=>[

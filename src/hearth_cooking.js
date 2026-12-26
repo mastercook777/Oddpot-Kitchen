@@ -1,6 +1,6 @@
 // 炉火旅记 · 师傅的铜勺。One optional clock control per real CB3 cook.
 // No inventory, ingredient, unlock, score or RNG writes live in the guide.
-import {hearthTiming,hearthFinishEvidence} from './cooking_quality_r1.js?v=hl2';
+import {hearthTiming,hearthFinishEvidence} from './cooking_quality_r1.js?v=hl3';
 import {GRILL_LANES} from './grill_cooking_v014c.js?v=cb2p1';
 import {grillHeat} from './grill_cooking_v014b.js?v=cb2r1c';
 import {liveIngredientState,liveHeatEvidence} from './cooking_v063.js?v=cb2p1';
@@ -19,10 +19,52 @@ function hearthSpoonEligible(c){
  return !!(c?.hearthSpoon&&c.cbTiming&&c.context==='research'&&HEARTH_TECHNIQUES[c.vessel]&&
   (c.mode==='v063-live'||c.mode==='v014c-grill')&&c.elapsed<19);
 }
+// A wind stove is chosen before the first drop. The heat clock is still the
+// one used for every technique, texture, auto-finish and saved observation.
+function windEligible(c){
+ return hearthSpoonEligible(c)&&c.hearthSpoon.damper&&['WOK','POT'].includes(c.vessel)&&!!c.txn;
+}
+export function chooseWindStove(c){
+ if(!windEligible(c)||!c.hearthSpoon.enabled||c.live||c.elapsed>0||c.dropped?.length)return false;
+ const spoon=c.hearthSpoon;
+ if(spoon.wind){delete spoon.wind;return true;}
+ let seed=71;
+ for(const ch of c.txn+c.vessel)seed=(Math.imul(31,seed)+ch.charCodeAt(0))>>>0;
+ spoon.wind=1+seed%5;
+ return true;
+}
+// Durations are in heat seconds. Integrating across a boundary gives the
+// same heat on a 30 Hz and a 120 Hz device, even when focus ends mid-frame.
+export function stoveWindAt(c,t=c?.elapsed||0){
+ const spoon=c?.hearthSpoon,seed=spoon?.wind;
+ if(!spoon?.enabled||!spoon.damper||!Number.isInteger(seed)||seed<1||seed>5)return null;
+ const offset=.26*(seed-3),cycle=Math.floor(t/6),gustFirst=(cycle+seed)%2===0;
+ const cut=cycle*6+(gustFirst?3.85+offset:2.15+offset),first=t<cut;
+ const hot=first===gustFirst,until=first?cut:(cycle+1)*6;
+ const focus=spoon.focusAt,slow=Number.isFinite(focus)&&focus<=t&&t<focus+HEARTH_FOCUS_SECONDS;
+ const speed=(hot?1.65:.78)*(slow?HEARTH_SLOW_RATE:1);
+ return {hot,speed,until:slow?Math.min(until,focus+HEARTH_FOCUS_SECONDS):until,slow};
+}
+export function stoveWindText(c,t=c.elapsed){
+ const w=stoveWindAt(c,t);
+ if(!w)return '';
+ const label=w.slow?'定神':w.hot?'旺火':'微火';
+ const next=w.slow?(w.hot?'旺':'微'):(w.hot?'微':'旺');
+ return label+' · '+(Math.ceil(10*(w.until-t)/w.speed)/10).toFixed(1)+'秒后转'+next;
+}
+function windySeconds(c,dt){
+ let total=0;
+ while(dt>1e-8){
+  const t=c.elapsed+total,w=stoveWindAt(c,t),span=Math.min(dt,(w.until-t)/w.speed);
+  if(span<=1e-9){total+=1e-8;continue;}
+  total+=span*w.speed;dt-=span;
+ }
+ return total;
+}
 export function hearthCookAction(c){
  if(!hearthSpoonEligible(c))return false;
  const s=c.hearthSpoon;
- if(!c.live){s.enabled=!s.enabled;return true;}
+ if(!c.live){s.enabled=!s.enabled;if(!s.enabled)delete s.wind;return true;}
  if(!s.enabled||s.focusAt!=null)return false;
  s.focusAt=c.elapsed;
  return true;
@@ -72,6 +114,7 @@ export function hearthStockNote(s,ids,available){
 // Store an absolute simulated instant, not a wall-clock timeout. The last frame
 // can straddle the end of focus. Only the part inside the window is slowed.
 export function hearthCookSeconds(c,dt){
+ if(windEligible(c)&&c.live&&stoveWindAt(c)&&dt>0&&Number.isFinite(dt))return windySeconds(c,dt);
  const start=c?.hearthSpoon?.focusAt;
  if(!hearthSpoonEligible(c)||!c.live||!c.hearthSpoon.enabled||!Number.isFinite(start)||start>c.elapsed)return dt;
  const remaining=Math.max(0,start+HEARTH_FOCUS_SECONDS-c.elapsed);
@@ -124,7 +167,8 @@ export function hearthCookPanel(c){
  const s=c.hearthSpoon,show=!!(s.enabled&&c.live);
  const skip=c.vessel==='GRILL'?'直接穿串':'直接下料';
  const steam=s.enabled&&hearthSteamCue(c);
- const words=!s.enabled?'<b>师傅说，先看食材，再听火。</b><span>指针过金线再动勺，或'+skip+'。</span>':
+ const windChoice=windEligible(c)&&s.enabled&&!c.live;
+ const words=windChoice?(s.wind?'<b>下料点火，留意风势。</b><span>定神能慢火一次。</span>':'<b>师傅说，风能催旺炉火。</b><span>下料后可定神慢火一次。</span>'):!s.enabled?'<b>师傅说，先看食材，再听火。</b><span>指针过金线再动勺，或'+skip+'。</span>':
   '<b>'+(steam?'先蒸'+ING[steam.id].name+'，快熟的后放。':'手法合拍，还得等味道融进去。')+'</b><span>可换「趁嫩」，定神能慢火一次。</span>';
  const tips={WOK:'在锅里划圈翻炒，向上划颠勺。',POT:'划圈轻搅，向下划收汁。',STEAM:'放齐食材后，聚汽或排汽。',GRILL:'烤串自动翻面。留意正反两面的火候。'};
  const last=c.actions.at(-1),action=HEARTH_TECHNIQUES[c.vessel].find(([type])=>last?.type===type);
@@ -133,7 +177,7 @@ export function hearthCookPanel(c){
   '<div class="hl-maxim">'+(c.live?'<b>'+(action?'已'+action[1]+' · 给风味一点时间。':tips[c.vessel])+'</b>':words)+'</div>';
  const label=show?hearthFocusLabel(c,c.elapsed):s.enabled?'合上':'听火';
  return '<div class="r3-research-feedback hl-listen" aria-label="师傅的铜勺" data-vessel="'+c.vessel+'" data-focus="'+(label==='慢火中')+'">'+
-  (show?'<button type="button" data-act="hearth-taste" aria-label="切换收火提示，当前'+(s.tender?'趁嫩':'入味')+'"><b>'+(s.tender?'趁嫩':'入味')+'</b><small>切换</small></button>':hearthSpoonIcon)+body+
+  (windChoice?'<button type="button" data-act="wind-stove" aria-pressed="'+!!s.wind+'"><b>风炉</b><small>'+(s.wind?'已开':'试试')+'</small></button>':show?'<button type="button" data-act="hearth-taste" aria-label="切换收火提示，当前'+(s.tender?'趁嫩':'入味')+'"><b>'+(s.tender?'趁嫩':'入味')+'</b><small>切换</small></button>':hearthSpoonIcon)+body+
   (c.live&&!s.enabled?'':'<button type="button" data-act="hearth-spoon" '+(show&&s.focusAt!=null?'disabled ':'')+'>'+label+'</button>')+'</div>';
 }
 export function hearthCookTick(app,c,dt){
@@ -142,6 +186,10 @@ export function hearthCookTick(app,c,dt){
  const panel=app.querySelector('.hl-listen');
  if(!panel)return step;
  const t=c.elapsed+step;
+ if(c.hearthSpoon.wind){
+  const meter=app.querySelector('[data-wind-meter]'),wind=stoveWindAt(c,t);
+  if(meter&&wind){const label=stoveWindText(c,t);if(meter.textContent!==label)meter.textContent=label;meter.dataset.windMeter=wind.hot&&!wind.slow?'high':'low';}
+ }
  const steam=hearthSteamCue(c,t);
  if(steam){
   const next=panel.querySelector('[data-steam-next]');
@@ -199,7 +247,7 @@ export function hearthCookReview(r){
   return beat?'<span data-moment="'+beat.kind+'">'+a.t.toFixed(1)+'s '+beat.name+' · '+(beat.kind==='gold'?'时机':'')+beat.label+'</span>':'';
  }).join('');
  const quality=r.cbVerdict?.baseTier;
- return '<div class="hl-review"><b>'+hearthSpoonIcon+'铜勺手记</b><small>'+(quality?'基础品质 · '+['','普通','良好','优秀'][quality]:'未成菜')+'</small>'+
+ return '<div class="hl-review"><b>'+hearthSpoonIcon+(r.hearthSpoon.wind?'风炉手记':'铜勺手记')+'</b><small>'+(quality?'基础品质 · '+['','普通','良好','优秀'][quality]:'未成菜')+'</small>'+
   '<div class="hl-outcome"><span>'+r.duration.toFixed(1)+'s '+(r.duration>=19?'自动':'')+'收火</span><span>'+r.ids.length+' 种食材各耗 1</span></div>'+
   '<div>'+(steps||'<span>这次没有动勺</span>')+'</div></div>';
 }

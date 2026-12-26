@@ -3,6 +3,7 @@
 // the map or on existing obstacles.
 const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));
 const smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t);};
+import {growTrail,trailPigment} from './three_art27_trail.js?v=hl3';
 export function landscapeSeed(f){let n=(f.biome?.encounterSeed||0)>>>0;for(const c of String(f.biome?.zoneId||''))n=Math.imul(n^c.charCodeAt(0),16777619)>>>0;return n;}
 const rnd=(seed,i)=>{let n=(seed+Math.imul(i+1,0x9e3779b1))>>>0;n=Math.imul(n^(n>>>16),0x21f0aaad);n=Math.imul(n^(n>>>15),0x735a2d97);return ((n^(n>>>15))>>>0)/4294967296;};
 export function pathDistance(x,y,route=[]){
@@ -245,6 +246,14 @@ export function makeLandscapeY5d(T,parent,f,style,route,sine){
  }
  geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));geo.computeVertexNormals();
  const ground=new T.Mesh(geo,mat('#ffffff',{vertexColors:true}));ground.position.set(w/2,0,h/2/sine);ground.receiveShadow=true;parent.add(ground);
+ if(hearth){
+  if(typeof document!=='undefined'){
+   ground.material.map=own(trailPigment(T,f,style,plan.seed,pad,route));
+   ground.material.color.multiplyScalar(1.13);
+  }
+  const plants=growTrail(T,parent,f,style,plan.seed,sine);
+  if(plants){own(plants.geometry);own(plants.material);}
+ }
  // Shared faceted forms and real multi-ring strata: all statics instanced by material.
  const boulder=own(makeArtRock(T,0)),crown=own(new T.IcosahedronGeometry(1,1)),trunk=own(new T.CylinderGeometry(.56,1,1,8)),blade=own(!rock?makeArtGrass(T):new T.ConeGeometry(1,1,4)),shard=own(new T.CylinderGeometry(0,1,1,6)),stem=own(new T.CylinderGeometry(.72,1,1,7));
  const makeStrata=()=>{const verts=[],idx=[],cols=[],radii=[.91,1,.94,.98,.76,.69],ys=[0,.12,.26,.48,.72,1],n=12;for(let k=0;k<ys.length;k++)for(let j=0;j<n;j++){const a=j*2*Math.PI/n,r=radii[k]*(.91+.09*Math.sin(j*3.1));verts.push(Math.cos(a)*r,ys[k],Math.sin(a)*r);const shade=[.61,.86,.72,.95,.81,1][k];cols.push(shade,shade,shade);}for(let k=0;k<ys.length-1;k++)for(let j=0;j<n;j++){const a=k*n+j,b=k*n+(j+1)%n;idx.push(a,a+n,b,b,a+n,b+n);}for(let j=1;j<n-1;j++)idx.push((ys.length-1)*n,(ys.length-1)*n+j+1,(ys.length-1)*n+j);const g=own(new T.BufferGeometry());g.setAttribute('position',new T.Float32BufferAttribute(verts,3));g.setAttribute('color',new T.Float32BufferAttribute(cols,3));g.setIndex(idx);g.computeVertexNormals();return g;};

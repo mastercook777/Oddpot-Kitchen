@@ -97,16 +97,46 @@ export function createFieldEnemyModel(T,actors,e,{group,ball,cyl,box,branch},{ba
   }
   else if(kind==='steam_crab'){ball(body,basaltLight,0,.26,0,.37,.24,.31);ball(body,copper,0,.43,-.04,.33,.16,.27);for(let j=0;j<3;j++){const a=(j-1)*.18;ball(body,sulfur,a,.53,0,.045,.045,.065);}for(const k of [-1,1]){for(let j=0;j<3;j++){const leg=group(body,k*.25,.20,-.18+j*.18);branch(leg,[0,0,0],[k*.19,-.05,0],.045,.06,copper);branch(leg,[k*.19,-.05,0],[k*.25,-.17,.05],.025,.045,basalt);limbs.push(leg);}const claw=group(body,k*.31,.29,.24);ball(claw,copper,k*.13,0,.07,.17,.12,.14);for(const sign of [-1,1]){const tip=ball(claw,red,k*.16+sign*.065,.02,.20,.075,.09,.13);tip.rotation.y=sign*.35;}wings.push(claw);ball(body,cream,k*.12,.48,.22,.07,.08,.06);ball(body,ink,k*.12,.49,.27,.027,.032,.018);}}
   else if(kind==='gust_moth'){ball(body,cream,0,.40,0,.12,.27,.13);ball(body,blue,0,.62,.04,.14,.13,.13);for(const k of [-1,1]){const wing=group(body,k*.10,.49,0);ball(wing,blue,k*.27,.025,0,.34,.065,.26);ball(wing,cream,k*.22,.045,.025,.20,.04,.13);wings.push(wing);branch(body,[k*.045,.70,.04],[k*.14,.82,.10],.012,.018,bark);ball(body,ink,k*.055,.65,.14,.027,.03,.02);}}
-  else if(kind==='pepper'){ball(body,red,0,.35,0,.23,.35,.22);branch(body,[0,.61,0],[.11,.76,0],.05,.065,green);for(const k of [-1,1])ball(body,ink,k*.08,.42,.20,.036,.045,.02);}
+  else if(kind==='pepper'){
+   // A curved pepper pod, folded calyx and a pea-shooter mouth. Keep the
+   // cheeks and leaf surfaces batched with the skin's vertex colours.
+   skull=group(body,0,.28,0);
+   const sides=[-1,1];
+   crest(skull,'fire-pepper-pod',[
+    [[-.215,-.226,-.039,.003,.005,'#fca338'],[-.122,-.217,-.015,.066,.086,'#e95a1d'],
+     [-.04,-.112,0,.141,.161,'#bc2e14'],[0,.048,0,.225,.245,'#df3518'],
+     [.017,.212,0,.242,.267,'#ff5726'],[.02,.32,0,.179,.215,'#ff8e3c'],
+     [.017,.354,0,.013,.021,'#df4221']],
+    [[.026,.332,-.04,.074,.073,'#578733'],[.034,.429,-.049,.055,.05,'#84bd39'],
+     [.127,.512,-.063,.037,.055,'#b3d663'],[.133,.532,-.038,.008,.009,'#bbdd67']],
+    ...sides.map(k=>[[.014,.354,0,.033,.032,'#688e31'],[k*.148,.349,.012,.135,.055,'#77a735'],
+     [k*.248,.308,.016,.13,.023,'#95c749'],[k*.331,.279,.032,.003,.004,'#c5d352']])
+   ],[0,0,1]);
+   for(const k of sides){
+    ball(skull,ink,k*.105,.185,.218,.036,.047,.025);
+    ball(skull,bark,k*.116,.253,.205,.087,.024,.028).rotation.z=k*.32;
+    const foot=group(body,k*.118,.147,-.009);limbs.push(foot);
+    ball(foot,green,0,-.076,.081,.075,.066,.116);
+   }
+   ball(skull,gold,0,.069,.236,.094,.085,.083);
+   ball(skull,bark,0,.072,.30,.053,.046,.026);
+  }
   else if(kind==='sporeling'){
    ball(body,cream,0,.225,.047,.185,.195,.167);
-   ball(body,barkLight,0,.428,-.028,.322,.068,.265);
-   const cap=ball(body,purple,-.012,.485,-.035,.347,.163,.276);
-   cap.rotation.z=-.10;
-   ball(body,cream,-.153,.639,-.106,.063,.025,.052).rotation.z=.16;
-   ball(body,cream,.118,.622,.041,.049,.022,.043).rotation.z=-.18;
+   skull=group(body,0,.399,-.015);skull.rotation.z=-.098;
+   crest(skull,'spore-lantern-cap',[
+    [[0,-.021,0,.005,.008,'#e9b881'],[0,-.008,0,.231,.286,'#f0bd95'],
+     [0,.017,0,.301,.367,'#ffcceb'],[0,.055,0,.316,.387,'#aa5f9f'],
+     [0,.104,0,.272,.324,'#733e88'],[-.016,.215,-.021,.213,.246,'#995abb'],
+     [-.048,.277,-.029,.137,.174,'#c189da'],[-.055,.308,-.031,.004,.006,'#e1bce7']]
+   ]);
+   for(const [x,y,z,sz] of [[-.153,.271,-.102,.068],[.105,.25,.06,.055],[-.09,.199,.168,.041],[.035,.281,-.139,.034]]){
+    ball(skull,cream,x,y,z,sz,.033,sz*.91).rotation.z=-x*2;
+   }
    for(const k of [-1,1]){
-    ball(body,purple,k*.107,.066,.097,.081,.066,.09);
+    const leg=group(body,k*.107,.143,.023);limbs.push(leg);
+    ball(leg,purple,0,-.077,.074,.081,.066,.09);
+    ball(body,barkLight,k*.179,.163,.116,.064,.07,.076);
     ball(body,ink,k*.068,.282,.196,.028,.036,.018);
    }
   }

@@ -196,3 +196,46 @@
  #app .ui2-shell .ht-pause {animation:ht-open .18s cubic-bezier(.24,.76,.33,1)}
  @keyframes ht-open {from{translate:0 5px}}
 }
+
+/* The spare strip between the fixed stick and burst remains ≥ 76px at 320. */
+#app .ui2-shell.t3b-hearthcraft[data-ui2-mode=service] button.ht-relay{
+ position:absolute;
+ left:calc(var(--r32-skill-x,100% - 72px) - 35px);
+ top:var(--r32-skill-y,calc(100% - var(--r3-band-height) - 81px - env(safe-area-inset-bottom)));
+ transform:translate(-100%,-50%);
+ z-index:9;
+ display:grid;
+ width:clamp(76px,24vw,102px)!important;
+ height:53px!important;
+ min-width:0!important;
+ box-sizing:border-box;
+ padding:3px!important;
+ align-content:center;
+ justify-items:center;
+ gap:2px;
+ color:#fff1cb;
+ background:linear-gradient(#985730,#693019);
+ border:2px solid #f2be76;
+ border-radius:13px;
+ box-shadow:inset 0 1px #ffeebd66,inset 0 0 0 2px #49262070,0 3px #462518,0 4px 7px #15271860;
+ font:800 13px/1.18 system-ui;
+ white-space:nowrap;
+ text-shadow:0 1px #452717;
+ touch-action:manipulation;
+ pointer-events:auto;
+}
+#app .ht-relay b{display:flex;align-items:center}
+#app .ht-relay span{font-size:13px}
+#app .ht-relay svg{width:16px;height:17px;margin-right:2px}
+#app .ht-relay svg+span+svg{width:12px;height:15px;margin:0 1px 0 3px}
+#app .ht-relay i{font-style:normal;color:#ffde9d}
+#app .ht-relay small{font-size:11px;font-weight:700;color:#ffe7b2}
+#app .ui2-shell[data-ui2-mode=service] button.ht-relay:disabled{
+ opacity:1;
+ color:#f8eed4;
+ border-color:#b6a071;
+ background:linear-gradient(#435d4e,#20372d);
+}
+#app .ui2-shell[data-ui2-mode=service] button.ht-relay[data-moving=true]{pointer-events:none}
+#app .ht-relay[data-moving=true] :is(svg,i){display:none}
+#app .ui2-shell[data-ui2-mode=service] button.ht-relay:focus-visible{outline:2px solid #fff9c9;outline-offset:3px}

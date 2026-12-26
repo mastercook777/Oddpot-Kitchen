@@ -10,6 +10,29 @@ export function solveArm(shoulder,target,pole,l1=.15,l2=Math.hypot(.125,.015)){
 const lerp=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
 const ease=t=>t*t*(3-2*t);
 const wrapAngle=a=>Math.atan2(Math.sin(a),Math.cos(a));
+// Bend around the feet on impact and return by the shortest angle.
+// Both the impact and the ranged release use the simulation's locked bearing.
+export function hearthEncounterPose(base,e,sine=1,reduced=false){
+ const stagger=e.stagger,shot=e.hearthSpit;
+ if(e.hp<=0||(!stagger&&!shot))return base;
+ const v={...base},event=stagger||shot,ratio=clamp(event.ttl/(stagger?.duration||.26));
+ const a=stagger?Math.atan2(event.x,event.y/sine):Math.atan2(event.dx,event.dy/sine);
+ const weight=ease(clamp(ratio*(stagger?5:2.8)));
+ v.yaw+=wrapAngle(a-v.yaw)*weight;
+ if(stagger){
+  const t=1-ratio,pop=reduced?0:Math.sin(Math.PI*clamp(t*4.5));
+  v.sy*=1-weight*(.11+pop*.18);v.sx*=1+weight*(.055+pop*.13);
+  v.roll+=weight*(reduced?0:Math.sin(t*15)*(.05+ratio*.12));
+  v.pitch+=weight*(.08-pop*.27);
+  v.head+=weight*(.22-pop*.35);
+  v.stride=0;
+ }else if(!reduced){
+  const snap=Math.sin((1-ratio)*Math.PI)*weight;
+  v.sy*=1+.16*snap;v.sx*=1-.14*snap;
+  v.pitch+=.17*snap;v.head-=.30*snap;
+ }
+ return v;
+}
 // Legs stay on the travel line, even when the torso is tracking a target
 // behind the chef. Fold large twists into a backwards step. A planted sole
 // moves back exactly one step in body space during the support half-cycle.

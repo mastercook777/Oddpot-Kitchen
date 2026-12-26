@@ -3,7 +3,9 @@ import {oddpotRoomLight} from './celestial_clock.js?v=cb3-art14b';
 import {automaticGrillState} from './grill_cooking_v014b.js?v=cb2r1c';
 import {createRecovery,sharedThree,visibleHost} from './three_y6a_recovery.js?v=art21-r170';
 // Y4b read-only research presentation. All adjudication remains in the engine.
-import {makeKitchenArt} from './cb2_kitchen_art.js?v=hl2';
+import {stoveWindAt} from './hearth_cooking.js?v=hl3';
+import {planeWood,rangeInlay} from './three_artisan.js?v=hl3';
+import {makeKitchenArt} from './cb2_kitchen_art.js?v=hl3';
 import {roundedFactory} from './three_y1_models.js?v=y1';
 const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
 // ART17B: presentation only; actual cooking time and inventory never use this clock.
@@ -170,7 +172,7 @@ export function researchFrame(c,preview){
  const auto=grill&&c.cbTiming&&c.lane?automaticGrillState(t):null;
  const turnAngle=auto?Math.PI*(Math.max(0,auto.turnCount-1)+(auto.turnCount?clamp(auto.sinceTurn/durations.turn):0)):(latest?.type==='turn'?Math.PI*p:turned?Math.PI:0);
  const sealed=c.cbTiming&&type==='STEAM'?raw.length>0:actions.some(a=>a.type==='seal')&&!actions.some(a=>a.type==='vent');
- return {type,t,items,action:latest?.type||null,contacts:latest?.with,beat,p,lit:grill?!!c.lane:items.length>0,lane:c.lane||null,
+ return {type,t,items,wind:stoveWindAt(c,t),action:latest?.type||null,contacts:latest?.with,beat,p,lit:grill?!!c.lane:items.length>0,lane:c.lane||null,
  turn:turnAngle,sealed,vent:latest?.type==='vent'?beat:0,smoke:latest?.type==='smoke'?beat:0,baseOnly:!!c.cbTiming,
  reduction:actions.some(a=>a.type==='reduce')?.66:1,tilt:latest?.type==='toss'?Math.sin(p*Math.PI*2)*.19:latest?.type==='flip'?Math.sin(p*Math.PI*3)*.06:0};
 }
@@ -503,6 +505,11 @@ function makeWorkbench(T,enhanced=false,room=false){
  const bubbles=Array.from({length:10},()=>ball(cook,gloss,0,0,0,.05,.035,.05));
  const glaze=Array.from({length:8},()=>ball(cook,gloss,0,0,0,.04,.025,.04));
  const colors={beef:'#a94738',chicken:'#e4b284',chili:'#c44730',garlic:'#f0dcb4',mushroom:'#9a7ba9',cabbage:'#86ae5c',onion:'#ddad77',potato:'#bd945d',mushroom_heart:'#b68bdc',ember_pepper:'#e96e37',tide_sour_pulp:'#a681b7',starlit_nectar:'#e8bf62',cloud_rice:'#f4e8c7',sky_moss:'#79b9a0',storm_egg:'#d4ddeb',sour_bell:'#99b55e',gale_core:'#91c4d6'};
+ const woodMaps=[];
+ if(room){
+  woodMaps.push(...planeWood(T,[wood,dark,...counterColors],{repeat:.34,seed:82}));
+  for(const part of rangeInlay(T,range,work)){geos.add(part.geometry);mats.add(part.material);}
+ }
  const art=enhanced?makeKitchenArt(T,{work,range,cook,mat,group,box,cyl,lathe,ring,mesh,geos,mats,room}):null;
  if(room){renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-5,right:5,top:5,bottom:-5,near:.5,far:20});sun.shadow.camera.updateProjectionMatrix();sun.shadow.bias=-.00025;sun.shadow.normalBias=.018;sun.shadow.radius=4;range.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});work.traverse(o=>{if(o.isMesh)o.receiveShadow=true;});prepTray.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
  // Keep the existing cookware geometry, but remove coarse shadow-map self-intersections on curved interiors.
@@ -708,5 +715,5 @@ function makeWorkbench(T,enhanced=false,room=false){
    if(f.type==='STEAM'&&!f.preparing)canvas.dataset.researchSteamLidOpen=String(lid.position.z<-.10||lid.position.y>.75);else delete canvas.dataset.researchSteamLidOpen;
   }else{trayContinuity=null;delete canvas.dataset.researchTray;delete canvas.dataset.researchTrayFlights;delete canvas.dataset.researchTrayFramed;delete canvas.dataset.researchFoodRadius;delete canvas.dataset.researchSteamLidOpen;}
   renderer.render(scene,camera);if(r?.plated){canvas.dataset.platedType=r.plated.type;canvas.dataset.platedPieces=String(r.plated.parts.length);canvas.dataset.platedLiquid=String(serving.POT.visible&&brothSurface.visible);canvas.dataset.platedRarity=String(r.plated.rarity);canvas.dataset.platedRecipe=receiptKey.cbCandidate.recipeId;}else{delete canvas.dataset.platedType;delete canvas.dataset.platedPieces;delete canvas.dataset.platedLiquid;delete canvas.dataset.platedRarity;delete canvas.dataset.platedRecipe;}if(room&&art){canvas.dataset.researchRoom='art17';canvas.dataset.researchFlow='art17c';if(f?.preparing){const points=[[-2.73,1.41,-2.45],[-2.73,2.79,-2.45],[-1.57,1.41,-2.45],[-1.57,2.79,-2.45],[-.62,.31,1.86],[.62,.31,1.86]].map(v=>new T.Vector3(...v).project(camera));canvas.dataset.researchWindowFramed=String(points.every(p=>Math.abs(p.x)<.98&&Math.abs(p.y)<.98));}else delete canvas.dataset.researchWindowFramed;}else{delete canvas.dataset.researchRoom;delete canvas.dataset.researchFlow;delete canvas.dataset.researchWindowFramed;}canvas.dataset.workbench=art?'cb2-r2b':'legacy';canvas.dataset.cookware=f?.type||r?.type||'';canvas.dataset.researchStage=f?.preparing?'prep':r?'receipt':'live';if(r)host.style.color='transparent';else for(const child of host.children)if(child!==canvas&&child!==hint&&child.dataset.y4bHidden!=='1'){child.dataset.y4bOldVisibility=child.style.visibility;child.dataset.y4bHidden='1';child.style.visibility='hidden';}host.dataset.y4bActive='1';
- },dispose(){disposed=true;detach();for(const g of geos)g.dispose();for(const m of mats)m.dispose();renderer.dispose();renderer.forceContextLoss();}};
+ },dispose(){disposed=true;detach();for(const m of woodMaps)m.dispose();for(const g of geos)g.dispose();for(const m of mats)m.dispose();renderer.dispose();renderer.forceContextLoss();}};
 }

@@ -1,20 +1,20 @@
 import {makeIngredientArt,ART20_INGREDIENT_IDS} from './ingredient_art_art20.js?v=cb3-art20';
 import {makeLD02Weather} from './three_ld02_weather.js?v=cb3-ld02d';
-import {createFieldEnemyModel} from './three_y3_enemy_models.js?v=art23-hl2';
-import {makeHearthCover} from './three_hearth_cover.js?v=hl2';
+import {createFieldEnemyModel} from './three_y3_enemy_models.js?v=art23-hl3';
+import {makeHearthCover} from './three_hearth_cover.js?v=hl3';
 import {createRecovery,sharedThree,visibleHost} from './three_y6a_recovery.js?v=art21-r170';
-import {makeLandscapeY5d,landscapeSeed,makeOrganicCanopy,makeArtRock,makeArtShrub,makeNeedleCanopy,vegetationKind} from './three_y5d_landscape.js?v=hl2';
+import {makeLandscapeY5d,landscapeSeed,makeOrganicCanopy,makeArtRock,makeArtShrub,makeNeedleCanopy,vegetationKind} from './three_y5d_landscape.js?v=hl3';
 // Y3a: read-only 3D forest. No physics, inventory or combat simulation.
 import {roundedFactory} from './three_y1_models.js?v=y1';
-import {makeLivingCrew} from './three_ld01_crew.js?v=nf04d2';
-import {makeChefY2} from './three_y2b_chef.js?v=z2c12-nf04d4-hl2';
+import {makeLivingCrew} from './three_ld01_crew.js?v=nf04d2-hl3';
+import {makeChefY2} from './three_y2b_chef.js?v=z2c12-nf04d4-hl3';
 import {makeBladeTrail} from './three_y3d_trail.js?v=y5c3';
-import {createWeaponRig} from './three_y3b_weapon_pose.js?v=z2c4-nf04d4-hl2';
-import {skillMotion,applyArm,hearthFooting} from './three_y3d_pose.js?v=y5c3-hl2';
-import {nfBoarThrustPose,nfBoarGait} from './field_v04.js?v=hl2';
-import {hearthEnemyPose,hearthHeroMotion,pickupVisual} from './three_y3b_feedback.js?v=hl2';
-import {makeFieldFx3D,makeTelegraphLayer} from './three_y3c_fx.js?v=hl2';
-import {fieldTilePath,hazardPhase} from './field_rules_v011a.js?v=hl2';
+import {createWeaponRig} from './three_y3b_weapon_pose.js?v=z2c4-nf04d4-hl3';
+import {skillMotion,applyArm,hearthFooting,hearthEncounterPose} from './three_y3d_pose.js?v=y5c3-hl3';
+import {nfBoarThrustPose,nfBoarGait} from './field_v04.js?v=hl3';
+import {hearthEnemyPose,hearthHeroMotion,pickupVisual} from './three_y3b_feedback.js?v=hl3';
+import {makeFieldFx3D,makeTelegraphLayer} from './three_y3c_fx.js?v=hl3';
+import {fieldTilePath,hazardPhase} from './field_rules_v011a.js?v=hl3';
 const ANGLE=Math.PI*55/180, SINE=Math.sin(ANGLE), COS=Math.cos(ANGLE);
 export const FOREST_ZONES=Object.freeze({herb_path:'meadow',glow_mushroom:'glow',old_tree_edge:'roots',forest_garden:'garden',forest_secret:'glow',spore_gate:'roots',spore_roots:'roots'});
 export const SPRING_ZONES=Object.freeze({hot_spring_shallows:'spring',steam_crack:'steam',ember_edge:'ember',steam_lake:'oasis',spring_market:'spring',ember_gate:'ember',ember_side:'ember'});
@@ -263,7 +263,7 @@ function createForest(T){
   const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches||false;
   sync(enemyPool,(f.enemies||[]).filter(e=>e.hp>0||e.deathFx>0),enemy,(p,e)=>{
    place(p,e.x,e.y);
-   const {body,limbs,wings,skull,flashMats}=p.userData,v=hearthEnemyPose(e,f.pos,t,SINE);
+   const {body,limbs,wings,skull,flashMats}=p.userData,v=hearthEncounterPose(hearthEnemyPose(e,f.pos,t,SINE),e,SINE,reduced);
    p.rotation.y=v.yaw;body.position.y=reduced?0:v.bob;
    body.scale.set(v.sx,v.sy,v.sz);body.rotation.set(v.pitch,0,reduced?0:v.roll);
    for(const [i,l] of limbs.entries())l.rotation.x=v.stride*(i%3===0?1:-1)*(v.rush?.62:.33);
