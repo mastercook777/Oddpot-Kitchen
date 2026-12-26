@@ -427,7 +427,7 @@ for(const count of [3,4]){
   const fixture=newCB3Trial(15742);fixture.onboarding.enabled=false;fixture.phase='service';fixture.dining.tableCount=4;
   assert.ok(createService(fixture,{walkable:true}));fixture.service.ratingAttempt=false;fixture.service.secondStarStage=2;fixture.service.thirdStarJudgeIds=[];fixture.service.time=0;
   const frames=await page.evaluate(async s=>{
-   const {drawDiner}=await import('./src/scenes_v04.js?v=z2d3a-ld02d-ld04g-nf02c-nf04a1-nf04b-nf04d1-nf09-nf11');
+   const {drawDiner}=await import('./src/scenes_v04.js?v=cb3-art34');
    const canvas=document.querySelector('#diner-canvas');const times=[0,.05,.1,.15,.5,.55,.9,.95,1,1.05,1.1,1.15,1.8,1.85,2.4,2.45,2.95,3,3.05];
    return times.map(t=>{s.service.time=Math.floor(t);drawDiner(canvas,s,0,t);const room=canvas.parentElement.querySelector('canvas[data-nf11-appraiser-pose]');if(!room)throw Error('actual appraisal actor missing');return JSON.parse(room.dataset.nf11AppraiserPose);});
   },fixture);
@@ -924,7 +924,7 @@ for(const [width,height] of [[320,568],[375,667],[390,844]]){
  let page;const errors=[];
  async function load(s,gate=null){if(page)await page.close();page=await browser.newPage({viewport:{width,height},deviceScaleFactor:2,isMobile:true,hasTouch:true});page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='warning'||m.type()==='error')console.log('browser',m.text());if(/Shader Error|VALIDATE_STATUS|GL_INVALID_OPERATION.*program/i.test(m.text()))errors.push(m.text());});
  await page.route('https://cdn.jsdelivr.net/npm/three@0.170.0/build/**',async route=>{const name=new URL(route.request().url()).pathname.split('/').at(-1);if(!/^three[.a-z]+\.js$/.test(name))return route.abort();await route.fulfill({status:200,contentType:'text/javascript',headers:{'access-control-allow-origin':'*'},body:await readFile('node_modules/three/build/'+name,'utf8')});});
- if(gate)await page.route(/\/src\/three_y2_diner\.js\?v=cb3-art33-diner(?:&.*)?$/,async route=>{await gate;await route.continue();});
+ if(gate)await page.route(/\/src\/three_y2_diner\.js\?v=cb3-art34-diner(?:&.*)?$/,async route=>{await gate;await route.continue();});
  await page.addInitScript(s=>localStorage.setItem('oddpot-prototype-v04',JSON.stringify(s)),s);await page.goto(url+'?render=3d',{waitUntil:'domcontentloaded'});}
 if (runWebgl('diner')) { // webgl:legacy-service-growth-report:start
  // Growth preview must render actual geometry and update after a real purchase.
@@ -1023,7 +1023,7 @@ if (runWebgl('journey')) { // webgl:formal-first-day-cookware-and-camera:start
   await trial.route('https://cdn.jsdelivr.net/npm/three@0.170.0/build/**',async route=>{const name=new URL(route.request().url()).pathname.split('/').at(-1);if(!/^three[.a-z]+\\.js$/.test(name))return route.abort();await route.fulfill({status:200,contentType:'text/javascript',headers:{'access-control-allow-origin':'*'},body:await readFile('node_modules/three/build/'+name,'utf8')});});
   await trial.addInitScript(()=>localStorage.setItem('oddpot-prototype-v04','legacy-sentinel'));
   await trial.goto(url+'?render=3d&cb3=1',{waitUntil:'domcontentloaded'});await trial.waitForFunction(()=>globalThis.__oddpotBuild?.boot==='ready',null,{timeout:22000});
-  await trial.locator('canvas[data-oddpot-title="3d"]').waitFor({state:'visible',timeout:25000});await trial.waitForFunction(()=>document.querySelector('canvas[data-oddpot-title="3d"]')?.dataset.t1Revision==='cb3-art33'&&globalThis.__oddpotBuild?.rendererRevisions?.title==='cb3-art33',null,{timeout:25000});assert.equal(await trial.evaluate(()=>localStorage.getItem('oddpot-cb3-trial-v1')),null);assert.ok(await trial.locator('[data-t1="continue"]').isDisabled());await assertCelestialPixels(trial,'sun',out+'/cb3-t23d-title.png');await trial.locator('[data-t1="new"]').click();await trial.locator('.t1-screen[data-mode="enter"]').waitFor();assert.ok(await trial.locator('canvas[data-oddpot-title="3d"]').count());await trial.locator('.stage.forecast').waitFor({timeout:20000});
+  await trial.locator('canvas[data-oddpot-title="3d"]').waitFor({state:'visible',timeout:25000});await trial.waitForFunction(()=>document.querySelector('canvas[data-oddpot-title="3d"]')?.dataset.t1Revision==='cb3-art34'&&globalThis.__oddpotBuild?.rendererRevisions?.title==='cb3-art34',null,{timeout:25000});assert.equal(await trial.evaluate(()=>localStorage.getItem('oddpot-cb3-trial-v1')),null);assert.ok(await trial.locator('[data-t1="continue"]').isDisabled());await assertCelestialPixels(trial,'sun',out+'/cb3-t23d-title.png');await trial.locator('[data-t1="new"]').click();await trial.locator('.t1-screen[data-mode="enter"]').waitFor();assert.ok(await trial.locator('canvas[data-oddpot-title="3d"]').count());await trial.locator('.stage.forecast').waitFor({timeout:20000});
   await trial.waitForFunction(()=>document.documentElement.dataset.oddpot3d==='active',null,{timeout:20000});
   const read=()=>trial.evaluate(()=>JSON.parse(localStorage.getItem('oddpot-cb3-trial-v1')));
 

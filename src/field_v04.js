@@ -8,9 +8,10 @@ import {ING} from './data.js?v=0.15.0-alpha.3';
 import {steamPulseStats,steamPulseTargets,startSteamMist,steamMistContains,stepSteamMist,STEAM_COMBAT} from './field_steam_v015e.js?v=0.15.0-alpha.5';
 import {fieldHarvestTargetSuffix} from './field_target_v012f.js?v=0.13.0-alpha.9';
 import {meleeProfile,meleeAttackWouldHit} from './field_combat_feedback_v084.js?v=0.8.4';
-import {clamp, rand, settleField,addFieldBag,resolveSpecialFieldEvent,nfBoarSpawn,nfBoarContact,nfBoarRescuePending} from './engine.js?v=hl8';
+import {clamp, rand, settleField,addFieldBag,resolveSpecialFieldEvent,nfBoarSpawn,nfBoarContact,nfBoarRescuePending} from './engine.js?v=cb3-art34';
 import {hazardPhase,fieldTilePath,hearthCoverStop} from './field_rules_v011a.js?v=hl8';
 import {fieldEnemySpawnCandidates} from './field_world_v011b1.js?v=hl8';
+import {stepRuinCourt,stepKilnGuardian,onKilnHit,kilnArmored} from './hearth_ruin.js?v=cb3-art34';
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 export const FORK_FLAME={range:2.7,halfAngle:35*Math.PI/180,damage:2};
 export function inForkFlameCone(origin,facing,point,level=1){
@@ -34,10 +35,16 @@ export function startActionField(s){
   if(f.region!=='cloud'){
    f.hearthStep.borrowRush=true;
    f.hearthStep.cadence={firstDay:s.day===1&&(s.cycle||1)===1,nextAt:0,taught:{}};
-   initializeLandmark(f);
+   if(!f.ruin)initializeLandmark(f);
   }
   f.actionMessage='主厨：跟红针，借掩体，擦身回气';f.actionMessageTTL=5;
  }else delete f.hearthStep;
+ if(f.ruin){
+  // The court provides action-space enemies and a gate instead of a crop.
+  if(f.ruin.retried)f.ruin.hint='再战陶兽 · 炉鸣时留在绿圈里';
+  f.actionMessage='';f.actionMessageTTL=0;
+  return true;
+ }
  const risk=/risk/.test(f.route),wave=f.segmentIndex||1;
  // Encounter composition, count and spawn rotate with the run seed and zone,
  // but dangerous branches always retain at least one hostile encounter.
@@ -96,8 +103,9 @@ function blocked(f,p,r=.20){return p.x<r||p.y<r||p.x>f.worldW-r||p.y>f.worldH-r|
 export function addBag(f,id,n){return addFieldBag(f,id,n)}
 function damageEnemy(s,e,amount=1,kind='wok',origin=s.field.pos){
  const f=s.field;if(!e||e.hp<=0)return false;
+ if(e.ruinBoss&&(kilnArmored(e)||f.hp<=0||f.settled))return false;
  const exploit=f.hearthStep?.borrowRush&&e.stagger?.open&&origin!==f.companion&&origin!==f.nfRescue;
- if(exploit){amount++;e.stagger.open=false;e.stagger.spark=.28;}
+ if(exploit){amount+=e.ruinBoss&&f.ruin.choice==='flame'?2:1;e.stagger.open=false;e.stagger.spark=.28;}
  e.hp=Math.max(0,e.hp-amount);e.hurtFx=.36;
  beginFieldHit(f,e,kind,origin);
  // A regular hit may recoil the model, never move a committed lane off
@@ -111,6 +119,7 @@ function damageEnemy(s,e,amount=1,kind='wok',origin=s.field.pos){
   queueFieldImpact(f,{kind:'burst',x:e.x,y:e.y,radius:.62,ttl:.24,duration:.24,color:'#ffcf63'});
  }
  f.popFx??=[];f.popFx.push({x:e.x,y:e.y,text:(exploit?'破绽 -':'-')+amount,ttl:.72,color:exploit?'#ffec87':'#ffeab4',...(exploit?{critical:true}:{})});
+ if(e.ruinBoss){onKilnHit(f,e);return true;}
  if(e.hp>0||e.lootDropped)return true;
  e.lootDropped=true;e.deathFx=.45;delete e.stagger;
  e.ecologyAttack=null;e.ecologyRush=null;e.warning=0;
@@ -165,7 +174,7 @@ function nfStepCompanion(s,dt,c=s.field.companion){
  c.cooldown=Math.max(0,(c.cooldown||0)-dt);c.attackFx=Math.max(0,(c.attackFx||0)-dt);c.repath=Math.max(0,(c.repath||0)-dt);c.moving=false;if(c.id==='boar')c.gaitSpeed=0;
  const radius=nf10CompanionRadius(c.id),bodyBlocked=p=>blocked(f,p,radius);
  const clearMove=(a,b)=>{const length=dist(a,b);if(bodyBlocked(b))return false;for(let d=.10;d<length;d+=.10)if(bodyBlocked({x:a.x+(b.x-a.x)*d/length,y:a.y+(b.y-a.y)*d/length}))return false;return true;};
- const within=e=>e&&e.hp>0&&dist(hero,e)<=2.8;
+ const within=e=>e&&e.hp>0&&!kilnArmored(e)&&dist(hero,e)<=2.8;
  const stop=()=>{c.speed=Math.max(0,(c.speed||0)-12*dt);c.moving=false;};
  if(c.swing){
   const a=c.swing,target=f.enemies.find(e=>e.id===a.id);a.time+=dt;c.attackFx=Math.max(0,motion.end-a.time);stop();
@@ -329,7 +338,7 @@ export function fieldPotTarget(f){
  if(f?.weapon?.type!=='POT'||f.skillCd>0||!canFieldCast(f))return null;
  let nearest=null,range=3.9;
  for(const e of f.enemies||[]){
-  if(!(e.hp>0))continue;
+  if(!(e.hp>0)||kilnArmored(e))continue;
   const d=dist(f.pos,e);
   if(!(d<=range)||(nearest&&d===range)||!clearLineOfFire(f,f.pos,e))continue;
   nearest=e;range=d;
@@ -338,7 +347,10 @@ export function fieldPotTarget(f){
 }
 export function fieldSkillState(s){
  const f=s.field;
- if(s.phase!=='field'||!canFieldCast(f))return 'locked';
+ if(s.phase!=='field'||!canFieldCast(f)||f.ruin?.passed||f.ruin?.defeated)return 'locked';
+ // The lid still works as a parry. Other skills would just spend their
+ // cooldown on the invulnerable shell, so keep them for the opening.
+ if(f.ruin&&f.weapon?.type!=='WOK'&&f.enemies.some(kilnArmored))return 'locked';
  if(!(f.skillCd>0))return 'ready';
  if(!s.cb3Trial||f.region==='cloud'||f.skillCd>FIELD_SKILL_BUFFER)return 'cooldown';
  return fieldSkillPresses.has(f)?'queued':'window';
@@ -363,7 +375,8 @@ function consumeFieldSkill(s){
  useFieldSkill(s);
 }
 export function useFieldSkill(s){
- const f=s.field;if(s.phase!=='field'||!f?.action||f.skillCd>0||f.finished||f.segmentStatus==='choice'||f.activeEvent)return false;
+ const f=s.field;if(s.phase!=='field'||!f?.action||f.skillCd>0||f.finished||f.ruin?.passed||f.ruin?.defeated||f.segmentStatus==='choice'||f.activeEvent)return false;
+ if(f.ruin&&f.weapon?.type!=='WOK'&&f.enemies.some(kilnArmored))return false;
  cancelFieldSkill(f);
  if(f.weapon?.type==='STEAM'){
   startSteamMist(f);
@@ -399,13 +412,13 @@ export function useFieldSkill(s){
  let hits=0;
  for(const e of f.enemies){
   if(e.hp<=0||dist(f.pos,e)>1.85||!clearLineOfFire(f,f.pos,e))continue;
-  damageEnemy(s,e,2,'wok_skill');
+  if(!damageEnemy(s,e,2,'wok_skill'))continue;
   if(!e.isBoss){
    e.warning=0;e.ecologyAttack=null;e.ecologyRush=null;e.attackOrigin=null;e.cooldown=Math.max(.6,e.cooldown||0);
   }
   hits++;
  }
- pushMsg(f,hits?'🌀 旋风斩！击退 '+hits+' 个敌人':'🌀 旋风斩！短暂防御迎面攻击。');
+ pushMsg(f,hits?(f.ruin?.room===3?'旋风斩命中陶兽！':'🌀 旋风斩！击退 '+hits+' 个敌人'):'🌀 旋风斩！短暂防御迎面攻击。');
  strikeLandmark(f,f.pos,'WOK',(_,d)=>d<=f.skillOrigin.radius,clearLineOfFire,
   hits?'🌀 旋风斩击退 '+hits+' 敌':'🌀 旋风斩守住正面');
  return true;
@@ -560,20 +573,37 @@ function stepHostileShots(s,dt){
  }
  f.projectiles=f.projectiles.filter(p=>p.life>0&&!blocked(f,p,0));
 }
+function pauseRuinAtGate(f){
+ if(f.ruin.notified)return null;
+ f.ruin.notified=true;f.moving=false;
+ f.playerProjectiles=[];f.potBurst=null;f.harvestProgress=0;f.harvestNode=null;
+ f.guardTime=0;f.actionMessageTTL=0;
+ cancelFieldSkill(f);
+ if(f.hearthStep)f.hearthStep.wind=0;
+ if(f.companion)Object.assign(f.companion,{moving:false,swing:null,attackFx:0,speed:0});
+ return 'harvest';
+}
 export function stepActionField(s,axisX,axisY,dt){
  const f=s.field;if(s.phase!=='field'||!canFieldCast(f)){cancelFieldSkill(f);return null;}
  nf08PrepareRescueActor(s);
  if(f.nfRescue?.status==='trapped'&&!s.nfStory?.completed.includes('hearth.crew.boar.distress')){cancelFieldSkill(f);return 'nf_rescue';}
- dt=clamp(Number(dt)||0,0,.06); f.elapsed+=dt;stepSteamMist(f,dt);f.guardTime=Math.max(0,(f.guardTime||0)-dt);
+ dt=clamp(Number(dt)||0,0,.06);
+ const roomDone=f.ruin?.passed||f.ruin?.defeated;
+ if(!roomDone)f.elapsed+=dt;
+ stepSteamMist(f,dt);f.guardTime=Math.max(0,(f.guardTime||0)-dt);
  f.shieldFlash=Math.max(0,(f.shieldFlash||0)-dt);
  f.combatJolt=Math.max(0,(f.combatJolt||0)-dt);
  f.impactFx=(f.impactFx||[]).filter(x=>(x.ttl-=dt)>0);
  f.hitFlash=Math.max(0,(f.hitFlash||0)-dt);f.hitShake=Math.max(0,(f.hitShake||0)-dt);
- if(f.weapon?.type==='WOK'&&!f.shieldCharge){f.shieldCooldown=Math.max(0,(f.shieldCooldown||0)-dt);if(f.shieldCooldown<=0)f.shieldCharge=true;}
- for(const key of ['attackCd','skillCd','damageCd','actionMessageTTL','skillFx','hurtFx'])f[key]=Math.max(0,(f[key]||0)-dt);
+ if(!roomDone&&f.weapon?.type==='WOK'&&!f.shieldCharge){f.shieldCooldown=Math.max(0,(f.shieldCooldown||0)-dt);if(f.shieldCooldown<=0)f.shieldCharge=true;}
+ for(const key of ['attackCd','skillCd','damageCd','actionMessageTTL','skillFx','hurtFx']){
+  if(!roomDone||!key.endsWith('Cd'))f[key]=Math.max(0,(f[key]||0)-dt);
+ }
  if(f.attackFx){f.attackFx.ttl=Math.max(0,f.attackFx.ttl-dt);if(!f.attackFx.ttl)f.attackFx=null;}
  for(const e of f.enemies){e.hurtFx=Math.max(0,(e.hurtFx||0)-dt);e.lungeFx=Math.max(0,(e.lungeFx||0)-dt);if(e.strikeFx)e.strikeFx.ttl=Math.max(0,e.strikeFx.ttl-dt);e.deathFx=Math.max(0,(e.deathFx||0)-dt);}
  f.popFx=(f.popFx||[]).filter(x=>(x.ttl-=dt)>0);
+ // A manual skill can finish the guardian between simulation frames.
+ if(roomDone)return pauseRuinAtGate(f);
  const len=Math.hypot(axisX,axisY), dx=len>0?axisX/len:0,dy=len>0?axisY/len:0;
  f.moving=len>.08; if(f.moving)f.facing={x:dx,y:dy};
  // Hot springs vent on a visible, deterministic cycle. The warning pool can
@@ -587,13 +617,14 @@ export function stepActionField(s,axisX,axisY,dt){
   }
  }
  const b=f.bento;
- const risk=/risk/.test(f.route);
+ const risk=/risk/.test(f.route)||!!f.ruin;
  const boost=b&&((b.kind==='risk_move'&&risk)||(b.kind==='danger_speed'&&risk))?(b.enhanced?.07:.05):0;
  const speed=2.8*(1+boost);
  const beforeMove={...f.pos};
  if(len>.08){const px={x:f.pos.x+dx*speed*dt,y:f.pos.y};if(!blocked(f,px))f.pos.x=px.x;const py={x:f.pos.x,y:f.pos.y+dy*speed*dt};if(!blocked(f,py))f.pos.y=py.y;f.x=f.pos.x;f.y=f.pos.y;}
  if(f.ecologyStats&&len>.08&&(f.pos.x!==beforeMove.x||f.pos.y!==beforeMove.y))f.ecologyStats.movingSeconds+=dt;
  traceHearthStep(f,beforeMove,dt);
+ if(f.ruin&&stepRuinCourt(f,stunHearthEnemy))return pauseRuinAtGate(f);
  advanceLandmark(f);
  consumeFieldSkill(s);
  const engaged=ecologyEngagedEnemies(f);
@@ -608,6 +639,7 @@ export function stepActionField(s,axisX,axisY,dt){
  let event=null;
  for(const e of f.enemies){
   const aiDt=stepFieldHit(f,e,dt,blocked);
+  if(e.kilnFlash&&(e.kilnFlash.ttl-=dt)<=0)delete e.kilnFlash;
   if(e.hp<=0)continue;
   e.cooldown-=dt;e.slowTime=Math.max(0,(e.slowTime||0)-dt);
   if(steamMistContains(f.steamMist,e))e.slowTime=Math.max(e.slowTime||0,STEAM_COMBAT.mistSlowTick);
@@ -618,8 +650,14 @@ export function stepActionField(s,axisX,axisY,dt){
    if(e.stagger.spark>0)e.stagger.spark=Math.max(0,e.stagger.spark-dt);
    if(e.stagger.ttl>0){e.moving=false;continue;}
    delete e.stagger;
+   if(e.ruinBoss)f.ruin.hint='留意火纹 · 躲开后趁机追击';
   }
   if(aiDt<=0){e.moving=false;continue;}
+  if(e.ruinBoss){
+   stepKilnGuardian(f,e,aiDt,enemyActions);
+   if(f.settled){cancelFieldSkill(f);return null;}
+   continue;
+  }
   if(e.isBoss){stepMiniBoss(f,e,aiDt,enemyActions);continue;}
   if(e.brainVersion==='0.11-B2'){stepEcologyEnemy(f,e,aiDt,engaged.has(e.id),enemyActions);continue;}
   const d=dist(f.pos,e);
@@ -676,12 +714,12 @@ export function stepActionField(s,axisX,axisY,dt){
  if(f.hearthStep){
   // Only chamber the spatula for a visible enemy still within reach.
   const canWind=f.weapon?.type==='WOK'&&f.attackCd>0&&f.attackCd<.16&&!(f.skillFx>0);
-  f.hearthStep.wind=canWind&&f.enemies.some(e=>e.hp>0&&dist(f.pos,e)<1.25&&clearLineOfFire(f,f.pos,e))?1-f.attackCd/.16:0;
+  f.hearthStep.wind=canWind&&f.enemies.some(e=>e.hp>0&&!kilnArmored(e)&&dist(f.pos,e)<1.25&&clearLineOfFire(f,f.pos,e))?1-f.attackCd/.16:0;
  }
  if(f.attackCd<=0){
   const isPot=f.weapon?.type==='POT',isFork=f.weapon?.type==='GRILL',isSteam=f.weapon?.type==='STEAM';
   const range=isPot?3.5:isFork?(f.weapon?.level>1?2.35:2.1):isSteam?steamPulseStats(f.weapon?.level).range:1.25;
-  const target=f.enemies.filter(e=>e.hp>0&&dist(f.pos,e)<range&&clearLineOfFire(f,f.pos,e))
+  const target=f.enemies.filter(e=>e.hp>0&&!kilnArmored(e)&&dist(f.pos,e)<range&&clearLineOfFire(f,f.pos,e))
    .sort((a,b)=>dist(f.pos,a)-dist(f.pos,b))[0];
   if(target){
    const distance=Math.max(.001,dist(f.pos,target));
@@ -727,7 +765,8 @@ export function stepActionField(s,axisX,axisY,dt){
  nfStepCompanion(s,dt);
  if(f.nfRescue?.status==='waiting'&&clearLineOfFire(f,f.pos,f.nfRescue)&&nfBoarContact(s)){cancelFieldSkill(f);return 'nf_rescue';}
  if(f.nfRescue?.status==='escort')nfStepCompanion(s,dt,f.nfRescue);
- const nearby=f.nodes.find(n=>!n.claimed&&dist(f.pos,n)<.86&&n.type!=='combat');
+ if(f.ruin?.defeated)return pauseRuinAtGate(f);
+ const nearby=f.nodes.find(n=>!n.claimed&&dist(f.pos,n)<.86&&n.type!=='combat'&&n.type!=='ruin');
  if(nearby){if(nearby.type==='event'){
   f.activeEvent=nearby.key;pushMsg(f,nearby.kind==='merchant'?'遇见神秘商人':nearby.kind==='traveler'?'遇见采蜜旅人':nearby.kind==='ecology'?'发现一处奇异馈赠':'遇见流浪调味师：你要如何处理？');event='field_event';
  }else {

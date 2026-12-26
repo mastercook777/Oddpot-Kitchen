@@ -7,7 +7,7 @@ import {makeChefY2} from './three_y2b_chef.js?v=z2c12-nf04d4-hl8';
 import {makeLivingCrew} from './three_ld01_crew.js?v=nf04d2-hl8';
 import {createWeaponRig} from './three_y3b_weapon_pose.js?v=z2c4-nf04d4-hl8';
 import {applyArm} from './three_y3d_pose.js?v=y5c3-hl8';
-import {nfBoarThrustPose,nfBoarGait} from './field_v04.js?v=hl8';
+import {nfBoarThrustPose,nfBoarGait} from './field_v04.js?v=cb3-art34';
 // T2.3: T2.1 canopy language; chapter-scale forest and thermal canyon; authored day/door performances.
 // ART03: local vertex shading, no repeated surface texture.
 // Preserve the shared leaf topology and bake a soft interior-to-tip occlusion gradient.
@@ -937,7 +937,7 @@ export function makeT1World(T){
  }
  return {scene,camera,update,resize,weatherFx,door,chef,departureMates,sun,sunOrb,moonOrb,crown,chimney,smoke,smokeOrigin,trees,roofPlanes,ridgeLayers,groves,forest,canyon,canyonWalls,pool,waterfall,splashRings,slime,mushroom,slimeRoute,mushroomRoute,patrolSafe,patrolAt,fallStart,fallEnd,waterSections,waterTime,riverLevel,riverHalf,terrainGrade,clouds,rockDetails,canyonSteam,ventOrigins,surfaceY,canopyGeo,farCanopyGeo,ground,terrainHeight,ridgeHeight,landDepth,landAcross,pathMask,meadowPockets,understory,forestOccluders,forestShade,slimeRig,slimeBody,sky,compactStatic};
 }
-export const T1_RENDERER_REVISION='cb3-art33';
+export const T1_RENDERER_REVISION='cb3-art34';
 export function enableT1(){
  let state=null,pending=false,lastError='';const recovery=createRecovery();
  function leave(){if(!state)return;const {renderer,world,host}=state;state=null;const gs=new Set(),ms=new Set();world.scene.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.geometry)gs.add(o.geometry);for(const m of [].concat(o.material||[]))ms.add(m)});gs.forEach(g=>g.dispose());const textures=new Set();ms.forEach(m=>{if(m.map)textures.add(m.map);m.dispose();});textures.forEach(t=>t.dispose());renderer.dispose();renderer.forceContextLoss();renderer.domElement.remove();host.dataset.t1Renderer='2d';host.style.background='';}

@@ -317,7 +317,7 @@ export function drawFieldActorIndicators(c,e,sc){
  if(e.hp<=0)return;
  c.save();c.translate(e.x,e.y);c.scale(1/sc,1/sc);
  const barW=e.isBoss?52:e.art16Leader?32:25;
- const barY=e.isBoss?-54:-Math.max(25,Math.min(45,sc*(e.kind==='boar'?.90:.69)));
+ const barY=e.ruinBoss?-Math.max(55,sc*1.94):e.isBoss?-54:-Math.max(25,Math.min(45,sc*(e.kind==='boar'?.90:.69)));
  if(e.art16Leader){const x=-barW/2-6,y=barY+2;c.beginPath();c.moveTo(x,y-4);c.lineTo(x+4,y);c.lineTo(x,y+4);c.lineTo(x-4,y);c.closePath();c.fillStyle='#f5cc71';c.fill();}
  c.beginPath();c.roundRect(-barW/2,barY,barW,5,2.5);c.fillStyle='#322a24eb';c.fill();
  const width=(barW-2)*fieldFxClamp(e.hp/Math.max(1,e.maxHp||e.hp));

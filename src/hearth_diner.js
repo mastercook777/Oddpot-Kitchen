@@ -1,5 +1,5 @@
 // One warm pot for a single guest. Read from the live shift, never a second queue.
-import {hearthRelayOffer,crewRoleName,totalBusinessDay,firstChallenge,ldFixedEventsRetired,formalCBChapter} from './engine.js?v=hl8';
+import {hearthRelayOffer,crewRoleName,totalBusinessDay,firstChallenge,ldFixedEventsRetired,formalCBChapter} from './engine.js?v=cb3-art34';
 import {RECIPES,CUSTOMERS} from './data.js';
 
 const hearthTeaWait = new Set(['queued','cooking','pickup','carried','delivering']);

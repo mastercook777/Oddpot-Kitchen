@@ -20,7 +20,7 @@ export function fieldTelegraphs3D(f){
   const t=direction(a,b),h=width/2,points=[...Array.from({length:13},(_,i)=>polar(b,h,t-Math.PI/2+i*Math.PI/12)),...Array.from({length:13},(_,i)=>polar(a,h,t+Math.PI/2+i*Math.PI/12))];out.push({kind,p:a,end:b,width,q,color,points});
  };
  for(const e of f.enemies||[]){
-  if(e.hp<=0)continue;
+  if(e.hp<=0||e.ruinBoss)continue; // Its world-space warnings are shared with the 2D fallback.
   const origin=e.attackOrigin||e,aim=e.aim||f.pos,a=valid(origin)&&valid(aim)?direction(origin,aim):0,q=meleeWindupProgress(e),p=meleeProfile(e.kind);
   if(e.ecologyRush&&e.ecologyAttack?.heading)lane({x:e.x,y:e.y},e.ecologyRush.end,.96,1,'#ff743e','charge');
   if(e.warning>0){
