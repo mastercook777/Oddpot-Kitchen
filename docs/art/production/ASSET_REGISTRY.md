@@ -8,6 +8,7 @@
 | 17种食材 | [ART20](../../ART20_INGREDIENT_ART_SPEC.md) 同源生成记录 |
 | 四张料理Base | [队列](PRODUCTION_QUEUE.md) A 版 WIP [历史候选](https://github.com/mastercook777/Oddpot-Kitchen/blob/art/p0-dish-base-20261209/docs/art/production/ASSET_REGISTRY.md)，未批准/未中转；C 方向获确认，正式 C 四张母版获玩家批准，已归档并 staged；ART22B 已发布，最新状态见 Tracker |
 | 终章炉庭 | [ART35](ART35_FINALE.md) 六幅剧情图、三处场地与守火陶兽，GPT Site 私测候选 |
+| 回声炉庭与炉火彼岸 | [ART36](../../CB3_ART36_MAZE.md) 迷宫 10 个探索场景与守火大殿，沿用主厨和陶兽模型。three_maze、field_maze、three_finale、three_finale_props 原创场景、道具与麦粒表演，替换整屏插画。仅私测站第 13 版，待玩家验收 |
 本表为现有资产索引及新资产登记模板，不替代既有manifest；本L0不重新核实历史逐项上线状态。
 
 ## P0 C · 2026-12-09 · APPROVED / STAGED
