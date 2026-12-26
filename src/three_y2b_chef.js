@@ -1,5 +1,5 @@
-import {makeHearthChef} from './three_hearth_chef.js?v=art29';
-import {makeBodyTurn,makeFootwork} from './three_character_form.js?v=art29';
+import {makeHearthChef} from './three_hearth_chef.js?v=art30';
+import {makeBodyTurn,makeFootwork} from './three_character_form.js?v=art30';
 
 export function makeChefY2(T,rounded,signature=true){
  if(signature)return makeHearthChef(T,rounded);

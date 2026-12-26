@@ -1,21 +1,21 @@
 import {makeIngredientArt,ART20_INGREDIENT_IDS} from './ingredient_art_art20.js?v=cb3-art20';
 import {makeLD02Weather} from './three_ld02_weather.js?v=cb3-ld02d';
-import {createFieldEnemyModel} from './three_y3_enemy_models.js?v=art23-hl5';
-import {makeHearthCover} from './three_hearth_cover.js?v=hl5';
-import {makeTrailLandmark,makeLandmarkReaction} from './three_art28_landmarks.js?v=hl5';
+import {createFieldEnemyModel} from './three_y3_enemy_models.js?v=art23-hl6';
+import {makeHearthCover} from './three_hearth_cover.js?v=hl6';
+import {makeTrailLandmark,makeLandmarkReaction} from './three_art28_landmarks.js?v=hl6';
 import {createRecovery,sharedThree,visibleHost} from './three_y6a_recovery.js?v=art21-r170';
-import {makeLandscapeY5d,landscapeSeed,makeOrganicCanopy,makeArtRock,makeArtShrub,makeNeedleCanopy,vegetationKind} from './three_y5d_landscape.js?v=hl5';
+import {makeLandscapeY5d,landscapeSeed,makeOrganicCanopy,makeArtRock,makeArtShrub,makeNeedleCanopy,vegetationKind} from './three_y5d_landscape.js?v=hl6';
 // Y3a: read-only 3D forest. No physics, inventory or combat simulation.
 import {roundedFactory} from './three_y1_models.js?v=y1';
-import {makeLivingCrew} from './three_ld01_crew.js?v=nf04d2-hl5';
-import {makeChefY2} from './three_y2b_chef.js?v=z2c12-nf04d4-hl5';
+import {makeLivingCrew} from './three_ld01_crew.js?v=nf04d2-hl6';
+import {makeChefY2} from './three_y2b_chef.js?v=z2c12-nf04d4-hl6';
 import {makeBladeTrail} from './three_y3d_trail.js?v=y5c3';
-import {createWeaponRig} from './three_y3b_weapon_pose.js?v=z2c4-nf04d4-hl5';
-import {skillMotion,applyArm,hearthFooting,hearthEncounterPose} from './three_y3d_pose.js?v=y5c3-hl5';
-import {nfBoarThrustPose,nfBoarGait} from './field_v04.js?v=hl5';
-import {hearthEnemyPose,hearthHeroMotion,pickupVisual} from './three_y3b_feedback.js?v=hl5';
-import {makeFieldFx3D,makeTelegraphLayer} from './three_y3c_fx.js?v=hl5';
-import {fieldTilePath,hazardPhase} from './field_rules_v011a.js?v=hl5';
+import {createWeaponRig} from './three_y3b_weapon_pose.js?v=z2c4-nf04d4-hl6';
+import {skillMotion,applyArm,hearthFooting,hearthEncounterPose} from './three_y3d_pose.js?v=y5c3-hl6';
+import {nfBoarThrustPose,nfBoarGait} from './field_v04.js?v=hl6';
+import {hearthEnemyPose,hearthHeroMotion,pickupVisual} from './three_y3b_feedback.js?v=hl6';
+import {makeFieldFx3D,makeTelegraphLayer} from './three_y3c_fx.js?v=hl6';
+import {fieldTilePath,hazardPhase} from './field_rules_v011a.js?v=hl6';
 const ANGLE=Math.PI*55/180, SINE=Math.sin(ANGLE), COS=Math.cos(ANGLE);
 export const FOREST_ZONES=Object.freeze({herb_path:'meadow',glow_mushroom:'glow',old_tree_edge:'roots',forest_garden:'garden',forest_secret:'glow',spore_gate:'roots',spore_roots:'roots'});
 export const SPRING_ZONES=Object.freeze({hot_spring_shallows:'spring',steam_crack:'steam',ember_edge:'ember',steam_lake:'oasis',spring_market:'spring',ember_gate:'ember',ember_side:'ember'});
@@ -286,9 +286,9 @@ function createForest(T){
    for(const m of flashMats){m.emissive.set('#fff1c7');m.emissiveIntensity=v.flash*(reduced?.27:.90);}
   });
   const p=f.companion;companion.root.visible=p?.id==='raccoon';element.dataset.nfCompanion=companion.root.visible?'raccoon':p?.id==='boar'?'boar':'';
-  if(companion.root.visible){place(companion.root,p.x,p.y);companion.update(t,{facing:y3Facing(p.facing),moving:p.moving,working:false});matePan.visible=!!p.swing;const a=p.swing;if(a){const u=a.time,rig=companion.rig;rig.arms[1].rotation.x=u<.22?-.25-1.9*(u/.22):u<.34?-2.15+2.9*((u-.22)/.12):.75*(1-Math.min(1,(u-.34)/.22));rig.arms[1].rotation.z=u<.22?.4:.65;rig.body.rotation.z=u<.22?-.14:.18*(1-Math.min(1,(u-.22)/.34));rig.body.rotation.x=u<.22?-.13:.22*(1-Math.min(1,(u-.22)/.34));}}else matePan.visible=false;
+  if(companion.root.visible){place(companion.root,p.x,p.y);companion.update(t,{id:p.id,hearth:!!f.hearthStep,calm:reduced,facing:y3Facing(p.facing),moving:p.moving,working:false});matePan.visible=!!p.swing;const a=p.swing;if(a){const u=a.time,rig=companion.rig;rig.arms[1].rotation.x=u<.22?-.25-1.9*(u/.22):u<.34?-2.15+2.9*((u-.22)/.12):.75*(1-Math.min(1,(u-.34)/.22));rig.arms[1].rotation.z=u<.22?.4:.65;rig.body.rotation.z=u<.22?-.14:.18*(1-Math.min(1,(u-.22)/.34));rig.body.rotation.x=u<.22?-.13:.22*(1-Math.min(1,(u-.22)/.34));}}else matePan.visible=false;
   const rescue=f.nfRescue,boarMate=p?.id==='boar'?p:null,boar=rescue||boarMate;rescuedBoar.root.visible=!!boar;element.dataset.nfRescue=rescue?.status||'';mateFork.visible=!!boarMate&&!rescue;element.dataset.nfBoarPhase='';element.dataset.nfBoarGripError='';element.dataset.nfBoarAxis='';element.dataset.nfBoarGait='';if(boar){
-   place(rescuedBoar.root,boar.x,boar.y);const gait=nfBoarGait(boar);rescuedBoar.update(t,{facing:y3Facing(boar.facing),moving:!!boar.moving,working:false,gait});element.dataset.nfBoarGait=String(gait.phase);
+   place(rescuedBoar.root,boar.x,boar.y);const gait=nfBoarGait(boar);rescuedBoar.update(t,{calm:reduced,facing:y3Facing(boar.facing),moving:!!boar.moving,working:false,gait});element.dataset.nfBoarGait=String(gait.phase);
    if(boarMate&&!rescue){const pose=nfBoarThrustPose(boarMate.swing?.time??null),rig=rescuedBoar.rig,face=boarMate.facing;
     if(face&&Math.hypot(face.x,face.y)>.01)rescuedBoar.root.rotation.y=Math.atan2(face.x,face.y/SINE);
     rig.body.rotation.y=pose.yaw;rig.body.rotation.x=pose.lean+(boarMate.moving?.055:0);rig.body.rotation.z=0;

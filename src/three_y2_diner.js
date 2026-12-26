@@ -1,24 +1,24 @@
 import {oddpotRoomLight,oddpotLightFrame} from './celestial_clock.js?v=cb3-art14b';
-import {makeArtGrass,makeArtRock,makeArtShrub} from './three_y5d_landscape.js?v=hl5';
+import {makeArtGrass,makeArtRock,makeArtShrub} from './three_y5d_landscape.js?v=hl6';
 import {makeLD02Weather} from './three_ld02_weather.js?v=cb3-ld02d';
-import {planeWood,innJoinery,innFloor} from './three_artisan.js?v=hl5';
+import {planeWood,innJoinery,innFloor} from './three_artisan.js?v=hl6';
 import {disposeSceneRenderer} from './ui_foundation_z2ed0.js?v=z2ed0';
-import {speechOpacity} from './diner_ambience_v077.js?v=hl5';
-import {z2a2LiveSpeech,z2a2DrawSpeech} from './diner_speech_z2a2.js?v=hl5';
+import {speechOpacity} from './diner_ambience_v077.js?v=hl6';
+import {z2a2LiveSpeech,z2a2DrawSpeech} from './diner_speech_z2a2.js?v=hl6';
 import {z2aOrderMark,z2aDrawMark} from './scene_hud_z2a.js?v=z2a3';
 import {createRecovery,sharedThree,visibleHost} from './three_y6a_recovery.js?v=art21-r170';
 // Y2a read-only 3D renderer. Original game remains the only simulation.
-import {dinerFloor,dinerQueueGuests,dinerGuide,drawHearthPath,ldWeatherId,ldRainNightFill} from './restaurant_scene_v075.js?v=cb3-art13-hl5';
+import {dinerFloor,dinerQueueGuests,dinerGuide,drawHearthPath,hearthTableAnchor,hearthGuestMark,ldWeatherId,ldRainNightFill} from './restaurant_scene_v075.js?v=cb3-art13-hl6';
 import {RECIPES,CUSTOMERS} from './data.js';
 import {homeKitchenChatter,ldHomeSpeechPalette,nfSyncCrewMarker} from './home_kitchen_v013j.js?v=nf11';
 import {roundedFactory} from './three_y1_models.js?v=y1';
-import {makeChefY2} from './three_y2b_chef.js?v=z2c12-nf04d4-hl5';
-import {ldCrewSpecies,makeLivingCrew} from './three_ld01_crew.js?v=nf05a-hl5';
-import {dinerAction,createServiceRig} from './three_y4a_service.js?v=y6-ld01c-nf09-hl5';
-import {DINER_TIMING,ldRestaurantGrowth} from './engine.js?v=hl5';
+import {makeChefY2} from './three_y2b_chef.js?v=z2c12-nf04d4-hl6';
+import {ldCrewSpecies,makeLivingCrew} from './three_ld01_crew.js?v=nf05a-hl6';
+import {dinerAction,createServiceRig} from './three_y4a_service.js?v=y6-ld01c-nf09-hl6';
+import {DINER_TIMING,ldRestaurantGrowth} from './engine.js?v=hl6';
 import {mealLife} from './three_y6_life.js?v=y6';
-import {makeGuestFactory,reviewEmotion} from './three_y6_guests.js?v=hl5';
-import {makeHearthGarden,makeServiceAir} from './three_hearth_diner.js?v=hl5';
+import {makeGuestFactory,reviewEmotion} from './three_y6_guests.js?v=hl6';
+import {makeHearthGarden,makeServiceAir} from './three_hearth_diner.js?v=hl6';
 import {makeDishFactory} from './three_y6_dishes.js?v=y6';
 
 export function y2Eligible(s){return s?.activeWorld!=='cloud'&&(['forecast','menu','prep','report','upgrade'].includes(s?.phase)&&(!s.service||['report','upgrade'].includes(s.phase))||s?.phase==='service'&&!!s.service?.walkable);}
@@ -620,7 +620,7 @@ function createDiner(T){
   lunch.position.x=lowPass?1.17:2.45;
   roster.position.x=lowPass?8.81:7.55;
   pass.position.set(wx(layout.floor.passFurniture.x),0,wz(layout.floor.passFurniture.y));
-  guideMark.visible=!!guide?.target;
+  guideMark.visible=!art12&&!!guide?.target;
   if(guide?.target){
    guideMark.position.set(wx(guide.target.x),0,wz(guide.target.y));
    arrow.visible=!art12||!guide.near;
@@ -717,9 +717,10 @@ function createDiner(T){
     for(const [i,item] of tables.entries()){
      item.wick.visible=item.p.visible&&lamps>.3;
      const flicker=calm?1:1+.08*Math.sin(t*4+i*2)+.05*Math.sin(t*7.7-i*.9);
-     item.candle.intensity=item.wick.visible?.82*lamps*flicker:0;
-     item.wick.scale.y=.055*flicker;
-     if(item.wick.visible)air.add(item.candle.position.x,1.17,item.candle.position.z,.86,.78*lamps*flicker);
+     const serving=guide?.mode==='serve'&&guide.table===i&&!v.paused&&!v.breakAt;
+     item.candle.intensity=item.wick.visible?(serving?1.72:.82)*lamps*flicker:0;
+     item.wick.scale.y=(serving?.106:.055)*flicker;
+     if(item.wick.visible)air.add(item.candle.position.x,1.17,item.candle.position.z,serving?1.1:.86,(serving?1:.78)*lamps*flicker);
     }
     for(let i=0;i<passPlates.length;i++){
      const dish=passPlates[i];
@@ -746,10 +747,13 @@ function createDiner(T){
   const home=!v?homeKitchenChatter(s,t,globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches||false):null;element.dataset.ldMorningThought=home?.kind==='thought'?home.text:'';
   const anchors=actors.map(a=>{const m=byId.get(a.id),staff=!a.order&&!a.guestId,kind=a.kind,headY=(a.seat?.37:0)+(staff?1.12:kind==='regular'?.93:kind==='critic'?1.42:kind==='gardener'?1.60:kind==='stargazer'?1.61:1.38),p=project(a.x,a.y,headY,w,h),feet=project(a.x,a.y,a.seat?.37:0,w,h);return {id:a.id,x:p.x,y:p.y,width:Math.max(20,Math.min(42,(feet.y-p.y)*.78)),height:Math.max(19,feet.y-p.y)};}).filter(a=>a.x>=0&&a.x<=w&&a.y>=0&&a.y<=h);
   const nfMarker=nfSyncCrewMarker(parent,anchors,w,h);
+  const projectGuide=(x,z,height=.12)=>project(x,z,height,w,h);
+  const tag=art12&&v?hearthTableAnchor(s,guide,projectGuide):null;
+  if(tag)anchors.push(tag);
   const dialogue=v?z2a2LiveSpeech(s,t,anchors,w,h):[],speaking=new Set(dialogue.map(p=>p.actorId)),points=new Map(anchors.map(a=>[a.id,a]));
   let statusMarks=0,worldTextLabels=0;
   for(const a of actors){const p=points.get(a.id);if(!p)continue;
-   if(v){const mark=a.order?z2aOrderMark(a.order,t):null;if(mark&&!speaking.has(a.id)){z2aDrawMark(c,p.x,p.y-12,mark,w,h);statusMarks++;}}
+   if(v){const mark=a.order?hearthGuestMark(s,z2aOrderMark(a.order,t)):null;if(mark&&!speaking.has(a.id)){z2aDrawMark(c,p.x,p.y-12,mark,w,h);statusMarks++;}}
    else {const cue=home?.actor===a.id&&a.id!==nfMarker?home.text:null;if(cue){label(c,p,cue,w,h,home.kind==='thought',ldHomeSpeechPalette(s));worldTextLabels++;}}
   }
   for(const p of layout.stoves){const job=v?.stations?.[p.id];if(job){const at=project(p.x,p.z,1.6,w,h);if(!dialogue.some(q=>at.x>q.x-18&&at.x<q.x+q.width+18&&at.y>q.y-15&&at.y<q.y+q.height+15)){const waiting=art12&&guide?.station===p.id&&!guide.near&&!guide.helper&&!guide.relief;label(c,at,(waiting?'等你 · ':'')+Math.ceil(job.left)+'s',w,h);worldTextLabels++;}}}
@@ -765,7 +769,7 @@ function createDiner(T){
     speechArea+=speakerArea;
    }
   }
-  if(art12&&v&&s.phase==='service')drawHearthPath(c,s,guide,(x,z,height=.12)=>project(x,z,height,w,h),t,calm);
+  if(art12&&v&&s.phase==='service')drawHearthPath(c,s,guide,projectGuide,t,calm,false,tag);
   element.dataset.statusMarks=String(statusMarks);element.dataset.worldTextLabels=String(worldTextLabels);element.dataset.speechCount=String(dialogue.length);element.dataset.speechArea=String(speechArea/(w*h));element.dataset.speechText=dialogue.map(p=>p.lines.join('')).join('|');element.dataset.ux='z2a3';
   element.dataset.nfVisitActor=actors.find(a=>a.guestId&&!a.order)?.guestId||'';element.dataset.ldActivities=actors.filter(a=>a.activity).map(a=>a.kind+':'+a.activity).join(',');element.dataset.ldHomePositions=JSON.stringify(actors.filter(a=>a.activity).map(a=>[a.kind,a.x,a.y,!!a.walk]));element.dataset.ldCrew=actors.map(a=>ldCrewSpecies(s,a.kind)).filter(Boolean).join(',');const waiting=dinerQueueGuests(s,v?.time||0).length;element.dataset.lifeVersion='y6';element.dataset.guestModes=[...guestModes].join(',');element.dataset.guestSpecies=[...guestSpecies].join(',');element.dataset.eatingCount=String(eatCount);element.dataset.reviewCount=String(reviewCount);element.dataset.mealCount=String(mealCount);element.dataset.foodPieces=String(foodPieces);element.dataset.mealKinds=[...mealKinds].join(',');element.dataset.guestCount=String(actors.filter(a=>a.order&&!a.waiting).length);element.dataset.visibleGuestCount=String(actors.filter(a=>{if(!a.order||a.waiting)return false;const m=byId.get(a.id);if(!m?.root.visible)return false;const pt=tmp.set(m.root.position.x,m.root.position.y+.65,m.root.position.z).project(camera);return Math.abs(pt.x)<1&&Math.abs(pt.y)<1&&Math.abs(pt.z)<1;}).length);element.dataset.queueCount=String(waiting);element.dataset.tableCount=String(layout.tables.length);element.dataset.phase=s.phase;element.dataset.orderCount=String(v?.orders?.length||0);element.dataset.serviceTime=String(v?.time||0);element.dataset.guide=guide?.mode||'';element.dataset.guideTable=String(guide?.table??'');if(v&&Number(element.dataset.guestCount)>0&&Number(element.dataset.visibleGuestCount)===0){console.warn('Y4d guest projection',JSON.stringify(actors.filter(a=>a.order).map(a=>({id:a.id,x:a.x,y:a.y,status:a.order.status,waiting:a.waiting}))));throw Error('All live guests outside projection; fallback to original diner');}
   document.documentElement.dataset.oddpot3d='active';

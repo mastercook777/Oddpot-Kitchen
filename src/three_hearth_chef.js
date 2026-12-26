@@ -1,8 +1,8 @@
-import {makeBodyTurn,makeFootwork,profile,makeExpression,chefEmotion} from './three_character_form.js?v=art29';
+import {makeBodyTurn,makeFootwork,profile,makeExpression,chefEmotion} from './three_character_form.js?v=art30';
 
 // Only rigid pieces sharing a joint are painted into the same vertex buffer.
 // Eyes, eyelights, cap, fabric ties and all six arm pivots remain independent.
-function bakeJoint(T,parent,material){
+export function bakeJoint(T,parent,material){
  const parts=parent.children.filter(o=>o.isMesh&&!o.name);
  if(parts.length<2)return;
  const xyz=[],normals=[],colors=[],triangles=[];
@@ -256,7 +256,8 @@ export function makeHearthChef(T,rounded){
 
  for(const k of [-1,1]){
   const leg=joint(root,k*.125,.36,0);legs.push(leg);
-  bulb(leg,navy,0,-.112,0,.109,.161,.107);
+  leg.knee=joint(leg,0,-.17,0);
+  bulb(leg.knee,navy,0,.058,0,.109,.161,.107);
   form(leg,boot,[[-.297,.093],[-.217,.103],[-.173,.111],[-.154,.112],[-.15,.095]],
    (p,c,j)=>{if(j===2)c.copy(umber.color).multiplyScalar(1.6);},16);
   const shoe=bulb(leg,boot,0,-.265,.045,.125,.09,.17);
@@ -278,6 +279,13 @@ export function makeHearthChef(T,rounded){
   bulb(wrist,skin,0,-.016,0,.079,.084,.075);
   bulb(wrist,skin,-k*.044,.005,.05,.039,.047,.038);
  }
+ // Bake the fixed badge and bow with their parents, leaving room for both
+ // knee pivots without increasing the number of draws.
+ for(const rigid of [badge,bow]){
+  const parent=rigid.parent;
+  for(const part of [...rigid.children])parent.attach(part);
+  parent.remove(rigid);
+ }
  for(const j of joints)bakeJoint(T,j,soft);
 
  const turn=makeBodyTurn(),stepFeet=makeFootwork(root,legs);
@@ -288,23 +296,27 @@ export function makeHearthChef(T,rounded){
   const phase=floor?.phase??11*t,walk=floor?.weight??(moving?1:0);
   const step=Math.sin(phase)*walk,weight=Math.cos(phase)*walk;
   const idle=!moving&&!working&&!s.carrying&&!s.calm;
-  const lead=floor?.lead??0;
+  const lead=floor?.lead??0,pace=floor?.pace??0;
+  // A walk crests over the planted boot. At a run the knee compresses
+  // there instead and the torso crests during the short airborne phase.
+  const spring=step*step;
+  const heave=.018*(1-spring)*(1-pace)+(.054*spring-.012)*pace;
   const wave=s.calm?0:walk,breath=idle?(1-walk)*Math.sin(t*2.08):0;
   // The body takes the weight over the supporting leg. The cap and scarf
   // trail the shoulder, while the eyes lead the turn towards the next task.
-  body.position.y=.007*breath+wave*step*step*(s.carrying?.011:.025);
-  body.rotation.set(working?.14:.069*wave,.21*lead-.043*step*wave,
-   .045*weight*wave-.052*lead+(working&&!s.calm?Math.sin(t*5)*.04:0));
+  body.position.y=.007*breath+wave*(floor?heave*(s.carrying?.31:1):spring*.025);
+  body.rotation.set(working?.14:(.062+.046*pace)*wave,.21*lead-(.043+.064*pace)*step*wave,
+   (.043+.012*pace)*weight*wave-.061*lead+(working&&!s.calm?Math.sin(t*5)*.04:0));
   const blink=idle&&Math.abs(((t+1.2)%4.3)-2.15)<.062;
   const mood=chefEmotion(s);
   expression(mood,blink);
-  head.rotation.set(working?.12:-.071+wave*.021*Math.sin(phase*2-.9)+(idle?.018*Math.sin(t*1.7):0),
-   lead*.58+(idle?.12*(1-walk)*Math.sin(t*.88):0),-.032*wave*weight+.045*lead);
+  head.rotation.set(working?.12:-.071+wave*(.021*Math.sin(phase*2-.9)-.032*pace)+(idle?.018*Math.sin(t*1.7):0),
+   lead*.58+.056*pace*step*wave+(idle?.12*(1-walk)*Math.sin(t*.88):0),-.035*wave*weight+.045*lead);
   if(s.field&&!s.calm){
    if(mood==='hurt')head.rotation.z+=.17*Math.min(1,s.field.hurtFx*3);
    else if(mood==='joy')head.rotation.x-=.084*Math.min(1,(s.field.shieldFlash||s.field.skillFx)*4);
   }
-  scarf.rotation.x=-.31*wave+.086*wave*Math.sin(phase-.43)+(s.calm?0:.04*Math.sin(t*2));
+  scarf.rotation.x=-(.31+.12*pace)*wave+.098*wave*Math.sin(phase-.43)+(s.calm?0:.04*Math.sin(t*2));
   scarf.rotation.z=.16*wave*weight-.22*lead;
   pouch.rotation.z=-.14-.09*wave*Math.sin(phase-.65)+.16*lead;
   for(let i=0;i<2;i++){
@@ -316,10 +328,11 @@ export function makeHearthChef(T,rounded){
     const lift=Math.max(0,-k*weight)**2;
     foot.position.set(k*.125,.265*c+.045*d+Math.hypot(.09*c,.17*d)+.061*lift+.005*(1-walk),0);
     foot.rotation.x=pitch;
+   foot.knee.rotation.x=0;foot.knee.scale.y=1;
    }
-   arms[i].rotation.set(s.carrying?-1.05:working?-.75+Math.sin(t*7+i*1.5)*.38:-swing*.39,0,s.carrying?-k*.23:k*.19);
-   elbows[i].rotation.set(-.13*wave*(1+.72*swing),0,0);grips[i].rotation.set(0,0,0);
+   arms[i].rotation.set(s.carrying?-1.05:working?-.75+Math.sin(t*7+i*1.5)*.38:-swing*(.39+(s.calm?0:.25*pace)),0,s.carrying?-k*.23:k*(.19+.047*pace*wave));
+   elbows[i].rotation.set(-(.13+.24*pace)*wave*(1+.63*swing),0,0);grips[i].rotation.set(0,0,0);
   }
  }
- return {root,rig:{body,head,arms,elbows,grips,legs},update};
+ return {root,rig:{body,head,arms,elbows,grips,legs,palmHeight:.068},update};
 }

@@ -76,7 +76,7 @@ test('live canvas combines bounded dialogue with state icons; full text availabl
  assert.match(scene,/selectDiningSpeech\(v\?\.orders\|\|\[\],t,2\)/);
  assert.match(scene,/drawGuestSpeech077\(c,cue,speaker,w,h\)/);
  assert.match(scene,/const speaking=new Set\(dialogue\.map\(p=>p\.actorId\)\)/);
- assert.match(scene,/z2aDrawMark\(c,X,Y-43,z2aOrderMark\(o,t\),w,h\)/);assert.match(scene,/const speechCues=v\?\[\]:selectDiningSpeech/);assert.match(src('../src/app.js'),/overlay==='service-ledger'/);
+ assert.match(scene,/if\(!speaking\.has\(o\.id\)\)z2aDrawMark\(c,X,Y-43,hearthGuestMark\(s,z2aOrderMark\(o,t\)\),w,h\)/);assert.match(scene,/const speechCues=v\?\[\]:selectDiningSpeech/);assert.match(src('../src/app.js'),/overlay==='service-ledger'/);
  assert.match(scene,/Plates remain on the ACTUAL table/i);
  assert.match(scene,/if\(v\?\.walkable\|\|!v\)\{\s*const y2=globalThis\.__oddpotY2Renderer;\s*if\(y2&&y2\.draw\(canvas,s,t,w,h,restaurantActorsV075\)\)return;\s*drawRestaurantV075\(c,s,t,w,h\);return;\s*\}/);
 });

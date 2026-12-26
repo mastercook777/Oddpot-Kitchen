@@ -1,5 +1,5 @@
 // One warm pot for a single guest. Read from the live shift, never a second queue.
-import {hearthRelayOffer,crewRoleName,totalBusinessDay,firstChallenge,ldFixedEventsRetired,formalCBChapter} from './engine.js?v=hl5';
+import {hearthRelayOffer,crewRoleName,totalBusinessDay,firstChallenge,ldFixedEventsRetired,formalCBChapter} from './engine.js?v=hl6';
 import {RECIPES,CUSTOMERS} from './data.js';
 
 const hearthTeaWait = new Set(['queued','cooking','pickup','carried','delivering']);
@@ -108,14 +108,19 @@ export function hearthGuideCopy(s,g){
  const hot=g.hotLeft>0?'热菜 '+g.hotLeft.toFixed(1)+'秒':'';
  const patience=g.patience!=null?'耐心余 '+Math.ceil(g.patience)+'秒':'';
  const table=(g.table+1)+' 号桌';
- if(g.mode==='serve')return {title:'送至 '+table+' · '+(hot||hearthTeaDish(g)),
-  detail:g.near?'站稳，马上上菜':g.viaGap?'先穿过中间缺口':'走进亮框，停留半秒'};
+ if(g.mode==='serve'){
+  const expanded=(s.dining?.tableCount||v.tableCount||2)>2;
+  const side=(expanded?['左下','右下','左上','右上']:['左','右'])[g.table];
+  const tip=v.hero?.delivered&&side?'靠近'+side+'桌，稍停半秒':'找桌沿的号码，靠近半秒';
+  return {title:'送至 '+table+' · '+(hot||hearthTeaDish(g)),
+   detail:g.near?'站稳，马上上菜':g.viaGap?'先穿过中间缺口':tip};
+ }
  if(delivered)return {title:'亲送热菜 ×'+delivered.hearthHot.chain,detail:(delivered.tableId+1)+' 号桌 · 满意最高 +4'};
  if(g.mode==='pickup'){
   const automatic=g.waiter?'跑堂可代送':g.selfLeft>0&&g.selfLeft<=g.patience?Math.ceil(g.selfLeft)+' 秒后自取':'';
-  const prompt=g.viaGap?'穿过中间缺口，再往左':'站到出餐台前的光圈';
+  const prompt=g.viaGap?'穿过中间缺口，再往左':'走到出餐台前的金印';
   return {title:'左侧取餐 · '+(hot||hearthTeaDish(g)),
-   detail:g.near?'站稳，马上端起':automatic&&(g.waiter||!hot)?(g.viaGap?'穿过缺口':'站进光圈')+' · '+automatic:prompt};
+   detail:g.near?'站稳，马上端起':automatic&&(g.waiter||!hot)?(g.viaGap?'穿过缺口':'靠近金印')+' · '+automatic:prompt};
  }
  if(g.station){
   if(g.relief&&!g.clearing){
@@ -126,12 +131,12 @@ export function hearthGuideCopy(s,g){
   const action=g.near?'留在':g.helper?'帮厨在':'前往';
   const work=g.work?Math.ceil(g.work)+'秒':'开锅';
   return {title:action+g.label+' · '+work,
-   detail:g.clearing?'客人已走，清锅接下一单':g.viaGap?'从中间缺口回后厨':g.near||g.helper?table+' · '+patience:'跟着光点走，站稳开火'};
+   detail:g.clearing?'客人已走，清锅接下一单':g.viaGap?'从中间缺口回后厨':g.near||g.helper?table+' · '+patience:'站到灶前金印处开火'};
  }
  const active=v.orders.find(o=>['eating','review','delivering'].includes(o.status));
  if(active)return {title:(active.tableId+1)+' 号桌 · '+({eating:'用餐中',review:'正在点评',delivering:'跑堂送餐中'})[active.status],detail:hearthTeaDish(active)};
  const arrivals=v.orders.filter(o=>!['served','rejected','left'].includes(o.status));
- return arrivals.length?{title:'等客人点单',detail:'接单后跟着光点去灶前'}:{title:'客人已离席',detail:'正在收拾餐厅'};
+ return arrivals.length?{title:'等客人点单',detail:'接单后，去有金印的灶前'}:{title:'客人已离席',detail:'正在收拾餐厅'};
 }
 
 const relayLabels={WOK:'左灶',POT:'右灶',CENTER:'中灶'};

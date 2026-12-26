@@ -1,8 +1,8 @@
 // Y6: species-specific silhouettes, anatomy and state-driven gestures.
 // All geometry is shared by guest instances where possible; no simulation writes.
-import {makeFootwork,makeExpression,profile} from './three_character_form.js?v=art29';
+import {makeFootwork,makeExpression,profile} from './three_character_form.js?v=art30';
 import {guestLife} from './three_y6_life.js?v=y6';
-import {solveArm} from './three_y3d_pose.js?v=y5c3-hl5';
+import {solveArm} from './three_y3d_pose.js?v=y5c3-hl6';
 
 // Triggered by service timestamps, never by the wall clock. A seated guest
 // greets the host with the free hand, then settles back into the meal.
@@ -215,7 +215,7 @@ export function makeGuestFactory(T,rounded){
   }
   const feet=legs.length?makeFootwork(root,legs,{
    hip:.12,ankle:.195,toe:.055,radius:.075,depth:.16,
-   stride:isDwarf?.241:.283,clearance:.047
+   stride:isDwarf?.335:.367,clearance:.068
   }):null;
   const expression=makeExpression(T,root,eyes,special.mouth,!isGhost);
   expression();
@@ -238,11 +238,13 @@ export function makeGuestFactory(T,rounded){
    const step=floor?floor.swing*(1-seat):Number.isFinite(s.stride)?Math.sin(s.stride*(isDwarf?7.4:6.8)+phase)*(1-seat):Math.sin(t*(isDwarf?8:10)*v.identity.tempo+phase);
    const beat=s.hearth&&s.seated?hearthGuestGesture(s.order,t,v,s.calm):null;
    root.rotation.y=floor?.heading??s.yaw??({front:0,right:Math.PI/2,back:Math.PI,left:-Math.PI/2}[s.facing]||0);
-   body.position.set(0,isGhost?.17+Math.sin(a*2.6)*.036:isSlime&&seat?.16*seat:isSlime?.01:s.calm?0:walk?step*step*.031:0,0);
-   body.rotation.set(eat?.035+lift*.10:review?(v.positive?-.06:.065)*v.reaction:0,0,walk&&!s.calm?(floor?.sway??step)*.036*(1-seat):0);
+   const pace=walk&&!s.calm&&floor?floor.pace*(1-seat):0;
+   const bounce=floor?.014*(1-step*step)*(1-pace)+step*step*.038*pace:step*step*.031;
+   body.position.set(0,isGhost?.17+Math.sin(a*2.6)*.036:isSlime&&seat?.16*seat:isSlime?.01:s.calm?0:walk?bounce:0,0);
+   body.rotation.set(eat?.035+lift*.10:review?(v.positive?-.06:.065)*v.reaction:pace*.05,-pace*step*.068,walk&&!s.calm?(floor?.sway??step)*.036*(1-seat):0);
    head.rotation.set(eat?-.08*lift:review?(v.positive?-.11:.09)*v.reaction:Math.sin(a*1.35)*.035,eat?0:review&&!v.positive&&!s.calm?Math.sin(a*8)*.18*v.reaction:s.calm?0:v.look+(floor?.lead||0)*.44,0);
    const blink=!s.calm&&((a%4.7+4.7)%4.7<.13||beat?.delight>.6||beat?.hot>.7);
-   if(special.hat)special.hat.rotation.set(.036*(walk?step:0)+(beat?.hot||0)*.09,0,-.088+.044*(walk?step:0)-.075*(beat?.delight||0));
+   if(special.hat)special.hat.rotation.set(.036*(walk&&!s.calm?step:0)+(beat?.hot||0)*.09,0,-.088+.044*(walk&&!s.calm?step:0)-.075*(beat?.delight||0));
    if(special.star)special.star.rotation.set(-.60,0,s.calm?0:-.32*step*(walk?1:0)+.085*Math.sin(2*a)+.45*(beat?.hot||0));
    const mood=guestEmotion(s.order,v,beat);
    expression(mood,blink);
@@ -276,7 +278,7 @@ export function makeGuestFactory(T,rounded){
      l.rotation.z=k*.08*seat;
     }
     for(const [i,arm] of arms.entries()){
-     const sign=arm.sign,dominant=i===0;let target=[sign*(shoulderX+.045),.25,walk?step*(i?-.16:.16):.045],tip=null;
+     const sign=arm.sign,dominant=i===0;let target=[sign*(shoulderX+.045),.25,walk?step*(floor?sign*.16:-sign*.16):.045],tip=null;
      if(seat)target=target.map((n,i)=>n+([sign*.22,.37,.26][i]-n)*seat);
      if(eat){if(dominant){
        // The local plate is .50 ahead and .41 above the seat root. The

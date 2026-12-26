@@ -1,5 +1,5 @@
 // Y4a: presentation only. Real actor and order flags remain authoritative.
-import {applyArm} from './three_y3d_pose.js?v=ld01a2-hl5';
+import {applyArm} from './three_y3d_pose.js?v=ld01a2-hl6';
 export function dinerAction(a,layout,service){
  if(a.plate)return {mode:'carry'};
  if((!service||a.kind==='boarResident'||a.kind==='appraiser')&&a.activity&&!a.walk){
@@ -74,8 +74,11 @@ export function createServiceRig(T,model,rounded){
   last=t;mode=next;owner=id;
  }
  return {update(action,t,moving,tray,targetWorld=null,role='chef',level=1,calm=false,id=role){
-  // Reset before every state, so reused actors never retain a previous IK pose.
-  for(const g of [...elbows,...grips])g.rotation.set(0,0,0);
+  // Keep the walking chef's fresh elbow swing when clearing old IK poses.
+  if(!(action.mode==='idle'&&moving&&role==='chef')){
+   for(const g of [...elbows,...grips])g.rotation.set(0,0,0);
+  }
+  for(const hand of grips)hand.scale.y=1;
   for(const g of Object.values(tools)){g.visible=false;g.scale.set(1,1,1);}
   cloth.visible=false;paper.visible=false;
   if(action.mode!=='idle')body.rotation.y=0;
@@ -92,7 +95,9 @@ export function createServiceRig(T,model,rounded){
   }
   const offset=role==='helper'?1.13:role==='helper2'?2.31:role==='waiter'?.73:0;
   const phase=calm?offset:t+offset;
-  const pose=servicePose(action,phase,moving&&!calm);
+  // Both hands and dish ride the body's footfall. An independent tray
+  // oscillator would keep moving even while the chef is blocked.
+  const pose=servicePose(action,phase,moving&&!calm&&action.mode!=='carry');
   if(!pose){
    if(!moving&&role!=='chef'){
     const q=Math.max(0,Math.sin(phase*1.8));
@@ -138,7 +143,12 @@ export function createServiceRig(T,model,rounded){
     Math.max(.68,Math.min(1,ldProfile.shoulder/.23)):1;
    tray.scale.setScalar(size);
    tray.quaternion.copy(body.quaternion).invert();
-   support.set(0,.094*size,action.liftPlate?.244+.037*(action.serve||0):.177*size);
+   // The wooden tray ends .056 below its centre. Rest that underside on
+   // the palm surface, flattening only the broadest paws under its weight.
+   const palm=ldProfile?ldProfile.paw*1.09:(model.rig.palmHeight??.095);
+   const rise=Math.min(.081*size,palm);
+   for(const hand of grips)hand.scale.y=rise/palm;
+   support.set(0,.056*size+rise,action.liftPlate?.244+.037*(action.serve||0):.177*size);
    support.applyQuaternion(tray.quaternion);
    tray.position.set((a[0]+b[0])*.5,(a[1]+b[1])*.5,(a[2]+b[2])*.5).add(support);
    return;

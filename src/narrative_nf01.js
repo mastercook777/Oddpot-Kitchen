@@ -1,4 +1,4 @@
-import {nfStoryJoinCrew,nfProgressive,nfPrepRecommendation,nfFieldCompanionAvailable,nfBoarEscort,nfBoarJoin,ldCrewProfile,resolveLDLife,REGULAR_GUESTS,LD_CREW,nfMarketNextEncounter,nfMarketMeet,NF04D_MARKET_ORDER,firstStarAvailable,totalBusinessDay} from './engine.js?v=hl5';
+import {nfStoryJoinCrew,nfProgressive,nfPrepRecommendation,nfFieldCompanionAvailable,nfBoarEscort,nfBoarJoin,ldCrewProfile,resolveLDLife,REGULAR_GUESTS,LD_CREW,nfMarketNextEncounter,nfMarketMeet,NF04D_MARKET_ORDER,firstStarAvailable,totalBusinessDay} from './engine.js?v=hl6';
 // Narrative presentation is not an alternative transaction engine.
 // All eight scenes are grounded in the already available Living Days offer.
 const NF01_VOICES=Object.freeze({
@@ -197,7 +197,7 @@ const NF03_EVENTS=Object.freeze([
   s.field.hearthStep?.borrowRush?'牛角一低就往旁边闪，让它撞上倒木或孢怪。冒金星时追上去，第一下打得重！跟红针找目标，想回店随时都能走。':s.field.hearthStep?'跟着红针，借倒木挡飞弹。擦身躲过一击，厨具就能快一秒回气！':'拿到想要的食材就能回店，也可以继续深入。可别把背包塞满才想起回家！']),
  nfLesson('research',s=>s.phase==='research'&&!s.cook&&!s.researchReceipt,s=>[
   s.field?.settled?(s.field.reason==='faint'?'刚才真险！还好仓库里的食材没丢，今晚仍然能开门。':Object.values(s.field.winnings||{}).some(n=>n>0)?'新鲜食材带回来了！师傅说，食材到了厨房才算真正开始冒险。':'今天没带回新食材，先用库存也能做菜。'):'今天先用库里的食材吧，不一定每天都要去冒险。',
-  '挑两三种食材开锅。师傅说，动勺要合拍，起锅还得看入味。先试试「听火」，做好了别忘了收藏工艺！']),
+  '师傅说，食材下锅就看火候，指针进金格再动勺。忙不过来就点「定神」，每锅能慢两秒。做好了记得收藏工艺！']),
  nfLesson('menu',s=>s.phase==='menu',s=>[
   s.lastCook?.cbCollected?'新工艺记好了！打开菜单，点「试卖」挑一道换下来，今晚就能尝尝客人的反应。':'手记里的旧菜也能营业，今天就先从熟悉的味道开始。',
   '点菜单换菜，看看食材够不够、预算是否超限。不同的菜需要不同厨具，别让所有订单都挤在一口锅上。']),

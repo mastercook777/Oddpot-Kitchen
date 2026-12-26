@@ -1,33 +1,33 @@
 import {drawArt20Ingredient} from './ingredient_icon_art20.js?v=cb3-art20';
-import {z2a2LiveSpeech,z2a2DrawSpeech} from './diner_speech_z2a2.js?v=hl5';
+import {z2a2LiveSpeech,z2a2DrawSpeech} from './diner_speech_z2a2.js?v=hl6';
 import {z2aOrderMark,z2aDrawMark} from './scene_hud_z2a.js?v=z2a3';
 import {a21AtlasReady,a21Sprite,a21Tile} from './hearth_assets_v016a21.js?v=0.16-a21';
 import {fieldHitPose,fieldAttackPose} from './field_hit_response_v011h.js?v=0.12.0-alpha.1';
-import {drawFieldHitEffects,drawHearthCover} from './field_effects_v011e2.js?v=hl5';
-import {drawLandmarkZone} from './field_landmark.js?v=hl5';
-import {drawEcologyWarning} from './field_ecology_v011b2.js?v=hl5';
-import {drawPixelMiniBoss,drawMiniBossWarning,drawBossZones} from './field_bosses_v011g.js?v=hl5';
+import {drawFieldHitEffects,drawHearthCover} from './field_effects_v011e2.js?v=hl6';
+import {drawLandmarkZone} from './field_landmark.js?v=hl6';
+import {drawEcologyWarning} from './field_ecology_v011b2.js?v=hl6';
+import {drawPixelMiniBoss,drawMiniBossWarning,drawBossZones} from './field_bosses_v011g.js?v=hl6';
 import {isHybridFieldArt,drawHybridFieldGround,drawHybridFieldObstacle,drawHybridFieldHazard,drawHybridFieldAtmosphere} from './field_hybrid_biomes_v011f.js?v=0.12.0-alpha.1';
-import {drawFieldImpact,drawFieldProjectile,drawFieldSwipe,drawFieldSkillWave,drawFieldBurst,drawFieldCollection,drawFieldDeath,drawFieldActorIndicators,drawFieldNodeMarkers} from './field_effects_v011e2.js?v=hl5';
-import {nfBoarThrustPose,nfBoarGait,fieldPotTarget} from './field_v04.js?v=hl5';
+import {drawFieldImpact,drawFieldProjectile,drawFieldSwipe,drawFieldSkillWave,drawFieldBurst,drawFieldCollection,drawFieldDeath,drawFieldActorIndicators,drawFieldNodeMarkers} from './field_effects_v011e2.js?v=hl6';
+import {nfBoarThrustPose,nfBoarGait,fieldPotTarget} from './field_v04.js?v=hl6';
 import {fieldWokPose,fieldPotPose} from './field_pose_v083.js?v=0.8.5';
 import {drawPixelWok,drawPixelPot,drawPixelFork,drawForkThrustFx,drawForkFlameFx} from './field_cookware_v014c.js?v=y5c2';
 import {drawPixelSteamBasket,drawSteamMistField,drawSteamPulse} from './field_steam_visuals_v015e.js?v=0.15.0-alpha.7';
 import {drawCloudPortProps,drawCloudCrystalTable,drawCloudSteamerStation} from './cloud_diner_assets_v015e.js?v=0.15.0-alpha.7';
-import {hazardPhase,fieldTilePath,hearthMeleePivot} from './field_rules_v011a.js?v=hl5';
+import {hazardPhase,fieldTilePath,hearthMeleePivot} from './field_rules_v011a.js?v=hl6';
 import {fieldCamera} from './field_camera_v011b1.js';
 import {drawExpandedLandscape,drawExpandedObstacle} from './field_world_render_v011b1.js';
 import {isHerbPixelSlice,drawHerbPixelGround,drawHerbPixelObstacle,drawHerbPixelNode,drawHerbPixelHazard,drawHerbPixelEnemy,drawHerbPixelProjectile} from './field_pixel_herb_v011c.js?v=cb3-art20';
 import {isHybridMeadow,drawHybridMeadowGround,drawHybridMeadowObstacle,drawHybridMeadowHazard} from './field_hybrid_meadow_v011e.js?v=0.12.0-alpha.1';
 import {meleeProfile,meleeWindupProgress} from './field_combat_feedback_v084.js?v=0.8.4';
 import {pixelActor,pixelEnemy,pixelImpact} from './pixels_v041.js?v=ld01a2';
-import {ldCrewId} from './engine.js?v=hl5';
+import {ldCrewId} from './engine.js?v=hl6';
 import {nf09BoarResident,nf09AppraiserActor,homeKitchenActors,homeKitchenChatter,ldHomeSpeechPalette,nfSyncCrewMarker} from './home_kitchen_v013j.js?v=nf11';
 // Lightweight procedural game graphics: original Canvas shapes, no art pack.
 import {ING,RECIPES,CUSTOMERS} from './data.js?v=0.14.0-alpha.5';
 import {heroZone,waiterDeliveryPose,HERO_PASS} from './walkable_restaurant_v07.js?v=y4d-ld02d';
-import {DINER_FLOOR,dinerFloor,dinerGuestRoute,dinerWeather,dinerQueueGuests,dinerGuide,drawHearthPath,ldDinerEnabled,ldRoutePoint,ldStationPoint,ldWeatherId,ldFxRain,ldFxLeaf,ldFxRandom,ldFxSplash,ldFxRipple} from './restaurant_scene_v075.js?v=y4d-ld02d-nf09-hl5';
-import {selectDiningSpeech,selectStaffSpeech,diningBubbleLines,speechOpacity} from './diner_ambience_v077.js?v=hl5';
+import {DINER_FLOOR,dinerFloor,dinerGuestRoute,dinerWeather,dinerQueueGuests,dinerGuide,drawHearthPath,hearthTableAnchor,hearthGuestMark,ldDinerEnabled,ldRoutePoint,ldStationPoint,ldWeatherId,ldFxRain,ldFxLeaf,ldFxRandom,ldFxSplash,ldFxRipple} from './restaurant_scene_v075.js?v=y4d-ld02d-nf09-hl6';
+import {selectDiningSpeech,selectStaffSpeech,diningBubbleLines,speechOpacity} from './diner_ambience_v077.js?v=hl6';
 import {selectOutdoorQueueSpeech} from './outdoor_queue_speech_v012f.js';
 const color={ink:'#24382a',leaf:'#386b43',soil:'#806044',stone:'#a6b392',cream:'#f4dfb0',gold:'#dfb873'};
 function rect(c,x,y,w,h,fill){c.fillStyle=fill;c.fillRect(x,y,w,h)}
@@ -1177,6 +1177,12 @@ function drawRestaurantV075(c,s,t,w,h){
   for(let column=0;column<Math.ceil(w/36);column++)
     line(c,column*36+(row%2)*18,row*28,column*36+(row%2)*18,row*28+27,'#9d775022',1);
  }
+ // In short portrait windows the floating skill and fixed stick cover the
+ // near seats. Reserve space below the table tabs, without scaling the actors.
+ if(v?.walkable&&s.phase==='service'&&ldDinerEnabled(s)){
+  const controlsTop=h-80-76-29,tabHeight=46;
+  h=Math.max(h*.75,Math.min(h,(controlsTop-tabHeight-6)/g.tables[0].y));
+ }
  // Shrink the redundant upper wall; the game HUD already displays the name.
  if(!cloud&&!(s.phase==='forecast'&&!v))rect(c,0,0,w,h*.145,'#304f3e');if(cloud||s.phase!=='forecast'||v)rect(c,0,h*.145-7,w,8,cloud?'#e2d6aa':'#b88c5c');
  // v0.15-F: obsolete saturated wall posts were mistaken for controls; remove them from both chapters.
@@ -1331,7 +1337,11 @@ function drawRestaurantV075(c,s,t,w,h){
  const workerActor=workerCue?actors.find(a=>a.id===workerCue.staffRole):null;
  const speechPlacements=placeRestaurantSpeech(visibleSpeech,workerCue,actors,w,h);
  for(const a of actors)a.speechPlacement=speechPlacements.get(a.id)||(workerCue&&a.id===workerCue.staffRole?speechPlacements.get(workerCue.id):null);
- const dialogue=v?z2a2LiveSpeech(s,t,actors.map(a=>({id:a.id,x:x(a.x),y:y(a.y)-31,width:24,height:33})),w,h,false):[];
+ const guide=v?dinerGuide(s):null,project=(px,py,height=0)=>({x:x(px),y:y(py)-height*24});
+ const tag=hearthTableAnchor(s,guide,project,w);
+ const anchors=v?actors.map(a=>({id:a.id,x:x(a.x),y:y(a.y)-31,width:24,height:33})):[];
+ if(tag)anchors.push(tag);
+ const dialogue=v?z2a2LiveSpeech(s,t,anchors,w,h,false):[];
  const speaking=new Set(dialogue.map(p=>p.actorId));
  for(const a of actors){
   const X=x(a.x),Y=y(a.y)+(a.order?.status==='eating'?Math.sin(t*5+Number(a.order.seatId||0))*.9:0);
@@ -1368,7 +1378,7 @@ function drawRestaurantV075(c,s,t,w,h){
   }
   if(a.order){
    const o=a.order;
-   if(!speaking.has(o.id))z2aDrawMark(c,X,Y-43,z2aOrderMark(o,t),w,h);
+   if(!speaking.has(o.id))z2aDrawMark(c,X,Y-43,hearthGuestMark(s,z2aOrderMark(o,t)),w,h);
   }
  }
  for(const cue of visibleSpeech){const speaker=speechActors.get(cue.id);if(speaker)drawGuestSpeech077(c,cue,speaker,w,h)}
@@ -1385,7 +1395,7 @@ function drawRestaurantV075(c,s,t,w,h){
   }
  }
  drawLDWeather(c,w,h,ldWeatherId(s),t,true,globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches||false);
- if(v&&s.phase==='service')drawHearthPath(c,s,dinerGuide(s),(px,py,height=0)=>({x:x(px),y:y(py)-height*24}),t,globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+ if(v&&s.phase==='service')drawHearthPath(c,s,guide,project,t,globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches,true,tag);
 }
 
 export function drawDiner(canvas,s,clock,simTime=s.service?.time??clock){

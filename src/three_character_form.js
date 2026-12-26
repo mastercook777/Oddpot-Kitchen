@@ -40,16 +40,27 @@ const ease=v=>{v=Math.max(0,Math.min(1,v));return v*v*(3-2*v);};
 // never cross. The field supplies its own step lengths and retreat direction.
 export function makeFootwork(root,legs,profile={}){
  const {hip=.125,ankle=.265,toe=.045,radius=.09,depth=.17,
-  stride=.305,clearance=.061}=profile;
+  stride=.465,clearance=.092}=profile;
  const turn=makeBodyTurn();
  const shoes=[{},{}];
- let last,X,Z,id,distance=0,stop,first,previous,angle;
- let wasMoving=false,start,effort=0,restEffort=0;
+ let last,X,Z,id,steps=0,stop,first,previous,angle,pace=0;
+ let wasMoving=false,start,effort=0,restEffort=0,span=stride;
  return (t,s,field=null)=>{
   const scale=root.scale.x||1,dt=t-last;
   const dx=(root.position.x-X)/scale,dz=(root.position.z-Z)/scale;
-  const travel=Math.hypot(dx,dz),moving=!!s.moving;
+  const travel=Math.hypot(dx,dz);
   const fresh=last==null||id!==s.id||dt<0||dt>.30||travel>1.4;
+  // Contact distance is set by leg reach. At a run the root travels farther
+  // between contacts, with both feet briefly clear of the floor. A hand on
+  // the stick against a wall must never advance the cycle.
+  const moving=!!s.moving&&(!!field||!fresh&&(travel>1e-6||(!dt&&wasMoving)));
+  const speed=!fresh&&dt>0?travel/dt:0;
+  const rate=Math.min(5.5,2.42+speed*.59);
+  if(fresh)span=stride;
+  else if(dt>0&&moving)span=Math.max(stride,speed/rate);
+  const contact=stride/span;
+  if(fresh)pace=0;
+  else if(moving)pace+=(ease((speed-1)/3.3)-pace)*(1-Math.exp(-dt*23));
   const target=s.targetYaw??(moving&&!fresh&&travel>.0001&&!field?
    Math.atan2(dx,dz):yaw[s.facing]??0);
   // Keep the last diagonal heading when the route pauses between path nodes.
@@ -60,18 +71,20 @@ export function makeFootwork(root,legs,profile={}){
   root.rotation.y=heading;
   const sn=Math.sin(heading),cs=Math.cos(heading);
   const pivot=Math.abs(Math.atan2(Math.sin(angle-prior),Math.cos(angle-prior)))>.24;
-  if(fresh){distance=0;start=stop=null;}
+  if(fresh){steps=0;start=stop=null;effort=restEffort=0;}
   else if(moving){
    if(!wasMoving){
-    if(stop==null||t-stop>.19)distance=0;
+    if(stop==null||t-stop>.19)steps=0;
     start=t-dt;
     for(const q of shoes){q.initial=q.z;q.pickup=q.lift;}
    }
-   distance+=travel;
+   if(!field)steps+=travel/span;
    stop=null;
   }else if(wasMoving||pivot){
    stop=t;
-   first=shoes[0].support?1:0;
+   // Leave a support boot down while the free boot settles. In flight,
+   // bring the lower foot to ground first, then gather the trailing one.
+   first=shoes[0].support?1:shoes[1].support?0:shoes[0].lift<=shoes[1].lift?0:1;
    restEffort=effort;
    for(const q of shoes){
     q.rest=q.z;q.high=q.lift;
@@ -82,20 +95,24 @@ export function makeFootwork(root,legs,profile={}){
   const launch=start==null?1:ease((t-start)/.083);
   const weight=moving?launch:s.calm?0:restEffort*(1-ease(elapsed/.19));
   wasMoving=moving;effort=weight;
-  const phase=-distance*Math.PI/stride;
+  const phase=-steps*Math.PI;
   for(let i=0;i<2;i++){
    const leg=legs[i],q=shoes[i],k=i?1:-1;
    // Undo the phase shift used to oppose arm and foot travel. The tiny
    // offset keeps the exact half-stride on the landing side of the seam.
    const beat=field?(field.time*11/Math.PI-.5-(field.retreat?1:0)+2.00000001)%2+i:
-    distance/stride+.5+i;
-   const u=beat%2,support=u<1;
-   const liftSwing=support?0:Math.sin(Math.PI*u)**2;
+    steps+.5+i;
    const pose=field?.feet[i];
+   const u=beat%2,offset=u-.5;
+   const support=pose?pose.support:Math.abs(offset)<=contact*.5;
+   // Centre the stance over the weight-bearing hip. The recovering foot
+   // sweeps back a little on release before the knee carries it through.
+   const air=support?0:(offset-contact*.5+(offset<0?2:0))/(2-contact);
    const plant=pose?pose.z-toe+toe*Math.cos(pose.pitch)-ankle*Math.sin(pose.pitch):
-    stride*(support?.5-u:ease(u-1)-.5);
+    support?-span*offset:stride*(ease(air)-.5-.066*Math.sin(air*Math.PI*2));
    let x=0,z=plant;
-   let lift=liftSwing*clearance;
+   let lift=pose?pose.lift:Math.sin(Math.PI*air)**2*clearance*(.68+.32*pace);
+   if(s.calm)lift*=.48;
    if(!moving){
     x=z=lift=0;
     if(elapsed<.2&&!s.calm){
@@ -107,7 +124,7 @@ export function makeFootwork(root,legs,profile={}){
      lift=q.high*(1-a)+Math.sin(a*Math.PI)*rise;
     }
    }else if(launch<1){
-    if(field)z=q.initial+(z-q.initial)*launch;
+    if(field||!support)z=q.initial+(z-q.initial)*launch;
     lift=q.pickup+(lift-q.pickup)*launch;
    }
    if(moving&&!fresh&&support&&q.support&&Math.floor(beat)===q.beat){
@@ -121,23 +138,38 @@ export function makeFootwork(root,legs,profile={}){
     q.extra=z-plant;
     q.drift=x;
    }else if(moving&&!fresh&&!support&&q.beat>=Math.floor(beat)-1){
-    const release=1-ease((u-1)*1.6);
+    const release=1-ease((pose?pose.air:air)*1.9);
     x=(q.drift||0)*release;z+=(q.extra||0)*release;
    }else q.extra=q.drift=0;
-   const pitch=-Math.asin(bound(z/(field?ankle/.68:ankle*1.14),.70));
+   z=bound(z,field?.34:stride*.63);
+   // A relaxed ankle trails the knee in recovery. Show only a little heel
+   // on the leading boot, keeping the sole near level as it takes weight.
+   const extension=Math.asin(bound(z/(ankle*1.33),.62));
+   const roll=extension>0?(leg.knee?.6:.84):1;
+   const pitch=field?-Math.asin(bound(z*.68/ankle,.70)):
+    bound((leg.knee?.44:.13)*Math.min(1,lift/clearance)-extension*roll,.76);
    const c=Math.cos(pitch),d=Math.sin(pitch);
    // Match the lowest point of the ellipsoid, even at toe-off.
    leg.rotation.x=pitch;
    leg.position.x=k*hip+x;
    leg.position.y=ankle*c+toe*d+Math.hypot(radius*c,depth*d)+lift;
    leg.position.z=z+toe-toe*c+ankle*d;
+   if(leg.knee){
+    // The boot defines the lower leg. Aim the trouser cuff back to the
+    // hip, without letting the knee bend backwards on push-off.
+    const knee=leg.knee;
+    const up=Math.max(.07,.404-leg.position.y-knee.position.y*c);
+    const back=-leg.position.z-knee.position.y*d;
+    knee.rotation.x=Math.min(0,Math.max(-1.2,Math.atan2(back,up)-pitch));
+    knee.scale.y=Math.min(1.36,Math.max(.78,Math.hypot(up,back)/.219));
+   }
    q.wx=root.position.x+scale*(cs*(k*hip+x)+sn*(toe+z));
    q.wz=root.position.z+scale*(cs*(toe+z)-sn*(k*hip+x));
    q.support=moving&&support;q.beat=Math.floor(beat);
    q.z=z;q.lift=lift;
   }
   last=t;id=s.id;X=root.position.x;Z=root.position.z;previous=s.facing;
-  return {lead,heading,phase,weight,swing:Math.sin(phase)*weight,sway:Math.cos(phase)*weight};
+  return {lead,heading,phase,weight,pace,swing:Math.sin(phase)*weight,sway:Math.cos(phase)*weight};
  };
 }
 

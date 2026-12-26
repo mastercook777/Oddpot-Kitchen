@@ -55,24 +55,26 @@ export function hearthEncounterPose(base,e,sine=1,reduced=false){
 }
 // Legs stay on the travel line, even when the torso is tracking a target
 // behind the chef. Fold large twists into a backwards step. A planted sole
-// moves back exactly one step in body space during the support half-cycle.
+// follows actual travel through stance. The remaining distance is a bound.
 export function hearthFooting(f,aim,sine=Math.sin(55*Math.PI/180)){
  const h=f.hearthStep,walking=!!(h&&f.moving&&Math.hypot(h.moveX||0,h.moveY||0)>.01);
  const travel=walking?Math.atan2(h.moveX,h.moveY/sine):aim;
  const retreat=Math.cos(aim-travel)<-.001;
  const root=wrapAngle(travel+(retreat?Math.PI:0));
- const step=.386,cycle=((h?.steps||0)/(2*step))%1;
+ const step=.528,stance=.39,cycle=((h?.steps||0)/(2*step))%1;
  const phase=cycle*2*Math.PI;
- const length=step*Math.hypot(h?.moveX||0,(h?.moveY||0)/sine)/.82;
+ const length=stance*Math.hypot(h?.moveX||0,(h?.moveY||0)/sine)/.82;
  const feet=[0,1].map(i=>{
-  if(!walking)return {pitch:0,height:.36,z:0};
-  const t=(cycle+i*.5)%1,swing=t>=.5,u=(t*2)%1;
-  const shift=(swing?ease(u)-.5:.5-u)*length*(retreat?-1:1);
+  if(!walking)return {pitch:0,height:.36,z:0,support:false,lift:0,air:0};
+  const d=((cycle+i*.5)%1)*2*step,support=d<stance;
+  const air=support?0:(d-stance)/(2*step-stance);
+  const shift=(support?.5-d/stance:ease(air)-.5)*length*(retreat?-1:1);
   const pitch=-Math.asin(clamp(shift*.68/.265,-.70,.70));
   const c=Math.cos(pitch),s=Math.sin(pitch);
   // Offset for the local shoe centre and its ellipsoidal sole.
   const sole=Math.hypot(.09*c,.17*s);
-  return {pitch,height:.265*c+.045*s+sole+(swing?.072*Math.sin(u*Math.PI)**2:0),
+  const lift=.088*Math.sin(air*Math.PI)**2;
+  return {pitch,lift,air,support,height:.265*c+.045*s+sole+lift,
    z:shift+.045-.045*c+.265*s};
  });
  return {root,torso:wrapAngle(aim-root),walking,retreat,feet,

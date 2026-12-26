@@ -323,46 +323,140 @@ export function hearthGuidePath(s,guide){
  }
  return route;
 }
-export function drawHearthPath(c,s,guide,project,t,calm){
- if(!ldDinerEnabled(s)||!guide?.target)return;
- const points=hearthGuidePath(s,guide);
- c.save();c.lineWidth=1.2;c.strokeStyle='#59351eba';
- const accent=guide.mode==='serve'?'#adffc8':guide.mode==='pickup'?'#ffe0a4':'#ffbc55';
- for(const [i,p] of points.entries()){
-  const {x,y}=project(p.x,p.y);
-  const light=calm?0:.5+.5*Math.cos(1.1*i-6*t);
-  c.beginPath();c.arc(x,y,2.1+light*.8,0,Math.PI*2);
-  c.fillStyle=light>.75?'#fff3bf':accent;c.fill();c.stroke();
+// Timing belongs to the view. A reload, interrupted pickup or a different
+// order starts with a quiet room, never a saved cursor or a simulated move.
+const hearthHints=new WeakMap();
+function hearthClearLane(s,a,b){
+ const steps=Math.ceil(Math.hypot(b.x-a.x,(b.y-a.y)*1.5)/.017);
+ for(let i=1;i<=steps;i++){
+  if(dinerBlocked(a.x+(b.x-a.x)*i/steps,a.y+(b.y-a.y)*i/steps,s))return false;
  }
- const hero=s.service.hero;
- if(guide.mode!=='serve'&&!guide.near){
-  const p=project(guide.target.x,guide.target.y);
-  c.lineWidth=3;c.strokeStyle='#513024';c.beginPath();c.arc(p.x,p.y,10,0,2*Math.PI);c.stroke();
-  c.lineWidth=1.7;c.strokeStyle=accent;c.stroke();
+ return true;
+}
+function hearthFirstTurn(s,g){
+ const h=s.service.hero;
+ // A table accepts a plate from any side. Don't send a chef on the outer
+ // aisle all the way around to the centre, or through a neighbouring table.
+ if(g.mode==='serve'){
+  const e=dinerTableEdges(dinerFloor(s),g.table);
+  if(!e)return null;
+  const p={x:clamp075(h.x,e.left+.024,e.right-.024),y:clamp075(h.y,e.top+.019,e.bottom-.019)};
+  if(dinerSpot({...h,...p},s)==='TABLE'+g.table&&hearthClearLane(s,h,p))return p;
  }
- if(guide.mode==='serve'){
-  const edge=dinerTableEdges(dinerFloor(s),guide.table);
-  const a=project(edge.left,edge.top),b=project(edge.right,edge.bottom);
-  const r=guide.near?'#ffe3a1':'#aaffca';
-  c.beginPath();c.roundRect(a.x,a.y,b.x-a.x,b.y-a.y,9);
-  c.fillStyle='#6df69f14';c.fill();
-  c.strokeStyle='#192e2abd';c.lineWidth=4;c.stroke();
-  c.strokeStyle=r;c.lineWidth=2;c.stroke();
-  const p=project(hero.x,hero.y,1.5),x=p.x,y=p.y-11;
-  c.fillStyle='#203931';c.beginPath();c.roundRect(x-22,y-10,44,20,9);c.fill();
-  c.lineWidth=1.5;c.strokeStyle=r;c.stroke();
-  // A tiny cloche on the carrier stays visible even behind a customer.
-  c.fillStyle=r;c.beginPath();c.arc(x-11,y+1,5,Math.PI,2*Math.PI);c.fill();
-  c.fillRect(x-17,y+2,12,1.5);c.fillRect(x-12,y-6,2,2);
-  c.textBaseline='middle';c.textAlign='center';c.font='bold 12px system-ui';
-  c.fillText((guide.table+1)+'桌',x+7,y+1);
+ if(hearthClearLane(s,h,g.target))return g.target;
+ const points=hearthGuidePath(s,g);
+ for(let i=points.length-1;i>=0;i--){
+  if(hearthClearLane(s,h,points[i]))return points[i];
  }
- if(guide.near&&guide.mode!=='cook'){
-  const p=project(hero.x,hero.y);
-  c.strokeStyle='#29251e';c.lineWidth=5;c.beginPath();c.arc(p.x,p.y,13,0,Math.PI*2);c.stroke();
-  c.strokeStyle='#aaffe1';c.lineWidth=3;c.beginPath();c.arc(p.x,p.y,13,-Math.PI/2,-Math.PI/2+2*Math.PI*guide.progress);c.stroke();
+ return null;
+}
+export function hearthDirectionHint(s,guide){
+ const v=s?.service,h=v?.hero;
+ if(!h||!ldDinerEnabled(s))return null;
+ if(!guide?.target||v.done||guide.near||v.paused||v.breakAt||guide.helper||guide.relief){
+  hearthHints.delete(h);return null;
  }
+ const now=v.time+(v.clockAccumulator||0),key=guide.mode+':'+(h.carryOrderId||guide.station||guide.table);
+ let m=hearthHints.get(h);
+ if(!m||m.key!==key||now<m.time){
+  hearthHints.set(h,{key,time:now,x:h.x,y:h.y,idleAt:now,awayAt:now});
+  return null;
+ }
+ const dx=h.x-m.x,dy=(h.y-m.y)*1.5;
+ m.x=h.x;m.y=h.y;m.time=now;
+ const moving=Math.hypot(dx,dy)>.0001;
+ if(moving)m.idleAt=now;
+ else m.awayAt=now;
+ if(!moving&&now-m.idleAt<.85)return null;
+ const turn=hearthFirstTurn(s,guide);
+ if(!turn)return null;
+ const tx=turn.x-h.x,ty=(turn.y-h.y)*1.5;
+ if(moving){
+  // Let a chef cutting the corner or walking across the aisle keep the view.
+  if(dx*tx+dy*ty>=0){m.awayAt=now;return null;}
+  if(now-m.awayAt<.44)return null;
+ }
+ return turn;
+}
+
+// Waiting totals are already in the bottom strip. Keep urgent alerts visible
+// even while carrying a plate, without stacking a row of identical clocks.
+export function hearthGuestMark(s,mark){
+ if(!mark||!ldDinerEnabled(s)||!s.service?.walkable)return mark;
+ if(mark.icon==='warn'||mark.icon==='star')return mark;
+ if(s.service.hero?.carryOrderId||mark.icon==='wait'||mark.icon==='cutlery')return null;
+ return mark;
+}
+
+// Keep nearby conversations clear of the actual hanging tab too. Speech
+// uses a centre x and top y. The same projection drives both renderers.
+export function hearthTableAnchor(s,guide,project,flatWidth=0){
+ if(guide?.mode!=='serve'||guide.near||!ldDinerEnabled(s))return null;
+ const p=dinerFloor(s).tables[guide.table];
+ if(!p)return null;
+ const front=project(p.x,p.y+(flatWidth?0:.036),flatWidth?0:.72);
+ const offset=flatWidth?Math.min(25,Math.max(19,flatWidth*.063))-2:0;
+ return {id:'hearth-table-tab',x:front.x,y:front.y+offset-4,width:26,height:28};
+}
+
+// A small embroidered tab hangs from the front of the actual table runner.
+// It folds away on contact, leaving the hand-off unobscured.
+function hearthTableTab(c,at,n){
+ const x=Math.round(at.x),y=Math.round(at.y);
+ c.save();c.translate(x,y);c.lineJoin='round';
+ c.beginPath();c.moveTo(-10,-2);c.lineTo(10,-2);c.lineTo(10,15);c.lineTo(0,21);c.lineTo(-10,15);c.closePath();
+ c.lineWidth=4;c.strokeStyle='#432616d9';c.stroke();
+ c.fillStyle='#125447';c.fill();c.lineWidth=1.7;c.strokeStyle='#ffda80';c.stroke();
+ c.fillStyle='#ffdf93';c.fillRect(-11,-3,22,3);
+ c.fillStyle='#fff9d7';c.textBaseline='middle';c.textAlign='center';c.font='bold 14px system-ui';c.fillText(String(n),0,8);
  c.restore();
+}
+function hearthTurnLeaf(c,from,to,t,calm,accent){
+ const x=to.x-from.x,y=to.y-from.y,d=Math.hypot(x,y);
+ if(d<26)return;
+ // Ground level, ahead of the feet. Keep a rearward cue out of the face.
+ const behind=y<0&&Math.abs(x)<Math.abs(y)*.72;
+ const gap=(behind?46:25)+(calm?0:Math.sin(t*4)*2);
+ if(d<gap+5)return;
+ c.save();c.translate(from.x+x*gap/d,from.y+y*gap/d);c.rotate(Math.atan2(y,x));
+ c.lineJoin='round';c.beginPath();c.moveTo(-4,-6);c.lineTo(5,0);c.lineTo(-4,6);c.lineTo(-1,0);c.closePath();
+ c.lineWidth=1.7;c.strokeStyle='#472811';c.stroke();c.fillStyle=accent;c.fill();c.restore();
+}
+export function drawHearthPath(c,s,guide,project,t,calm,flat=false,tableAnchor=null){
+ if(!ldDinerEnabled(s))return;
+ const turn=hearthDirectionHint(s,guide),v=s.service;
+ if(!guide?.target||v?.paused||v?.breakAt||v?.done||!v?.hero)return;
+ const h=v.hero,serving=guide.mode==='serve',gold='#ffe095',accent=serving?'#bdffde':gold;
+ const feet=project(h.x,h.y,0);
+ if(guide.near){
+  // The lower action strip carries the same dwell progress in text/UI.
+  if(guide.mode!=='cook'&&guide.progress>0){
+   c.save();c.lineCap='round';c.beginPath();
+   c.arc(feet.x,feet.y-1,13,.20*Math.PI,.80*Math.PI);
+   c.strokeStyle='#3b2517';c.lineWidth=4.5;c.stroke();
+   c.beginPath();c.arc(feet.x,feet.y-1,13,.2*Math.PI,(.2+.6*guide.progress)*Math.PI);
+   c.strokeStyle=accent;c.lineWidth=2.7;c.stroke();c.restore();
+  }
+  return;
+ }
+ if(serving){
+  const tab=tableAnchor||hearthTableAnchor(s,guide,project,flat?c.canvas.width:0);
+  if(!tab)return;
+  hearthTableTab(c,{x:tab.x,y:tab.y+4},guide.table+1);
+ }else if(!guide.helper&&!guide.relief){
+  // A single pair of inlaid brass arcs marks the usable side of a stove/pass.
+  const p=project(guide.target.x,guide.target.y,.07);
+  c.save();c.translate(p.x,p.y);c.scale(1,.62);c.lineCap='round';
+  c.beginPath();
+  for(const a of [0,Math.PI]){
+   c.moveTo(13*Math.cos(a-.98),13*Math.sin(a-.98));
+   c.arc(0,0,13,a-.98,a+.98);
+  }
+  c.lineWidth=4.6;c.strokeStyle='#523620cf';c.stroke();
+  c.lineWidth=2.5;c.strokeStyle=gold;c.stroke();
+  c.fillStyle=gold;c.beginPath();c.moveTo(-5,-4);c.lineTo(0,4);c.lineTo(5,-4);c.closePath();c.fill();c.restore();
+ }
+ if(turn)hearthTurnLeaf(c,feet,project(turn.x,turn.y,0),t,calm,accent);
 }
 
 /** LD02B visual-only particle motion; no camera or gameplay RNG input. */

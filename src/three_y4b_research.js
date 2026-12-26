@@ -3,9 +3,9 @@ import {oddpotRoomLight} from './celestial_clock.js?v=cb3-art14b';
 import {automaticGrillState} from './grill_cooking_v014b.js?v=cb2r1c';
 import {createRecovery,sharedThree,visibleHost} from './three_y6a_recovery.js?v=art21-r170';
 // Y4b read-only research presentation. All adjudication remains in the engine.
-import {stoveWindAt} from './hearth_cooking.js?v=hl5';
-import {planeWood,rangeInlay} from './three_artisan.js?v=hl5';
-import {makeKitchenArt} from './cb2_kitchen_art.js?v=hl5';
+import {stoveWindAt} from './hearth_cooking.js?v=hl6';
+import {planeWood,rangeInlay} from './three_artisan.js?v=hl6';
+import {makeKitchenArt} from './cb2_kitchen_art.js?v=hl6';
 import {roundedFactory} from './three_y1_models.js?v=y1';
 const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
 // ART17B: presentation only; actual cooking time and inventory never use this clock.
@@ -208,7 +208,7 @@ export function preparationFrame(prep){
  if(!prep||!['WOK','POT','GRILL','STEAM'].includes(prep.type))return null;
  return {type:prep.type,preparing:true,t:0,items:(prep.ids||[]).slice(0,3).map((id,i)=>({id,x:(i-1)*.62,y:0,z:0,rot:0,tone:'idle',progress:0})),action:null,beat:0,p:1,lit:false,lane:null,turn:0,sealed:false,vent:0,smoke:0,baseOnly:true,reduction:1,tilt:0,workbench:{z:1.35,lift:0,clock:0,firstAge:0}};
 }
-import {platedDishPlan} from './plated_dish_art22a.js?v=hl5';
+import {platedDishPlan} from './plated_dish_art22a.js?v=hl6';
 export {platedDishPlan};
 export function receiptFrame(result){
  if(!result?.events)return null;
@@ -234,7 +234,7 @@ export function enableY4b(){
   if(room&&live&&frame){
    frame.hearth=!!cook.hearthSpoon;
    frame.reduced=!!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-   frame.focused=Number.isFinite(cook.hearthSpoon?.focusAt)&&frame.t<cook.hearthSpoon.focusAt+1.1;
+   frame.focused=Number.isFinite(cook.hearthSpoon?.focusAt)&&frame.t<(cook.hearthSpoon.focusUntil??cook.hearthSpoon.focusAt+1.1);
    if(frame.reduced&&frame.hearth){
     frame.p=frame.action?.5:1;frame.beat=frame.action?1:0;
     frame.smoke=frame.action==='smoke'?1:0;

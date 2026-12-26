@@ -88,13 +88,13 @@
 #app .hl-listen>button[data-act=hearth-taste]:active {background:#4c6854}
 #app .game-shell.art18-research .v014c-status[data-heat-tone=good] {color:#d8ffb6!important}
 #app .game-shell.art18-research .v014c-status:is([data-heat-tone=warning],[data-heat-tone=bad]) {color:#ffbf90!important}
-#app .game-shell.art18-research button[data-act=live-finish]:is([data-fire=serve],[data-fire=tender]) {
+#app .game-shell.art18-research .dock button.game-btn.primary[data-act=live-finish]:is([data-fire=serve],[data-fire=tender]) {
  background:linear-gradient(#f1ffe1,#98d797)!important;
  color:#1d4329!important;
  border-color:#91c590!important;
  box-shadow:inset 0 0 0 2px #456a43,inset 0 0 0 3px #f4ffcf,0 0 9px #c0fba9ad!important;
 }
-#app .game-shell.art18-research button[data-act=live-finish]:is([data-fire=urgent],[data-fire=past]) {
+#app .game-shell.art18-research .dock button.game-btn.primary[data-act=live-finish]:is([data-fire=urgent],[data-fire=past]) {
  background:linear-gradient(#ffdfac,#f1945f)!important;
  color:#622a15!important;
  border-color:#ffbe75!important;
@@ -223,7 +223,7 @@
  background:radial-gradient(ellipse at 48% 46%,#fcf0c9,#dcbc80 95%);
 }
 #app .cb3-result-world .r43-hero .v063-receipt-head>span[data-y4b-active]>.art22b-dish {display:none}
-#app .cb3-result-world .r43-hero .v063-receipt-head>span>.art22b-dish :is(img,svg) {
+#app .cb3-result-world .r43-hero .v063-receipt-head>span>.art22b-dish > :is(.art22b-base,.art22a-dish) {
  width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;
 }
 #app .cb3-result-world .r43-hero .v063-receipt-head>span>.art22b-dish .art22b-base {
@@ -242,4 +242,28 @@
 @media(max-width:374px){
  #app .hl-listen:has([data-act=wind-stove]) .hl-maxim>*{font-size:11px;line-height:1.22}
  #app .v063-live-head [data-wind-meter]{font-size:11px}
+}
+
+/* Live counter. Copper for the one charge, quiet green for pre-heat choices. */
+#app .hl-listen>button[data-act=hearth-spoon]:is([data-guide],[data-charge]){
+ flex-basis:72px;min-height:44px;white-space:nowrap;font-size:14px;
+ padding:3px 2px;gap:1px;align-content:center;line-height:1.22; font-variant-numeric:tabular-nums;
+}
+#app .hl-listen>button[data-act=hearth-spoon] small{font-size:11px;font-weight:600;color:inherit}
+#app .hl-listen>button[data-act=hearth-spoon][data-guide]{
+ flex-basis:50px;background:#213831;border:1px solid #c19059;
+ color:#e8dbc1;box-shadow:inset 0 2px 3px #08181363;
+}
+#app .hl-listen>button[data-act=hearth-spoon][data-guide][aria-pressed=true]{background:#376048;color:#fff0b9;border-color:#e4be77}
+#app .hl-listen>button[data-act=hearth-spoon][data-charge=slow]:disabled{
+ background:#27554a;border-color:#ffe392;color:#ffe39b;
+}
+#app .hl-listen>button[data-charge=slow] small{font-size:13px;font-weight:800}
+#app .game-shell.art18-research button[data-act^="live-action:"][data-beat=gold]:not(:disabled) {
+ background:linear-gradient(#fff3bb,#f3b950)!important;color:#46220b!important;
+ border-color:#ffeb9b!important;box-shadow:inset 0 0 0 2px #9d5726,inset 0 0 0 3px #ffeb91,0 0 8px #ffcf647a!important;
+}
+@media(max-width:360px),(max-height:650px){
+ #app .hl-listen>button[data-act=hearth-spoon][data-charge]{flex-basis:60px;font-size:13px}
+ #app .hl-listen>button[data-act=hearth-spoon][data-guide]{flex-basis:45px}
 }

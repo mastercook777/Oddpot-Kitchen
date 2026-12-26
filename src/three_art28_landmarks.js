@@ -1,5 +1,5 @@
-import {carving} from './three_artisan.js?v=hl5';
-import {landmarkView} from './field_landmark.js?v=hl5';
+import {carving} from './three_artisan.js?v=hl6';
+import {landmarkView} from './field_landmark.js?v=hl6';
 
 // Each site is built on the joined cover cells. Nothing is drawn across a
 // gap. All the masonry, timbers and copperwork share one static batch.

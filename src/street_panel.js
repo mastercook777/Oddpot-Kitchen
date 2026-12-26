@@ -1,4 +1,4 @@
-import {pledgeOpen,pledgeKinds,pledgeTools,pledgeData,pledgeRank} from './street_pledges.js?v=hl5';
+import {pledgeOpen,pledgeKinds,pledgeTools,pledgeData,pledgeRank} from './street_pledges.js?v=hl6';
 import {RECIPES,CUSTOMERS} from './data.js?v=0.15.0-alpha.11';
 
 const dish=id=>RECIPES[id]?.name||'那道菜';
