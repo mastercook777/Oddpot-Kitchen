@@ -1,4 +1,4 @@
-import {chapterMoment,chapterFinished,chapterTurn,hearthThreeStars} from './chapter_one.js?v=cb3-art35';
+import {chapterMoment,chapterFinished,chapterTurn,hearthThreeStars} from './chapter_one.js?v=cb3-art36';
 import {RECIPES,CUSTOMERS} from './data.js?v=0.15.0-alpha.11';
 
 // The encore has its own storage key. It never borrows the shop's field receipt,

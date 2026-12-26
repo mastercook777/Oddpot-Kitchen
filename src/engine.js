@@ -17,8 +17,9 @@ import {RECIPE_PROFILES} from './recipe_profiles_v063.js?v=0.13.0-alpha.9';
 import {generateBiomeMap,getFieldBiome} from './field_biomes_v081.js?v=0.13.0-alpha.9';
 import {makeFieldEncounterPlan,insertPlannedFieldEncounter} from './field_encounter_plan_v011b.js?v=art16';
 import {expandFieldMap} from './field_world_v011b1.js?v=hl8';
-import {canEnterHearthRuin,recordHearthGuardian} from './chapter_one.js?v=cb3-art35';
-import {ruinRoomMap,ruinBranchChoices,ruinWon} from './hearth_ruin.js?v=cb3-art35';
+import {canEnterHearthRuin,recordHearthGuardian} from './chapter_one.js?v=cb3-art36';
+import {mazeRoom} from './kiln_maze.js?v=art36';
+import {ruinRoomMap,ruinBranchChoices,ruinWon} from './hearth_ruin.js?v=cb3-art36';
 import {newServiceHero,heroZone} from './walkable_restaurant_v07.js?v=y4d-ld02';
 import {CAMPAIGNS,CREW_GROWTH,CREW_XP_THRESHOLDS,ensureManagement,selectedCampaign,chooseCampaign,crewWage,ensureStaffProgress,setCrewDuty,crewPromotion,applyCrewPromotion,payroll,settleCrewExperience} from './restaurant_management_v012c.js?v=ld01';
 export {CAMPAIGNS,CREW_GROWTH,CREW_XP_THRESHOLDS,ensureManagement,selectedCampaign,chooseCampaign,crewWage,setCrewDuty,crewPromotion};
@@ -1005,7 +1006,7 @@ export function enterField(s,route,companionId=null){
   s.route=route;
   s.field={route,hp:3,node:0,dailyTarget:null,targetMode:'ruin',bag:{},bagStacks:[],capacity:s.bagSlots||8,sequence:[],
    segmentIndex:1,segmentStatus:'active',dangerCommitment:true,selectedBranches:[],choices:[],weapon:fieldWeaponSnapshot(s),
-   finished:false,ruinNotes:[],...ruinRoomMap(1),...(companionId?{companionId}:{}),bento:s.bento?.day===kitchenDayKey(s)?clone(s.bento):null};
+   finished:false,ruinNotes:[],...mazeRoom(),...(companionId?{companionId}:{}),bento:s.bento?.day===kitchenDayKey(s)?clone(s.bento):null};
   return true;
  }
  const risk=route==='risk'||route==='spring_risk'||route==='cloud_risk';
@@ -1114,6 +1115,7 @@ export function retryHearthGuardian(s){
  // Carry only the equipped gear, companion, chosen blessing and actual meal.
  const room=ruinRoomMap(3,f.ruin.choice,f.ruin.version??34);
  room.ruin.retried=true;
+ if(f.maze?.id==='boss')room.maze=clone(f.maze);
  s.field={route:'ruins',hp:3,node:0,dailyTarget:null,targetMode:'ruin',bag:{},bagStacks:[],capacity:f.capacity,sequence:[],
   segmentIndex:3,segmentStatus:'active',dangerCommitment:true,selectedBranches:[...f.selectedBranches],choices:[],
   weapon:clone(f.weapon),...(f.companionId?{companionId:f.companionId}:{}),bento:f.bento?clone(f.bento):null,

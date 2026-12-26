@@ -1,9 +1,6 @@
-// These two stills are also embedded by the offline build.
-const chapterGate=new URL('../assets/brand/art34-gate.webp',import.meta.url).href;
-const chapterSky=new URL('../assets/brand/art34-sky.webp',import.meta.url).href;
 export function chapterScene(s,m,dish=''){
  const c=s.chapterOne||{}, heat=c.heat||0;
- const sky=['sky','card','replay'].includes(m);
+ const scene={embers:'rest',repair:'fire',stable:'steam',sky:'sky',card:'home',replay:'memory'}[m];
  const btn=(op,name,variant='',disabled=false)=>`<button type="button" class="c1-btn ${variant}" data-act="chapter-${op}" ${disabled?'disabled':''}>${name}</button>`;
  const memory=dish?'会宴那道'+dish+'，云上的人会喜欢吗？师傅，等找到你，我想请两边的街坊一起吃顿饭。':'师傅，今天我也在食谱边上添了一行字。那扇门的另一边，也有人等着开饭。';
  const taken=Object.values(s.field?.winnings||{}).reduce((a,b)=>a+b,0);
@@ -18,10 +15,10 @@ export function chapterScene(s,m,dish=''){
  })[m];
  const gauge=m==='repair'?`<div class="c1-fire" role="meter" aria-label="炉火，目标四格" aria-valuenow="${heat}" aria-valuemin="0" aria-valuemax="6">${[1,2,3,4,5,6].map(n=>`<i class="${heat>=n?'lit':''} ${n===4?'goal':''}"></i>`).join('')}</div><p role="status">${heat} / 6　${heat===4?'火候正好，炉心在回应！':c.cursor>=4?'先升至六格，再用月灶收火。':heat>3?'火太旺了，用月灶收火。':'日灶添火，月灶收火。'}</p>`:'';
  const sign=m==='card'||m==='replay'?`<div class="c1-sign">第 ${Number(c.day)} 天　·　边境三星　·　首次跨界${m==='card'&&taken?'　·　入库 '+taken+' 份':''}</div>`:'';
- return `<div class="sheet-backdrop"></div><section class="sheet z2c13-sheet c1-scene" data-sheet-kind="chapter" data-c1="${m}" role="dialog" aria-modal="true" aria-labelledby="c1-title"><img class="c1-landscape" alt="${sky?'云海之上，壶形灯塔下的小镇正升起炊烟':'旧炉庭里，日月两口石灶守着铜饰石门'}" src="${sky?chapterSky:chapterGate}"><div class="sheet-body"><article><small>${from}</small><h2 id="c1-title">${title}</h2>${sign}${gauge||`<p>${text}</p>`}<div class="c1-actions">${buttons}</div></article></div></section>`;
+ return `<div class="sheet-backdrop kiln-shade"></div><section class="sheet z2c13-sheet c1-scene ${scene?'fin-theatre':'fin-story'}" data-sheet-kind="chapter" data-c1="${m}" role="dialog" aria-modal="true" aria-labelledby="c1-title">${scene?'<canvas class="fin-under" id="fin-fallback"></canvas><div id="fin-world" data-shot="'+scene+'"></div>':''}<div class="sheet-body"><article><small>${from}</small><h2 id="c1-title">${title}</h2>${sign}${gauge||`<p>${text}</p>`}<div class="c1-actions">${buttons}</div></article></div></section>`;
 }
 export function chapterRoute(current){
- return `<button type="button" class="c1-pin" data-route="ruins" aria-pressed="${current==='ruins'}"><img alt="" src="${chapterGate}"><span>回声炉庭<small>${current==='ruins'?'已选 · 挑战陶兽':'旧址调查'}</small></span></button>`;
+ return `<button type="button" class="c1-pin" data-route="ruins" aria-pressed="${current==='ruins'}"><span>回声炉庭<small>${current==='ruins'?'已选 · 挑战陶兽':'旧址调查'}</small></span></button>`;
 }
 export function chapterFork(f,icon){
  return [`<div class="forest-scene v08-branch-scene z2ed3-branch-scene"><canvas id="forest-canvas" class="forest-canvas" aria-hidden="true"></canvas><div class="v08-branch-panel z2ed3-field-dialog" role="dialog" aria-modal="true" aria-label="回声炉庭"><div class="z2ed3-field-title">${icon('route')} <b>回声炉庭</b></div><div class="z2ed3-field-body"><small>第 ${f.segmentIndex} 室已通过　·　生命 ${f.hp}/3</small><h2>${f.segmentIndex===1?'石门上亮起两道灶纹':'门里传来陶器碰撞的声音'}</h2><div class="v08-branch-cards">${f.choices.map(q=>`<button type="button" class="v08-branch-card" data-branch="${q.choiceId}"><strong>${q.name}</strong><span>${q.description}</span></button>`).join('')}</div></div><footer class="z2ed3-field-actions"><button type="button" class="v08-home-choice" data-act="retreat">${icon('home')} 回店，改日重来</button></footer></div></div>`, ''];

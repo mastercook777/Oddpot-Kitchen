@@ -7,11 +7,12 @@ import {drawFieldHitEffects,drawHearthCover} from './field_effects_v011e2.js?v=a
 import {drawLandmarkZone} from './field_landmark.js?v=hl8';
 import {drawEcologyWarning} from './field_ecology_v011b2.js?v=hl8';
 import {drawPixelMiniBoss,drawMiniBossWarning,drawBossZones} from './field_bosses_v011g.js?v=hl8';
+import {drawMazeHints} from './field_maze.js?v=art36';
 import {drawCourt2D,drawGuardian2D,drawKilnWarnings} from './field_hearth_ruin.js?v=art35';
 import {drawFireScript,drawHearthBeast2D} from './guardian_fx.js?v=art35';
 import {isHybridFieldArt,drawHybridFieldGround,drawHybridFieldObstacle,drawHybridFieldHazard,drawHybridFieldAtmosphere} from './field_hybrid_biomes_v011f.js?v=0.12.0-alpha.1';
 import {drawFieldImpact,drawFieldProjectile,drawFieldSwipe,drawFieldSkillWave,drawFieldBurst,drawFieldCollection,drawFieldDeath,drawFieldActorIndicators,drawFieldNodeMarkers} from './field_effects_v011e2.js?v=art35';
-import {nfBoarThrustPose,nfBoarGait,fieldPotTarget} from './field_v04.js?v=cb3-art35';
+import {nfBoarThrustPose,nfBoarGait,fieldPotTarget} from './field_v04.js?v=cb3-art36';
 import {fieldWokPose,fieldPotPose} from './field_pose_v083.js?v=0.8.5';
 import {drawPixelWok,drawPixelPot,drawPixelFork,drawForkThrustFx,drawForkFlameFx} from './field_cookware_v014c.js?v=y5c2';
 import {drawPixelSteamBasket,drawSteamMistField,drawSteamPulse} from './field_steam_visuals_v015e.js?v=0.15.0-alpha.7';
@@ -23,7 +24,7 @@ import {isHerbPixelSlice,drawHerbPixelGround,drawHerbPixelObstacle,drawHerbPixel
 import {isHybridMeadow,drawHybridMeadowGround,drawHybridMeadowObstacle,drawHybridMeadowHazard} from './field_hybrid_meadow_v011e.js?v=0.12.0-alpha.1';
 import {meleeProfile,meleeWindupProgress} from './field_combat_feedback_v084.js?v=0.8.4';
 import {pixelActor,pixelEnemy,pixelImpact} from './pixels_v041.js?v=ld01a2';
-import {ldCrewId} from './engine.js?v=cb3-art35';
+import {ldCrewId} from './engine.js?v=cb3-art36';
 import {nf09BoarResident,nf09AppraiserActor,homeKitchenActors,homeKitchenChatter,ldHomeSpeechPalette,nfSyncCrewMarker} from './home_kitchen_v013j.js?v=nf11';
 // Lightweight procedural game graphics: original Canvas shapes, no art pack.
 import {ING,RECIPES,CUSTOMERS} from './data.js?v=0.14.0-alpha.5';
@@ -251,7 +252,8 @@ export function drawField(canvas,s,clock){const size=setCanvas(canvas);if(!size|
  c.save();c.translate(left+shakeX,top+shakeY);c.scale(sc,sc);
  const herbPixelArt=isHerbPixelSlice(f),herbHybridArt=isHybridMeadow(f),fieldHybridArt=isHybridFieldArt(f),fieldSpriteArt=herbPixelArt||fieldHybridArt,smoothFx=!['pixel','legacy'].includes(f.artPreviewMode);
  const stillCourt=!!f.ruin&&!!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
- if(!three){if(f.ruin)drawCourt2D(c,f,stillCourt?0:clock);
+ if(!three){if(f.ruin?.mazeId)drawMazeHints(c,f,stillCourt?0:clock);
+ else if(f.ruin)drawCourt2D(c,f,stillCourt?0:clock);
  else if(herbHybridArt)drawHybridMeadowGround(c,f);
  else if(fieldHybridArt)drawHybridFieldGround(c,f);
  else if(herbPixelArt)drawHerbPixelGround(c,f);

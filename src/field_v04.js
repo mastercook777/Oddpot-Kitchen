@@ -8,9 +8,10 @@ import {ING} from './data.js?v=0.15.0-alpha.3';
 import {steamPulseStats,steamPulseTargets,startSteamMist,steamMistContains,stepSteamMist,STEAM_COMBAT} from './field_steam_v015e.js?v=0.15.0-alpha.5';
 import {fieldHarvestTargetSuffix} from './field_target_v012f.js?v=0.13.0-alpha.9';
 import {meleeProfile,meleeAttackWouldHit} from './field_combat_feedback_v084.js?v=0.8.4';
-import {clamp, rand, settleField,addFieldBag,resolveSpecialFieldEvent,nfBoarSpawn,nfBoarContact,nfBoarRescuePending} from './engine.js?v=cb3-art35';
+import {clamp, rand, settleField,addFieldBag,resolveSpecialFieldEvent,nfBoarSpawn,nfBoarContact,nfBoarRescuePending} from './engine.js?v=cb3-art36';
 import {hazardPhase,fieldTilePath,hearthCoverStop} from './field_rules_v011a.js?v=hl8';
 import {fieldEnemySpawnCandidates} from './field_world_v011b1.js?v=hl8';
+import {mazeAction,mazeUse,mazeKill,mazeStep,mazeDefeat} from './kiln_maze.js?v=art36';
 import {stepRuinCourt,stepKilnGuardian,onKilnHit,kilnArmored,riverRuinAction,triggerRiverRuin} from './hearth_ruin.js?v=art35';
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 export const FORK_FLAME={range:2.7,halfAngle:35*Math.PI/180,damage:2};
@@ -129,6 +130,7 @@ function damageEnemy(s,e,amount=1,kind='wok',origin=s.field.pos){
  if(e.hp>0||e.lootDropped)return true;
  e.lootDropped=true;e.deathFx=.45;delete e.stagger;
  e.ecologyAttack=null;e.ecologyRush=null;e.warning=0;
+ if(mazeKill(f,e))return true;
  if(e.isBoss){
   e.rush=null;e.bossAttack=null;e.warning=0;
   f.bossZones=(f.bossZones||[]).filter(z=>z.ownerId!==e.id);
@@ -318,7 +320,7 @@ function hurt(s,amount=1,source='enemy',attacker=null){
   f.popFx.push({x:f.pos.x,y:f.pos.y-.10,text:'♥ -'+(hpBefore-f.hp),ttl:.82,color:'#ffd0bc'});
  }
  pushMsg(f,protectedHit?'🍱 便当生效！这一次抵御了 1 点伤害。':`受伤 -${amount}，可随时撤离保住收获。`);
- if(f.hp===0){f.finished=true;settleField(s,'faint')}return true;
+ if(f.hp===0&&!mazeDefeat(f)){f.finished=true;settleField(s,'faint')}return true;
 }
 function gather(f,n){
  let gained=addBag(f,n.id,n.n);
@@ -386,6 +388,34 @@ function consumeFieldSkill(s){
  // Target, line of sight, origin and facing are rechecked at dispatch.
  useFieldSkill(s);
 }
+// Rhythm belongs to the equipped cookware: the new effects attach to an
+// accepted skill, never to a press that lacked a target or was on cooldown.
+function kilnUtensils(f){
+ if(!f.ruin?.mazeId)return true;
+ const {sun,moon}=f.maze.flags;
+ if(!sun&&!moon)return true;
+ let interrupted=false,cooled=false;
+ if(moon)f.projectiles=f.projectiles.filter(p=>{
+  if(dist(f.pos,p)>2.6)return true;
+  queueFieldImpact(f,{x:p.x,y:p.y,kind:'bloom',radius:.38,ttl:.35,duration:.35,color:'#7efbff'});
+  cooled=true;return false;
+ });
+ for(const e of f.enemies){
+  if(e.hp<=0||dist(f.pos,e)>2.6||!clearLineOfFire(f,f.pos,e))continue;
+  if(moon){e.slowTime=Math.max(e.slowTime||0,2.2);cooled=true;}
+  if(sun&&dist(f.pos,e)<=1.95){
+   e.rush=null;e.bossAttack=null;
+   stunHearthEnemy(e,{dx:0,dy:-1},e.isBoss?.82:1.15);
+   interrupted=true;
+  }
+ }
+ if(interrupted||cooled){
+  const text=interrupted&&cooled?'日月合击':interrupted?'锤震':'月露';
+  f.popFx.push({x:f.pos.x,y:f.pos.y-.48,text,ttl:.85,color:cooled?'#99fdff':'#ffdc7e'});
+  queueFieldImpact(f,{...f.pos,kind:'burst',radius:interrupted?.92:1.15,ttl:.28,duration:.28,color:cooled?'#77ecfa':'#ffbd57'});
+ }
+ return true;
+}
 export function useFieldSkill(s){
  const f=s.field;if(s.phase!=='field'||!f?.action||f.skillCd>0||f.finished||f.ruin?.passed||f.ruin?.defeated||f.segmentStatus==='choice'||f.activeEvent)return false;
  if(f.ruin&&f.weapon?.type!=='WOK'&&f.enemies.some(kilnArmored))return false;
@@ -397,7 +427,7 @@ export function useFieldSkill(s){
   pushMsg(f,'☁️ 凝雾结界！在当前位置留下减速雾域，持续 '+f.steamMist.duration+' 秒。');
   strikeLandmark(f,f.steamMist,'STEAM',(_,d)=>d<=f.steamMist.radius,clearLineOfFire,
    '☁️ 凝雾结界减速 '+f.steamMist.duration+' 秒');
-  return true;
+  return kilnUtensils(f);
  }
  if(f.weapon?.type==='GRILL'){
   const length=Math.hypot(f.facing?.x||0,f.facing?.y||0)||1;
@@ -409,7 +439,7 @@ export function useFieldSkill(s){
   pushMsg(f,'🔥 烤叉喷焰！扇区命中 '+hits.length+' 个敌人。');
   strikeLandmark(f,f.pos,'GRILL',p=>inForkFlameCone(f.pos,facing,p,f.weapon.level),clearLineOfFire,
    '🔥 烤叉喷焰命中 '+hits.length+' 敌');
-  return true;
+  return kilnUtensils(f);
  }
  if(f.weapon?.type==='POT'){
   const target=fieldPotTarget(f);
@@ -418,7 +448,7 @@ export function useFieldSkill(s){
   const d=dist(f.pos,target)||1;f.facing={x:(target.x-f.pos.x)/d,y:(target.y-f.pos.y)/d};
   f.potBurst={x:target.x,y:target.y,time:0,delay,radius,dx:f.facing.x,dy:f.facing.y};
   f.skillCd=6.5;f.skillFx=duration;f.skillOrigin={x:target.x,y:target.y,type:'POT',duration,delay,radius,casterX:f.pos.x,casterY:f.pos.y,dx:f.facing.x,dy:f.facing.y};
-  pushMsg(f,'🍲 沸汤爆裂！锁定地面，喷发高压蒸汽。');return true;
+  pushMsg(f,'🍲 沸汤爆裂！锁定地面，喷发高压蒸汽。');return kilnUtensils(f);
  }
  f.skillCd=6.5;f.skillFx=.48;f.skillOrigin={...f.pos,type:'WOK',duration:.48,dx:f.facing?.x??0,dy:f.facing?.y??-1,radius:1.85};f.guardTime=f.weapon?.level>1?.70:.45;
  let hits=0;
@@ -433,7 +463,7 @@ export function useFieldSkill(s){
  pushMsg(f,hits?(f.ruin?.room===3?'旋风斩命中陶兽！':'🌀 旋风斩！击退 '+hits+' 个敌人'):'🌀 旋风斩！短暂防御迎面攻击。');
  strikeLandmark(f,f.pos,'WOK',(_,d)=>d<=f.skillOrigin.radius,clearLineOfFire,
   hits?'🌀 旋风斩击退 '+hits+' 敌':'🌀 旋风斩守住正面');
- return true;
+ return kilnUtensils(f);
 }
 export function resolveFieldEvent(s,choice){const f=s.field;if(f?.nodes?.some(n=>n.key===f.activeEvent&&['merchant','traveler','ecology'].includes(n.kind)))return resolveSpecialFieldEvent(s,choice);if(!f?.action||!f.activeEvent||f.finished)return false;const n=f.nodes.find(n=>n.key===f.activeEvent);if(!n||n.claimed)return false;let label='';if(choice==='trade'){
  if(!f.bag.mushroom){pushMsg(f,'没有采到蘑菇，无法交换');return false}
@@ -620,9 +650,13 @@ function pauseRuinAtGate(f){
  if(f.companion)Object.assign(f.companion,{moving:false,swing:null,attackFx:0,speed:0});
  return 'harvest';
 }
-export function ruinAction(f){return riverRuinAction(f);}
+export function ruinAction(f){return f?.ruin?.mazeId?mazeAction(f):riverRuinAction(f);}
 export function useRuinMechanism(s){
- return s?.phase==='field'&&triggerRiverRuin(s.field,stunHearthEnemy);
+ if(s?.phase!=='field')return false;
+ if(!s.field?.ruin?.mazeId)return triggerRiverRuin(s.field,stunHearthEnemy);
+ if(!mazeUse(s.field,stunHearthEnemy,(e,n)=>damageEnemy(s,e,n,'steam_pulse')))return false;
+ if(!s.field.action)startActionField(s);
+ return true;
 }
 export function stepActionField(s,axisX,axisY,dt){
  const f=s.field;if(s.phase!=='field'||!canFieldCast(f)){cancelFieldSkill(f);return null;}
@@ -664,12 +698,13 @@ export function stepActionField(s,axisX,axisY,dt){
  const b=f.bento;
  const risk=/risk/.test(f.route)||!!f.ruin;
  const boost=b&&((b.kind==='risk_move'&&risk)||(b.kind==='danger_speed'&&risk))?(b.enhanced?.07:.05):0;
- const speed=2.8*(1+boost)*(f.ruin&&ruinAction(f)?0.66:1);
+ const speed=(f.ruin?.mazeId?3.45:2.8)*(1+boost)*(f.ruin&&!f.ruin.mazeId&&ruinAction(f)?0.66:1);
  const beforeMove={...f.pos};
  if(len>.08){const px={x:f.pos.x+dx*speed*dt,y:f.pos.y};if(!blocked(f,px))f.pos.x=px.x;const py={x:f.pos.x,y:f.pos.y+dy*speed*dt};if(!blocked(f,py))f.pos.y=py.y;f.x=f.pos.x;f.y=f.pos.y;}
  if(f.ecologyStats&&len>.08&&(f.pos.x!==beforeMove.x||f.pos.y!==beforeMove.y))f.ecologyStats.movingSeconds+=dt;
  traceHearthStep(f,beforeMove,dt);
- if(f.ruin&&stepRuinCourt(f,stunHearthEnemy,dt))return pauseRuinAtGate(f);
+ if(f.ruin?.mazeId)mazeStep(f,dt);
+ else if(f.ruin&&stepRuinCourt(f,stunHearthEnemy,dt))return pauseRuinAtGate(f);
  advanceLandmark(f);
  consumeFieldSkill(s);
  const engaged=ecologyEngagedEnemies(f);

@@ -2,6 +2,7 @@ import {makeIngredientArt,ART20_INGREDIENT_IDS} from './ingredient_art_art20.js?
 import {makeLD02Weather} from './three_ld02_weather.js?v=cb3-ld02d';
 import {createFieldEnemyModel} from './three_y3_enemy_models.js?v=art23-hl8';
 import {makeHearthCover} from './three_hearth_cover.js?v=hl8';
+import {makeMazeCourt,mazeLighting} from './three_maze.js?v=art36';
 import {makeRuinCourt,makeRuinGuardian} from './three_hearth_ruin.js?v=art35';
 import {makeHearthBeast,makeRitualFire} from './three_guardian.js?v=art35';
 import {makeTrailLandmark,makeLandmarkReaction} from './three_art28_landmarks.js?v=hl8';
@@ -16,7 +17,7 @@ import {createWeaponRig} from './three_y3b_weapon_pose.js?v=z2c4-nf04d4-hl8';
 import {makeBootContact} from './three_art31_stance.js?v=art31';
 import {makeBattleFooting} from './three_art31_footing.js?v=art31';
 import {skillMotion,applyArm,hearthEncounterPose} from './three_y3d_pose.js?v=y5c3-hl8';
-import {nfBoarThrustPose,nfBoarGait} from './field_v04.js?v=cb3-art35';
+import {nfBoarThrustPose,nfBoarGait} from './field_v04.js?v=cb3-art36';
 import {hearthEnemyPose,hearthHeroMotion,pickupVisual} from './three_y3b_feedback.js?v=hl8';
 import {makeFieldFx3D,makeTelegraphLayer} from './three_y3c_fx.js?v=art34';
 import {fieldTilePath,hazardPhase} from './field_rules_v011a.js?v=hl8';
@@ -178,14 +179,15 @@ function createForest(T){
   style=field3DTheme(f)||'meadow';theme=THEMES[style];zone=f.biome?.zoneId||'herb_path';scene.background.set(theme.sky);sun.color.set(theme.light);hemi.color.set(style==='glow'||style==='oasis'?'#c7f2eb':style==='ember'?'#ffd5b3':'#f0ead1');leaves.forEach((m,i)=>m.color.set(theme.leaf[i]));grasses.forEach((m,i)=>m.color.set(theme.grass[i]));element.dataset.biome=zone;element.dataset.theme=style;element.dataset.region=isSpring()?'spring':'forest';
   const mw=f.worldW,mh=f.worldH,goal=(f.nodes||[]).find(n=>n.key==='target');
   element.dataset.ruinRoom=f.ruin?String(f.ruin.room):'';
-  stageLight=f.ruin?.version===35?STAGE_LIGHT[f.ruin.room]:null;
+  element.dataset.maze=f.ruin?.mazeId||'';
+  stageLight=f.ruin?.mazeId?mazeLighting(f.ruin.mazeId):f.ruin?.version===35?STAGE_LIGHT[f.ruin.room]:null;
   if(stageLight)hemi.color.set(stageLight.fill);
   // The fixed guardian can be walked under. Its gold ornament used to
   // swallow the normal cream silhouette, particularly during a roar.
   heroOcclusion.ghost.opacity=f.ruin?.89:.43;
   heroOcclusion.ghost.color.set(f.ruin?'#c8fff1':'#f3e6b8');
   if(f.ruin){
-   landscape=makeRuinCourt(T,terrain,f,SINE);uniqueTerrain.push(...landscape.resources);
+   landscape=f.ruin.mazeId?makeMazeCourt(T,terrain,f,SINE):makeRuinCourt(T,terrain,f,SINE);uniqueTerrain.push(...landscape.resources);
    if(stageLight){
     landscape.ritual=makeRitualFire(T,terrain,f,SINE);
     uniqueTerrain.push(...landscape.ritual.resources);
@@ -304,7 +306,7 @@ function createForest(T){
   if(element.parentElement!==canvas.parentElement)canvas.parentElement.insertBefore(element,canvas);
   const rw=Math.max(1,Math.round(w*Math.min(devicePixelRatio||1,1.35))),rh=Math.max(1,Math.round(h*Math.min(devicePixelRatio||1,1.35)));if(rw!==lastW||rh!==lastH){renderer.setSize(rw,rh,false);lastW=rw;lastH=rh;}
   // Opening a bridge removes four blockers but must not rebuild the scene.
-  const key=f.ruin?.version===35?'ritual-'+f.ruin.room+'-'+(f.ruin.keepsake?'niche':'plain'):
+  const key=f.ruin?.mazeId?['labyrinth',f.ruin.mazeId,f.ruin.terrain.length,f.ruin.props.length].join('-'):f.ruin?.version===35?'ritual-'+f.ruin.room+'-'+(f.ruin.keepsake?'niche':'plain'):
    [f.worldW,f.worldH,f.biome?.zoneId,f.biome?.encounterSeed,f.biome?.hearthCover,f.segmentIndex,(f.obstacles||[]).map(o=>o.x+','+o.y+(o.landmark||'')).join(';')].join('|');
   if(key!==mapKey)rebuild(f,key);
   const v=y3CameraFrame(cam,w,h,sx,sy),pose=y3CameraPose(v,id),center=pose.center;projectionFrame=v;profileId=pose.id;camera=pose.fov?perspective:ortho;
@@ -313,7 +315,7 @@ function createForest(T){
   camera.position.set(...pose.position);camera.lookAt(center.x,0,center.z);camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
   element.dataset.fieldCameraProfile=pose.id;element.dataset.fieldCameraProjection=pose.fov?'perspective':'orthographic';element.dataset.fieldCameraPitch=String(pose.pitch);
   let maxNdc=0;for(const dx of [-v.halfW,v.halfW])for(const dy of [-v.halfH,v.halfH]){projected.set(v.x+dx,0,(v.y+dy)/SINE).project(camera);maxNdc=Math.max(maxNdc,Math.abs(projected.x),Math.abs(projected.y));}element.dataset.fieldCameraGroundCoverage=String(maxNdc);
-  if(stageLight&&f.ruin.room>1)weatherId='clear';
+  if(stageLight&&(f.ruin.room>1||f.ruin.mazeId))weatherId='clear';
   const wet=weatherId==='rain',fog=weatherId==='mist',breeze=weatherId==='breeze';
   sun.intensity=wet?1.2:fog?2.23:2.6;hemi.intensity=wet?1.7:fog?2.24:2.1;
   sun.color.set(theme.light);if(wet)sun.color.lerp(new T.Color('#aac9df'),.62);scene.background.set(theme.sky);

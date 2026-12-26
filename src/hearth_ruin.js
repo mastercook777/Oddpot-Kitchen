@@ -148,7 +148,7 @@ export function triggerRiverRuin(f,stun){
   e.kilnShell=false;e.kilnExposed=false;e.kilnBreak=1.4;
   stun(e,{dx:0,dy:-1},3.45);
   f.combatJolt=.18;
-  f.popFx.push({x:e.x,y:e.y-.6,text:'陶壳碎了！',ttl:1.18,color:'#ffdc80'});
+  f.popFx.push({x:e.x,y:e.y-.6,text:f.maze?.flags?.sun?'日火锤 · 陶壳碎了！':'陶壳碎了！',ttl:1.18,color:'#ffdc80'});
   riverGoal(r,e,'陶壳碎了 · 趁它冒星追击');
  }
  return true;

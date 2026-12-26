@@ -9,7 +9,7 @@ import {fieldTilePath} from '../src/field_rules_v011a.js';
 import {
  startActionField,stepActionField,requestFieldSkill,ruinAction,useRuinMechanism
 } from '../src/field_v04.js';
-import {ruinWon} from '../src/hearth_ruin.js';
+import {ruinWon,ruinRoomMap} from '../src/hearth_ruin.js';
 import {encoreCopy,beginFinale,finaleTurn} from '../src/finale_rules.js';
 
 const dt=.05;
@@ -20,7 +20,10 @@ function depart(weapon='WOK'){
  s.chapterProgress.stars=3;s.chapterOne={stage:'survey'};
  if(weapon==='GRILL')s.kitchen.grillOwned=true;
  assert.ok(selectFieldWeapon(s,weapon));
- assert.ok(enterField(s,'ruins'));assert.ok(startActionField(s));
+ assert.ok(enterField(s,'ruins'));
+ // Reconstruct an in-progress ART35 arrival before exercising the original controls.
+ delete s.field.maze;Object.assign(s.field,ruinRoomMap(1,null,35));
+ assert.ok(startActionField(s));
  assert.equal(s.field.ruin.version,35);
  assert.deepEqual(s.field.ruinNotes,[]);
  return s;
@@ -205,7 +208,10 @@ test('ART35 | A completed shop that already explored today can replay, retry and
  assert.ok(finaleTurn(s,'chart'));
  assert.ok(finaleTurn(s,'pack'));
  nextPhase(s,'field');
- assert.ok(enterField(s,'ruins'));assert.ok(startActionField(s));
+ assert.ok(enterField(s,'ruins'));
+ // Reconstruct an in-progress ART35 arrival before exercising the original controls.
+ delete s.field.maze;Object.assign(s.field,ruinRoomMap(1,null,35));
+ assert.ok(startActionField(s));
  reachGuardian(s);
  assert.equal(beginFinale(s),'beast');
  assert.ok(finaleTurn(s,'fight'));
