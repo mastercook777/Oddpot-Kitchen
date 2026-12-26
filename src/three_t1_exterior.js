@@ -1,4 +1,4 @@
-import {makeOrganicCanopy,makeArtRock,makeArtShrub,makeArtGrass,makeNeedleCanopy,vegetationPocketPlan} from './three_y5d_landscape.js?v=art02a2';
+import {makeOrganicCanopy,makeArtRock,makeArtShrub,makeArtGrass,makeNeedleCanopy,vegetationPocketPlan} from './three_y5d_landscape.js?v=hl1';
 import {makeLD02Weather} from './three_ld02_weather.js?v=cb3-ld02d';
 import {oddpotCelestialAt} from './celestial_clock.js?v=cb3-art14b';
 import {sharedThree,createRecovery,visibleHost} from './three_y6a_recovery.js?v=art21-r170';
@@ -7,7 +7,7 @@ import {makeChefY2} from './three_y2b_chef.js?v=z2c12-nf04d4';
 import {makeLivingCrew} from './three_ld01_crew.js?v=nf04d2';
 import {createWeaponRig} from './three_y3b_weapon_pose.js?v=z2c4-nf04d4';
 import {applyArm} from './three_y3d_pose.js?v=y5c3';
-import {nfBoarThrustPose,nfBoarGait} from './field_v04.js?v=nf04b-nf04d1';
+import {nfBoarThrustPose,nfBoarGait} from './field_v04.js?v=hl1';
 // T2.3: T2.1 canopy language; chapter-scale forest and thermal canyon; authored day/door performances.
 // ART03: local vertex shading, no repeated surface texture.
 // Preserve the shared leaf topology and bake a soft interior-to-tip occlusion gradient.
@@ -937,7 +937,7 @@ export function makeT1World(T){
  }
  return {scene,camera,update,resize,weatherFx,door,chef,departureMates,sun,sunOrb,moonOrb,crown,chimney,smoke,smokeOrigin,trees,roofPlanes,ridgeLayers,groves,forest,canyon,canyonWalls,pool,waterfall,splashRings,slime,mushroom,slimeRoute,mushroomRoute,patrolSafe,patrolAt,fallStart,fallEnd,waterSections,waterTime,riverLevel,riverHalf,terrainGrade,clouds,rockDetails,canyonSteam,ventOrigins,surfaceY,canopyGeo,farCanopyGeo,ground,terrainHeight,ridgeHeight,landDepth,landAcross,pathMask,meadowPockets,understory,forestOccluders,forestShade,slimeRig,slimeBody,sky,compactStatic};
 }
-export const T1_RENDERER_REVISION='cb3-art24';
+export const T1_RENDERER_REVISION='cb3-art25';
 export function enableT1(){
  let state=null,pending=false,lastError='';const recovery=createRecovery();
  function leave(){if(!state)return;const {renderer,world,host}=state;state=null;const gs=new Set(),ms=new Set();world.scene.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.geometry)gs.add(o.geometry);for(const m of [].concat(o.material||[]))ms.add(m)});gs.forEach(g=>g.dispose());const textures=new Set();ms.forEach(m=>{if(m.map)textures.add(m.map);m.dispose();});textures.forEach(t=>t.dispose());renderer.dispose();renderer.forceContextLoss();renderer.domElement.remove();host.dataset.t1Renderer='2d';host.style.background='';}

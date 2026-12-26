@@ -10,13 +10,14 @@ export function bossChargeEnd(f,origin,aim,blocked){
  for(let n=.08;n<=max;n+=.08){const p={x:origin.x+dx/d*n,y:origin.y+dy/d*n};if(blocked(f,p,.18))break;end=p;}
  return end;
 }
-export function stepMiniBoss(f,e,dt,{blocked,hurt}){
+export function stepMiniBoss(f,e,dt,{blocked,hurt,nearMiss}){
  if(e.hp<=0){e.rush=null;e.bossAttack=null;return;}
  if(e.rush){
   const rush=e.rush,dx=rush.end.x-e.x,dy=rush.end.y-e.y,d=Math.hypot(dx,dy),step=Math.min(d,4*dt);
   if(d>.02){const next={x:e.x+dx/d*step,y:e.y+dy/d*step};
    if(!blocked(f,next,.18)){e.x=next.x;e.y=next.y;}else {e.rush=null;e.bossAttack=null;}
    if(Math.hypot(f.pos.x-e.x,f.pos.y-e.y)<.60&&!f.finished)hurt(1,'enemy',e);
+   else if(e.rush&&!e.rush.grazed&&nearMiss?.(e,q=>Math.hypot(q.x-e.x,q.y-e.y)<.60))e.rush.grazed=true;
   }
   if(d<=step+.02){e.rush=null;e.bossAttack=null;}
   return;

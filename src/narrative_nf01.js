@@ -191,10 +191,10 @@ const NF03_EVENTS=Object.freeze([
  nfLesson('departure',s=>s.phase==='field'&&!s.field,()=>[
   '今天先去晨露森林。采集路线比较安稳，狩猎路线则有机会找到更多肉类。先从这两条里选一条吧！',
   '还得挑一件顺手的厨具当武器。选好路线和装备，再按正式出发。']),
- nfLesson('field',s=>s.phase==='field'&&!!s.field?.action&&!s.field.settled&&s.field.segmentIndex===1,()=>[
+ nfLesson('field',s=>s.phase==='field'&&!!s.field?.action&&!s.field.settled&&s.field.segmentIndex===1,s=>[
   '呼……好久没来林子里了！师傅不只教我做菜，还教过我怎么带着厨具在野外保护自己。',
   '拖动摇杆就能走路，靠近食材会自动采集；遇到怪物会自动攻击。右下角还有厨具技能，记得躲开敌人的招式。',
-  '拿到想要的食材就能回店，也可以继续深入。可别把背包塞满才想起回家！']),
+  s.field.hearthStep?'师傅说，跟着红针找目标，借倒木挡住飞弹。擦身躲过一击，手里的厨具就能快一秒回气。想回店时，随时都能走！':'拿到想要的食材就能回店，也可以继续深入。可别把背包塞满才想起回家！']),
  nfLesson('research',s=>s.phase==='research'&&!s.cook&&!s.researchReceipt,s=>[
   s.field?.settled?(s.field.reason==='faint'?'刚才真险！还好仓库里的食材没丢，今晚仍然能开门。':Object.values(s.field.winnings||{}).some(n=>n>0)?'新鲜食材带回来了！师傅说，食材到了厨房才算真正开始冒险。':'今天没带回新食材，先用库存也能做菜。'):'今天先用库里的食材吧，不一定每天都要去冒险。',
   '选两三种食材和合适的厨具，开锅后亲手下料、掌握火候。成功的工艺要记进手记，才有机会在菜单里用上。']),

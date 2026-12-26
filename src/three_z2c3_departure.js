@@ -1,15 +1,16 @@
+import {makeHearthTrailhead} from './three_hearth_trailhead.js?v=hl1';
 import {makeLD02Weather} from './three_ld02_weather.js?v=cb3-ld02d';
 import {ldWeatherId} from './restaurant_scene_v075.js?v=y4d-ld02d';
 import {makeChefY2} from './three_y2b_chef.js?v=z2c12-nf04d4';
 import {makeLivingCrew} from './three_ld01_crew.js?v=nf04d2';
 import {applyArm} from './three_y3d_pose.js?v=y5c3';
-import {nfBoarThrustPose,nfBoarGait} from './field_v04.js?v=nf04b-nf04d1';
+import {nfBoarThrustPose,nfBoarGait} from './field_v04.js?v=hl1';
 import {previewCadence,previewAtlas,ecologyIdle} from './three_z2c5_preview_motion.js?v=z2c5';
 import {createWeaponRig} from './three_y3b_weapon_pose.js?v=z2c4-nf04d4';
 import {createFieldEnemyModel} from './three_y3_enemy_models.js?v=art23';
-import {departureEcologyZ2c4} from './field_ecology_v011b2.js?v=z2c4';
+import {departureEcologyZ2c4} from './field_ecology_v011b2.js?v=hl1';
 import {createRecovery,sharedThree,visibleHost} from './three_y6a_recovery.js?v=art21-r170';
-import {makeLandscapeY5d,makeOrganicCanopy,makeArtRock,makeArtShrub,makeArtGrass,makeNeedleCanopy,vegetationPocketPlan} from './three_y5d_landscape.js?v=art02a2';
+import {makeLandscapeY5d,makeOrganicCanopy,makeArtRock,makeArtShrub,makeArtGrass,makeNeedleCanopy,vegetationPocketPlan} from './three_y5d_landscape.js?v=hl1';
 import {roundedFactory} from './three_y1_models.js?v=y1';
 // Art-only scene: the existing DOM buttons remain authoritative for every action.
 let instance=null,entered=false,lastAt=-Infinity,cadence=previewCadence();
@@ -88,8 +89,9 @@ function makeDiorama(T){
   const homes=r==='forest'?[[2.3,4.15],[7.65,5.05],[4.55,5.25]]:[[2.35,4.25],[7.25,4.85],[5.05,5.35]],critters=ecology.enemies.map((kind,i)=>{const model=createFieldEnemyModel(T,actors,{kind},{group,ball:ell,cyl,box,branch},enemyMats);model.scale.setScalar(kind==='boar'?1.5:1.85);model.traverse(o=>{if(o.isMesh)o.castShadow=false;});const shadow=mesh(root,new T.PlaneGeometry(kind==='boar'?2.2:1.55,kind==='boar'?2.0:1.55),contact,0,.021,0);shadow.rotation.x=-Math.PI/2;shadow.castShadow=false;shadow.receiveShadow=false;return {kind,model,shadow,x:homes[i%3][0],z:homes[i%3][1]};});
   for(let i=0;i<14;i++){const a=i*2.399,x=(i%2?7.9:2.1)+Math.sin(a)*1.1,z=3.3+Math.cos(a)*.95;if(spring)artRock(x,.17,z,.24,.20,.30,i);else {cyl(root,woodLight,x,.08,z,.035,.045,.16,8);ell(root,i%3?red:cream,x,.19,z,.13,.07,.12);}}
 
+  const trail=cloud?null:makeHearthTrailhead(T,root,spring);
   const camera=new T.OrthographicCamera(-6,6,5,-5,.1,70);camera.position.set(5,14,17);camera.lookAt(5,0,5.55);
-  return {scene,root,camera,sun,landscape,critters,ecology,weatherFx,motion:()=>[windCrowns[0]?.rotation.z??0,windGrass[0]?.rotation.z??0,ripples[0]?.position.x??0],update(t,weather){const wet=weather==='rain',fog=weather==='mist';sun.intensity=wet?1.25:fog?1.75:3.1;sun.color.set(wet?'#b3cfe0':fog?'#d9e3c8':'#ffe0ac');scene.background.copy(sky);if(wet)scene.background.lerp(new T.Color('#71899a'),.6);scene.fog.color.copy(scene.background);scene.fog.near=fog?12:20;scene.fog.far=fog?30:37;weatherFx.update(weather,t,{x:0,z:0,w:10,d:10},{reduced:globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches||false,density:.85,maxDrops:140});const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches||false,clock=reduced?0:t;landscape.update(clock);
+  return {scene,root,camera,sun,landscape,critters,ecology,weatherFx,motion:()=>[windCrowns[0]?.rotation.z??0,windGrass[0]?.rotation.z??0,ripples[0]?.position.x??0],update(t,weather){const wet=weather==='rain',fog=weather==='mist';sun.intensity=wet?1.25:fog?1.75:3.1;sun.color.set(wet?'#b3cfe0':fog?'#d9e3c8':'#ffe0ac');scene.background.copy(sky);if(wet)scene.background.lerp(new T.Color('#71899a'),.6);scene.fog.color.copy(scene.background);scene.fog.near=fog?12:20;scene.fog.far=fog?30:37;weatherFx.update(weather,t,{x:0,z:0,w:10,d:10},{reduced:globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches||false,density:.85,maxDrops:140});const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches||false,clock=reduced?0:t;landscape.update(clock);trail?.animate(clock,reduced);
    for(const [i,o] of windCrowns.entries()){o.rotation.z=reduced?0:Math.sin(clock*.85+i*.7)*.021;o.rotation.x=reduced?0:Math.cos(clock*.66+i*.55)*.012;}
    for(const [i,o] of windGrass.entries())o.rotation.z=reduced?0:Math.sin(clock*1.6+i*.8)*.14;
    if(streamCurve)for(const [i,o] of ripples.entries()){const u=((i/9+clock*.026)%1+1)%1,p=streamCurve.getPoint(u),dir=streamCurve.getTangent(u);o.position.set(p.x,.145,p.z+(i%3-1)*.085);o.rotation.set(-Math.PI/2,0,Math.atan2(-dir.z,dir.x));o.visible=Math.abs(p.x-5)>.75;}
@@ -100,7 +102,7 @@ function makeDiorama(T){
    if(d.skull){d.skull.rotation.y=p.head;d.skull.rotation.x=v.kind==='boar'?.24*pause:0;}
    for(const [j,l] of d.limbs.entries())l.rotation.x=Math.sin(clock*4.2+j*Math.PI+i)*p.limb*(1-pause*.85);
    for(const [j,w] of d.wings.entries())w.rotation.z=Math.sin(clock*(v.kind==='gust_moth'?11:3.8)+j*Math.PI)*p.wing;
-  }},dispose(){for(const fx of [weatherFx.lines,weatherFx.splashes,weatherFx.leaves,weatherFx.mist]){fx.geometry.dispose();fx.material.dispose();fx.dispose?.();scene.remove(fx);}shadowTex.dispose();sun.shadow.map?.dispose();for(const o of landscape.resources)o.dispose?.();for(const g of [leafCrown,needleGeo,shrubGeo,...rockGeo])if(!geo.has(g))g.dispose();for(const v of critters)for(const mat of v.model.userData.flashMats||[])mat.dispose();}};
+  }},dispose(){trail?.dispose();for(const fx of [weatherFx.lines,weatherFx.splashes,weatherFx.leaves,weatherFx.mist]){fx.geometry.dispose();fx.material.dispose();fx.dispose?.();scene.remove(fx);}shadowTex.dispose();sun.shadow.map?.dispose();for(const o of landscape.resources)o.dispose?.();for(const g of [leafCrown,needleGeo,shrubGeo,...rockGeo])if(!geo.has(g))g.dispose();for(const v of critters)for(const mat of v.model.userData.flashMats||[])mat.dispose();}};
  }
  function buildBench(){
   const scene=new T.Scene();scene.background=new T.Color('#394d3d');lights(scene,{x:0,z:0},false);const root=group(scene);
@@ -194,12 +196,20 @@ function makeDiorama(T){
    actor.rig.head.rotation.y=still?0:Math.sin(a*.78)*.24+Math.sin(a*1.43)*.055;
    if(!still){actor.rig.head.rotation.x+=Math.sin(a*1.12)*.027;actor.rig.head.rotation.z+=Math.sin(a*.93)*.036;}
   }
-  function scenePose(land,type,level,t,party){
+  let routeId='',routeSince=-1;
+  function scenePose(land,type,level,t,party,route){
    const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches||false,time=reduced?0:t;
    const first=sceneLand!==land;if(first){sceneLand=land;land.root.add(root);root.position.set(5,0,8.95);root.scale.setScalar(1.04);sceneTime=t;}
    const dt=Math.min(.12,Math.max(0,t-(sceneTime??t)));sceneTime=t;room.visible=false;
    hero.root.position.set(0,0,0);hero.update(time,{facing:'back',moving:false,working:false,carrying:false});
    hero.root.rotation.y=2.30+(reduced?0:Math.sin(time*.58)*.30);rig.update({weapon:{type,level},moving:false,facing:{x:0,y:-1}},time);idleActor(hero,time,0,reduced);
+   if(route!==routeId){routeSince=t;routeId=route;}
+   if(route&&!reduced){
+    const p=Math.min(1,(t-routeSince)/.85),nod=Math.sin(p*Math.PI),lean=Math.sin(p*Math.PI*2);
+    hero.root.rotation.y+=nod*(/risk/.test(route)?-.52:.62);
+    hero.rig.head.rotation.x+=.19*lean;
+    hero.rig.body.position.y+=.036*nod;
+   }
    contactShadows[0].visible=true;contactShadows[0].position.set(0,.025,0);
    contactShadows[1].visible=false;
    for(const q of walkers){const wanted=q.id===party;
@@ -246,7 +256,7 @@ function makeDiorama(T){
    if(!bench)bench=buildBench();
    const atlas=previewAtlas(a.clientWidth,a.clientHeight,1,1,quality),rect=atlas.land;
    if(rect.w!==atlasW||rect.h!==atlasH){atlasW=rect.w;atlasH=rect.h;renderer.setSize(atlasW,atlasH,false);atlasResizes++;}
-   land.update(t,weather);const actors=bench.scenePose(land,selected,level,t,party);
+   land.update(t,weather);const actors=bench.scenePose(land,selected,level,t,party,a.dataset.hlRoute||'');
    const calls=paint(mapCanvas,land.scene,land.camera,{...rect,x:0,y:0},5.55,4.4,null,a.clientWidth/Math.max(1,a.clientHeight));
    mapCanvas.dataset.region=region;mapCanvas.dataset.drawCalls=String(calls);mapCanvas.dataset.landscape='y5d';mapCanvas.dataset.enemies=land.ecology.enemies.join(',');
    mapCanvas.dataset.ldWeather=weather||'';mapCanvas.dataset.ldWeatherFx=land.weatherFx.lines.visible?'rain':land.weatherFx.mist.visible?'mist':land.weatherFx.leaves.visible?'breeze':'clear';mapCanvas.dataset.ldSplashCount=String(land.weatherFx.splashes.count);mapCanvas.dataset.ldWeatherParticles=String(weather==='rain'?land.weatherFx.lines.geometry.drawRange.count:weather==='mist'?land.weatherFx.mist.count:weather==='breeze'?land.weatherFx.leaves.count:0);mapCanvas.dataset.ldRainSample=land.weatherFx.lines.visible?Array.from(land.weatherFx.lines.geometry.attributes.position.array.slice(0,6),x=>x.toFixed(3)).join(','):'';

@@ -1,3 +1,4 @@
+import {fileURLToPath} from 'node:url';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -96,7 +97,7 @@ test('all visible game versions, entrypoint and offline build are aligned',()=>{
  assert.match(script,/diner_ambience_v077\.js/);
  assert.ok(script.includes('怪味食堂 · '+publishedBuild()+' 离线版'));
  for(const name of ['../src/diner_ambience_v077.js','../src/scenes_v04.js']){
-  const check=spawnSync(process.execPath,['--check',new URL(name,import.meta.url).pathname],{encoding:'utf8'});
+  const check=spawnSync(process.execPath,['--check',fileURLToPath(new URL(name,import.meta.url))],{encoding:'utf8'});
   assert.equal(check.status,0,check.stderr);
  }
 });

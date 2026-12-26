@@ -1,3 +1,4 @@
+import {fileURLToPath} from 'node:url';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -66,6 +67,6 @@ test('the same existing Canvas restaurant is displayed without inventing a secon
  assert.match(sc,/if\(v\?\.walkable\|\|!v\)\{\s*const y2=globalThis\.__oddpotY2Renderer;\s*if\(y2&&y2\.draw\(canvas,s,t,w,h,restaurantActorsV075\)\)return;\s*drawRestaurantV075\(c,s,t,w,h\);return;\s*\}/);
 });
 test('app and stylesheet scripts parse without syntax errors',()=>{
- const p=spawnSync(process.execPath,['--check',new URL('../src/app.js',import.meta.url).pathname],{encoding:'utf8'});
+ const p=spawnSync(process.execPath,['--check',fileURLToPath(new URL('../src/app.js',import.meta.url))],{encoding:'utf8'});
  assert.equal(p.status,0,p.stderr);
 });

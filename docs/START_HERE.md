@@ -1,5 +1,9 @@
 # Oddpot Kitchen · START_HERE
 
+## v0.16-CB3-ART25 · 炉火旅记
+[炉火旅记 · 试玩候选](CB3_HEARTHLIGHT_SPEC.md) · [CB3 入口](https://mastercook777.github.io/Oddpot-Kitchen/?render=3d&cb3=1&build=cb3-art25)。先测森林红针与擦身、听火手记、第二夜奉茶。正式发布状态见本批 PR 及同 SHA 验收。
+
+
 ## ART24 · 炉边的山谷
 [标题升级与验证](ART24_TITLE_SPEC.md) · [主游戏](https://mastercook777.github.io/Oddpot-Kitchen/?render=3d&cb3=1&build=cb3-art24)。合并与公网结果见同 SHA Actions。后续回到首章经营回归。
 

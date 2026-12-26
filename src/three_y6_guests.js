@@ -2,6 +2,21 @@
 // All geometry is shared by guest instances where possible; no simulation writes.
 import {guestLife} from './three_y6_life.js?v=y6';
 import {solveArm} from './three_y3d_pose.js?v=y5c3';
+
+// Triggered by service timestamps, never by the wall clock. A seated guest
+// greets the host with the free hand, then settles back into the meal.
+export function hearthGuestGesture(order,t,life,calm=false){
+ const pulse=(start,seconds)=>{
+  if(!Number.isFinite(start)||t<=start||t>=start+seconds)return 0;
+  return calm?.4:Math.sin(Math.PI*(t-start)/seconds)**2;
+ };
+ const tea=pulse(order?.hearthTea?.t,1.48);
+ const served=pulse(order?.landedAt,.86);
+ const delight=life.positive?pulse(order?.reviewAt,1.75):0;
+ const chew=life.meal.chew&&!calm?Math.sin(life.meal.cycle*Math.PI*10):0;
+ const tilt=calm?0:.15*Math.sin(t*10)*tea+.11*Math.sin(t*9)*delight;
+ return {tea,served,delight,chew,tilt};
+}
 export function makeGuestFactory(T,rounded){
  const sphere=new T.SphereGeometry(1,16,12),cone=new T.ConeGeometry(1,1,12),cyl=new T.CylinderGeometry(1,1,1,16),torus=new T.TorusGeometry(1,.12,8,24);
  const mat=(c,extra={})=>new T.MeshStandardMaterial({color:c,roughness:.79,...extra});
@@ -75,11 +90,13 @@ export function makeGuestFactory(T,rounded){
    const v=guestLife(kind,s.order,t,{moving:s.moving,seated:s.seated,waiting:s.waiting},s.id),phase=v.identity.phase,walk=v.mode==='walk',eat=v.mode==='eat',review=v.mode==='review',lift=v.meal.lift;
    if(identityKey!==String(s.id)){identityKey=String(s.id);for(const a of accents){if(a.kind==='beard')a.o.material=beardMats[v.identity.variant];else if(a.kind==='cap')a.o.material=capMats[v.identity.variant];else if(cloth[kind])a.o.material=cloth[kind][v.identity.variant];}root.rotation.y=0;}
    const a=v.a,step=Math.sin(t*(isDwarf?8:10)*v.identity.tempo+phase);
+   const beat=s.hearth&&s.seated?hearthGuestGesture(s.order,t,v,s.calm):null;
    root.rotation.y={front:0,right:Math.PI/2,back:Math.PI,left:-Math.PI/2}[s.facing]||0;
    body.position.set(0,isGhost?.09+Math.sin(a*2.6)*.045:isSlime&&s.seated?.16:walk?Math.abs(step)*.035:0,0);
    body.rotation.set(eat?.035+lift*.10:review?(v.positive?-.06:.065)*v.reaction:0,0,walk?step*.045:0);
    head.rotation.set(eat?-.08*lift:review?(v.positive?-.11:.09)*v.reaction:Math.sin(a*1.35)*.035,eat?0:review&&!v.positive?Math.sin(a*8)*.18*v.reaction:v.look,0);
-   const blink=(a%4.7+4.7)%4.7<.13;for(const e of eyes)e.scale.y=blink?.008:.047;
+   const blink=(a%4.7+4.7)%4.7<.13||beat?.delight>.6;
+   for(const e of eyes)e.scale.y=blink?.008:.047;
    if(special.mouth){special.mouth.scale.y=eat&&v.meal.chew?.028+Math.abs(Math.sin(a*18))*.014:review&&v.positive?.023:.014;special.mouth.scale.x=eat&&v.meal.chew?.057:.043;}
    if(isSlime){
     const stretch=walk?.12*step:eat?.07*Math.sin(v.meal.cycle*6.28):.025*Math.sin(a*2.7);body.scale.set(1-stretch*.45,1+stretch,1-stretch*.35);body.position.z=eat?.22*(1-lift):0;body.rotation.x=eat?.17*(1-lift):0;head.rotation.y=0;
@@ -100,8 +117,27 @@ export function makeGuestFactory(T,rounded){
      else if(v.mode==='anticipate'&&dominant){target=[-.18,.47,.27+.055*Math.sin(a*3)];}
      else if(review){target=[sign*.26,.39+(v.positive?.23:.07)*v.reaction,.15+.10*v.reaction];}
      else if(v.impatient&&s.seated&&dominant)target=[-.21,.40+.025*Math.sin(a*8),.25];
+     if(beat?.tea&&!dominant){
+      const wave=[.32+beat.tilt,.72,.21];
+      target=target.map((n,j)=>n+(wave[j]-n)*beat.tea);
+     }
+     if(beat?.delight)target[1]+=.07*beat.delight;
      arm.utensil.visible=eat&&dominant;aimArm(arm,target,tip);
     }
+   }
+   if(beat){
+    const {tea,served,delight,chew,tilt}=beat;
+    body.rotation.x+=.065*served-.055*delight;
+    head.rotation.x+=tilt+.09*tea+.07*served+.025*chew;
+    head.rotation.z+=(s.order?.seatId===1?1:-1)*(.085*delight+.065*tea);
+    if(isSlime){
+     special.pseudopod1.position.y=.22+.20*tea+.08*delight;
+     special['pseudopod-1'].position.y=.22+.08*delight;
+     body.scale.y+=.10*tea+.065*delight;
+    }
+    if(special.ears)for(const [i,ear] of special.ears.entries())ear.rotation.z+=(i?1:-1)*(.39*tea+.33*delight);
+   }else if(isSlime){
+    special.pseudopod1.position.y=special['pseudopod-1'].position.y=.22;
    }
    return v;
   }

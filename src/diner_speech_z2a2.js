@@ -1,5 +1,5 @@
 // Live dialogue is an ephemeral rendering plan, not another simulation.
-import {selectDiningSpeech,selectStaffSpeech,speechOpacity} from './diner_ambience_v077.js';
+import {selectDiningSpeech,selectStaffSpeech,speechOpacity} from './diner_ambience_v077.js?v=hl1';
 import {selectOutdoorQueueSpeech} from './outdoor_queue_speech_v012f.js';
 const z2a2Clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function z2a2Overlap(a,b,p=0){return Math.max(0,Math.min(a.x+a.width+p,b.x+b.width+p)-Math.max(a.x-p,b.x-p))*Math.max(0,Math.min(a.y+a.height+p,b.y+b.height+p)-Math.max(a.y-p,b.y-p));}

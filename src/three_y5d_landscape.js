@@ -55,10 +55,10 @@ export function landscapePlan(f,style,route=[]){
   }
  }
  if(style==='spring'||style==='oasis'){
-  for(const [i,o] of (f.obstacles||[]).entries())springs.push({x:o.x+.5,y:o.y+.5,size:.67+rnd(seed,i+2100)*.16,rot:rnd(seed,i+2200)*6.28,kind:'obstacle'});
+  for(const [i,o] of (f.obstacles||[]).entries())if(!o.coverKind)springs.push({x:o.x+.5,y:o.y+.5,size:.67+rnd(seed,i+2100)*.16,rot:rnd(seed,i+2200)*6.28,kind:'obstacle'});
   for(let i=0;i<5;i++){const x=i%2?w+.88:-.88,y=(i+1)*h/6;springs.push({x,y,size:1.05+rnd(seed,i+2300)*.30,rot:rnd(seed,i+2400)*6.28,kind:'outer'});}
  }
- if(style==='steam'||style==='ember')for(const [i,o] of (f.obstacles||[]).entries())outcrops.push({x:o.x+.5,y:o.y+.5,size:.83+rnd(seed,i+2500)*.17,rot:rnd(seed,i+2600)*6.28});
+ if(style==='steam'||style==='ember')for(const [i,o] of (f.obstacles||[]).entries())if(!o.coverKind)outcrops.push({x:o.x+.5,y:o.y+.5,size:.83+rnd(seed,i+2500)*.17,rot:rnd(seed,i+2600)*6.28});
  for(const p of rim)if(p.kind==='grove')p.species=vegetationKind(seed,p.x,p.y,style);
   return {seed,rim,plants,springs,outcrops};
 }
@@ -224,6 +224,25 @@ export function makeLandscapeY5d(T,parent,f,style,route,sine){
  const geo=own(new T.PlaneGeometry(w+pad*2,(h+pad*2)/sine,Math.ceil((w+pad*2)*5),Math.ceil((h+pad*2)*5)));geo.rotateX(-Math.PI/2);
  const pos=geo.attributes.position,colors=[],c=new T.Color();
  for(let i=0;i<pos.count;i++){const x=pos.getX(i)+w/2,y=pos.getZ(i)*sine+h/2,q=landscapeSample(f,style,x,y,route,plan.seed);pos.setY(i,q.height);c.copy(base[0]).lerp(base[1],q.broad*.84+q.grain*.16);c.lerp(base[3],q.seam*(rock?.33:.13));if(style==='meadow'){const patch=smooth(.38,.78,q.broad)*(.62+.38*q.grain);c.lerp(base[5],patch*.30);c.lerp(base[2],q.path*(.68+.12*q.grain));}else c.lerp(base[2],q.path*.78);colors.push(c.r,c.g,c.b);}
+ const hearth=f.biome?.hearthCover,meadow=style==='meadow'||style==='garden';
+ const covers=f.obstacles||[],shade=new T.Color(meadow?'#366c48':style==='glow'?'#254563':style==='ember'?'#422037':'#304354');
+ const warmth=new T.Color(meadow?'#8fbd5a':palette[1]);
+ if(hearth)for(let i=0;i<pos.count;i++){
+  const x=pos.getX(i)+w/2,y=pos.getZ(i)*sine+h/2;
+  let near=6;
+  for(const o of covers)near=Math.min(near,(o.x+.5-x)**2+(o.y+.5-y)**2);
+  const d=pathDistance(x,y,route),phase=rnd(plan.seed,17)*Math.PI*2;
+  const soft=Math.sin(x*.8+y*.46+phase)+.68*Math.cos(y*1.6-x*.34)+.4*Math.sin(x*2.8+y*.85);
+  const fleck=Math.sin(x*6.3+y*3.8)*Math.cos(x*3.2-y*6.1);
+  const edge=.48+.10*Math.sin(x*5+y*5)+.11*fleck;
+  const path=(1-smooth(edge-.14,edge+.16,d))*(.65+fleck*.18);
+  const shadow=(1-smooth(.21,1.95+.32*soft,near))*.24+.28;
+  c.fromArray(colors,i*3)
+   .lerp(warmth,.25*smooth(-.8,1.8,soft))
+   .lerp(shade,Math.min(.73,shadow-.11*soft+.06*fleck))
+   .lerp(base[2],path).multiplyScalar((.63+.37*smooth(.08,.67,near))*(.89+.081*soft+.054*fleck));
+  c.toArray(colors,i*3);
+ }
  geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));geo.computeVertexNormals();
  const ground=new T.Mesh(geo,mat('#ffffff',{vertexColors:true}));ground.position.set(w/2,0,h/2/sine);ground.receiveShadow=true;parent.add(ground);
  // Shared faceted forms and real multi-ring strata: all statics instanced by material.
@@ -235,6 +254,63 @@ export function makeLandscapeY5d(T,parent,f,style,route,sine){
  const needles=meadowCanopies.length?own(makeNeedleCanopy(T,0,true)):null;
  function add(key,g,m,x,y,z,sx,sy,sz,ry=0,rx=0,rz=0){if(!batches.has(key))batches.set(key,{g,m,items:[]});batches.get(key).items.push({x,y,z,sx,sy,sz,ry,rx,rz});}
  const elevation=(x,y)=>landscapeSample(f,style,x,y,[],plan.seed).height;
+ if(hearth){
+  // Folded leaves and small grouped blossoms gather at the bases of
+  // colliders. These banks stay low and taper before the walkable trail.
+  const tuft=!rock?own(makeArtShrub(T,1,style)):null;
+  const bank=!rock?mat('#e7f5dd',{vertexColors:true,side:T.DoubleSide}):null;
+  const bloom=mat(style==='glow'||style==='roots'?'#b5fff8':style==='garden'?'#f69e81':'#ffdf93');
+  const accent=mat(rock?'#bc996d':style==='glow'?'#8e8aaf':'#c0a57b');
+  for(const [i,o] of covers.entries()){
+   const phase=rnd(plan.seed,6500+i)*6.28;
+   for(let j=0;j<(o.coverKind?4:7);j++){
+    const a=phase+j*2.4,r=(o.coverKind?.38:.27)+.27*rnd(plan.seed,6600+i*10+j);
+    const x=o.x+.5+Math.cos(a)*r,y=o.y+.5+Math.sin(a)*r,z=y/sine;
+    if(pathDistance(x,y,route)<.64)continue;
+    const size=(.28+rnd(plan.seed,6900+i*10+j)*.26)*(o.coverKind?.80:1.12);
+    if(rock||j===2){
+     add('hearthStone',boulder,plainStone,x,.045,z,.36*size,.18*size,.48*size,a);
+     add('hearthStone',boulder,plainStone,x+.105,.028,z+.12,.23*size,.11*size,.27*size,a+.53);
+    }else{
+     add('bank',tuft,bank,x,.075,z,size,.75*size,size,a);
+     if(j%3===0)for(let k=0;k<3;k++)add('bloom',crown,bloom,x+.126*Math.cos(k*2.1),.53*size+k*.024,z+.106*Math.sin(k*2.1),.051,.057,.045,a+k);
+    }
+   }
+  }
+  // Broad, low herb fans in pockets of the existing groundcover. Keep
+  // the route clear and use the gaps between banks for a few wildflowers.
+  if(!rock){
+   const fern=mat(style==='glow'?'#3d9488':style==='roots'?'#789051':'#69a849',{side:T.DoubleSide});
+   const pink=mat(style==='glow'?'#9e94e4':'#ee9453');
+   for(const [i,p] of plan.plants.entries()){
+    const v=rnd(plan.seed,7651+i);
+    if(v<.35)continue;
+    const size=p.size*(.69+v*.52),z=p.y/sine;
+    for(let j=0;j<6;j++){
+     const a=p.rot+j*1.047,r=(.12+.056*(j%2))*size;
+     const x=p.x+Math.sin(a)*r,zz=z+Math.cos(a)*r;
+     add('fernTuft',blade,fern,x,.066*size,zz,.18*size,(j%2?.236:.31)*size,.135*size,a,.86+.22*Math.sin(j),0);
+     if(j<3&&v>.68){
+      const h=(.14+.036*j)*size;
+      add('flowerStem',stem,grass,x,h*.5,zz,.013,h,.014,a);
+      add(v>.86?'orange':'bloom',crown,v>.86?pink:bloom,x,h,zz,.051*size,.058*size,.047*size,a);
+     }
+    }
+    if(v>.84)add('bank',tuft,bank,p.x,.052,z,.30*size,.188*size,.33*size,p.rot);
+   }
+  }
+  // Sun-bleached stone chips sit flush on the path edges. No simulated
+  // pickups or tall props occupy the safe walk line.
+  for(let i=1;i<route.length-1;i++){
+   const q=route[i],dx=q.x-route[i-1].x,dy=q.y-route[i-1].y;
+   const sign=rnd(plan.seed,7100+i)>.5?1:-1;
+   for(let j=0;j<3;j++){
+    if(rnd(plan.seed,7120+i*4+j)<.29)continue;
+    const r=(.18+.39*rnd(plan.seed,7200+i*4+j))*sign,s=.036+.084*rnd(plan.seed,7300+i*4+j);
+    add('trailChips',boulder,accent,q.x+dy*r-dx*j*.21,.002,(q.y-dx*r-dy*j*.21)/sine,s,.014,s*.76,q.x+j*.77);
+   }
+  }
+ }
  for(const [i,p] of plan.rim.entries()){
   const z=p.y/sine,y=elevation(p.x,p.y),s=p.size;
   if(rock){const high=(p.back?1.75:.82)*s;add('strata',strata,stone,p.x,y,z,.65*s,high,.82*s,p.rot);add('shelf',strata,lightStone,p.x+.24*s,y+.03,z+.12,.48*s,high*.40,.66*s,p.rot+.4);

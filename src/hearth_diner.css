@@ -1,0 +1,198 @@
+/* The tea action uses the existing band, keeping the whole dining floor free. */
+#app .ui2-shell[data-ui2-mode=service] .r3-service-band:has(.ht-bell) {
+ padding-inline-end:74px!important;
+}
+#app .ui2-shell .ht-cup {
+ width:44px;
+ height:40px;
+ flex:none;
+ filter:drop-shadow(0 2px 1px #351f1670);
+}
+#app .ui2-shell[data-ui2-mode=service] .ht-bell {
+ pointer-events:auto;
+ position:absolute;
+ right:5px;
+ top:5px;
+ bottom:5px;
+ display:flex;
+ flex-direction:column;
+ align-items:center;
+ justify-content:center;
+ gap:1px;
+ width:62px;
+ height:auto;
+ padding:0;
+ background:linear-gradient(#426348,#294433);
+ color:#fff1d1;
+ border:1px solid #be9b65;
+ border-radius:9px;
+ box-shadow:inset 0 1px #fff3bb3d,0 2px #101f19;
+ font-size:14px;
+ font-weight:800;
+ line-height:1.1;
+ text-shadow:0 1px #31261b;
+ touch-action:manipulation;
+}
+#app .ui2-shell .ht-bell .ht-cup {width:34px;height:30px}
+#app .ui2-shell[data-ui2-mode=service] .ht-bell[data-tone=ready] {
+ background:linear-gradient(#996336,#653414);
+ border-color:#f2c67e;
+}
+#app .ui2-shell[data-ui2-mode=service] .ht-bell[data-tone=urgent] {
+ background:linear-gradient(#ba582d,#802719);
+ border-color:#ffdda1;
+}
+#app .ui2-shell[data-ui2-mode=service] .ht-bell:active,
+#app .ui2-shell[data-ui2-mode=service] .ht-pause button:active {transform:translateY(2px)}
+#app .ui2-shell[data-ui2-mode=service] .ht-pause.v075-pause-screen {
+ position:absolute!important;
+ inset:calc(80px + env(safe-area-inset-top)) 0 calc(14px + env(safe-area-inset-bottom))!important;
+ margin:auto!important;
+ transform:none!important;
+ width:min(92%,385px)!important;
+ height:max-content!important;
+ max-height:calc(100% - 94px - env(safe-area-inset-top) - env(safe-area-inset-bottom))!important;
+ max-width:none!important;
+ display:flex!important;
+ flex-flow:column;
+ box-sizing:border-box;
+ align-items:stretch;
+ justify-content:flex-start;
+ gap:10px;
+ padding:15px!important;
+ overflow:auto;
+ overscroll-behavior:contain;
+ touch-action:pan-y;
+ color:#fff1cd!important;
+ background:radial-gradient(ellipse at 30% 0,#4c694b,transparent 64%),linear-gradient(#324a37,#1e3229)!important;
+ border:2px solid #e1bc7d!important;
+ border-radius:16px!important;
+ box-shadow:inset 0 0 0 3px #253327,inset 0 0 0 4px #b5945a88,0 0 0 3px #63442f,0 6px #412d20,0 18px 36px #121c1b92,0 0 0 100vmax #0d211956!important;
+}
+#app .ui2-shell .ht-pause header,
+#app .ui2-shell .ht-report {display:flex;align-items:center;justify-content:center;gap:10px;text-align:left}
+#app .ui2-shell .ht-pause header div,
+#app .ui2-shell .ht-report div,
+#app .ui2-shell .ht-order,
+#app .ui2-shell .ht-offer {display:grid;gap:3px;min-width:0}
+#app .ui2-shell .ht-pause header strong {font-size:21px;line-height:1.15;letter-spacing:2px}
+#app .ui2-shell[data-ui2-mode=service] .ht-pause.v075-pause-screen header small {font-size:13px;color:#f1d193!important}
+#app .ui2-shell[data-ui2-mode=service] .ht-pause.v075-pause-screen p {
+ flex:none;
+ margin:0;
+ color:#ffedc6!important;
+ font:500 14px/1.5 system-ui,sans-serif;
+ padding:9px 5px;
+ text-align:left;
+ border-block:1px solid #f8d28e45;
+}
+#app .ht-pause .ht-list {
+ display:grid;
+ gap:7px;
+ overflow-y:auto;
+ overscroll-behavior:contain;
+ touch-action:pan-y;
+ min-height:46px;
+ max-height:49dvh;
+ padding:1px 2px 4px;
+}
+#app .ui2-shell[data-ui2-mode=service] .ht-pause.v075-pause-screen .ht-row {
+ width:100%!important;
+ flex:none;
+ display:flex!important;
+ align-items:center;
+ justify-content:space-between;
+ gap:6px;
+ min-height:76px!important;
+ padding:7px 8px 7px 12px!important;
+ height:auto!important;
+ background:linear-gradient(105deg,#fff1cd,#ebd09f)!important;
+ box-shadow:0 2px #72472e,inset 0 1px #fff8df!important;
+ border:1px solid #e7b76f!important;
+ border-radius:8px!important;
+ color:#50311e!important;
+ line-height:1.22;
+ text-align:left;
+ text-shadow:none!important;
+ touch-action:pan-y;
+ font-weight:600;
+ white-space:normal;
+}
+#app .ui2-shell[data-ui2-mode=service] .ht-pause.v075-pause-screen .ht-order :is(b,small,span) {color:#50311e!important;font-size:14px;text-shadow:none!important}
+#app .ui2-shell[data-ui2-mode=service] .ht-pause.v075-pause-screen .ht-order small {color:#675840!important;font-size:13px}
+#app .ui2-shell[data-ui2-mode=service] .ht-pause.v075-pause-screen [data-urgent=true] .ht-order small {color:#992714!important;font-weight:850}
+#app .ht-pause .ht-offer {
+ text-align:center;
+ flex:none;
+ min-width:83px;
+ border:1px solid #2b492d;
+ background:linear-gradient(#537245,#2f4b37);
+ box-shadow:inset 0 1px #f9ec994d,0 2px #94764f;
+ border-radius:7px;
+ padding:7px 3px;
+}
+#app .ui2-shell[data-ui2-mode=service] .ht-pause.v075-pause-screen .ht-offer small {color:#fff1c9!important;font-size:13px;white-space:nowrap}
+#app .ui2-shell[data-ui2-mode=service] .ht-pause.v075-pause-screen .ht-offer b {color:#fff7d9!important;font-size:16px}
+#app .ht-pause .ht-receipt {padding:7px 0;font-size:14px;line-height:1.6;color:#fde4a8}
+#app .ui2-shell[data-ui2-mode=service] .ht-pause.v075-pause-screen .ht-resume {
+ flex:none;
+ color:#442818!important;
+ background:linear-gradient(#ffda86,#e6a553)!important;
+ box-shadow:inset 0 1px #ffefbb,0 3px #86502d!important;
+ border:1px solid #ffd388!important;
+ border-radius:8px;
+ font-size:16px;
+ font-weight:850;
+ text-shadow:none;
+ padding:10px;
+ min-height:44px;
+}
+#app .ui2-shell .report-scene .ht-report {
+ justify-content:flex-start;
+ padding:6px 8px;
+ color:#53331d;
+ background:#f1d9a9;
+ border:1px solid #bf8d51;
+ border-radius:7px;
+}
+#app .ui2-shell .ht-report b {font-size:14px}
+#app .ui2-shell .ht-report small {font-size:13px}
+/* A quiet first night and appraisal shifts still keep the room in view. */
+#app .ui2-shell.t3b-hearthcraft[data-ui2-mode=service] :is(.v075-pause-screen:not(.ht-pause),.v075-finish) {
+ inset:calc(80px + env(safe-area-inset-top)) 0 calc(14px + env(safe-area-inset-bottom))!important;
+ margin:auto!important;
+ padding:22px 14px!important;
+ transform:none!important;
+ width:min(86%,345px)!important;
+ height:max-content!important;
+ max-height:calc(100% - 94px - env(safe-area-inset-top) - env(safe-area-inset-bottom))!important;
+ overflow:auto;
+ box-sizing:border-box;
+ border-radius:15px!important;
+ border:2px solid #dcb77c!important;
+ box-shadow:inset 0 0 0 3px #233328,inset 0 0 0 4px #b5945a88,0 0 0 3px #63442f,0 6px #412d20,0 18px 36px #121c1b92,0 0 0 100vmax #0d211985!important;
+}
+#app .ui2-shell.t3b-hearthcraft[data-ui2-mode=service] :is(.v075-pause-screen:not(.ht-pause),.v075-finish) button {
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ gap:6px;
+ min-height:46px;
+ min-width:75%;
+ background:linear-gradient(#ffda86,#e6a553)!important;
+ color:#442818!important;
+ border-color:#ffda86!important;
+ text-shadow:none!important;
+ box-shadow:inset 0 1px #ffefbb,0 3px #86502d!important;
+}
+@media(max-height:660px){
+ #app .ui2-shell[data-ui2-mode=service] .ht-pause.v075-pause-screen{gap:4px;padding:10px!important}
+ #app .ui2-shell[data-ui2-mode=service] .ht-pause.v075-pause-screen p{padding:4px;font-size:13px}
+ #app .ui2-shell[data-ui2-mode=service] .ht-pause.v075-pause-screen .ht-row{min-height:66px!important;padding:4px 6px 4px 9px!important}
+ #app .ht-pause .ht-list{gap:6px}
+ #app .ht-pause .ht-order{gap:1px}
+}
+@media(prefers-reduced-motion:no-preference){
+ #app .ui2-shell .ht-pause {animation:ht-open .18s cubic-bezier(.24,.76,.33,1)}
+ @keyframes ht-open {from{translate:0 5px}}
+}
