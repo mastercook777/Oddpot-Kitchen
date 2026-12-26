@@ -8,7 +8,7 @@ import {makeRuinGuardian} from '../src/three_hearth_ruin.js';
 import {fluePath,drawKilnWarnings,kilnSignal} from '../src/field_hearth_ruin.js';
 
 const fixture=()=>{
- const f=ruinRoomMap(3,'rest'),e=f.enemies[0];
+ const f=ruinRoomMap(3,'rest',34),e=f.enemies[0];
  f.pos={...f.spawn};f.action=true;
  const attack={kind:'cross',aim:{x:4.8,y:8.2},origin:{x:e.x,y:e.y},width:.43,radius:1.64,windup:1.5};
  e.kilnAttack=attack;e.warning=.56;e.windupTotal=1.5;
@@ -17,7 +17,7 @@ const fixture=()=>{
 
 test('ART34 courtyard • only actual expedition maps use the kiln renderer',()=>{
  for(const room of [1,2,3]){
-  const f=ruinRoomMap(room,'moon');
+  const f=ruinRoomMap(room,'moon',34);
   assert.equal(field3DTheme(f),'ruin');
   assert.ok(y3Eligible({phase:'field',field:{...f,action:true}}));
   for(const stove of f.ruin.braziers){

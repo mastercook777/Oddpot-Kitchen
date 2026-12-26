@@ -1,0 +1,174 @@
+/* Fired glaze, linen and brass. Chapter illustrations stay still behind the UI. */
+@layer kiln {
+#app .fin-screen,#app .fin-travel{
+ --deep:#153d39;--ink:#513522;--paper:#fff1d0;--edge:#dda958;
+ font-family:inherit;color:var(--ink);isolation:isolate
+}
+#app .fin-land {position:absolute;inset:0;display:block;width:100%;height:100%;max-width:none;object-fit:cover;object-position:50% 38%;pointer-events:none}
+#app .fin-screen[data-final=rest]>.fin-land{height:89%;object-position:center 56%}
+#app .fin-screen[data-final=beast]>.fin-land{height:92%;object-position:center 60%}
+#app :is(.fin-screen,.fin-travel) .fin-map{
+ position:absolute;top:0;left:0;width:100%;height:74%;background:#143b37;overflow:hidden;
+}
+#app .fin-screen[data-final=home]>.fin-land{object-position:50% 63%}
+#app .fin-stamps{display:flex;gap:7px;margin-top:7px}
+#app .fin-stamps button.fin-key{font-size:13px!important;min-height:34px!important;padding:5px!important}
+#app .fin-screen[data-final=steam] .fin-body:before{
+ content:"";position:absolute;width:82%;height:50%;top:9%;left:9%;pointer-events:none;
+ background:radial-gradient(closest-side,#fffae67d 0%,#ffd57755 58%,transparent);
+}
+#app .fin-screen[data-final=steam] .fin-serve img{filter:drop-shadow(0 4px 19px #fff593)}
+@media(prefers-reduced-motion:no-preference){
+ #app .fin-screen[data-final=steam] .fin-body:before{animation:hearthLight 1.7s ease-in-out infinite alternate}
+ @keyframes hearthLight{from{opacity:.52}to{opacity:1}}
+ #app .fin-screen[data-final=home] article{animation:hearthWelcome .55s ease-out both!important}
+ @keyframes hearthWelcome{from{opacity:0;translate:0 13px}to{opacity:1;translate:0 0}}
+}
+#app .fin-map .fin-land{object-fit:fill}
+#app .fin-map:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(#0e252536,transparent 18%,transparent 76%,#0a211faa 97%,#0a211f)}
+#app .fin-place {
+ position:absolute;z-index:2;display:flex;align-items:center;gap:.26rem;
+ background:#112e2bdb;color:#fff5d5;border:1px solid #ffd893;box-shadow:0 3px 0 #62351e77,0 3px 16px #17090231;
+ border-radius:28px;padding:3px 10px 3px 4px;font-size:14px;letter-spacing:.04em;font-weight:800;line-height:1
+}
+#app .fin-place i{display:grid;place-items:center;font-size:13px;color:#522e18;width:23px;height:23px;border-radius:50%;font-style:normal;background:#ffe6a1}
+#app .fin-place[data-sense=now]{background:linear-gradient(#ffecb6,#ffc66d);color:#4e2a13;border:2px solid #fff8d6;box-shadow:0 3px 0 #884628,0 0 22px #ffc5539e}
+#app .fin-place[data-sense=now] i{color:#fff2c6;background:#a3461c}
+#app .fin-place[data-sense=seen]{background:#27634e}
+#app .fin-place[data-location="1"]{left:4%;top:56%}
+#app .fin-place[data-location="2"]{right:4%;top:34%}
+#app .fin-place[data-location="3"]{left:50%;transform:translateX(-50%);top:21%}
+#app .fin-screen .fin-body{
+ position:absolute!important;inset:0!important;padding:10px 12px max(14px,env(safe-area-inset-bottom))!important;
+ justify-content:flex-end!important;gap:6px;display:flex!important;flex-direction:column!important;
+ background:linear-gradient(transparent 46%,#0c262300 54%,#0a1b1ca8 82%,#0b211fac)!important;
+}
+#app .fin-screen .fin-body article,#app .fin-interlude{
+ box-sizing:border-box!important;padding:18px 19px 16px!important;border-radius:26px!important;
+ background:radial-gradient(ellipse at 50% 0%,#fff9e7,#fff0ce 80%)!important;
+ border:2px solid #ffefc7!important;
+ box-shadow:0 0 0 2px #bc8145,0 6px 0 #704328,0 9px 16px #190d0650,inset 0 0 0 2px #ebcf98!important;
+ color:var(--ink)!important;position:relative;text-align:left!important;animation:none!important;
+}
+#app .fin-screen .fin-body article>small{
+ color:#875323!important;font-size:13px!important;font-weight:800;letter-spacing:.09em!important;display:block;line-height:1.35
+}
+#app .fin-screen .fin-body h2{color:#14453e!important;letter-spacing:.035em!important;line-height:1.28!important;font-size:clamp(20px,3.1vh,26px)!important;margin:4px 0 7px!important}
+#app .fin-screen .fin-body p,#app .fin-interlude p{
+ color:#573924!important;font-weight:550!important;font-size:clamp(15px,2.1vh,17px)!important;line-height:1.55!important;
+ margin:1px 0 0!important;text-wrap:pretty
+}
+#app .fin-keys{display:flex;gap:9px;margin-top:13px}
+#app button.fin-key,#app button.fin-abort {
+ font-family:inherit!important;font-weight:800!important;font-size:16px!important;
+ display:inline-flex!important;justify-content:center;align-items:center;border-radius:26px!important;
+ background:linear-gradient(172deg,#297969,#12544c)!important;border:2px solid #3c8872!important;
+ box-shadow:0 3px #0d4137,inset 0 1px #ffffff38!important;color:#fff1d1!important;
+ flex:1;min-width:0!important;padding:9px 12px!important;min-height:46px!important;touch-action:manipulation;line-height:1.3!important
+}
+#app button.fin-key:active{filter:brightness(1.15);transform:translateY(1px)}
+#app button.fin-key:is(.fin-quiet,.fin-skip),#app .fin-abort{background:#f2e0b7!important;color:#633f21!important;border-color:#cda775!important;box-shadow:0 2px #b98855!important;flex:.65;font-size:14px!important}
+#app button.fin-key:is(.fin-skip,.fin-exit){position:absolute;right:13px;top:14px;z-index:5;min-height:39px!important;padding:6px 16px!important;background:#0c322ecc!important;color:#fff4d1!important;border:1px solid #ffedb5bb!important;font-size:14px!important;box-shadow:none!important}
+#app button.fin-key.fin-exit{right:auto;left:13px}
+#app .fin-rack {width:100%;display:flex;gap:6px;align-items:stretch;justify-content:center}
+#app button.fin-key.dish-choice {max-width:50%;display:flex!important;flex-direction:column;gap:4px;border-radius:16px!important;justify-content:start!important;padding:4px 2px 9px!important}
+#app .dish-choice strong{color:#fff5db!important;font-weight:800;font-size:14px!important;line-height:1.32}
+#app .dish-choice span{color:#ffe3a3!important;font-size:12px!important;line-height:1.35;text-align:center}
+#app .fin-dish {width:100%!important;aspect-ratio:1;object-fit:contain;max-height:14vh;filter:drop-shadow(0 4px 4px #1c0e075e)}
+#app .fin-serve {width:min(50%,26vh);margin:0 auto;background:radial-gradient(closest-side,#fff2a788,transparent);position:relative;flex-shrink:1;min-height:0}
+#app .fin-serve img{max-height:22vh}
+#app .fin-beats {display:flex;align-items:center;justify-content:space-between;font-size:13px;line-height:1.3;color:#8a6941}
+#app .fin-beats b[data-lit=true]{color:#135a4a}
+#fin-meter{height:20px;position:relative;box-shadow:inset 0 1px 4px #35260585;background:#164840;border-radius:18px;margin:14px 6px 13px}
+#fin-meter div{position:absolute;height:100%;background:linear-gradient(#ffdf60,#f29521);border-radius:12px;box-shadow:0 0 0 2px #ffefa966}
+#fin-meter i{position:absolute;top:-6px;height:32px;transform:translateX(-50%);border-radius:5px;border:2px solid #824425;width:10px;background:white;box-shadow:0 2px 4px #20130050}
+#app button.fin-key.fin-press,#app .fin-dock button.fin-key{background:linear-gradient(#ffe38a,#ffb34a)!important;border-color:#fff0af!important;box-shadow:0 3px #ab6229!important;color:#582d13!important}
+#app #fin-meter[data-beat=gold] div{background:#ffbd43;box-shadow:0 0 12px #ff9b0e}
+#app #fin-meter[data-beat=gold]~.fin-keys button.fin-press{box-shadow:0 0 0 3px #d46e17,0 0 10px #ffc552!important}
+.fin-say{font-size:14px;color:#603e20;line-height:1.5}
+#app .fin-travel {position:absolute;inset:0;overflow:hidden;background:#122f2b;display:flex;align-items:flex-end}
+#app .fin-interlude{width:calc(100% - 22px);margin:0 auto 13px;max-height:93%;overflow:auto;z-index:3;padding:14px!important}
+#app .fin-interlude .fin-dialog{display:flex;gap:8px;align-items:center;border-bottom:1px dashed #b88f56;padding:0 0 9px}
+#app .fin-dialog>div{width:23%;flex-shrink:0;align-self:flex-end}
+#app .fin-dialog img,#app .fin-dialog svg{vertical-align:bottom;width:100%;height:auto;max-height:105px;object-fit:contain;object-position:center bottom}
+#app .fin-interlude h3{font-size:19px!important;color:#164438!important;margin:9px 0 3px!important}
+#app .fin-interlude h3 span{font-size:13px;background:#226653;color:#fff1ca;border-radius:16px;padding:3px 8px;margin-right:7px}
+#app .fin-interlude h3 small{font-size:13px!important;float:right;margin-top:4px;color:#835228}
+#app .fin-interlude p{font-size:14px!important}
+#app .fin-branches{display:flex;align-items:stretch;gap:6px;margin-top:9px}
+#app .fin-branches button{border-radius:16px;background:linear-gradient(#fffdf2,#f7e7c1);box-shadow:0 3px 0 #c59e64;border:1px solid #cda164;color:#1e574d;text-align:left;padding:8px;flex:1;min-width:0;font-size:15px;line-height:1.35}
+#app .fin-branches button .z2a2-icon{width:28px!important;height:28px!important;float:left;margin-right:4px}
+#app .fin-branches button b{display:block;line-height:1.6;font-size:14px}
+#app .fin-branches button small{display:block;color:#613d21!important;font-size:13px!important;line-height:1.35;clear:both}
+#app .fin-interlude .fin-abort{color:#674125!important;font-size:14px!important;border:0!important;box-shadow:none!important;min-height:34px!important;background:none!important;padding:4px!important;margin:7px auto 0!important;width:100%}
+#app .game-shell:has(.fin-travel) .z2a-hud,#app .game-shell:has(.fin-travel) .z2c-hud,#app .game-shell:has(.fin-travel) .dock{display:none!important}
+#app .game-shell:has(.fin-travel) .stage.field{position:absolute!important;inset:0!important;height:100%!important}
+#app .fin-fork {position:absolute!important;inset:0!important;width:100%!important;height:100%!important}
+#app .fin-travel .fin-map{height:62%}
+
+#app .action-field-dock.fin-dock{
+ display:flex!important;align-items:center!important;justify-content:center!important;gap:7px!important;
+ width:100%!important;min-height:60px!important;padding:2px 6px 4px!important;background:none!important;
+}
+#app .fin-dock [hidden]{display:none!important}
+#app .fin-dock button.fin-key[hidden]{display:none!important}
+#app .fin-dock .fin-atlas,#app .fin-dock .fin-leave{
+ position:relative!important;flex:none;width:48px!important;height:48px!important;min-height:44px!important;min-width:44px!important;
+ border-radius:50%!important;overflow:hidden!important;background:#fbebc4!important;border:2px solid #f8d690!important;
+ padding:0!important;box-shadow:0 3px #86532e!important;line-height:1
+}
+#app .fin-atlas img{width:100%;height:100%;object-fit:cover}
+#app .fin-atlas span{position:absolute;inset:auto 0 0!important;text-align:center;color:white!important;font-weight:800;font-size:12px!important;line-height:1.5!important;background:#113831df;padding-bottom:2px}
+#app .fin-leave>*{width:33px!important;height:33px!important}
+#app .fin-dock .fin-key{background:linear-gradient(172deg,#ffeeb0,#ffbc4a)!important;color:#532c0f!important;border-color:#fff4c1!important;box-shadow:0 3px #ad5f29!important;min-height:46px!important}
+#app #fin-task{
+ font-size:clamp(13px,3.75vw,16px)!important;color:#fff2cc;display:flex;align-items:center;justify-content:center;
+ gap:7px;line-height:1.36!important;text-align:left!important;flex:1;min-width:0;font-weight:700;text-wrap:pretty
+}
+#app #fin-task i{flex:none;width:20px;height:18px;display:block;clip-path:polygon(0% 9%,100% 50%,0% 91%,25% 50%);background:#ffd179}
+#app #fin-task[data-alarm]:not([data-alarm=""]){color:#ffca87}
+#app #fin-task:is([data-alarm=roar],[data-alarm=wave]){color:#99ffea}
+#app .fin-region{display:flex!important;gap:5px!important;align-items:center;line-height:1.25;font-size:14px!important;padding:0 4px!important;color:#123e36!important;border:none!important;background:none!important;box-shadow:none!important;font-weight:800}
+#app .fin-region small{display:flex;justify-content:center;gap:3px;margin:2px 0}
+#app .fin-region i{height:6px;width:9px;border-radius:4px;background:#d6bb8a}
+#app .fin-region i[data-on=true]{background:#de7e2f}
+#app .fin-boss{
+ position:absolute!important;top:56px;right:8px;border-radius:24px 13px 13px 24px;z-index:5;display:flex;align-items:center;
+ color:#fff0d1;gap:7px;line-height:1.2;padding:2px 9px 2px 2px;width:min(60%,204px);background:#321e20eb;
+ box-shadow:0 2px 4px #18040652;border:1px solid #f5bc6b;pointer-events:none
+}
+#app .fin-boss[hidden],#app:has(.fin-dock [data-act=finish-segment]) .field-skill{display:none!important}
+#app .fin-boss>img{border-radius:50%;border:1px solid #ffca8f;width:36px;height:36px;object-fit:cover}
+#app .fin-boss>div {flex:1;font-size:14px;font-weight:700}
+#app .fin-boss small{float:right;font-size:12px!important;color:#ffe49b!important}
+#app .fin-boss>div>div{background:#1d1010;height:7px;border-radius:8px;overflow:hidden;margin-top:4px}
+#app .fin-boss i{display:block;height:100%;background:linear-gradient(90deg,#e24532,#ffbf65);border-radius:8px}
+#app:has(.fin-dock) #field-action-notice{display:none!important}
+#app .t1-screen[data-mode=title] .t1-menu:has(>[data-t1=encore]){
+ width:min(352px,95%)!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 45px!important;gap:9px 6px!important;
+}
+#app .t1-menu:has(>[data-t1=encore]) :is([data-t1=continue],.t1-version){grid-column:1/-1!important}
+#app .t1-menu:has(>[data-t1=encore])>[data-t1=settings]{position:static!important;grid-area:2/3!important}
+#app .t1-menu:has(>[data-t1=encore])>[data-t1=new]{grid-area:2/2!important}
+#app .t1-menu>[data-t1=encore]{grid-area:2/1!important}
+#app .t1-menu:has(>[data-t1=encore])>button:is([data-t1=encore],[data-t1=new]){
+ padding:2px 4px!important;font-size:15px!important;white-space:nowrap;letter-spacing:0!important
+}
+@media (max-height:640px),(max-width:350px){
+ #app .fin-screen .fin-body article,#app .fin-interlude{padding:13px 14px!important;border-radius:20px!important}
+ #app .fin-screen .fin-body h2{font-size:19px!important}
+ #app .fin-screen .fin-body p,#app .fin-interlude p{font-size:14px!important;line-height:1.45!important}
+ #app .fin-keys{margin-top:9px}
+ #app .fin-keys .fin-key{font-size:14px!important;padding:7px!important}
+ #app .fin-place{font-size:12px;padding:2px 7px 2px 3px}
+ #app .fin-place i{width:18px;height:18px}
+ #app .fin-interlude h3{margin:6px 0!important}
+ #app .fin-screen .fin-map{height:69%}
+ #app .fin-place[data-location="1"]{top:52%}
+ #app .fin-travel .fin-place[data-location="1"]{top:42%}
+ #app .fin-travel .fin-place[data-location="2"]{top:30%}
+ #app .fin-travel .fin-place[data-location="3"]{top:15%}
+ #app .dish-choice span{font-size:11px!important;text-wrap:balance}
+ #app .fin-dock .fin-leave,#app .fin-dock .fin-atlas{width:44px!important;height:44px!important}
+}
+}

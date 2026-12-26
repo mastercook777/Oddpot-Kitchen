@@ -1,7 +1,8 @@
 // ART34 • glazed stone, hammered copper and the sleeping kiln guardian.
 // Static cuts are merged by material. Nothing here advances combat or alters a room.
 import {carving,workshopRandom} from './three_artisan.js?v=hl8';
-import {paintCourtPaving,fluePath,kilnSignal} from './field_hearth_ruin.js?v=art34';
+import {paintCourtPaving,fluePath,kilnSignal} from './field_hearth_ruin.js?v=art35';
+import {makeRuinStage} from './three_ruin_stages.js?v=art35';
 const tau=2*Math.PI,sides=[-1,1];
 const brass='#d59145',gold='#f2b954',copper='#9d4d28',umber='#603226',ink='#24292b',jade='#488681',cream='#f9daa0';
 function group(T,parent,x=0,y=0,z=0){
@@ -241,7 +242,7 @@ function fire(T,parent,x,y,z,name,moon=false){
  }
  const o=close(T,b,parent,name,'light');o.position.set(x,y,z);return o;
 }
-function buildStove(T,parent,b,stove,gate,sz,light){
+function buildStove(T,parent,b,stove,gate,sz,light,ritual){
  const sun=stove.kind==='sun',tint=sun?'#d78734':'#418f9a',bright=sun?'#ffda66':'#91fbff';
  const {x,y}=stove,z=y*sz;
  b.turn(x,0,z,[[0,.452,ink],[.078,.527,umber],[.134,.457,brass],[.216,.378,umber],
@@ -279,17 +280,21 @@ function buildStove(T,parent,b,stove,gate,sz,light){
   sparks.ellipse(Math.cos(a)*.275,i*.119,Math.sin(a)*.275,.019,.048,.019,bright,5);
  }
  const embers=close(T,sparks,parent,stove.kind+'-sparks','light');
- const ps=fluePath(stove,gate).map(([x,y])=>[x,.023,y*sz]);
- pipe(path,ps,.033,bright,6,true);
- path.ellipse(gate.x+(sun?-1.12:1.12),1.19,(gate.y-.35)*sz+.395,.14,.14,.067,bright,10);
- const glow=close(T,path,parent,stove.kind+'-flue','light');
+ let glow;
+ if(!ritual){
+  const ps=fluePath(stove,gate).map(([x,y])=>[x,.023,y*sz]);
+  pipe(path,ps,.033,bright,6,true);
+  path.ellipse(gate.x+(sun?-1.12:1.12),1.19,(gate.y-.35)*sz+.395,.14,.14,.067,bright,10);
+  glow=close(T,path,parent,stove.kind+'-flue','light');
+ }
  return (s,t)=>{
-  glow.visible=flame.visible=s.lit;mark.visible=!s.lit;
+  if(glow)glow.visible=s.lit;
+  flame.visible=s.lit;mark.visible=!s.lit;
   embers.visible=glowCard.visible=s.lit;
   glowCard.material.opacity=.632+.106*Math.sin(5*t+x);
   embers.position.set(x,.96+.116*Math.sin(t*3+x),z);embers.rotation.y=-t*1.43;
   const active=!s.lit&&s.active;
-  pulse.visible=!!active;pulse.scale.setScalar(1+.046*Math.sin(3*t));
+  pulse.visible=!!active;pulse.scale.setScalar(ritual?(sun?1.5/.8:1.039):1+.046*Math.sin(3*t));
   mark.scale.setScalar(active?1.24:.78);mark.position.y=active?1.01+.089*Math.sin(3*t):.611;
   for(const part of mark.children)part.material.color.setScalar(active?1:.31);
   flame.scale.y=1+.116*Math.sin(7*t+x);flame.rotation.z=.105*Math.sin(4*t);
@@ -303,15 +308,17 @@ export function makeRuinCourt(T,parent,f,sine){
  floor.name='glazed-paving';floor.receiveShadow=true;floor.position.set(W*.5,-.005,D*.5);
  floor.rotation.x=-Math.PI/2;parent.add(floor);
  const b=carving(T);
- buildPerimeter(b,f,sz);
+ const ritual=f.ruin.version===35;
+ if(!ritual)buildPerimeter(b,f,sz);
  const resources=[texture],light=lanterns(T,parent,resources);
- const door=reliefGate(T,parent,b,room,gate,sz,light);
- const stoves=braziers.map(s=>buildStove(T,parent,b,s,gate,sz,light));
+ const stage=ritual?makeRuinStage(T,parent,f,sz,b,{close,light,group,pipe,bow,fire}):null;
+ const door=ritual?null:reliefGate(T,parent,b,room,gate,sz,light);
+ const stoves=braziers.map(s=>buildStove(T,parent,b,s,gate,sz,light,ritual));
  close(T,b,parent,'masonry-and-copperwork','stone');
- parent.traverse(o=>{if(o.isMesh)resources.push(o.geometry,o.material);});
+ parent.traverse(o=>{if(o.isMesh)resources.push(o.geometry,o.material);if(o.isInstancedMesh)resources.push(o);});
  return {resources,update(t,state,reduced){
   const current=state.ruin,time=reduced?0:t;
-  door(current.gate.open,time);
+  if(stage)stage(time,state,reduced);else door(current.gate.open,time);
   for(let i=0;i<stoves.length;i++)stoves[i](current.braziers[i],time);
  }};
 }

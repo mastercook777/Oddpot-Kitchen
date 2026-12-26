@@ -7,7 +7,7 @@ import {
 } from '../src/engine.js';
 import {nfStoryInit} from '../src/narrative_nf01.js';
 import {startActionField,stepActionField,requestFieldSkill,fieldSkillState} from '../src/field_v04.js';
-import {ruinWon} from '../src/hearth_ruin.js';
+import {ruinRoomMap,ruinWon} from '../src/hearth_ruin.js';
 
 const dt=.05;
 function survey(){
@@ -24,7 +24,12 @@ function expedition(weapon='WOK',partner=null){
  assert.ok(selectFieldWeapon(s,weapon));
  if(partner==='boar'){s.nfStory.boarJoined=true;s.kitchen.mastery.WOK=2;}
  assert.ok(enterField(s,'ruins',partner));
+ // In-flight ART34 expeditions have no version on their existing map.
+ // Restore one on the first landing and use real branch and retry code.
+ Object.assign(s.field,ruinRoomMap(1,null,34));
+ delete s.field.ruinNotes;
  assert.ok(startActionField(s));
+ assert.equal(s.field.ruin.version,undefined);
  assert.equal(s.field.weapon.type,weapon);
  return s;
 }

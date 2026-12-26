@@ -8,10 +8,10 @@ import {ING} from './data.js?v=0.15.0-alpha.3';
 import {steamPulseStats,steamPulseTargets,startSteamMist,steamMistContains,stepSteamMist,STEAM_COMBAT} from './field_steam_v015e.js?v=0.15.0-alpha.5';
 import {fieldHarvestTargetSuffix} from './field_target_v012f.js?v=0.13.0-alpha.9';
 import {meleeProfile,meleeAttackWouldHit} from './field_combat_feedback_v084.js?v=0.8.4';
-import {clamp, rand, settleField,addFieldBag,resolveSpecialFieldEvent,nfBoarSpawn,nfBoarContact,nfBoarRescuePending} from './engine.js?v=cb3-art34';
+import {clamp, rand, settleField,addFieldBag,resolveSpecialFieldEvent,nfBoarSpawn,nfBoarContact,nfBoarRescuePending} from './engine.js?v=cb3-art35';
 import {hazardPhase,fieldTilePath,hearthCoverStop} from './field_rules_v011a.js?v=hl8';
 import {fieldEnemySpawnCandidates} from './field_world_v011b1.js?v=hl8';
-import {stepRuinCourt,stepKilnGuardian,onKilnHit,kilnArmored} from './hearth_ruin.js?v=cb3-art34';
+import {stepRuinCourt,stepKilnGuardian,onKilnHit,kilnArmored,riverRuinAction,triggerRiverRuin} from './hearth_ruin.js?v=art35';
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 export const FORK_FLAME={range:2.7,halfAngle:35*Math.PI/180,damage:2};
 export function inForkFlameCone(origin,facing,point,level=1){
@@ -41,7 +41,7 @@ export function startActionField(s){
  }else delete f.hearthStep;
  if(f.ruin){
   // The court provides action-space enemies and a gate instead of a crop.
-  if(f.ruin.retried)f.ruin.hint='再战陶兽 · 炉鸣时留在绿圈里';
+  if(f.ruin.retried)f.ruin.hint=f.ruin.version===35?'再战陶兽 · 先月灶，后日灶':'再战陶兽 · 炉鸣时留在绿圈里';
   f.actionMessage='';f.actionMessageTTL=0;
   return true;
  }
@@ -106,6 +106,12 @@ function damageEnemy(s,e,amount=1,kind='wok',origin=s.field.pos){
  if(e.ruinBoss&&(kilnArmored(e)||f.hp<=0||f.settled))return false;
  const exploit=f.hearthStep?.borrowRush&&e.stagger?.open&&origin!==f.companion&&origin!==f.nfRescue;
  if(exploit){amount+=e.ruinBoss&&f.ruin.choice==='flame'?2:1;e.stagger.open=false;e.stagger.spark=.28;}
+ // A large volley cannot skip the halfway puzzle while a previous echo
+ // is still winding up. Finish that telegraph before the protective roar.
+ if(e.ruinBoss&&f.ruin.version===35&&e.kilnPhase===1){
+  amount=Math.min(amount,e.hp-e.maxHp/2);
+  if(amount<=0)return false;
+ }
  e.hp=Math.max(0,e.hp-amount);e.hurtFx=.36;
  beginFieldHit(f,e,kind,origin);
  // A regular hit may recoil the model, never move a committed lane off
@@ -292,6 +298,12 @@ function hurt(s,amount=1,source='enemy',attacker=null){
  }
  // Damage feedback is based on the real HP event, never an unrelated
  // animation timer. A bento absorption is a distinct softer visual cue.
+ if(f.ruin?.version===35&&f.ruin.reserve&&amount>0){
+  amount--;f.damageCd=1.15;
+  f.popFx??=[];f.popFx.push({x:f.pos.x,y:f.pos.y-.36,text:(f.ruin.reserve==='dew'?'山泉':'月火')+'护身 +1',ttl:1.05,color:'#aefade'});
+  delete f.ruin.reserve;
+  if(!amount)return true;
+ }
  const hpBefore=f.hp;
  f.hp=Math.max(0,f.hp-amount);if(f.ecologyStats)f.ecologyStats.damageTaken+=hpBefore-f.hp;f.damageCd=1.15;f.hurtFx=amount>0?.62:.30;
  f.hitFlash=amount>0?.52:.22;f.hitShake=amount>0?.24:0;
@@ -573,6 +585,31 @@ function stepHostileShots(s,dt){
  }
  f.projectiles=f.projectiles.filter(p=>p.life>0&&!blocked(f,p,0));
 }
+// Once the arena is safe the cook puts down the weapon and comes around
+// the keeper's flank. Stay on the empty central dais, clear of both stoves.
+// Waypoints live with the room so a reload cannot restart this short approach.
+function approachBowl(f,dt){
+ const e=f.enemies.find(e=>e.ruinBoss);
+ if(!e)return;
+ const r=f.ruin,p=f.pos;
+ if(!r.approach){
+  const side=p.x>e.x?1:-1;
+  r.approach=[];
+  if(p.y<e.y+.6){
+   if(p.y<e.y-.55&&Math.abs(p.x-e.x)<1.1)r.approach.push({x:e.x+side*1.34,y:e.y-.52});
+   r.approach.push({x:e.x+side*1.44,y:e.y+.48});
+  }
+  r.approach.push({x:e.x+side*1.31,y:e.y+1.46});
+  f.skillFx=0;f.attackFx=null;
+ }
+ const aim=r.approach[0]||e,d=Math.max(.001,dist(p,aim));
+ f.moving=!!r.approach.length;
+ f.facing={x:(aim.x-p.x)/d,y:(aim.y-p.y)/d};
+ if(!f.moving)return;
+ const stride=Math.min(d,dt*2.6);
+ f.x=p.x+=f.facing.x*stride;f.y=p.y+=f.facing.y*stride;
+ if(d-stride<.015)r.approach.shift();
+}
 function pauseRuinAtGate(f){
  if(f.ruin.notified)return null;
  f.ruin.notified=true;f.moving=false;
@@ -582,6 +619,10 @@ function pauseRuinAtGate(f){
  if(f.hearthStep)f.hearthStep.wind=0;
  if(f.companion)Object.assign(f.companion,{moving:false,swing:null,attackFx:0,speed:0});
  return 'harvest';
+}
+export function ruinAction(f){return riverRuinAction(f);}
+export function useRuinMechanism(s){
+ return s?.phase==='field'&&triggerRiverRuin(s.field,stunHearthEnemy);
 }
 export function stepActionField(s,axisX,axisY,dt){
  const f=s.field;if(s.phase!=='field'||!canFieldCast(f)){cancelFieldSkill(f);return null;}
@@ -603,7 +644,11 @@ export function stepActionField(s,axisX,axisY,dt){
  for(const e of f.enemies){e.hurtFx=Math.max(0,(e.hurtFx||0)-dt);e.lungeFx=Math.max(0,(e.lungeFx||0)-dt);if(e.strikeFx)e.strikeFx.ttl=Math.max(0,e.strikeFx.ttl-dt);e.deathFx=Math.max(0,(e.deathFx||0)-dt);}
  f.popFx=(f.popFx||[]).filter(x=>(x.ttl-=dt)>0);
  // A manual skill can finish the guardian between simulation frames.
- if(roomDone)return pauseRuinAtGate(f);
+ if(roomDone){
+  const event=pauseRuinAtGate(f);
+  if(f.ruin.version===35&&f.ruin.defeated)approachBowl(f,dt);
+  return event;
+ }
  const len=Math.hypot(axisX,axisY), dx=len>0?axisX/len:0,dy=len>0?axisY/len:0;
  f.moving=len>.08; if(f.moving)f.facing={x:dx,y:dy};
  // Hot springs vent on a visible, deterministic cycle. The warning pool can
@@ -619,12 +664,12 @@ export function stepActionField(s,axisX,axisY,dt){
  const b=f.bento;
  const risk=/risk/.test(f.route)||!!f.ruin;
  const boost=b&&((b.kind==='risk_move'&&risk)||(b.kind==='danger_speed'&&risk))?(b.enhanced?.07:.05):0;
- const speed=2.8*(1+boost);
+ const speed=2.8*(1+boost)*(f.ruin&&ruinAction(f)?0.66:1);
  const beforeMove={...f.pos};
  if(len>.08){const px={x:f.pos.x+dx*speed*dt,y:f.pos.y};if(!blocked(f,px))f.pos.x=px.x;const py={x:f.pos.x,y:f.pos.y+dy*speed*dt};if(!blocked(f,py))f.pos.y=py.y;f.x=f.pos.x;f.y=f.pos.y;}
  if(f.ecologyStats&&len>.08&&(f.pos.x!==beforeMove.x||f.pos.y!==beforeMove.y))f.ecologyStats.movingSeconds+=dt;
  traceHearthStep(f,beforeMove,dt);
- if(f.ruin&&stepRuinCourt(f,stunHearthEnemy))return pauseRuinAtGate(f);
+ if(f.ruin&&stepRuinCourt(f,stunHearthEnemy,dt))return pauseRuinAtGate(f);
  advanceLandmark(f);
  consumeFieldSkill(s);
  const engaged=ecologyEngagedEnemies(f);

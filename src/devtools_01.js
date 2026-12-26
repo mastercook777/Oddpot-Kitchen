@@ -1,7 +1,7 @@
 // DEVTOOLS-01. Explicit isolated local acceptance harness.
-import {newCB3Trial,REGULAR_GUESTS,LD_CREW,enterField,addFieldBag,settleField,createService,setServicePaused,tick,resumeBreak,closeService,prepareLDLife,ldLifeOffer,prepDish} from './engine.js?v=cb3-art34';
-import {startActionField} from './field_v04.js?v=cb3-art34';
-import {nfDialogueOpen,nfDialogueStep} from './narrative_nf01.js?v=cb3-art34';
+import {newCB3Trial,REGULAR_GUESTS,LD_CREW,enterField,addFieldBag,settleField,createService,setServicePaused,tick,resumeBreak,closeService,prepareLDLife,ldLifeOffer,prepDish} from './engine.js?v=cb3-art35';
+import {startActionField} from './field_v04.js?v=cb3-art35';
+import {nfDialogueOpen,nfDialogueStep} from './narrative_nf01.js?v=cb3-art35';
 export const DEV_SAVE_KEY='oddpot-devtools-v1';
 const DEV_SCENES={forecast:'清晨食堂',departure:'出发整装',explore:'森林实战',research:'料理研发',menu:'今晚菜单',prep:'备餐厨位',service:'营业实战（暂停）',report:'收工结算',upgrade:'食堂成长'};
 const DEV_EVENTS={rain_shelter:'屋檐下避雨',neighbor_swap:'邻居交换食材',recipe_idea:'伙伴料理灵感',staff_prep:'备料小发现',thank_you:'打烊感谢信',crew_supper:'伙伴收工时光'};

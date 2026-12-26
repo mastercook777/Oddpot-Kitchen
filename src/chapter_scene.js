@@ -14,7 +14,7 @@ export function chapterScene(s,m,dish=''){
   stable:['炉心已稳定','门缝里飘来一阵香气','是面包！还有一点柠檬皮烤焦的味道。门后……有人在做早饭？',btn('cross','穿过石门')],
   sky:['石门彼端　·　主厨','云上也有炊烟','我往前走了两步，低头一看，脚下全是云。那边的锅盖也在响。师傅，你说的另一张餐桌，我看见啦。',btn('write','写进手记')],
   card:['第一章　·　完','炉火彼岸',memory,btn('return','回小馆继续经营')],
-  replay:['第一章　·　手记','炉火彼岸',memory,btn('book','回到手记')]
+  replay:['第一章　·　手记','炉火彼岸',memory,btn('book','回手记','quiet')+btn('encore','重走炉庭')]
  })[m];
  const gauge=m==='repair'?`<div class="c1-fire" role="meter" aria-label="炉火，目标四格" aria-valuenow="${heat}" aria-valuemin="0" aria-valuemax="6">${[1,2,3,4,5,6].map(n=>`<i class="${heat>=n?'lit':''} ${n===4?'goal':''}"></i>`).join('')}</div><p role="status">${heat} / 6　${heat===4?'火候正好，炉心在回应！':c.cursor>=4?'先升至六格，再用月灶收火。':heat>3?'火太旺了，用月灶收火。':'日灶添火，月灶收火。'}</p>`:'';
  const sign=m==='card'||m==='replay'?`<div class="c1-sign">第 ${Number(c.day)} 天　·　边境三星　·　首次跨界${m==='card'&&taken?'　·　入库 '+taken+' 份':''}</div>`:'';

@@ -17,8 +17,8 @@ import {RECIPE_PROFILES} from './recipe_profiles_v063.js?v=0.13.0-alpha.9';
 import {generateBiomeMap,getFieldBiome} from './field_biomes_v081.js?v=0.13.0-alpha.9';
 import {makeFieldEncounterPlan,insertPlannedFieldEncounter} from './field_encounter_plan_v011b.js?v=art16';
 import {expandFieldMap} from './field_world_v011b1.js?v=hl8';
-import {canEnterHearthRuin,recordHearthGuardian} from './chapter_one.js?v=cb3-art34';
-import {ruinRoomMap,ruinBranchChoices,ruinWon} from './hearth_ruin.js?v=cb3-art34';
+import {canEnterHearthRuin,recordHearthGuardian} from './chapter_one.js?v=cb3-art35';
+import {ruinRoomMap,ruinBranchChoices,ruinWon} from './hearth_ruin.js?v=cb3-art35';
 import {newServiceHero,heroZone} from './walkable_restaurant_v07.js?v=y4d-ld02';
 import {CAMPAIGNS,CREW_GROWTH,CREW_XP_THRESHOLDS,ensureManagement,selectedCampaign,chooseCampaign,crewWage,ensureStaffProgress,setCrewDuty,crewPromotion,applyCrewPromotion,payroll,settleCrewExperience} from './restaurant_management_v012c.js?v=ld01';
 export {CAMPAIGNS,CREW_GROWTH,CREW_XP_THRESHOLDS,ensureManagement,selectedCampaign,chooseCampaign,crewWage,setCrewDuty,crewPromotion};
@@ -1005,7 +1005,7 @@ export function enterField(s,route,companionId=null){
   s.route=route;
   s.field={route,hp:3,node:0,dailyTarget:null,targetMode:'ruin',bag:{},bagStacks:[],capacity:s.bagSlots||8,sequence:[],
    segmentIndex:1,segmentStatus:'active',dangerCommitment:true,selectedBranches:[],choices:[],weapon:fieldWeaponSnapshot(s),
-   finished:false,...ruinRoomMap(1),...(companionId?{companionId}:{}),bento:s.bento?.day===kitchenDayKey(s)?clone(s.bento):null};
+   finished:false,ruinNotes:[],...ruinRoomMap(1),...(companionId?{companionId}:{}),bento:s.bento?.day===kitchenDayKey(s)?clone(s.bento):null};
   return true;
  }
  const risk=route==='risk'||route==='spring_risk'||route==='cloud_risk';
@@ -1047,8 +1047,10 @@ export function chooseFieldBranch(s,choiceId){
  f.selectedBranches.push(branch.choiceId);f.dangerCommitment ||=branch.danger;
  f.segmentIndex++;f.zoneId=branch.id;f.zoneTitle=branch.name;f.segmentStatus='active';f.choices=[];
  if(f.ruin){
-  Object.assign(f,ruinRoomMap(f.segmentIndex,branch.id));
+  Object.assign(f,ruinRoomMap(f.segmentIndex,branch.id,f.ruin.version??34));
+  if(f.ruin.version===35&&f.hp===3&&['rest','dew'].includes(branch.id))f.ruin.reserve=branch.id;
   if(branch.id==='rest')f.hp=3;
+  if(branch.id==='dew')f.hp=Math.min(3,f.hp+1);
   f.action=false;return true;
  }
  f.route=f.region==='cloud'?(f.dangerCommitment?'cloud_risk':'cloud_safe'):f.region==='spring'?(f.dangerCommitment?'spring_risk':'spring_safe'):(f.dangerCommitment?'risk':'safe');
@@ -1081,8 +1083,14 @@ function recordEcologySegment(f,reason){
  if(f.encounterHistory.some(x=>x.segment===f.segmentIndex))return;
  f.encounterHistory.push({segment:f.segmentIndex,zone:f.biome?.zoneId,seconds:f.elapsed,reason,...f.ecologyStats,discardRate:(f.ecologyStats.carriedIn+f.ecologyStats.collected)?f.ecologyStats.discarded/(f.ecologyStats.carriedIn+f.ecologyStats.collected):0});
 }
+function fieldReceiptId(s){
+ // An encore may start from a shop that already explored on this very
+ // day. Its cloned ledger must retain that record without consuming it.
+ return (s.encore35?'field-encore35-':'field-')+kitchenDayKey(s);
+}
 function hearthFieldReceipt(s){
- return s.ledger.find(x=>x.id==='field-'+kitchenDayKey(s)&&x.type==='exploration');
+ const id=fieldReceiptId(s);
+ return s.ledger.find(x=>x.id===id&&x.type==='exploration');
 }
 export function canRetryHearthGuardian(s){
  const f=s?.field,offer=f?.ruin?.retryOffer;
@@ -1104,12 +1112,12 @@ export function retryHearthGuardian(s){
  dismissHearthRetry(s);
  // A new encounter, never a rewind. The first bag has already been settled.
  // Carry only the equipped gear, companion, chosen blessing and actual meal.
- const room=ruinRoomMap(3,f.ruin.choice);
+ const room=ruinRoomMap(3,f.ruin.choice,f.ruin.version??34);
  room.ruin.retried=true;
  s.field={route:'ruins',hp:3,node:0,dailyTarget:null,targetMode:'ruin',bag:{},bagStacks:[],capacity:f.capacity,sequence:[],
   segmentIndex:3,segmentStatus:'active',dangerCommitment:true,selectedBranches:[...f.selectedBranches],choices:[],
   weapon:clone(f.weapon),...(f.companionId?{companionId:f.companionId}:{}),bento:f.bento?clone(f.bento):null,
-  finished:false,action:false,...room};
+  finished:false,action:false,...(f.ruinNotes?{ruinNotes:[...f.ruinNotes]}:{}),...room};
  nextPhase(s,'field');return true;
 }
 export function settleField(s,reason='retreat'){
@@ -1121,7 +1129,7 @@ export function settleField(s,reason='retreat'){
  const items=retry?{...receipt?.items}:{...f.bag};
  if(!retry&&reason==='faint')for(const id of Object.keys(items)){items[id]=Math.ceil(items[id]/2);if(items[id]===0)delete items[id]}
  f.settled=true;f.reason=reason;f.winnings=items;
- const settled=!retry&&transact(s,`field-${s.cycle}-${s.day}`,'exploration',items);
+ const settled=!retry&&transact(s,fieldReceiptId(s),'exploration',items);
  if((settled||receipt)&&ruinWon(f)&&reason!=='faint')recordHearthGuardian(s,f);
  if(activeWorld(s)==='cloud'&&settled){s.cloudProgress??={explored:false,servedLocal:0};s.cloudProgress.explored=true;}
  if(settled&&nfBoarRescuePending(s)&&f.nfRescue?.status==='escort'&&f.hp>0&&['retreat','completed'].includes(reason))s.nfStory.boarRescued=true;

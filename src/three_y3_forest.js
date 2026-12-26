@@ -2,7 +2,8 @@ import {makeIngredientArt,ART20_INGREDIENT_IDS} from './ingredient_art_art20.js?
 import {makeLD02Weather} from './three_ld02_weather.js?v=cb3-ld02d';
 import {createFieldEnemyModel} from './three_y3_enemy_models.js?v=art23-hl8';
 import {makeHearthCover} from './three_hearth_cover.js?v=hl8';
-import {makeRuinCourt,makeRuinGuardian} from './three_hearth_ruin.js?v=art34';
+import {makeRuinCourt,makeRuinGuardian} from './three_hearth_ruin.js?v=art35';
+import {makeHearthBeast,makeRitualFire} from './three_guardian.js?v=art35';
 import {makeTrailLandmark,makeLandmarkReaction} from './three_art28_landmarks.js?v=hl8';
 import {createRecovery,sharedThree,visibleHost} from './three_y6a_recovery.js?v=art21-r170';
 import {makeLandscapeY5d,landscapeSeed,makeOrganicCanopy,makeArtRock,makeArtShrub,makeNeedleCanopy,vegetationKind} from './three_y5d_landscape.js?v=hl8';
@@ -15,7 +16,7 @@ import {createWeaponRig} from './three_y3b_weapon_pose.js?v=z2c4-nf04d4-hl8';
 import {makeBootContact} from './three_art31_stance.js?v=art31';
 import {makeBattleFooting} from './three_art31_footing.js?v=art31';
 import {skillMotion,applyArm,hearthEncounterPose} from './three_y3d_pose.js?v=y5c3-hl8';
-import {nfBoarThrustPose,nfBoarGait} from './field_v04.js?v=cb3-art34';
+import {nfBoarThrustPose,nfBoarGait} from './field_v04.js?v=cb3-art35';
 import {hearthEnemyPose,hearthHeroMotion,pickupVisual} from './three_y3b_feedback.js?v=hl8';
 import {makeFieldFx3D,makeTelegraphLayer} from './three_y3c_fx.js?v=art34';
 import {fieldTilePath,hazardPhase} from './field_rules_v011a.js?v=hl8';
@@ -25,6 +26,12 @@ export const SPRING_ZONES=Object.freeze({hot_spring_shallows:'spring',steam_crac
 const THEMES={spring:{floor:'#bca68a',hue:.10,soil:'#dbc59d',sky:'#97b4aa',light:'#fff1c7',leaf:['#9ca899','#b6bbab','#d1c5a4','#9eaa9e'],grass:['#96a995','#c2b89d','#9eab9c']},steam:{floor:'#777b7d',hue:.58,soil:'#a9a7a0',sky:'#738486',light:'#e8f1ec',leaf:['#747c80','#929a99','#a7acaa','#5c686b'],grass:['#8d9895','#a8aaa4','#798b8b']},ember:{floor:'#654943',hue:.035,soil:'#a26c50',sky:'#594247',light:'#ffca98',leaf:['#5a4140','#794d43','#965b48','#614a45'],grass:['#b27d59','#97674d','#7f5650']},oasis:{floor:'#9eaa94',hue:.16,soil:'#c8c4a6',sky:'#83aea9',light:'#e3ffe8',leaf:['#85b2ad','#a8d9ce','#799e9b','#c2cfc4'],grass:['#8ab3a4','#a7c1a1','#b8cfb9']},meadow:{floor:'#809768',hue:.245,soil:'#a79a72',sky:'#536f58',light:'#ffe3ab',leaf:['#3e674a','#527b4b','#67894e','#83a45f'],grass:['#7e9b5a','#96ab6a','#607e4e']},glow:{floor:'#426b68',hue:.47,soil:'#6d8c82',sky:'#294d56',light:'#b9ebe0',leaf:['#2d625c','#387a70','#599184','#73aaa0'],grass:['#599184','#74b4a0','#3a7774']},roots:{floor:'#65605e',hue:.76,soil:'#9c8676',sky:'#434453',light:'#e6c4c9',leaf:['#494854','#5a5361','#706277','#88748b'],grass:['#7e747f','#a297a1','#5d5968']},garden:{floor:'#8b9d61',hue:.20,soil:'#b59b69',sky:'#657c55',light:'#fff0b6',leaf:['#557b39','#689345','#80a452','#a0b868'],grass:['#99af63','#b4bc75','#75944d']}};
 export function forestTheme(f){return FOREST_ZONES[f?.biome?.zoneId]||null;}
 THEMES.ruin={...THEMES.glow,sky:'#1f4343',light:'#ffe9c5'};
+const STAGE_LIGHT=[
+ null,
+ {sky:'#3e704f',light:'#ffe6a4',fill:'#f8f7db',key:2.68,bounce:2.01},
+ {sky:'#152943',light:'#b3e5ff',fill:'#c3cffe',key:1.97,bounce:1.92},
+ {sky:'#221833',light:'#ffbc7c',fill:'#a2a1ed',key:2.27,bounce:1.79}
+];
 export function field3DTheme(f){return f?.ruin?'ruin':forestTheme(f)||SPRING_ZONES[f?.biome?.zoneId]||null;}
 export function springVentVisual(hz,elapsed,biome){const p=hazardPhase(hz,elapsed,biome),start=p.source==='spore'?3.15:3.45;return {...p,jet:p.active?Math.sin(Math.PI*Math.min(1,(p.phase-start)/(4.2-start)))*(biome?.style==='ember'?1.12:1.48):0};}
 export function ventParticlePose(phase,j,t){const active=phase.active,warn=phase.warning,life=(j*.173+t*(active?1.9:.72))%1,spread=(active?.10+.22*life:.06+.055*life),a=j*2.399+t*.7;return {x:Math.cos(a)*spread,y:.09+life*(active?.52+phase.jet*.92:warn?.26+.32*phase.warningProgress:.12),z:Math.sin(a)*spread,scale:(.08+.19*life)*(active?1:warn?.64:.35),opacity:Math.sin(Math.PI*life)*(active?.74:warn?.43:.16)};}
@@ -166,16 +173,23 @@ function createForest(T){
   treeCrowns.push({crown,x:o.x+.5,y:o.y+.5,h});
  }
  let landmark=null,reaction=null;
+ let stageLight=null;
  function rebuild(f,key){if(terrain)scene.remove(terrain);for(const r of uniqueTerrain)r.dispose();uniqueTerrain=[];terrain=group(scene);treeCrowns=[];vents=[];pools=[];mapKey=key;
   style=field3DTheme(f)||'meadow';theme=THEMES[style];zone=f.biome?.zoneId||'herb_path';scene.background.set(theme.sky);sun.color.set(theme.light);hemi.color.set(style==='glow'||style==='oasis'?'#c7f2eb':style==='ember'?'#ffd5b3':'#f0ead1');leaves.forEach((m,i)=>m.color.set(theme.leaf[i]));grasses.forEach((m,i)=>m.color.set(theme.grass[i]));element.dataset.biome=zone;element.dataset.theme=style;element.dataset.region=isSpring()?'spring':'forest';
   const mw=f.worldW,mh=f.worldH,goal=(f.nodes||[]).find(n=>n.key==='target');
   element.dataset.ruinRoom=f.ruin?String(f.ruin.room):'';
+  stageLight=f.ruin?.version===35?STAGE_LIGHT[f.ruin.room]:null;
+  if(stageLight)hemi.color.set(stageLight.fill);
   // The fixed guardian can be walked under. Its gold ornament used to
   // swallow the normal cream silhouette, particularly during a roar.
   heroOcclusion.ghost.opacity=f.ruin?.89:.43;
   heroOcclusion.ghost.color.set(f.ruin?'#c8fff1':'#f3e6b8');
   if(f.ruin){
    landscape=makeRuinCourt(T,terrain,f,SINE);uniqueTerrain.push(...landscape.resources);
+   if(stageLight){
+    landscape.ritual=makeRitualFire(T,terrain,f,SINE);
+    uniqueTerrain.push(...landscape.ritual.resources);
+   }
    landmark=reaction=null;
    element.dataset.landscape='ruin';element.dataset.landmark='';element.dataset.hearthCover='';
   }else{
@@ -277,7 +291,7 @@ function createForest(T){
   root.userData={item:p,ring,outer,ownedMats:[m,m2,...(p.userData.art20Materials||[])],ownedGeos};return root;
  }
  function enemy(e){
-  if(e.ruinBoss)return makeRuinGuardian(T,actors);
+  if(e.ruinBoss)return stageLight?makeHearthBeast(T,actors,makeRuinGuardian):makeRuinGuardian(T,actors);
   return createFieldEnemyModel(T,actors,e,{group,ball,cyl,box,branch},{basalt,basaltLight,red,ember,sulfur,ink,purple,cream,barkLight,gold,bark,stone2,moss,copper,green,blue});
  }
  function sync(pool,items,build,fn){const live=new Set();for(const v of items){const k=v.key??v.id;live.add(k);let p=pool.get(k);if(!p){p=build(v);pool.set(k,p);}p.visible=true;fn(p,v);}for(const [k,p] of pool)if(!live.has(k))p.visible=false;}
@@ -289,16 +303,23 @@ function createForest(T){
  },draw(canvas,f,t,w,h,cam,sx,sy,weatherId=null,id='a'){
   if(element.parentElement!==canvas.parentElement)canvas.parentElement.insertBefore(element,canvas);
   const rw=Math.max(1,Math.round(w*Math.min(devicePixelRatio||1,1.35))),rh=Math.max(1,Math.round(h*Math.min(devicePixelRatio||1,1.35)));if(rw!==lastW||rh!==lastH){renderer.setSize(rw,rh,false);lastW=rw;lastH=rh;}
-  const key=[f.worldW,f.worldH,f.biome?.zoneId,f.biome?.encounterSeed,f.biome?.hearthCover,f.segmentIndex,(f.obstacles||[]).map(o=>o.x+','+o.y+(o.landmark||'')).join(';')].join('|');if(key!==mapKey)rebuild(f,key);
+  // Opening a bridge removes four blockers but must not rebuild the scene.
+  const key=f.ruin?.version===35?'ritual-'+f.ruin.room+'-'+(f.ruin.keepsake?'niche':'plain'):
+   [f.worldW,f.worldH,f.biome?.zoneId,f.biome?.encounterSeed,f.biome?.hearthCover,f.segmentIndex,(f.obstacles||[]).map(o=>o.x+','+o.y+(o.landmark||'')).join(';')].join('|');
+  if(key!==mapKey)rebuild(f,key);
   const v=y3CameraFrame(cam,w,h,sx,sy),pose=y3CameraPose(v,id),center=pose.center;projectionFrame=v;profileId=pose.id;camera=pose.fov?perspective:ortho;
   if(f.biome?.generation==='art16'){sun.target.position.set(center.x,0,center.z);sun.position.set(center.x-5,15,center.z-4);}else{sun.target.position.set(6,0,10);sun.position.set(-4,13,3);}
   if(pose.fov){camera.fov=pose.fov;camera.aspect=pose.aspect;}else{camera.left=-pose.halfW;camera.right=pose.halfW;camera.top=pose.halfH;camera.bottom=-pose.halfH;}
   camera.position.set(...pose.position);camera.lookAt(center.x,0,center.z);camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
   element.dataset.fieldCameraProfile=pose.id;element.dataset.fieldCameraProjection=pose.fov?'perspective':'orthographic';element.dataset.fieldCameraPitch=String(pose.pitch);
   let maxNdc=0;for(const dx of [-v.halfW,v.halfW])for(const dy of [-v.halfH,v.halfH]){projected.set(v.x+dx,0,(v.y+dy)/SINE).project(camera);maxNdc=Math.max(maxNdc,Math.abs(projected.x),Math.abs(projected.y));}element.dataset.fieldCameraGroundCoverage=String(maxNdc);
+  if(stageLight&&f.ruin.room>1)weatherId='clear';
   const wet=weatherId==='rain',fog=weatherId==='mist',breeze=weatherId==='breeze';
   sun.intensity=wet?1.2:fog?2.23:2.6;hemi.intensity=wet?1.7:fog?2.24:2.1;
   sun.color.set(theme.light);if(wet)sun.color.lerp(new T.Color('#aac9df'),.62);scene.background.set(theme.sky);
+  if(stageLight&&!fog&&!wet){
+   sun.color.set(stageLight.light);sun.intensity=stageLight.key;hemi.intensity=stageLight.bounce;scene.background.set(stageLight.sky);
+  }
   if(fog){
    // Keep the readable pocket centred on the chef when the camera clamps
    // at the map edges. Distant vegetation fades behind the ground wisps.
@@ -317,7 +338,10 @@ function createForest(T){
   for(const [i,o] of pools.entries()){o.scale.setScalar(.24+((t*.28+i*.17)%1)*.28);o.material.opacity=.45*(1-((t*.28+i*.17)%1));}
   sync(nodePool,(f.nodes||[]).filter(n=>!n.claimed&&(!f.ruin||n.key!=='target')),node,(p,n)=>{place(p,n.x,n.y);const v=pickupVisual(n,t),u=p.userData;u.item.position.y=v.bob;u.ring.material.opacity=v.opacity;u.outer.material.opacity=v.opacity*.30;u.outer.scale.setScalar(v.radius*(1.20+.06*Math.sin(t*3+n.x)));});
   const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches||false;
-  if(f.ruin)landscape.update(t,f,reduced);
+  if(f.ruin){
+   landscape.update(t,f,reduced);
+   landscape.ritual?.update(t,f,reduced);
+  }
   if(landmark&&f.hearthStep?.landmark&&!reaction){
    reaction=makeLandmarkReaction(T,terrain,SINE);
    uniqueTerrain.push(...reaction.resources);
@@ -326,7 +350,9 @@ function createForest(T){
   const stage=signal?.phase||'';
   if(element.dataset.landmarkPhase!==stage)element.dataset.landmarkPhase=stage;
   landmark?.update(t,reduced,signal);
-  sync(enemyPool,(f.enemies||[]).filter(e=>e.hp>0||e.deathFx>0),enemy,(p,e)=>{
+  // In the new finale the keeper rests beside its offering until the
+  // conversation takes over. The old trial still removes a defeated boss.
+  sync(enemyPool,(f.enemies||[]).filter(e=>e.hp>0||e.deathFx>0||f.ruin?.version===35&&e.ruinBoss&&f.ruin.defeated),enemy,(p,e)=>{
    place(p,e.x,e.y);
    if(e.ruinBoss){p.userData.pose(e,f,t,reduced);return;}
    const {body,limbs,wings,skull,flashMats}=p.userData,v=hearthEncounterPose(hearthEnemyPose(e,f.pos,t,SINE),e,SINE,reduced);

@@ -1,6 +1,6 @@
 // Pixel cookware is drawn in the same local pixel scale as pixelActor's chef.
 // These are held objects, while their attack effects remain smooth E.2 Canvas effects.
-import {FORK_FLAME} from './field_v04.js?v=cb3-art34';
+import {FORK_FLAME} from './field_v04.js?v=cb3-art35';
 const px=(c,x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(Math.round(x),Math.round(y),w,h)};
 const ink='#27343b',iron='#657e87',shine='#d8e5d8',copper='#d6a76c',wood='#806044';
 export function drawPixelWok(c,pose,{layer='front',parry=false,level=1}={}){
