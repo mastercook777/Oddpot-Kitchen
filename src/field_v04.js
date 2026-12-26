@@ -1,16 +1,16 @@
-import {initializeLandmark,advanceLandmark,strikeLandmark,collideLandmark,landmarkSlows,landmarkIntercept} from './field_landmark.js?v=hl6';
+import {initializeLandmark,advanceLandmark,strikeLandmark,collideLandmark,landmarkSlows,landmarkIntercept} from './field_landmark.js?v=hl7';
 import {beginFieldHit,stepFieldHit,queueFieldImpact} from './field_hit_response_v011h.js?v=0.12.0-alpha.1';
-import {createEcologyEnemies,ecologyEngagedEnemies,stepEcologyEnemy} from './field_ecology_v011b2.js?v=hl6';
-import {stepMiniBoss,stepBossZones} from './field_bosses_v011g.js?v=hl6';
+import {createEcologyEnemies,ecologyEngagedEnemies,stepEcologyEnemy} from './field_ecology_v011b2.js?v=hl7';
+import {stepMiniBoss,stepBossZones} from './field_bosses_v011g.js?v=hl7';
 // v0.4 real-time forest encounter. The underlying kitchen inventory remains
 // governed by engine.settleField; this file only mutates the expedition bag.
 import {ING} from './data.js?v=0.15.0-alpha.3';
 import {steamPulseStats,steamPulseTargets,startSteamMist,steamMistContains,stepSteamMist,STEAM_COMBAT} from './field_steam_v015e.js?v=0.15.0-alpha.5';
 import {fieldHarvestTargetSuffix} from './field_target_v012f.js?v=0.13.0-alpha.9';
 import {meleeProfile,meleeAttackWouldHit} from './field_combat_feedback_v084.js?v=0.8.4';
-import {clamp, rand, settleField,addFieldBag,resolveSpecialFieldEvent,nfBoarSpawn,nfBoarContact,nfBoarRescuePending} from './engine.js?v=hl6';
-import {hazardPhase,fieldTilePath,hearthCoverStop} from './field_rules_v011a.js?v=hl6';
-import {fieldEnemySpawnCandidates} from './field_world_v011b1.js?v=hl6';
+import {clamp, rand, settleField,addFieldBag,resolveSpecialFieldEvent,nfBoarSpawn,nfBoarContact,nfBoarRescuePending} from './engine.js?v=hl7';
+import {hazardPhase,fieldTilePath,hearthCoverStop} from './field_rules_v011a.js?v=hl7';
+import {fieldEnemySpawnCandidates} from './field_world_v011b1.js?v=hl7';
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 export const FORK_FLAME={range:2.7,halfAngle:35*Math.PI/180,damage:2};
 export function inForkFlameCone(origin,facing,point,level=1){

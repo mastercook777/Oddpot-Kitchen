@@ -1,21 +1,23 @@
 import {makeIngredientArt,ART20_INGREDIENT_IDS} from './ingredient_art_art20.js?v=cb3-art20';
 import {makeLD02Weather} from './three_ld02_weather.js?v=cb3-ld02d';
-import {createFieldEnemyModel} from './three_y3_enemy_models.js?v=art23-hl6';
-import {makeHearthCover} from './three_hearth_cover.js?v=hl6';
-import {makeTrailLandmark,makeLandmarkReaction} from './three_art28_landmarks.js?v=hl6';
+import {createFieldEnemyModel} from './three_y3_enemy_models.js?v=art23-hl7';
+import {makeHearthCover} from './three_hearth_cover.js?v=hl7';
+import {makeTrailLandmark,makeLandmarkReaction} from './three_art28_landmarks.js?v=hl7';
 import {createRecovery,sharedThree,visibleHost} from './three_y6a_recovery.js?v=art21-r170';
-import {makeLandscapeY5d,landscapeSeed,makeOrganicCanopy,makeArtRock,makeArtShrub,makeNeedleCanopy,vegetationKind} from './three_y5d_landscape.js?v=hl6';
+import {makeLandscapeY5d,landscapeSeed,makeOrganicCanopy,makeArtRock,makeArtShrub,makeNeedleCanopy,vegetationKind} from './three_y5d_landscape.js?v=hl7';
 // Y3a: read-only 3D forest. No physics, inventory or combat simulation.
 import {roundedFactory} from './three_y1_models.js?v=y1';
-import {makeLivingCrew} from './three_ld01_crew.js?v=nf04d2-hl6';
-import {makeChefY2} from './three_y2b_chef.js?v=z2c12-nf04d4-hl6';
+import {makeLivingCrew} from './three_ld01_crew.js?v=nf04d2-hl7';
+import {makeChefY2} from './three_y2b_chef.js?v=z2c12-nf04d4-hl7';
 import {makeBladeTrail} from './three_y3d_trail.js?v=y5c3';
-import {createWeaponRig} from './three_y3b_weapon_pose.js?v=z2c4-nf04d4-hl6';
-import {skillMotion,applyArm,hearthFooting,hearthEncounterPose} from './three_y3d_pose.js?v=y5c3-hl6';
-import {nfBoarThrustPose,nfBoarGait} from './field_v04.js?v=hl6';
-import {hearthEnemyPose,hearthHeroMotion,pickupVisual} from './three_y3b_feedback.js?v=hl6';
-import {makeFieldFx3D,makeTelegraphLayer} from './three_y3c_fx.js?v=hl6';
-import {fieldTilePath,hazardPhase} from './field_rules_v011a.js?v=hl6';
+import {createWeaponRig} from './three_y3b_weapon_pose.js?v=z2c4-nf04d4-hl7';
+import {makeBootContact} from './three_art31_stance.js?v=art31';
+import {makeBattleFooting} from './three_art31_footing.js?v=art31';
+import {skillMotion,applyArm,hearthEncounterPose} from './three_y3d_pose.js?v=y5c3-hl7';
+import {nfBoarThrustPose,nfBoarGait} from './field_v04.js?v=hl7';
+import {hearthEnemyPose,hearthHeroMotion,pickupVisual} from './three_y3b_feedback.js?v=hl7';
+import {makeFieldFx3D,makeTelegraphLayer} from './three_y3c_fx.js?v=hl7';
+import {fieldTilePath,hazardPhase} from './field_rules_v011a.js?v=hl7';
 const ANGLE=Math.PI*55/180, SINE=Math.sin(ANGLE), COS=Math.cos(ANGLE);
 export const FOREST_ZONES=Object.freeze({herb_path:'meadow',glow_mushroom:'glow',old_tree_edge:'roots',forest_garden:'garden',forest_secret:'glow',spore_gate:'roots',spore_roots:'roots'});
 export const SPRING_ZONES=Object.freeze({hot_spring_shallows:'spring',steam_crack:'steam',ember_edge:'ember',steam_lake:'oasis',spring_market:'spring',ember_gate:'ember',ember_side:'ember'});
@@ -72,6 +74,36 @@ export function makeHeroOcclusion(T,scene,root){
  }
  return {group,ghost,sync,dispose(){scene.remove(group);proxies.clear();ghost.dispose();}};
 }
+export function makeFieldChefMotion(T,hero,weaponRig){
+ const updateFooting=makeBattleFooting(hero.rig.legs);
+ const hipTurn=new T.Quaternion(),upAxis=new T.Vector3(0,1,0);
+ return (f,t,reduced=false)=>{
+  const facing=y3Facing(f.facing);
+  const aim=f.weapon?.type==='GRILL'&&f.skillFx>0&&f.skillOrigin?.type==='GRILL'?{x:f.skillOrigin.dx,y:f.skillOrigin.dy}:f.attackFx?.ttl>0&&Number.isFinite(f.attackFx.dx)?{x:f.attackFx.dx,y:f.attackFx.dy}:f.facing;
+  const skill=skillMotion(f);
+  let bearing=Math.atan2(aim?.x||0,(aim?.y||0)/SINE);
+  if(f.hearthStep&&f.attackFx?.ttl>0&&!skill){
+   const u=Math.max(0,1-f.attackFx.ttl/((f.attackFx.duration||.33)*.42));
+   const turn=Math.atan2(f.facing.x,f.facing.y/SINE)-bearing;
+   bearing+=Math.atan2(Math.sin(turn),Math.cos(turn))*u*u*(3-2*u);
+  }
+  // Animations use the presentation clock for blinking and the distance
+  // clock for the run. Only one leg solve survives on the field chef.
+  hero.root.scale.setScalar(f.hearthStep?.82:.72);
+  hero.update(t,{facing,moving:!!f.moving,working:false,carrying:false,calm:reduced,field:f,
+   emotion:f.hearthStep&&f.moving?'focus':undefined});
+  const gait=f.hearthStep?updateFooting(f,bearing,SINE,t,reduced):null;
+  hero.root.rotation.y=gait?.root??bearing;
+  if(skill?.type==='WOK'&&!reduced)hero.root.rotation.y+=skill.spin;
+  // Finish the waist reaction before checking the weapon against the floor.
+  const reaction=gait&&!reduced?hearthHeroMotion(f,bearing):null;
+  weaponRig.update(f,gait?.time??t,t,reduced,gait,reaction);
+  // Rotate the entire solved upper rig as a unit to preserve both grips.
+  if(gait)hero.rig.body.quaternion.premultiply(hipTurn.setFromAxisAngle(upAxis,gait.torso));
+  return {skill,gait};
+ };
+}
+
 function createForest(T){
  const renderer=new T.WebGLRenderer({antialias:true,alpha:false,stencil:true,powerPreference:'high-performance'}),element=renderer.domElement;
  Object.assign(element.style,{position:'absolute',inset:'0',width:'100%',height:'100%',zIndex:'0',pointerEvents:'none'});
@@ -101,10 +133,12 @@ function createForest(T){
  const isSpring=()=>Object.values(SPRING_ZONES).includes(style);
  const pickupGeo=new T.RingGeometry(.80,1,40);pickupGeo.rotateX(-Math.PI/2);const pickupInner=new T.RingGeometry(.94,1,40);pickupInner.rotateX(-Math.PI/2);
  const actors=group(scene),hero=makeChefY2(T,rounded,true);actors.add(hero.root);hero.root.scale.setScalar(.72);
+ const bootContact=makeBootContact(T,actors,hero);
  const companion=makeLivingCrew(T,rounded,'raccoon');actors.add(companion.root);companion.root.scale.setScalar(.67);companion.root.visible=false;
  const rescuedBoar=makeLivingCrew(T,rounded,'boar');actors.add(rescuedBoar.root);rescuedBoar.root.scale.setScalar(.67);rescuedBoar.root.visible=false;
  const matePan=group(companion.rig.grips[1]);box(matePan,material('#76543b'),0,-.075,0,.055,.15,.055);const panHead=cyl(matePan,material('#626b64',.4,.5),0,-.21,0,.14,.14,.045);panHead.rotation.x=Math.PI/2;matePan.visible=false;
  const mateFork=group(rescuedBoar.root);box(mateFork,material('#76543b'),0,0,.40,.054,.054,1.28);box(mateFork,material('#626b64',.4,.5),0,0,1.035,.16,.047,.07);for(const x of [-.060,.060]){box(mateFork,material('#626b64',.4,.5),x,0,1.17,.031,.038,.30);box(mateFork,material('#c6c9b8',.4,.6),x,0,1.34,.023,.027,.07);}mateFork.visible=false;
+
  const weaponRig=createWeaponRig(T,hero,rounded),heroOcclusion=makeHeroOcclusion(T,scene,hero.root),combatFx=makeFieldFx3D(T,scene,SINE),telegraphs=makeTelegraphLayer(T,scene,SINE),bladeTrail=makeBladeTrail(T,scene);
  let meadowCanopies=[],meadowLeaf=[],shrubGeo=null,needleGeo=null;const rockStone=new T.MeshStandardMaterial({color:'#99988a',vertexColors:true,roughness:.96}),rockShade=new T.MeshStandardMaterial({color:'#778273',vertexColors:true,roughness:.96});
  function tree(parent,o,i){const p=group(parent);place(p,o.x+.5,o.y+.5);
@@ -231,7 +265,7 @@ function createForest(T){
  }
  function enemy(e){return createFieldEnemyModel(T,actors,e,{group,ball,cyl,box,branch},{basalt,basaltLight,red,ember,sulfur,ink,purple,cream,barkLight,gold,bark,stone2,moss,copper,green,blue});}
  function sync(pool,items,build,fn){const live=new Set();for(const v of items){const k=v.key??v.id;live.add(k);let p=pool.get(k);if(!p){p=build(v);pool.set(k,p);}p.visible=true;fn(p,v);}for(const [k,p] of pool)if(!live.has(k))p.visible=false;}
- const ambientDummy=new T.Object3D(),hipTurn=new T.Quaternion(),upAxis=new T.Vector3(0,1,0);let lastW=0,lastH=0;
+ const ambientDummy=new T.Object3D(),poseChef=makeFieldChefMotion(T,hero,weaponRig);let lastW=0,lastH=0;
  return {element,projectGround(x,y){
   if(profileId!=='c'||!projectionFrame)return {x,y};
   const v=projectionFrame;projected.set(x,0,y/SINE).project(camera);
@@ -298,32 +332,8 @@ function createForest(T){
    }
   }
   place(hero.root,f.pos.x,f.pos.y);
-  const facing=y3Facing(f.facing);
-  const aim=f.weapon?.type==='GRILL'&&f.skillFx>0&&f.skillOrigin?.type==='GRILL'?{x:f.skillOrigin.dx,y:f.skillOrigin.dy}:f.attackFx?.ttl>0&&Number.isFinite(f.attackFx.dx)?{x:f.attackFx.dx,y:f.attackFx.dy}:f.facing;
-  const skill=skillMotion(f);
-  let bearing=Math.atan2(aim?.x||0,(aim?.y||0)/SINE);
-  if(f.hearthStep&&f.attackFx?.ttl>0&&!skill){
-   const u=Math.max(0,1-f.attackFx.ttl/((f.attackFx.duration||.33)*.42));
-   const turn=Math.atan2(f.facing.x,f.facing.y/SINE)-bearing;
-   bearing+=Math.atan2(Math.sin(turn),Math.cos(turn))*u*u*(3-2*u);
-  }
-  const gait=f.hearthStep?hearthFooting(f,bearing,SINE):null;
-  const gaitTime=gait?.walking?gait.time:t;
-  hero.root.scale.setScalar(gait?.82:.72);
-  hero.update(gaitTime,{facing,moving:!!f.moving,working:false,carrying:false,calm:reduced,field:f});
-  hero.root.rotation.y=gait?.root??bearing;
-  if(skill?.type==='WOK'&&!reduced)hero.root.rotation.y+=skill.spin;
-  if(gait)for(const [j,leg] of hero.rig.legs.entries()){
-   const foot=gait.feet[j];leg.position.y=foot.height;leg.position.z=foot.z;leg.rotation.x=foot.pitch;
-  }
-  weaponRig.update(f,gaitTime,t,reduced,gait);
-  if(f.hearthStep&&!reduced){
-   const motion=hearthHeroMotion(f,bearing);
-   hero.rig.body.rotation.x+=motion.lean;hero.rig.body.rotation.z+=motion.roll;
-   hero.rig.head.rotation.x+=motion.nod;
-  }
-  // Rotate the entire solved upper rig as a unit to preserve both grips.
-  if(gait)hero.rig.body.quaternion.premultiply(hipTurn.setFromAxisAngle(upAxis,gait.torso));
+  const {skill,gait}=poseChef(f,t,reduced);
+  bootContact(gait);
   heroOcclusion.sync();element.dataset.heroOcclusion='depth-stencil';const nativeBlade=bladeTrail.draw(f,weaponRig);
   if(ambient){const dummy=ambientDummy;for(let i=0;i<32;i++){dummy.position.set(random(i*31)*f.worldW+Math.sin(t*.5+i)*.13,.22+random(i*23)*1.9+Math.sin(t*.7+i)*.08,(random(i*53)*f.worldH)/SINE+Math.cos(t*.4+i)*.14);dummy.updateMatrix();ambient.setMatrixAt(i,dummy.matrix);}ambient.instanceMatrix.needsUpdate=true;}
   const fork=weaponRig.forkWorld(),fluidFx=combatFx.draw(f,t,nativeBlade,fork,camera);element.dataset.fireVolume=String(fluidFx.volume);element.dataset.forkAxis=fork?fork.axis.toArray().join(','):'';element.dataset.forkTip=fork?fork.tip.toArray().join(','):'';element.dataset.forkAxial=fork?.locked?'1':'0';element.dataset.fluidCount=String(fluidFx.count);element.dataset.fluidKinds=fluidFx.kinds;element.dataset.forkPhase=fork?.phase||'idle';element.dataset.skillKind=skill?.type||'';const gripError=weaponRig.forkGripError();element.dataset.forkGripError=gripError==null?'':String(gripError);element.dataset.telegraphCount=String(telegraphs.draw(f,t));renderer.render(scene,camera);element.dataset.fieldDrawCalls=String(renderer.info.render.calls);element.dataset.fieldTriangles=String(renderer.info.render.triangles);document.documentElement.dataset.oddpotForest3d='active';

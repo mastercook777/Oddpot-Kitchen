@@ -1,12 +1,12 @@
-import {startPledgeShift,streetRecommendation,streetWelcome,streetStove,settlePledge} from './street_pledges.js?v=hl6';
-import {ldWeatherId,ldWeatherActive,ldWeatherStock,ldWeatherNodes,ldWeatherFit} from './restaurant_scene_v075.js?v=y4d-ld02-nf08-hl6';
+import {startPledgeShift,streetRecommendation,streetWelcome,streetStove,settlePledge} from './street_pledges.js?v=hl7';
+import {ldWeatherId,ldWeatherActive,ldWeatherStock,ldWeatherNodes,ldWeatherFit} from './restaurant_scene_v075.js?v=y4d-ld02-nf08-hl7';
 import {identify,evaluateCBDeck,compileCBDeck} from './cb_build_rules.js?v=ld04bc';
 import {cb3SafeBoundary} from './cb3_migration_a1.js?v=cb3a1';
 import {createCB3Staging,cb3MigrationCurrent,discardCB3Migration} from './cb3_formal_data.js?v=cb3a2';
 export {cb3MigrationCurrent,discardCB3Migration};
 import {cb3MigrationPlan} from './cb3_migration_a1.js?v=cb3a1';
 import {resolveCBFormula,cbFormulaIngredientsAllowed} from './cooking_formulas_p1.js?v=cb2p1';
-import {judgeCooking} from './cooking_quality_r1.js?v=hl6';
+import {judgeCooking} from './cooking_quality_r1.js?v=hl7';
 import {fieldHarvestTargetSuffix} from './field_target_v012f.js?v=0.13.0-alpha.9';
 import {craftedPrice} from './recipe_value_v013j.js';
 import {makeSpecialEncounterPlan,previewSpecialEncounter,SPECIAL_ENCOUNTER_KINDS} from './field_encounters_v011c.js?v=art16';
@@ -16,7 +16,7 @@ import {GRILL_LANES,grillPreview,evaluatePlacedGrill} from './grill_cooking_v014
 import {RECIPE_PROFILES} from './recipe_profiles_v063.js?v=0.13.0-alpha.9';
 import {generateBiomeMap,getFieldBiome} from './field_biomes_v081.js?v=0.13.0-alpha.9';
 import {makeFieldEncounterPlan,insertPlannedFieldEncounter} from './field_encounter_plan_v011b.js?v=art16';
-import {expandFieldMap} from './field_world_v011b1.js?v=hl6';
+import {expandFieldMap} from './field_world_v011b1.js?v=hl7';
 import {newServiceHero,heroZone} from './walkable_restaurant_v07.js?v=y4d-ld02';
 import {CAMPAIGNS,CREW_GROWTH,CREW_XP_THRESHOLDS,ensureManagement,selectedCampaign,chooseCampaign,crewWage,ensureStaffProgress,setCrewDuty,crewPromotion,applyCrewPromotion,payroll,settleCrewExperience} from './restaurant_management_v012c.js?v=ld01';
 export {CAMPAIGNS,CREW_GROWTH,CREW_XP_THRESHOLDS,ensureManagement,selectedCampaign,chooseCampaign,crewWage,setCrewDuty,crewPromotion};

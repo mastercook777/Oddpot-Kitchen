@@ -1,8 +1,8 @@
 // Y6: species-specific silhouettes, anatomy and state-driven gestures.
 // All geometry is shared by guest instances where possible; no simulation writes.
-import {makeFootwork,makeExpression,profile} from './three_character_form.js?v=art30';
+import {makeFootwork,makeExpression,profile} from './three_character_form.js?v=art31';
 import {guestLife} from './three_y6_life.js?v=y6';
-import {solveArm} from './three_y3d_pose.js?v=y5c3-hl6';
+import {solveArm} from './three_y3d_pose.js?v=y5c3-hl7';
 
 // Triggered by service timestamps, never by the wall clock. A seated guest
 // greets the host with the free hand, then settles back into the meal.

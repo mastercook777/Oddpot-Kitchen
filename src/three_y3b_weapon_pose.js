@@ -1,6 +1,7 @@
 // Y3b: grip-bound cookware, driven exclusively by existing attack timelines.
-import {meleePose,potIdlePose,otherToolPose,forkTwoHandPose,skillMotion,gaitPose,applyArm} from './three_y3d_pose.js?v=y5c3-hl6';
-import {makeFootwork} from './three_character_form.js?v=hl6';
+import {meleePose,potIdlePose,otherToolPose,forkTwoHandPose,skillMotion,gaitPose,applyArm} from './three_y3d_pose.js?v=y5c3-hl7';
+import {makeBattleStance,battleGrip,blendReady,battleBody} from './three_art31_stance.js?v=art31';
+import {makeFootwork} from './three_character_form.js?v=hl7';
 const clamp=x=>Math.min(1,Math.max(0,x));
 // Deliberate windup, contact and recovery: contact is immediate in the existing sim.
 export function weaponPose(f){
@@ -56,7 +57,7 @@ export function createWeaponRig(T,hero,rounded){
  const handle=mesh(potBody,new T.TorusGeometry(.23,.025,8,24,Math.PI),wood,0,.15,0);handle.rotation.z=0;
  // Fork is parented to the torso, not to either hand; both hands grasp its
  // fixed shaft at local y=0 and -.30. Positive y is the rear counterweight.
- const fork=group(body);fork.visible=false;
+ const fork=group(body);fork.name='battle-fork';fork.visible=false;
  cylinder(fork,wood,0,-.21,0,.036,.038,.92);
  cylinder(fork,copper,0,.225,0,.047,.042,.075);
  for(const y of [0,-.30]){cylinder(fork,wood,0,y,0,.046,.046,.105);for(let j=0;j<3;j++)cylinder(fork,copper,0,y+(j-1)*.036,0,.047,.047,.012);}
@@ -86,11 +87,12 @@ export function createWeaponRig(T,hero,rounded){
  for(const y of [-.02,.095,.21]){const rim=mesh(basket2,new T.TorusGeometry(.258,.023,8,36),copper,0,y,0);rim.rotation.x=Math.PI/2;}
  for(let j=0;j<4;j++){const a=j*Math.PI/2;const strap=box(basket2,edge,Math.cos(a)*.257,.10,Math.sin(a)*.257,.055,.22,.025);strap.rotation.y=Math.PI/2-a;}box(basket2,copper,0,.255,0,.16,.045,.075);
  for(const gs of Object.values(mastery))for(const g of gs)g.visible=false;
+ const stance=makeBattleStance();
  const feet=makeFootwork(hero.root,hero.rig.legs,{clearance:.072});
  const up=new T.Vector3(0,1,0),pelvis=new T.Quaternion();
  const palm=new T.Vector3(),axis=new T.Vector3(),inverse=new T.Quaternion();
  let visibleMasteryParts=0,edgeTurn,lastCut;
- return {hide(){for(const pair of Object.values(sets))for(const g of pair)g.visible=false;fork.visible=false;for(const g of [...elbows,...grips])g.rotation.set(0,0,0);visibleMasteryParts=0;},masteryParts(){return visibleMasteryParts;},update(f,t=0,clock=t,reduced=false,gait=null){const p=weaponPose(f);for(const g of [...elbows,...grips])g.rotation.set(0,0,0);for(const [k,pair] of Object.entries(sets))for(const g of pair)g.visible=k===p.type;fork.visible=p.type==='GRILL';visibleMasteryParts=0;for(const [k,gs] of Object.entries(mastery))for(const g of gs){g.visible=k===p.type&&(f.weapon?.level||1)>1;if(g.visible)g.traverse(o=>{if(o.isMesh)visibleMasteryParts++;});}
+ return {hide(){for(const pair of Object.values(sets))for(const g of pair)g.visible=false;fork.visible=false;for(const g of [...elbows,...grips])g.rotation.set(0,0,0);visibleMasteryParts=0;},masteryParts(){return visibleMasteryParts;},update(f,t=0,clock=t,reduced=false,gait=null,reaction=null){const p=weaponPose(f);for(const g of [...elbows,...grips])g.rotation.set(0,0,0);for(const [k,pair] of Object.entries(sets))for(const g of pair)g.visible=k===p.type;fork.visible=p.type==='GRILL';visibleMasteryParts=0;for(const [k,gs] of Object.entries(mastery))for(const g of gs){g.visible=k===p.type&&(f.weapon?.level||1)>1;if(g.visible)g.traverse(o=>{if(o.isMesh)visibleMasteryParts++;});}
   // Pose indices are anatomical left/right; negative-X arm is right.
   if(reduced&&!f.moving)t=0;
   const active=f.attackFx?.ttl>0&&!skillMotion(f);
@@ -100,8 +102,33 @@ export function createWeaponRig(T,hero,rounded){
   const strength=reduced?0:cast*cast;
   const reach=phase<.33?Math.sin(phase/.33*Math.PI*.5)**2:
     Math.cos((phase-.33)/.67*Math.PI*.5)**2;
+  const s=gait?.battle?stance(f,gait,clock,reduced,skillMotion(f),active,phase,hero.root.rotation.y):null;
+  const grip=s?battleGrip(s):null;
+  // Reach from the shoulder blades for the two-handed holds. The grip pair
+  // and the rigid tool share one frame and stay in front of the tunic.
+  const forward=s?(p.type==='GRILL'?.13:p.type==='STEAM'?.098:0):0;
+  for(const arm of hero.rig.arms)arm.position.z=forward;
+  if(s){
+   s.reaction=reaction;
+   body.position.set(0,0,0);
+   body.rotation.set(0,0,0);
+   hero.rig.head.rotation.set(0,0,reduced?0:.17*clamp((f.hurtFx||0)*3));
+  }
   if(p.type==='WOK'){
    const m=meleePose(f,t),side=f.attackFx?.reverse?-1:1;
+   if(s){
+    blendReady(s,m,grip,['hand','direction','shield']);
+    if(m.guard)m.shield=[.438,.59,.2];
+    if(active&&f.attackFx.reverse&&!m.guard){
+     m.shield[1]-=.037*cast;
+     m.shield[0]+=.019*cast;
+    }
+    if(active&&!f.attackFx.reverse){
+     const away=Math.sin(Math.PI*clamp((phase-.5)/.46))*s.r;
+     m.hand[0]-=.062*away;
+     m.hand[1]+=.065*away;
+    }
+   }
    const drive=Math.sin(phase*Math.PI*2)*strength;
    const wind=reduced||active||m.guard?0:clamp(f.hearthStep?.wind||0);
    body.rotation.x=m.lean+.10*strength-.045*wind+
@@ -110,17 +137,19 @@ export function createWeaponRig(T,hero,rounded){
    body.rotation.z-=.095*side*drive;
    body.position.y-=.041*strength+.019*wind;
    if(hero.rig.head){
-    hero.rig.head.rotation.y-=m.yaw*.58;
+    if(!s)hero.rig.head.rotation.y-=m.yaw*.58;
     hero.rig.head.rotation.x+=.063*drive;
    }
+   if(s)battleBody(hero.rig,s,false);
    const hand=applyArm(T,hero.rig,0,m.hand,[-1,-.2,-.3],m.direction).hand;
    if(f.hearthStep){
     // When the torso drops, the old low recovery would put the edge under
     // the floor. Lift the wrist in the vertical plane of the existing cut.
     const q=body.quaternion;
     const y=palm.set(...hand).applyQuaternion(q).y+body.position.y;
-    const min=(.17-y)/.74;
-    axis.set(...m.direction).applyQuaternion(q);
+    // Include the flared corners, also during the non-unit cross-fade.
+    const min=((s?.211:.17)-y)/.74;
+    axis.set(...m.direction).normalize().applyQuaternion(q);
     if(axis.y<min){
      const factor=Math.sqrt((1-min*min)/Math.max(1e-9,1-axis.y*axis.y));
      axis.set(axis.x*factor,min,axis.z*factor).applyQuaternion(inverse.copy(q).invert());
@@ -130,7 +159,7 @@ export function createWeaponRig(T,hero,rounded){
    applyArm(T,hero.rig,1,m.shield,[1,-.2,-.3]);
    // Roll the blade while chambering. A first swing has no prior wind-up,
    // so guide the edge into position while preserving the live tip path.
-   const rest=f.hearthStep?-1.07:.12;
+   const rest=s?-.39+.22*s.r:f.hearthStep?-1.07:.12;
    const edge=active?(f.attackFx.reverse?-.42:.42):m.yaw>0?-.42:.42;
    const aligned=active?Math.min(1,(1-m.p)*3):wind;
    const roll=rest+(edge-rest)*aligned;
@@ -139,21 +168,32 @@ export function createWeaponRig(T,hero,rounded){
     edgeTurn+(roll-edgeTurn)*(1-Math.exp(-dt*46));
    lastCut=clock;
    spatula.rotation.set(0,edgeTurn,0);
-   shield.rotation.set(m.guard?-.19:f.hearthStep?-1.30:-.46,m.guard?-.36:.25,m.guard?-.10:.30);
+   if(s)shield.rotation.set(m.guard?-.15:grip.tilt,.44,grip.roll);
+   else shield.rotation.set(m.guard?-.19:f.hearthStep?-1.30:-.46,m.guard?-.36:.25,m.guard?-.10:.30);
   }
   else if(p.type==='POT'){
    // The ladle casts forward. The counterweight comes up against the hip
    // without switching to an unrelated set of Euler angles on release.
    const m=potIdlePose(f,t),g=gaitPose(f,t);
+   m.pot[0]+=.04;m.pot[1]+=.069;
+   if(s){
+    m.pot[0]=Math.max(.505,m.pot[0]);
+    m.pot[1]=Math.max(.646,m.pot[1]);
+    blendReady(s,m,grip,['hand','direction','pot']);
+   }
    const mix=(a,b)=>a.map((v,i)=>v+(b[i]-v)*reach);
    applyArm(T,hero.rig,0,mix(m.hand,[-.208,.727,.251]),[-1,-.2,-.25],
     mix(m.direction,[.22,.06,.98]));
-   m.pot[0]+=.04;m.pot[1]+=.069;
-   applyArm(T,hero.rig,1,mix(m.pot,[.486,.642,.116]),[1,-.2,-.3]);
+   applyArm(T,hero.rig,1,mix(m.pot,s?[.501,.655,.106]:[.486,.642,.116]),[1,-.2,-.3]);
    ladle.rotation.set(0,0,0);pot.rotation.set(0,0,0);
    body.rotation.x=g.lean+.12*strength;
    body.rotation.y=g.yaw-.29*reach;
    body.position.y-=.024*strength;
+   if(s){
+    battleBody(hero.rig,s,false);
+    pot.rotation.x=-body.rotation.x*.88+.14*s.arm;
+    pot.rotation.z=-body.rotation.z*.8+.045;
+   }
   }
   else if(p.type==='GRILL'){
    // Ease the last wrist rotation after the axial recovery. Neither the
@@ -165,28 +205,34 @@ export function createWeaponRig(T,hero,rounded){
     const ttl=tail*duration;
     sample={moving:f.moving,weapon:f.weapon,attackFx:{...f.attackFx,ttl}};
    }
-   const m=forkTwoHandPose(sample,t);forkPose=m;
+   const m=forkTwoHandPose(sample,t,grip);forkPose=m;
+   if(s){m.right[2]+=forward;m.left[2]+=forward;}
    // Carry the shaft across the shoulder, already half turned. As the tip
    // levels for the thrust the existing locked axis takes over completely.
    const carry=clamp(m.direction[1]/.46);
    body.rotation.x=m.lean;
-   body.rotation.y=m.yaw-.61*carry;
-   if(hero.rig.head)hero.rig.head.rotation.y-=body.rotation.y*.76;
+   body.rotation.y=s?m.yaw:m.yaw-.61*carry;
+   if(!s&&hero.rig.head)hero.rig.head.rotation.y-=body.rotation.y*.76;
    if(m.axialLocked){body.rotation.z=0;body.position.y=0;}
+   if(s)battleBody(hero.rig,s,m.axialLocked);
    applyArm(T,hero.rig,0,m.right,[-1,-.5,-.2],m.direction);applyArm(T,hero.rig,1,m.left,[1,-.5,-.2],m.direction);
    fork.position.set(...m.right);fork.quaternion.setFromUnitVectors(new T.Vector3(0,-1,0),new T.Vector3(...m.direction));
   }else if(p.type==='STEAM'){
    const m=otherToolPose(f,t);
-   const h=m.right[1]+.067+.113*reach,z=.212+.018*reach;
+   const h=s?grip.height+.048*reach+Math.min(.051,Math.max(0,m.right[1]-.532)):m.right[1]+.067+.113*reach;
+   const z=s?forward+grip.z+.033*reach:.212+.018*reach;
    body.rotation.x=m.lean-.074*strength;
    body.rotation.y=m.yaw;
    // A single rigid basket: both palms meet the near arc of the same rim.
    applyArm(T,hero.rig,0,[-.156,h,z],[-1,-.3,-.2]);
    applyArm(T,hero.rig,1,[.156,h,z],[1,-.3,-.2]);
-   basket.position.set(.156,-.052,.205);
-   basket.rotation.set(0,0,0);
+   if(s)battleBody(hero.rig,s,false);
+   basket.position.set(.156,s?-.092:-.052,s?.244:.205);
+   // Level the stack around its two-hand support as the chef leans into a run.
+   basket.rotation.set(s?-.85*body.rotation.x:0,0,0);
   }
-  if(gait){
+  if(s?.lag)body.quaternion.premultiply(pelvis.setFromAxisAngle(up,s.lag));
+  if(gait&&!gait.battle){
    const targetYaw=hero.root.rotation.y;
    const floor=feet(clock,{targetYaw,moving:gait.walking,calm:reduced||f.skillFx>0},gait);
    // Do not rotate the aim line with the hips. Preserve both grips and

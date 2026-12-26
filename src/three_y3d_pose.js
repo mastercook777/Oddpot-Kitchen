@@ -150,16 +150,17 @@ export function potIdlePose(f,t=0){const g=gaitPose(f,t),m=skillMotion(f);let ha
 // Horizontal lance frame. All three strike stages share the SAME orientation.
 // The legal interval is the intersection of both shoulder reach spheres along
 // the shaft, so the drive cannot turn into a downward arc via IK correction.
-export function forkAxialFrame(){
- const direction=unit([.89,0,.456]),center=[0,.64,.11],offset=mul(direction,.15),max=.15+Math.hypot(.125,.015)-.006;
+export function forkAxialFrame(braced=false){
+ // The leading grip must stay inside shoulder reach throughout extension.
+ const direction=unit(braced?[.966,0,.26]:[.89,0,.456]),center=[0,.64,braced?.148:.11],offset=mul(direction,.15),max=.15+Math.hypot(.125,.015)-.006;
  let lo=-Infinity,hi=Infinity;
  for(let j=0;j<2;j++){const shoulder=[j?.265:-.265,.685,0],v=sub(add(center,mul(offset,j?1:-1)),shoulder),along=dot(v,direction),perp=dot(v,v)-along*along,h=Math.sqrt(Math.max(0,max*max-perp));lo=Math.max(lo,-along-h);hi=Math.min(hi,-along+h);}
  return {direction,center,lo,hi,yaw:-Math.atan2(direction[0],direction[2])};
 }
-export function forkTwoHandPose(f,t=0){
+export function forkTwoHandPose(f,t=0,readyPose=null){
  const g=gaitPose(f,t),m=skillMotion(f),fx=f.attackFx;
- const p=fx?.forkThrust&&fx.ttl>0?clamp(1-fx.ttl/(fx.duration||.30)):null,frame=forkAxialFrame();
- const idle={center:[0,.625+g.rightY*.35,.175+g.rightZ*.18],dir:unit([.87,.46,.18]),lean:g.lean,yaw:g.yaw*.45};
+ const p=fx?.forkThrust&&fx.ttl>0?clamp(1-fx.ttl/(fx.duration||.30)):null,frame=forkAxialFrame(!!readyPose);
+ const idle=readyPose||{center:[0,.625+g.rightY*.35,.175+g.rightZ*.18],dir:unit([.87,.46,.18]),lean:g.lean,yaw:g.yaw*.45};
  const axial=x=>({center:add(frame.center,mul(frame.direction,clamp(x,frame.lo,frame.hi))),dir:frame.direction,lean:0,yaw:frame.yaw});
  const back=frame.lo+.009,front=frame.hi-.009,ready=(back+front)*.5;
  const blend=(a,b,u)=>({center:lerp(a.center,b.center,u),dir:unit(lerp(a.dir,b.dir,u)),lean:a.lean+(b.lean-a.lean)*u,yaw:a.yaw+(b.yaw-a.yaw)*u});

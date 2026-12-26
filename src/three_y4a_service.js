@@ -1,5 +1,5 @@
 // Y4a: presentation only. Real actor and order flags remain authoritative.
-import {applyArm} from './three_y3d_pose.js?v=ld01a2-hl6';
+import {applyArm} from './three_y3d_pose.js?v=ld01a2-hl7';
 export function dinerAction(a,layout,service){
  if(a.plate)return {mode:'carry'};
  if((!service||a.kind==='boarResident'||a.kind==='appraiser')&&a.activity&&!a.walk){
@@ -18,12 +18,15 @@ export function dishStyle(recipe){
  const ids=recipe?.ids||[],method=recipe?.method;
  return {kind:method==='stew'?'soup':method==='grill'?'skewer':method==='steam'?'steam':'stir',protein:ids.includes('beef')?'beef':ids.includes('chicken')?'chicken':'veg',greens:ids.some(x=>['cabbage','garlic','sky_moss'].includes(x)),spicy:ids.includes('chili')};
 }
+// Chest-level carry keeps the highest soup and the chef's chin apart.
+const chefTrayScale=1.02;
+const trayReach=serve=>.245+.006*serve;
 export function servicePose(action,t,moving=false){
  const speed=action.type==='POT'?3.3:action.type==='GRILL'?3.8:action.type==='STEAM'?2.1:5.2,s=Math.sin(t*speed),c=Math.cos(t*speed),bob=moving?Math.sin(t*10)*.006:0;
  if(action.mode==='carry'&&action.liftPlate){
   const reach=action.serve||0;
-  const z=.234+.019*reach,y=.655+bob-.058*reach;
-  return {right:[-.21,y,z],left:[.21,y,z],tray:[0,y+.105,z+.244+.037*reach],lean:.038+.15*reach};
+  const z=.198+.017*reach,y=.527+bob-.021*reach;
+  return {right:[-.163,y,z],left:[.163,y,z],tray:[0,y+.125,z+trayReach(reach)],lean:-.027+.086*reach};
  }
  if(action.mode==='carry')return {right:[-.21,.599+bob,.20],left:[.21,.599+bob,.20],tray:[0,.693+bob,.377],lean:.025};
  if(action.mode!=='cook')return null;
@@ -132,14 +135,14 @@ export function createServiceRig(T,model,rounded){
   const beat=phase*speed;
   body.rotation.x=pose.lean+(calm||carrying?0:.026*Math.cos(beat-.65));
   body.rotation.z=calm||carrying?0:.025*Math.sin(beat);
-  head.rotation.x=carrying?.06+(action.serve||0)*.15:.17;
+  head.rotation.x=action.liftPlate?-.115:carrying?.06+(action.serve||0)*.15:.17;
   if(!calm&&!carrying)head.rotation.y+=.1*Math.sin(beat+.27);
   const right=handTarget(0,pose.right),pole=[-1,-.3,0];
   const a=applyArm(T,model.rig,0,right,pole,pose.direction||null).hand;
   const b=applyArm(T,model.rig,1,handTarget(1,pose.left),[1,-.3,0]).hand;
   finish(action,t,calm,id);
   if(carrying){
-   const size=action.liftPlate?1.19:ldProfile?
+   const size=action.liftPlate?chefTrayScale:ldProfile?
     Math.max(.68,Math.min(1,ldProfile.shoulder/.23)):1;
    tray.scale.setScalar(size);
    tray.quaternion.copy(body.quaternion).invert();
@@ -148,7 +151,7 @@ export function createServiceRig(T,model,rounded){
    const palm=ldProfile?ldProfile.paw*1.09:(model.rig.palmHeight??.095);
    const rise=Math.min(.081*size,palm);
    for(const hand of grips)hand.scale.y=rise/palm;
-   support.set(0,.056*size+rise,action.liftPlate?.244+.037*(action.serve||0):.177*size);
+   support.set(0,.056*size+rise,action.liftPlate?trayReach(action.serve||0):.177*size);
    support.applyQuaternion(tray.quaternion);
    tray.position.set((a[0]+b[0])*.5,(a[1]+b[1])*.5,(a[2]+b[2])*.5).add(support);
    return;

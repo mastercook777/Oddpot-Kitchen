@@ -1,4 +1,4 @@
-import {carving,workshopRandom} from './three_artisan.js?v=hl6';
+import {carving,workshopRandom} from './three_artisan.js?v=hl7';
 
 // World-aligned, shadow-receiving ground pigment. All marks are formed once,
 // in the segment's own coordinates. No marks add collision or obscure a pickup.

@@ -1,4 +1,4 @@
-import {makeBodyTurn,makeFootwork,profile,makeExpression,chefEmotion} from './three_character_form.js?v=art30';
+import {makeBodyTurn,makeFootwork,profile,makeExpression,chefEmotion} from './three_character_form.js?v=art31';
 
 // Only rigid pieces sharing a joint are painted into the same vertex buffer.
 // Eyes, eyelights, cap, fabric ties and all six arm pivots remain independent.
@@ -39,15 +39,17 @@ export function makeHearthChef(T,rounded){
  function joint(parent,x=0,y=0,z=0){
   const j=new T.Group();j.position.set(x,y,z);parent.add(j);joints.push(j);return j;
  }
- const body=joint(root),head=joint(body,0,.96,0),arms=[],elbows=[],grips=[],legs=[];
+ const body=joint(root),head=joint(body,0,1.012,.021),arms=[],elbows=[],grips=[],legs=[];
+ // Keep the shoulder and shoe frames, but give the face more of the silhouette.
+ head.scale.set(1.168,1.155,1.094);
  const paint=(color,extra)=>new T.MeshStandardMaterial({color,roughness:.82,...extra});
- const cloth=paint('#fffdf9',{vertexColors:true}),skin=paint('#f7bb8d'),cheek=paint('#e58457');
- const almond=paint('#ffe6ba'),cream=paint('#fff3d6'),oat=paint('#e2c197'),hair=paint('#693729');
- const dark=paint('#42251f'),ink=paint('#301e1d'),umber=paint('#8e4b2f'),boot=paint('#6d3f2d');
+ const cloth=paint('#fffaf3',{vertexColors:true}),skin=paint('#ffc590'),cheek=paint('#eb8859');
+ const almond=paint('#ffe6ba'),cream=paint('#fff3d6'),oat=paint('#e2c197'),hair=paint('#743a27');
+ const dark=paint('#42251f'),ink=paint('#301e1d'),umber=paint('#8e4b2f'),boot=paint('#7c4531');
  const nut=paint('#915231'),honey=paint('#f5af45'),copper=paint('#bc632e');
- const blue=paint('#477da0'),navy=paint('#28455f'),tomato=paint('#e25431'),chili=paint('#a93428');
+ const blue=paint('#407da1'),navy=paint('#254761'),tomato=paint('#ec5430'),chili=paint('#a92d21');
  const soft=paint('#ffffff',{vertexColors:true});
- const sphere=new T.SphereGeometry(1,16,10),small=new T.SphereGeometry(1,12,8);
+ const sphere=new T.SphereGeometry(1,16,10),small=new T.SphereGeometry(1,10,7);
  function add(parent,g,mat,x=0,y=0,z=0,name=''){
   const m=new T.Mesh(g,mat);
   m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;m.name=name;parent.add(m);
@@ -84,7 +86,7 @@ export function makeHearthChef(T,rounded){
   const [y0,w0,d0]=cheeks[i-1],[y1,w1,d1]=cheeks[i],u=(y-y0)/(y1-y0);
   return .073+(d0+(d1-d0)*u)*Math.sqrt(1-(x/(w0+(w1-w0)*u))**2);
  }
- const skinTone=color('#ffbe8b');
+ const skinTone=color('#ffca9a');
  const face=form(head,soft,cheeks,(p,c,j,a)=>{
   const edge=Math.max(0,Math.abs(p.x)-.18)*3+.30*(1-Math.cos(a));
   c.copy(skinTone).lerp(toasted,Math.min(.82,edge+Math.max(0,p.y-.035)*4+Math.max(0,-p.y-.14)*3));
@@ -98,58 +100,63 @@ export function makeHearthChef(T,rounded){
  function lock(parent,x,y,z,w,h,d,tilt,tip){
   const curl=form(parent,hair,[[-1,0],[-.72,.56],[-.27,.93],[.18,1],[.65,.81],[1,0]],(p,c,j,a)=>{
    p.x+=tip*p.y*p.y;
-   c.lerp(golden,.18*Math.max(0,Math.cos(a*2-.3+p.y))**4).lerp(shade,.35*Math.max(0,-p.y));
+   const sheen=Math.max(0,Math.cos(a*2-.3+p.y))**4;
+   c.lerp(golden,.23*sheen).lerp(shade,.38*Math.max(0,-p.y));
+   c.multiplyScalar(.93+.19*p.y+.31*sheen);
   },14);
   curl.position.set(x,y,z);curl.scale.set(w,h,d);curl.rotation.z=tilt;
  }
  for(let i=-2;i<=2;i++){
   const a=i*.455;
-  lock(head,.24*Math.sin(a),-.043+.016*Math.abs(i),-.226*Math.cos(a)-.014,.086,.128,.066,-.19+.066*i,.19);
+  lock(head,.244*Math.sin(a),-.033+.016*Math.abs(i),-.230*Math.cos(a)-.014,.087,.136,.073,-.15+.051*i,.29);
  }
  const eyes=[];
  for(const side of [-1,1]){
   bulb(head,skin,side*.285,-.046,.022,.076,.084,.062);
+  lock(head,side*.263,.104,-.001,.071,.150,.108,-side*.25,-side*.13);
   bulb(head,cheek,side*.301,-.038,.072,.039,.049,.015);
-  lock(head,side*.233,.12,.116,.089,.169,.105,-side*.18,-side*.35);
-  const x=side*.100,y=.012,z=skinZ(x,y);
-  const eye=bulb(head,ink,x,y,z+.003,.029,.036,.015,'chef-eye');
+  lock(head,side*.232,.116,.113,.089,.163,.107,-side*.18,-side*.34);
+  const x=side*.103,y=.004,z=skinZ(x,y);
+  const eye=bulb(head,ink,x,y,z+.003,.028,.0405,.016,'chef-eye');
   eye.rotation.y=side*.31;
-  const glint=bulb(head,cream,x-.008,y+.014,z+.018+side*.003,.007,.009,.004,'chef-eye-glint');
+  const glint=bulb(head,cream,x-.008,y+.016,z+.019+side*.003,.0075,.010,.004,'chef-eye-glint');
   eyes.push({eye,glint,k:side});
   const b=bulb(head,cheek,side*.16,-.057,skinZ(.16,-.057)+.001,.043,.016,.006);
   b.rotation.order='YXZ';b.rotation.y=side*.55;b.rotation.x=.11;
   eyes.at(-1).blush=b;
  }
- bulb(head,skin,0,-.04,.318,.036,.032,.031);
+ bulb(head,skin,0,-.043,.318,.038,.033,.034);
  const smile=add(head,new T.BufferGeometry(),ink,0,0,0,'chef-smile');
  const expression=makeExpression(T,root,eyes,{
   mesh:smile,width:.051,y:-.107,z:(x,y)=>skinZ(x,y)+.005
  },true);
  expression();
- lock(head,-.153,.162,.227,.081,.114,.087,-.56,.33);
- lock(head,-.047,.154,.259,.105,.099,.079,.30,.41);
- lock(head,.091,.164,.248,.115,.107,.08,.53,.19);
+ lock(head,-.155,.172,.224,.077,.103,.089,-.65,.33);
+ lock(head,-.047,.154,.259,.100,.094,.071,.19,.48);
+ lock(head,.102,.160,.244,.108,.101,.082,.43,.40);
 
  // Asymmetric soft cap. The knot is gathered beside the badge, with one
  // continuous rolled linen band below the fluted crown.
- const cap=joint(head,-.015,.219,-.005);cap.rotation.z=-.084;
- form(cap,cloth,[[.045,0],[.049,.315,.282],[.078,.369,.321],[.135,.413,.356],[.227,.423,.373],[.31,.39,.352],[.38,.303,.296],[.439,.17,.181],[.46,0]],(p,c,j,a)=>{
+ const cap=joint(head,-.006,.218,-.022);cap.rotation.z=-.084;
+ cap.scale.set(.967,.812,.926);
+ form(cap,cloth,[[.063,0],[.077,.315,.282],[.113,.37,.33],[.17,.41,.361],[.226,.427,.372],[.31,.398,.353],[.38,.318,.302],[.439,.191,.17],[.46,0]],(p,c,j,a)=>{
   const fold=Math.pow((1+Math.sin(8*a+p.y*4))*.5,3),depth=Math.sin(Math.PI*j/8);
-  p.x=p.x*(1-.064*fold*depth)-.034-.095*p.y;
-  p.z=p.z*(1-.079*fold*depth)-.025;
-  p.y-=.017*fold*depth;
-  c.lerp(oat.color,.44*fold*depth+.29*Math.max(0,1-4*p.y));
+  p.x=p.x*(1-.068*fold*depth)-.018-.107*p.y;
+  p.z=p.z*(1-.076*fold*depth)-.028-.214*(p.y-.078);
+  p.y+=.039*Math.cos(a)*depth-.027*fold*depth;
+  c.lerp(oat.color,.68*fold*depth+.43*Math.max(0,1-4*p.y));
  },48,'chef-soft-cap-crown');
- form(cap,cloth,[[-.026,0],[-.022,.277,.273],[-.009,.314,.303],[.018,.331,.316],[.056,.331,.315],[.092,.318,.294],[.098,.301,.285],[.10,0]],(p,c,j,a)=>{
-  p.y-=.014*Math.sin(a*2+.2);
+ form(cap,cloth,[[-.034,0],[-.03,.286,.273],[-.012,.317,.308],[.018,.335,.323],[.071,.335,.321],[.112,.327,.307],[.121,.302,.289],[.124,0]],(p,c,j,a)=>{
+  p.y-=.021*Math.sin(a*2+.2);
+  p.z+=.016;
   c.lerp(oat.color,[1,.8,.49,.10,.02,.32,.46,.5][j]);
  },36,'chef-soft-cap-brim');
  const knot=bulb(cap,cream,.295,.031,.12,.146,.134,.147);
  knot.rotation.z=.22;
  const pleat=bulb(cap,cream,.282,.082,.147,.139,.094,.143);
  pleat.rotation.z=.42;
- const badge=joint(cap,.105,.045,.304);
- badge.rotation.y=.32;
+ const badge=joint(cap,.101,.065,.337);badge.scale.set(1,1.23,1.04);
+ badge.rotation.y=.32;badge.rotation.x=.15;
  bulb(badge,nut,0,0,0,.088,.089,.028);
  bulb(badge,copper,0,0,.013,.083,.084,.026);
  bulb(badge,honey,0,0,.029,.065,.065,.021);
@@ -158,40 +165,49 @@ export function makeHearthChef(T,rounded){
  // Cut the apron and waist ties on the same rings as the coat. A single
  // fabric shell prevents the old blue torso from poking through the bib.
  const coat=[
-  [.259,0],[.265,.277,.255],[.275,.296,.262],[.306,.296,.264],[.368,.281,.274],
-  [.412,.278,.276],[.426,.28,.276],[.487,.287,.28],[.541,.287,.27],
-  [.627,.258,.247],[.69,.225,.214],[.725,.21,.204],[.773,.168,.15],[.778,0]
+  [.328,0],[.334,.244,.212],[.341,.255,.222],[.355,.258,.224],[.394,.246,.220],
+  [.446,.229,.209],[.466,.227,.206],[.513,.233,.210],[.548,.235,.208],
+  [.609,.227,.199],[.677,.219,.183],[.723,.211,.173],[.774,.172,.153],[.789,0]
  ];
+ const seamAngles=[0,.083,.090,.339,.551,.735,.809,.823];
  form(body,cloth,coat,(p,c,j,a)=>{
   const front=Math.cos(a),pleat=Math.cos(9*a);
-  if(j<5){
-   p.z+=.008*pleat;
-   c.lerp(oat.color,.17*(1-pleat)+(j<2?.38:0));
+  if(j<6){
+   // The top of the apron is gathered, but the open hem has room for a high knee.
+   p.y-=.012*Math.abs(front);
+   p.z+=.009*pleat;
+   c.lerp(oat.color,.148*(1-pleat)+(j<=1?.65:j===2?.39:j===4?.20:0));
   }else{
-   const bib=front>.62&&Math.abs(p.x)<.179&&p.y<.72;
-   if(bib)c.lerp(oat.color,.23*Math.max(0,pleat));
-   else c.copy(blue.color).lerp(navy.color,.25-.22*Math.sin(a*4+p.y*2));
+   // Pin the adjacent samples to the placket and bib edge for clean seams.
+   const edge=Math.round(Math.min(a,Math.PI*2-a)*24/Math.PI);
+   if(edge<seamAngles.length&&p.y<.72){
+    const theta=seamAngles[edge];
+    p.x=Math.sign(p.x)*coat[j][1]*Math.sin(theta);
+    p.z=coat[j][2]*Math.cos(theta);
+   }
+   if(edge>=2&&edge<=6&&p.y<.72)c.lerp(oat.color,.23*Math.max(0,pleat));
+   else c.copy(blue.color).lerp(navy.color,.23-.17*Math.sin(a*4+p.y*2));
   }
  },48);
- form(body,cloth,[[.373,.274,.258],[.38,.295,.284],[.405,.296,.288],[.435,.293,.28],[.449,.268,.249]],(p,c,j,a)=>{
-  p.y-=.012*Math.cos(a-.40);
+ form(body,cloth,[[.414,.219,.190],[.42,.245,.225],[.447,.246,.226],[.475,.24,.217],[.486,.225,.197]],(p,c,j,a)=>{
+  p.y-=.010*Math.cos(a-.40);
   c.lerp(oat.color,[1,.75,.10,.05,.55][j]);
  },32,'chef-apron-waist');
- const bow=joint(body,-.153,.396,.253);bow.rotation.y=-.56;
+ const bow=joint(body,-.148,.442,.186);bow.rotation.y=-.56;
  bulb(bow,cream,0,0,.017,.037,.038,.027);
  for(const k of [-1,1]){
-  const tab=bulb(bow,almond,.036*k,-.059,.021,.025,.081,.024);tab.rotation.z=k*.4;
+  const tab=bulb(bow,almond,.031*k,-.052,.021,.019,.066,.017);tab.rotation.z=k*.32;
  }
- for(const y of [.592,.503]){
-  const z=y>.56?.244:.266;
-  bulb(body,copper,-.108,y,z,.03,.03,.014);
-  bulb(body,honey,-.108,y,z+.011,.025,.025,.01);
+ for(const y of [.603,.522]){
+  const z=y>.56?.182:.194;
+  bulb(body,copper,-.102,y,z,.028,.028,.012);
+  bulb(body,honey,-.102,y,z+.008,.024,.024,.012);
  }
  // Diagonal cross-body leather sash, tapering over the shoulder.
  const strapPath=new T.CatmullRomCurve3([
-  [.276,.425,.126],[.193,.465,.223],[.111,.535,.266],[.013,.607,.272],
-  [-.108,.686,.215],[-.168,.739,.145],[-.172,.783,.015],[-.162,.741,-.14],
-  [-.087,.657,-.235],[.024,.565,-.28],[.155,.48,-.247],[.276,.414,-.134]
+  [.245,.439,-.057],[.249,.44,.036],[.226,.454,.100],[.172,.489,.166],[.102,.553,.20],[.013,.614,.211],
+  [-.108,.686,.171],[-.168,.739,.125],[-.172,.783,.015],[-.162,.741,-.115],
+  [-.087,.657,-.191],[.024,.565,-.219],[.155,.48,-.174],[.241,.43,-.121]
  ].map(p=>new T.Vector3(...p)));
  const strip=[],strips=[],stripColors=[];
  for(let j=0;j<=40;j++){
@@ -214,11 +230,16 @@ export function makeHearthChef(T,rounded){
  strap.setIndex(strips);strap.computeVertexNormals();
  const hide=cloth.clone();hide.side=T.DoubleSide;
  add(body,strap,hide,0,0,0,'chef-curved-satchel-strap');
- form(body,cloth,[[.67,0],[.686,.18,.229],[.724,.226,.254],[.773,.246,.23],[.816,.205,.21],[.822,0]],
-  (p,c,j,a)=>{p.y-=.019*Math.cos(2*a);c.copy(tomato.color).lerp(chili.color,j<2?.6:.12);},
+ const buckle=joint(body,.172,.49,.173);
+ buckle.rotation.order='YXZ';buckle.rotation.y=.683;buckle.rotation.z=-.635;
+ block(buckle,boot,0,0,0,.060,.081,.024);
+ block(buckle,honey,0,0,.014,.045,.07,.014);
+ block(buckle,nut,0,0,.024,.018,.046,.010);
+ form(body,cloth,[[.67,0],[.689,.183,.192],[.717,.224,.215],[.761,.247,.227],[.819,.22,.219],[.853,0]],
+  (p,c,j,a)=>{p.y-=.017*Math.cos(2*a);c.copy(tomato.color).lerp(chili.color,j<2?.66:j===2?.37:.05);},
   28,'chef-scarf-collar');
- form(body,cloth,[[.56,0,0,.01,.295],[.577,.037,.017,.01,.294],[.659,.151,.046,0,.251],[.736,.204,.047,0,.197],[.769,.177,.04,0,.186],[.778,0,0,0,.173]],
-  (p,c,j,a)=>{p.y+=.025*Math.abs(Math.sin(a));p.z-=p.x*p.x*.62;c.copy(tomato.color).lerp(chili.color,j<2?.38:.12);},
+ form(body,cloth,[[.592,0,0,.01,.231],[.606,.033,.021,.01,.231],[.667,.143,.049,0,.215],[.734,.204,.046,0,.201],[.754,.157,.037,0,.187],[.769,0,0,0,.176]],
+  (p,c,j,a)=>{p.y+=.043*Math.abs(Math.sin(a));p.z-=p.x*p.x*.74;c.copy(tomato.color).lerp(chili.color,(j<2?.22:.05)+.21*Math.max(0,Math.sin(a*5)));},
   24,'chef-scarf-bib');
  const scarf=joint(body,.161,.73,-.146);
  bulb(scarf,tomato,.01,0,-.034,.068,.055,.06);
@@ -233,8 +254,8 @@ export function makeHearthChef(T,rounded){
 
  // Position the pouch aft of the grip. The back skillet carries a stamped
  // spiral motif and two cast rivets, legible during the normal northward run.
- const pouch=joint(body,.292,.385,-.143);
- pouch.rotation.z=-.14;pouch.rotation.y=.44;
+ const pouch=joint(body,.241,.418,-.143);
+ pouch.rotation.z=-.14;pouch.rotation.y=.44;pouch.scale.set(.89,.93,.84);
  block(pouch,boot,0,0,0,.224,.224,.197);
  block(pouch,nut,0,.055,.092,.226,.113,.05);
  block(pouch,umber,.081,.055,.007,.066,.142,.18);
@@ -242,8 +263,8 @@ export function makeHearthChef(T,rounded){
  block(pouch,boot,.04,.01,.135,.032,.039,.012);
  bulb(pouch,paint('#6da147'),.015,.145,-.011,.043,.091,.027).rotation.z=.64;
  bulb(pouch,paint('#e66b38'),.052,.136,.043,.043,.064,.046);
- const kit=joint(body,-.052,.524,-.301);kit.rotation.z=-.878;
- block(kit,boot,0,.322,-.028,.078,.323,.069);
+ const kit=joint(body,-.04,.528,-.223);kit.rotation.z=-.878;kit.scale.set(.842,.842,.97);
+ block(kit,boot,0,.327,-.028,.078,.294,.069);
  block(kit,honey,0,.231,-.026,.095,.086,.074);
  const pan=form(kit,copper,[[-.019,0],[-.015,.238],[0,.25],[.046,.235],[.077,.215],[.085,.192],[.085,0]],(p,c,j)=>c.lerp(shade,j===5?.48:.12),30);
  pan.rotation.x=-Math.PI/2;
@@ -257,31 +278,42 @@ export function makeHearthChef(T,rounded){
  for(const k of [-1,1]){
   const leg=joint(root,k*.125,.36,0);legs.push(leg);
   leg.knee=joint(leg,0,-.17,0);
-  bulb(leg.knee,navy,0,.058,0,.109,.161,.107);
-  form(leg,boot,[[-.297,.093],[-.217,.103],[-.173,.111],[-.154,.112],[-.15,.095]],
+  bulb(leg.knee,navy,0,.058,0,.088,.161,.083);
+  form(leg,boot,[[-.297,.082],[-.217,.092],[-.173,.097],[-.145,.101],[-.144,.087]],
    (p,c,j)=>{if(j===2)c.copy(umber.color).multiplyScalar(1.6);},16);
-  const shoe=bulb(leg,boot,0,-.265,.045,.125,.09,.17);
+  // The underlying ellipsoid remains the foot-contact surface. Paint a sole,
+  // welt and lighter toe directly on its rings, without changing the stride.
+  const shoe=bulb(leg,boot,0,-.265,.045,.123,.09,.17);
   shoe.geometry=shoe.geometry.clone();
   const color=[],p=shoe.geometry.attributes.position;
   for(let i=0;i<p.count;i++){
-   const v=p.getY(i),s=v<-.39?.47:v<0?.82:1;
-   color.push(s,s,s);
+   const v=p.getY(i),toe=Math.max(0,p.getZ(i)),shine=Math.max(0,v);
+   const s=v<-.57?.40:v<-.30?2.03:v<0?.68:.90+toe*.53+shine*.21;
+   color.push(s,s*(v<-.3?1.19:1),s*(v<-.3?1.22:1));
   }
   shoe.geometry.setAttribute('color',new T.Float32BufferAttribute(color,3));
-  block(leg,honey,0,-.191,.098,.063,.031,.026);
+  block(leg,honey,0,-.164,.097,.055,.026,.019);
   const arm=joint(body,k*.265,.685,0);arms.push(arm);
-  bulb(arm,blue,0,-.058,0,.113,.135,.116);
+  // A full puff at the shoulder, gathered before the elbow, keeps the arm
+  // continuous with the narrower tunic even in a wide chopping pose.
+  form(arm,blue,[[-.164,0],[-.154,.082],[-.127,.092],[-.104,.105],
+   [-.048,.108],[.012,.103],[.057,.075],[.078,0]],(p,c,j,a)=>{
+   p.x-=k*.015;
+   const fold=Math.max(0,Math.cos(a*7+.22))**3;
+   p.z*=1-.062*fold;
+   c.multiplyScalar((j<3?.72:1)-.18*fold);
+  },18);
   const elbow=joint(arm,0,-.15,0);elbows.push(elbow);
-  bulb(elbow,blue,0,-.015,0,.097,.083,.094);
-  form(elbow,cream,[[-.112,0],[-.096,.091],[-.082,.101],[-.038,.105],[-.024,.096],[-.024,.07]],
+  bulb(elbow,blue,0,-.015,0,.086,.085,.088);
+  form(elbow,cream,[[-.107,0],[-.097,.081],[-.081,.090],[-.047,.096],[-.031,.092],[-.03,.07]],
    (p,c,j)=>c.lerp(oat.color,j<2?.6:.18),18);
   const wrist=joint(elbow,0,-.125,.015);grips.push(wrist);
   bulb(wrist,skin,0,-.016,0,.079,.084,.075);
   bulb(wrist,skin,-k*.044,.005,.05,.039,.047,.038);
  }
- // Bake the fixed badge and bow with their parents, leaving room for both
+ // Bake the fixed badge, bow and buckle with their parents, leaving room for both
  // knee pivots without increasing the number of draws.
- for(const rigid of [badge,bow]){
+ for(const rigid of [badge,bow,buckle]){
   const parent=rigid.parent;
   for(const part of [...rigid.children])parent.attach(part);
   parent.remove(rigid);
@@ -293,6 +325,8 @@ export function makeHearthChef(T,rounded){
   const moving=!!s.moving,working=s.working&&!s.carrying;
   const floor=s.hearth&&s.id!=null?stepFeet(t,s):null;
   if(!floor)root.rotation.y=turn(t,s);
+  // The chef tucks back to counterbalance a loaded tray.
+  head.position.set(0,s.carrying?1.025:1.012,s.carrying?-.052:.021);
   const phase=floor?.phase??11*t,walk=floor?.weight??(moving?1:0);
   const step=Math.sin(phase)*walk,weight=Math.cos(phase)*walk;
   const idle=!moving&&!working&&!s.carrying&&!s.calm;
@@ -334,5 +368,5 @@ export function makeHearthChef(T,rounded){
    elbows[i].rotation.set(-(.13+.24*pace)*wave*(1+.63*swing),0,0);grips[i].rotation.set(0,0,0);
   }
  }
- return {root,rig:{body,head,arms,elbows,grips,legs,palmHeight:.068},update};
+ return {root,rig:{body,head,arms,elbows,grips,legs,scarf,pouch,ribbons,kit,cap,palmHeight:.068},update};
 }

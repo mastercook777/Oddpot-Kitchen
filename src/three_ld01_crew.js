@@ -1,7 +1,7 @@
 // Living Days: species-specific bodies built on the existing service rig contract.
 // No gameplay state is changed here. Coordinates retain the original hand targets.
-import {bakeJoint} from './three_hearth_chef.js?v=art30';
-import {makeBodyTurn,makeFootwork,profile,makeExpression,chefEmotion} from './three_character_form.js?v=art30';
+import {bakeJoint} from './three_hearth_chef.js?v=art31';
+import {makeBodyTurn,makeFootwork,profile,makeExpression,chefEmotion} from './three_character_form.js?v=art31';
 export const LD_CREW_SPECIES=Object.freeze({helper:'raccoon',waiter:'rabbit',helper2:'boar'});
 export function ldCrewSpecies(state,kind){if(!state?.cb3Trial||state.activeWorld==='cloud'||!LD_CREW_SPECIES[kind])return null;const id=state.crew?.[kind]?.ldId;return ['raccoon','rabbit','boar','otter','mushroom','owl','red_panda','dwarf','deer'].includes(id)?id:LD_CREW_SPECIES[kind];}
 // Shoulder, torso, pelvis, head and limb proportions are species-specific,

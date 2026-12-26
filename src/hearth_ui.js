@@ -1,4 +1,4 @@
-import {HARVEST_SECONDS} from './field_v04.js?v=hl6';
+import {HARVEST_SECONDS} from './field_v04.js?v=hl7';
 // Artwork at the edge of the playfield. All controls still go through app's real buttons.
 export function hearthPhase(phase){
  const dusk=phase==='prep',night=['service','report','upgrade'].includes(phase);
