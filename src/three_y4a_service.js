@@ -1,5 +1,5 @@
 // Y4a: presentation only. Real actor and order flags remain authoritative.
-import {applyArm} from './three_y3d_pose.js?v=ld01a2-hl7';
+import {applyArm} from './three_y3d_pose.js?v=ld01a2-hl8';
 export function dinerAction(a,layout,service){
  if(a.plate)return {mode:'carry'};
  if((!service||a.kind==='boarResident'||a.kind==='appraiser')&&a.activity&&!a.walk){

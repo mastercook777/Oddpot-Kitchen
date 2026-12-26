@@ -3,7 +3,7 @@ import {makeSkillFluidLayer} from './three_y5c2_fluid_fx.js?v=y5c2';
 // Native 3D effects derived only from authoritative simulation state.
 const clamp=x=>Math.max(0,Math.min(1,x));
 import {meleeProfile,meleeWindupProgress} from './field_combat_feedback_v084.js?v=0.8.4';
-import {hazardPhase,hearthCoverStop,hearthMeleePivot} from './field_rules_v011a.js?v=hl7';
+import {hazardPhase,hearthCoverStop,hearthMeleePivot} from './field_rules_v011a.js?v=hl8';
 const polar=(p,r,a)=>({x:p.x+r*Math.cos(a),y:p.y+r*Math.sin(a)});
 const direction=(a,b)=>Math.atan2(b.y-a.y,b.x-a.x);
 const valid=p=>Number.isFinite(p?.x)&&Number.isFinite(p?.y);

@@ -13,7 +13,8 @@ test('production uses same architecture and bundle online and offline',()=>{
  assert.match(html,/formal_ui_v2\.css/);
  assert.match(build,/formal_ui_v2\.css/);assert.match(build,/formal_ui_v2\.js/);
  assert.match(app,/function harvestResult/);assert.match(app,/function ui2MenuPanel/);assert.match(app,/function ui2PrepPanel/);
- assert.match(app,/discardFieldStack\(game,ui2DiscardId\)/);
+ // The confirmation must request the selected slot, including a partial last stack.
+ assert.match(app,/discardFieldStack\(game,ui2DiscardId,true\)/);
 });
 
 test('UI2 morning room migrates existing market before the first render saves it',()=>{

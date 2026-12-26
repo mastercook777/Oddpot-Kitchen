@@ -1,7 +1,7 @@
 // Y3b: grip-bound cookware, driven exclusively by existing attack timelines.
-import {meleePose,potIdlePose,otherToolPose,forkTwoHandPose,skillMotion,gaitPose,applyArm} from './three_y3d_pose.js?v=y5c3-hl7';
+import {meleePose,potIdlePose,otherToolPose,forkTwoHandPose,skillMotion,gaitPose,applyArm} from './three_y3d_pose.js?v=y5c3-hl8';
 import {makeBattleStance,battleGrip,blendReady,battleBody} from './three_art31_stance.js?v=art31';
-import {makeFootwork} from './three_character_form.js?v=hl7';
+import {makeFootwork} from './three_character_form.js?v=hl8';
 const clamp=x=>Math.min(1,Math.max(0,x));
 // Deliberate windup, contact and recovery: contact is immediate in the existing sim.
 export function weaponPose(f){

@@ -1,4 +1,4 @@
-import {ldFxRain,ldFxLeaf,ldFxRandom,ldFxSplash,ldFxRipple} from './restaurant_scene_v075.js?v=y4d-ld02d-hl7';
+import {ldFxRain,ldFxLeaf,ldFxRandom,ldFxSplash,ldFxRipple} from './restaurant_scene_v075.js?v=y4d-ld02d-hl8';
 /** Native world-space weather, bounded reusable line buffer + instanced leaves. */
 export function makeLD02Weather(T,scene){
  const count=360,per=26,positions=new Float32Array(count*per*3),colors=new Float32Array(count*per*4);

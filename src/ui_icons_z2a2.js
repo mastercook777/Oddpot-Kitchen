@@ -37,13 +37,53 @@ export const Z2A2_ICONS=Object.freeze({
 export function z2a2LineIcon(name){const paths=Z2A2_ICONS[name];if(!paths)return '';
  return '<svg class="z2a2-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#e8c783" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+paths.map(d=>'<path d="'+d+'"/>').join('')+'</svg>';
 }
+// ART32. One shared texture for the shell, live DOM and Canvas. Leave the
+// vector fallback in place until the same-origin WebP has decoded successfully.
+const pantryArt = Object.freeze({
+ market:0, ledger:1, bento:2, route:3, home:4, coin:5, star:6, rep:7, bag:8, gear:9,
+ wok:10, pot:11, grill:12, steam:13, plate:14, carry:14, cook:15, menu:16, cutlery:17,
+ wait:18, energy:19, heart:20, sun:21, moon:22, shield:23, compass:24, letter:25,
+ wheat:26, sign:27, cookbook:28, queue:29, soothe:30, bell:31, tools:32, rain:33,
+ wind:34, sunset:35, forest:36, sprout:37, meat:38, hammer:39, pumpkin:40
+});
+const pantryBackup={market:'bag',sun:'star',compass:'target',letter:'ledger',wheat:'star',sign:'next',
+ cookbook:'ledger',bell:'plate',tools:'cutlery',rain:'moon',wind:'route',sunset:'star',
+ forest:'route',sprout:'star',meat:'plate',hammer:'gear',pumpkin:'bag'};
+let pantryImage;
+if(typeof Image!=='undefined'&&typeof document!=='undefined'){
+ const atlas=new Image();
+ atlas.onload=()=>{
+   if(atlas.naturalWidth!==768||atlas.naturalHeight!==576)return;
+   const root=document.documentElement;
+   root.style.setProperty('--pantry-art','url("'+atlas.src+'")');
+   root.dataset.pantry='ready';
+   pantryImage=atlas;
+ };
+ atlas.src=new URL('../assets/ui/art32-pantry.webp',import.meta.url).href;
+}
+function pantryPosition(name){
+ const id=pantryArt[name];
+ return Number.isInteger(id)?' style="--pantry-pos:'+((id%8)*100/7)+'% '+Math.floor(id/8)*20+'%"':'';
+}
+// The final row is rendered from the six chapter-one dinner models. Only
+// regulars the player has met use the named story portrait in the journal.
+const pantryGuests=['gardener','adventurer','family','regular','critic','stargazer'];
+export function pantryGuestIcon(segment){
+ const col=pantryGuests.indexOf(segment)+1;
+ if(!pantryImage||!col)return '';
+ return '<span class="pantry-bust" aria-hidden="true"><i style="--pantry-pos:'+(col*100/7)+'% 100%"></i></span>';
+}
 export function z2a2Icon(name,cls=''){
- const layers=z2a3Layers(name,cls);if(!layers)return '';
- return '<svg class="z2a2-icon z2a3-art '+cls+'" data-game-icon="'+name+'" data-icon-art="hearthcraft" viewBox="0 0 24 24" aria-hidden="true" focusable="false" stroke-linecap="round" stroke-linejoin="round">'+layers.map(([d,f,s,w])=>'<path d="'+d+'" fill="'+f+'" stroke="'+s+'" stroke-width="'+w+'"/>').join('')+'</svg>';
+ const layers=z2a3Layers(pantryBackup[name]||name,cls);if(!layers)return '';
+ return '<svg class="z2a2-icon z2a3-art '+cls+'" data-game-icon="'+name+'" data-icon-art="hearthcraft"'+pantryPosition(name)+' viewBox="0 0 24 24" aria-hidden="true" focusable="false" stroke-linecap="round" stroke-linejoin="round">'+layers.map(([d,f,s,w])=>'<path d="'+d+'" fill="'+f+'" stroke="'+s+'" stroke-width="'+w+'"/>').join('')+'</svg>';
 }
 const z2a2PathCache=new Map();
 export function z2a2DrawIcon(c,name,x,y,size,color){
- const layers=z2a3Layers(name);if(!layers||typeof Path2D==='undefined')return false;
+ const cell=pantryArt[name];
+ if(pantryImage&&Number.isInteger(cell)&&document.documentElement.hasAttribute('data-hearth')&&typeof c.drawImage==='function'){
+  c.drawImage(pantryImage,cell%8*96,Math.floor(cell/8)*96,96,96,x-size/2,y-size/2,size,size);return true;
+ }
+ const layers=z2a3Layers(pantryBackup[name]||name);if(!layers||typeof Path2D==='undefined')return false;
  let geom=z2a2PathCache.get(name);if(!geom){geom=layers.map(([d,f,s,w])=>[new Path2D(d),f,s,w]);z2a2PathCache.set(name,geom);}
  c.save();c.translate(x-size/2,y-size/2);c.scale(size/24,size/24);c.lineCap='round';c.lineJoin='round';
  for(const [p,f,s,w] of geom){if(f!=='none'){c.fillStyle=f;c.fill(p);}if(s!=='none'&&w>0){c.strokeStyle=s;c.lineWidth=w;c.stroke(p);}}

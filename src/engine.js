@@ -1,12 +1,12 @@
-import {startPledgeShift,streetRecommendation,streetWelcome,streetStove,settlePledge} from './street_pledges.js?v=hl7';
-import {ldWeatherId,ldWeatherActive,ldWeatherStock,ldWeatherNodes,ldWeatherFit} from './restaurant_scene_v075.js?v=y4d-ld02-nf08-hl7';
+import {startPledgeShift,streetRecommendation,streetWelcome,streetStove,settlePledge} from './street_pledges.js?v=hl8';
+import {ldWeatherId,ldWeatherActive,ldWeatherStock,ldWeatherNodes,ldWeatherFit} from './restaurant_scene_v075.js?v=y4d-ld02-nf08-hl8';
 import {identify,evaluateCBDeck,compileCBDeck} from './cb_build_rules.js?v=ld04bc';
 import {cb3SafeBoundary} from './cb3_migration_a1.js?v=cb3a1';
 import {createCB3Staging,cb3MigrationCurrent,discardCB3Migration} from './cb3_formal_data.js?v=cb3a2';
 export {cb3MigrationCurrent,discardCB3Migration};
 import {cb3MigrationPlan} from './cb3_migration_a1.js?v=cb3a1';
 import {resolveCBFormula,cbFormulaIngredientsAllowed} from './cooking_formulas_p1.js?v=cb2p1';
-import {judgeCooking} from './cooking_quality_r1.js?v=hl7';
+import {judgeCooking} from './cooking_quality_r1.js?v=hl8';
 import {fieldHarvestTargetSuffix} from './field_target_v012f.js?v=0.13.0-alpha.9';
 import {craftedPrice} from './recipe_value_v013j.js';
 import {makeSpecialEncounterPlan,previewSpecialEncounter,SPECIAL_ENCOUNTER_KINDS} from './field_encounters_v011c.js?v=art16';
@@ -16,7 +16,7 @@ import {GRILL_LANES,grillPreview,evaluatePlacedGrill} from './grill_cooking_v014
 import {RECIPE_PROFILES} from './recipe_profiles_v063.js?v=0.13.0-alpha.9';
 import {generateBiomeMap,getFieldBiome} from './field_biomes_v081.js?v=0.13.0-alpha.9';
 import {makeFieldEncounterPlan,insertPlannedFieldEncounter} from './field_encounter_plan_v011b.js?v=art16';
-import {expandFieldMap} from './field_world_v011b1.js?v=hl7';
+import {expandFieldMap} from './field_world_v011b1.js?v=hl8';
 import {newServiceHero,heroZone} from './walkable_restaurant_v07.js?v=y4d-ld02';
 import {CAMPAIGNS,CREW_GROWTH,CREW_XP_THRESHOLDS,ensureManagement,selectedCampaign,chooseCampaign,crewWage,ensureStaffProgress,setCrewDuty,crewPromotion,applyCrewPromotion,payroll,settleCrewExperience} from './restaurant_management_v012c.js?v=ld01';
 export {CAMPAIGNS,CREW_GROWTH,CREW_XP_THRESHOLDS,ensureManagement,selectedCampaign,chooseCampaign,crewWage,setCrewDuty,crewPromotion};
@@ -1046,11 +1046,15 @@ export function chooseFieldBranch(s,choiceId){
 export function bagCount(bag){return Object.values(bag).reduce((a,n)=>a+n,0)}
 export function collectNode(s,choice='collect'){const f=s.field;if(!f||f.finished||f.node>=f.sequence.length)return {ok:false,message:'探索已结束'};const n=f.sequence[f.node];if(choice==='skip'){f.node++;return {ok:true,message:'绕过当前节点'};}if(n.type==='danger'){const hit=rand(s.seed+s.cycle*100+s.day*10+f.node)%3===0?2:1;f.hp-=hit;if(f.hp<=0){f.finished=true;return settleField(s,'faint')} }
 const gain=addFieldBag(f,n.id,n.n);if(!gain)return {ok:false,message:'野外背包已满，先整理或撤离'};f.node++;if(f.node>=f.sequence.length)f.finished=true;return {ok:true,message:`收获 ${ING[n.id].name} ×${gain}${n.type==='danger'?' · 遭遇受伤':''}`};}
-export function discardFieldStack(s,id){
+export function discardFieldStack(s,id,exactSlot=false){
  const f=s.field;if(s.phase!=='field'||!f||f.settled||f.finished)return false;
  const parts=String(id).split('-'),ingredient=ING[id]?id:parts.slice(0,-1).join('-');
  const n=f.bag?.[ingredient]||0;if(!n)return false;
- const removing=ING[id]?n:Math.min(3,n);
+ // The confirmation names a particular visible stack, including a partial last
+ // one. Keep the old bulk API for callers that do not select a slot.
+ const removing=exactSlot?syncFieldBagStacks(f).find(x=>x.stackId===id)?.quantity:
+  ING[id]?n:Math.min(3,n);
+ if(!removing)return false;
  if(n<=removing)delete f.bag[ingredient];else f.bag[ingredient]-=removing;
  syncFieldBagStacks(f);if(f.ecologyStats)f.ecologyStats.discarded+=removing;return true;
 }

@@ -2,14 +2,14 @@ import {labFixture,labOffers,labBuy,labNextHint,labProject} from './game_ui_lab_
 import {nextPhase,enterField,settleField,fieldWeaponChoices,selectedFieldWeaponType,selectFieldWeapon,availableBento,prepareBento,fieldBagSlotsUsed,beginLiveResearch,dropLiveIngredient,performLiveAction,stepLiveResearch,finishLiveResearch,liveCookPreview,selectMenuRecipe,recipeCookware,prepDish,createService,setServicePaused,tick,currentServiceEvent,chooseServiceEvent,resumeBreak,advanceWalkableInteraction,activateWalkableSpecial,closeService,advanceDay} from './engine.js';
 import {startActionField,stepActionField,useFieldSkill,resolveFieldEvent} from './field_v04.js?v=y5c';
 import {walkServiceHero} from './walkable_restaurant_v07.js';
-import {dinerFloor,dinerGuide} from './restaurant_scene_v075.js?v=y4d-hl7';
+import {dinerFloor,dinerGuide} from './restaurant_scene_v075.js?v=y4d-hl8';
 import {LIVE_ACTIONS} from './cooking_v063.js?v=0.15.0-alpha.11';
 import {drawDiner,drawField} from './scenes_v04.js?v=z2e2';
 import {enableY2} from './three_y2_diner.js?v=z2e2';
 import {enableY3} from './three_y3_forest.js?v=z2e2';
 import {enableY4b} from './three_y4b_research.js?v=z2e2';
 import {enableZ2c3} from './three_z2c3_departure.js?v=z2e2';
-import {z2a2Icon as icon} from './ui_icons_z2a2.js?v=z2a3';
+import {z2a2Icon as icon} from './ui_icons_z2a2.js?v=art32';
 import {ingredientIconHtml} from './ingredient_icons_v011g.js';
 import {ING,RECIPES} from './data.js';
 const $=id=>document.getElementById(id),lab=$('lab'),world=$('world'),dialog=$('window'),content=$('window-content');
