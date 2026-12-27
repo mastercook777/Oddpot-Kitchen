@@ -28,12 +28,12 @@ function changeMix(event){
  if(studio)studio.applyMix();
 }
 
-export function audioSettings(){
+export function audioSettings(withVoice=true){
  if(!settingsBound&&globalThis.document){
   document.addEventListener('input',changeMix);
   settingsBound=true;
  }
- const rows=Object.entries(mixLabels).map(([key,name])=>
+ const rows=Object.entries(mixLabels).filter(([key])=>withVoice||key!=='voice').map(([key,name])=>
   `<label style="display:grid;grid-template-columns:2.4em minmax(0,1fr) 3em;gap:6px;align-items:center">
    ${name}<input type="range" min="0" max="100" value="${deviceMix[key]}" aria-label="${name}音量" data-oddpot-mix="${key}" style="width:100%;min-width:0;height:44px;margin:0;accent-color:#28705b;touch-action:pan-y"><span aria-hidden="true" style="text-align:right;font-variant-numeric:tabular-nums">${deviceMix[key]}%</span>
   </label>`).join('');

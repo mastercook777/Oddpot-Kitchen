@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const src=readFileSync(new URL('../src/story_direction.js',import.meta.url),'utf8');
 const file=new URL('../src/story_direction.js',import.meta.url);
-function harness(fail=false){
+function harness(fail=false,fixture=true){
  const played=[],fetched=[],ctx={currentTime:0,state:'running',
   decodeAudioData:async url=>({url,duration:30}),
   createBufferSource:()=>({connect(to){return to},disconnect(){},start(t,offset,duration){
@@ -14,13 +14,18 @@ function harness(fail=false){
  let page;
  const document={querySelector:()=>page?{dataset:page,querySelector:()=>null}:null};
  const fetch=async url=>{fetched.push(url);return {ok:!fail,arrayBuffer:()=>url}};
- const run=new Function('document','fetch','soundBus','syncSound',src.replace(/^import .+$/gm,'').replaceAll('export function','function').replaceAll('import.meta.url',JSON.stringify(file.href))+'\nreturn {storyFrame,lines};');
- const {storyFrame,lines}=run(document,fetch,()=>({ctx,output:{}}),()=>{});
+ const run=new Function('document','fetch','soundBus','syncSound','location','playFoley',src.replace(/^import .+$/gm,'').replaceAll('export function','function').replaceAll('import.meta.url',JSON.stringify(file.href))+'\nreturn {storyFrame,storyAction,lines,clips};');
+ const {storyFrame,storyAction,lines,clips}=run(document,fetch,()=>({ctx,output:{}}),()=>{},{search:''},()=>{});
+ // Feed the scheduling harness a mock actor. No withdrawn audio is shipped.
+ if(fixture){
+  clips.kett='test/kett-zh.mp3';
+  Object.assign(lines,{dawn:[.08,3.57],book:[3.73,4.06],smile:[7.87,3.41],give:[22.26,5.23]});
+ }
  function move(game,shot,extra={}){
   page=shot?{bookShot:shot,...extra}:null;
   storyFrame(0,game,shot?'ld-life':'');
  }
- return {move,played,fetched,lines};
+ return {move,played,fetched,lines,storyAction};
 }
 const settle=()=>new Promise(resolve=>setImmediate(resolve));
 const morning=()=>({cb3Trial:true,phase:'forecast',crew:{helper:{hired:false}}});
@@ -54,4 +59,19 @@ test('ART39 silence in live cooking, missing audio and isolated entries cannot c
  h.move({...s,phase:'service'});await settle();assert.match(h.played.at(-1).url,/supper/);
  const blocked=harness(true),before=structuredClone(s);blocked.move(s,'dawn');await settle();
  assert.deepEqual(blocked.played,[]);assert.deepEqual(s,before);
+});
+
+test('ART39A uncast speech never preloads or plays the retired voice, including short reactions',async()=>{
+ const h=harness(false,false),s=morning();
+ for(const t1 of ['new','continue'])h.storyAction({dataset:{t1}});
+ for(const shot of ['dawn','book','smile','open','mistake','invite','give']){
+  h.move(s,shot);await settle();
+ }
+ for(const [name,nfStep] of [['service',0],['departure',0],['prep',1]]){
+  h.move(s,'lesson',{nfStep,nfStory:'hearth.day1.'+name});await settle();
+ }
+ assert.ok(h.played.length>0);
+ assert.ok(h.played.every(x=>x.node.loop));
+ assert.ok(h.fetched.every(url=>url.endsWith('kitchen-alone.mp3')));
+ assert.doesNotMatch(src,/kett-zh\.mp3/);
 });

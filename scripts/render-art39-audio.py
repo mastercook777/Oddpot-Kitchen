@@ -63,7 +63,8 @@ def export(dest, name, audio, verify):
     decoded, rate = sf.read(mp3)
     if abs(len(decoded) / rate - len(audio) / RATE) > .06:
         raise ValueError('Length changed in ' + name)
-    if verify and mp3.read_bytes() != (ROOT / 'assets/audio' / mp3.name).read_bytes():
+    approved = ROOT / 'assets/audio' / mp3.name
+    if verify and mp3.read_bytes() != approved.read_bytes():
         raise ValueError(name + ' differs from the runtime file. Check source cuts and encoder version.')
     print(name, mp3.stat().st_size)
 
@@ -72,10 +73,14 @@ def main():
     from tempfile import mkdtemp
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--verify', action='store_true')
+    parser.add_argument('--archive-only-take', action='store_true',
+                        help='Also reconstruct the rejected ART39 take for local comparison only')
     args = parser.parse_args()
     wavs = {hashlib.sha256(p.read_bytes()).hexdigest(): p for p in (WORK / 'audio').glob('*.wav')}
     tracks = {}
     for key, digest in SOURCES.items():
+        if key == 'kett' and not args.archive_only_take:
+            continue
         if digest not in wavs:
             raise FileNotFoundError('Missing local WAV for ' + key)
         tracks[key], rate = sf.read(wavs[digest])
@@ -85,13 +90,17 @@ def main():
     print(dest)
     for name, key, start, end in CUES:
         export(dest, name, excerpt(tracks[key], start, end, -20, .007, .25), args.verify)
+    if not args.archive_only_take:
+        return
     voice = tracks['kett'].mean(axis=1)
     offsets, clips = {}, []
     for name, start, end, level in LINES:
         clips.append(np.zeros(round(.08 * RATE)))
         offsets[name] = [round(sum(map(len, clips)) / RATE, 3), round(end - start, 3)]
         clips.append(excerpt(voice, start, end, level))
-    export(dest, 'kett-zh', np.concatenate(clips), args.verify)
+    export(dest, 'rejected-art39', np.concatenate(clips), False)
+    if args.verify and (dest / 'rejected-art39.mp3').read_bytes() != (WORK / 'retired/kett-zh.mp3').read_bytes():
+        raise ValueError('Archived ART39 take differs')
     (dest / 'timings.json').write_text(json.dumps(offsets, indent=2), encoding='utf-8')
 
 

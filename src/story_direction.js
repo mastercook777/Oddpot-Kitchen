@@ -1,19 +1,16 @@
 // ART39. Presentation has its own clock. It never advances the simulation,
 // writes a save, or waits for a download before showing an action.
-import {wakeSound,syncSound,playFoley,soundBus} from './soundscape.js?v=art39';
+import {wakeSound,syncSound,playFoley,soundBus} from './soundscape.js?v=art39a';
 
 const clips={
  alone:new URL('../assets/audio/kitchen-alone.mp3',import.meta.url).href,
  together:new URL('../assets/audio/kitchen-together.mp3',import.meta.url).href,
  forest:new URL('../assets/audio/forest.mp3',import.meta.url).href,
  supper:new URL('../assets/audio/supper.mp3',import.meta.url).href,
- kett:new URL('../assets/audio/kett-zh.mp3',import.meta.url).href
+ // Attach only a reviewed clip and its matching cue sheet here.
+ kett:null
 };
-const lines={
- dawn:[.08,3.57],book:[3.73,4.06],smile:[7.87,3.41],open:[11.36,2.94],
- mistake:[14.38,1.86],invite:[16.32,5.86],give:[22.26,5.23],
- musing:[27.57,.9],breath:[28.55,.39],laugh:[29.02,.98]
-};
+const lines={};
 const asides={'departure:0':'musing','service:0':'breath','prep:1':'laugh'};
 const buffers=new Map();
 function bufferFor(ctx,name){
@@ -82,7 +79,7 @@ function mix(s,shot,page,blocked){
  if(key!==previousPage||s!==previousGame){
   end(speech,.025);speech=null;
   previousPage=key;previousGame=s;
-  if(page&&!page.bookNoMeet){
+  if(clips.kett&&page&&!page.bookNoMeet){
    const aside=asides[page.nfStory?.split('.').pop()+':'+page.nfStep];
    const cue=shot==='lesson'?aside:shot;
    if(Object.hasOwn(lines,cue))speech=startClip(soundBus('voice'),'kett',cue);
@@ -126,6 +123,7 @@ function camera(now,s,shot,canvas){
  }
 }
 
+export function hasStoryVoice(){return !!clips.kett}
 export function storyTouch(){
  wakeSound();
 }
@@ -135,7 +133,7 @@ export function storyAction(button){
  if(['new','continue'].includes(act)){
   loadStage();
   const bus=soundBus('voice');
-  if(bus)bufferFor(bus.ctx,'kett');
+  if(bus&&clips.kett)bufferFor(bus.ctx,'kett');
  }
  if(act==='nf-next'&&button.closest('[data-nf-revealed="0"],[data-book-shot="voice"]'))return;
  if(act.startsWith('book-')||act==='nf-next')playFoley('page');

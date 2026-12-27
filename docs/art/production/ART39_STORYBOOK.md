@@ -1,5 +1,7 @@
 # ART39 · 明早见 · 演出与声音记录
 
+**ART39A 变更**　主厨试录已被制作人否决，当前版本没有角色人声。下方试音选择、混音和原始剪辑只描述 v16 历史候选。四段配乐和操作音继续使用。详见[选角退回与试演](../../CB3_ART39_STORYBOOK.md)。
+
 2026-12-27。本机 ART38 的首日样板，沿用原私测站。以下为试用资产，尚未由制作人确认母版。未同步 GitHub 或中转 Drive。剧情和兼容性见[样板规格](../../CB3_ART39_STORYBOOK.md)。
 
 ## 表演分工
@@ -28,7 +30,7 @@
 ### 复现与补录
 
 1. 先锁台词、说话人、触发条件和前后反应。按角色保留定调句，主厨以“师傅，今天我要一个人开门了”及“明早再来，教教我”对听。用同一声线另录一遍也可能变声，听读音、语气、响度和距离。主厨试音尚未定角。Qwen3-TTS 未用于本批。
-2. `scripts/render-art39-audio.py` 按源 WAV 的 SHA256、起止秒、淡入淡出和目标响度重建。使用带 numpy、soundfile、imageio-ffmpeg 的本地 Python 执行 `python scripts/render-art39-audio.py --verify`。自动创建新目录，原件不动，解码核对长度并检查五个 MP3 是否与运行版一致。字节完全一致需匹配编码器，本次使用 FFmpeg 9.0.2。无私有原始录音仍然可构建、试玩现有游戏。
+2. `scripts/render-art39-audio.py` 按源 WAV 的 SHA256、起止秒、淡入淡出和目标响度重建。使用带 numpy、soundfile、imageio-ffmpeg 的本地 Python 执行 `python scripts/render-art39-audio.py --verify`。自动创建新目录，原件不动，解码核对长度并检查目前使用的四个音乐 MP3 是否与运行版一致。字节完全一致需匹配编码器，本次使用 FFmpeg 9.0.2。无私有原始录音仍然可构建、试玩现有游戏。
 3. 录音改动先产出候选，再将 `timings.json` 对应到 `lines`，复核有约、无约、快翻、略过与刷新，拒绝串句。游戏使用四首立体声 112 kbps 和一条单声道 80 kbps 语音合集，按编号截取。新角色单独一条，避免影响已验收角色。
 4. 先单听，后在同一画面比较静音乐、正常混音和快速操作三种情况。记录版本和取舍。新章节从已有乐器与节奏延展，分开保留候选和批准版本。声线稳定性、手机扬声器和连续长听均需另验。
 
@@ -45,7 +47,7 @@
 | assets/portraits/raccoon_listen_bust_v1.webp | 170116 | d794ebbed7dc3d5e051a3a4756fc1ed6b12d23031ddbdff17b7e1ce930be5c27 |
 | assets/portraits/raccoon_proud_bust_v1.webp | 167072 | 7ce6598fb6ba84166cef089224d68db49f457927276c03bcf8c36dfc4cc3579f |
 | assets/audio/forest.mp3 | 448774 | 5828219c1e8bb2ddfd7647378f8a8d7573cce717d93fd56834f0a2abda72401e |
-| assets/audio/kett-zh.mp3 | 300764 | 80f936da181dbd32939b221f4aba3fecd8520f768595bfd1b9c941f68e9d8b16 |
+| .playtest/art39/retired/kett-zh.mp3 | 300764 | 80f936da181dbd32939b221f4aba3fecd8520f768595bfd1b9c941f68e9d8b16 |
 | assets/audio/kitchen-alone.mp3 | 420980 | 3c220141103a9edffac06eb862385ba8fab153ef6dcd978e982c5916c7ec6db3 |
 | assets/audio/kitchen-together.mp3 | 420980 | 4fe6a3c608535c9c4fed4a5d63318171eb9f4b68823798d0052f68935b6afc81 |
 | assets/audio/supper.mp3 | 419517 | 35fa21b3f2826ac06735a57d141705341ce971d97047abd0bc00eb4162faf236 |
