@@ -1,0 +1,135 @@
+// ART39. A page is a view of the current nfStory cursor. Only the brief
+// reaction to the voice is ephemeral; the underlying story still owns saves.
+const bookFaces={
+ kett:new URL('../assets/portraits/kett_bust_neutral_v1.webp',import.meta.url).href,
+ shy:new URL('../assets/portraits/kett_shy_bust_v1.webp',import.meta.url).href,
+ wonder:new URL('../assets/portraits/kett_wonder_bust_v1.webp',import.meta.url).href,
+ read:new URL('../assets/portraits/kett_read_bust_v1.webp',import.meta.url).href,
+ listen:new URL('../assets/portraits/kett_listen_bust_v1.webp',import.meta.url).href,
+ relief:new URL('../assets/portraits/kett_relief_bust_v1.webp',import.meta.url).href,
+ raccoon:new URL('../assets/portraits/raccoon_bust_neutral_v1.webp',import.meta.url).href,
+ ear:new URL('../assets/portraits/raccoon_listen_bust_v1.webp',import.meta.url).href,
+ ask:new URL('../assets/portraits/raccoon_ask_bust_v1.webp',import.meta.url).href,
+ proud:new URL('../assets/portraits/raccoon_proud_bust_v1.webp',import.meta.url).href
+};
+const bookInterior=new URL('../assets/brand/art35-table.webp',import.meta.url).href;
+const bookShots={
+ 'hearth.day1.opening':['dawn','book','smile','open'],
+ 'hearth.day1.closing':['ink','pot'],
+ 'hearth.crew.raccoon.meet':['voice','invite','name'],
+ 'hearth.crew.raccoon':['return','question','skill','request','give','yes']
+};
+const bookLessons={
+ 'hearth.day1.departure':['整装','kett','wonder'],
+ 'hearth.day1.field':['晨露森林','listen','kett','wonder'],
+ 'hearth.day1.research':['研发','wonder','read'],
+ 'hearth.day1.menu':['菜单','relief','read'],
+ 'hearth.day1.prep':['备餐','read','shy','kett'],
+ 'hearth.day1.service':['开门迎客','shy','kett','relief'],
+ 'hearth.day1.report':['打烊','read','kett']
+};
+// Portrait, the action on this page, and a small amount of context when the
+// spoken line alone cannot carry the change of place or the passage of time.
+const bookStaging={
+ dawn:['kett','翻开手记','师傅出门调查去了。旧食谱里夹着一本薄薄的手记。'],
+ book:['read','翻到第一页','扉页的角落，沾着一小滴油。'],
+ smile:['shy','推开店门','往后翻，一页一页都是空白。'],
+ open:['relief','回到小馆','门边的公告牌上，还夹着一张字条。'],
+ ink:['read','收拾灶台'],
+ pot:['kett','等一等','主厨擦着锅沿，跟锅打商量。'],
+ voice:['listen'],
+ mistake:['shy','看向门口','门外传来一声轻笑。'],
+ turn:['ear','你在听什么？'],
+ hello:['ear','你在听什么？'],
+ hear:['ear','一起听'],
+ invite:['shy','听他回答'],
+ name:['proud','收好手记'],
+ return:['ear','早啊，阿火！'],
+ question:['kett','看他指的地方'],
+ skill:['ear','等他把话说完'],
+ request:['ask','把勺柄转向他'],
+ give:['relief','等阿火开口'],
+ yes:['proud','一起守灶']
+};
+const bookAside={
+ mistake:{speaker:'主厨',sprite:'chef',text:'……你早说啊！'},
+ turn:{speaker:'门外的声音',sprite:'raccoon',text:'老板，还没关门吧？'},
+ hello:{speaker:'门外的声音',sprite:'raccoon',text:'老板，我在这边！还没关门吧？'},
+ hear:{speaker:'门边的小家伙',sprite:'raccoon',text:'我路过好几次了。你这口锅，火小了，还会轻轻唱两声。'}
+};
+// Without a live scene, the picture book also carries the silent gestures.
+const bookStill={
+ ink:'主厨蘸了蘸墨，在第一页写下今晚的事。',
+ voice:'主厨一愣。抹布停在锅沿上。',
+ turn:'矮门上冒出两只圆耳朵。',
+ hello:'两只爪子搭在矮门上，轻轻敲了两下。',
+ hear:'小家伙竖起耳朵。主厨也侧过头，听着那口锅。',
+ name:'他跑出去两步，又折回来挥了挥爪子。',
+ return:'两声轻叩。今天，门开着。',
+ skill:'锅响了两声。他们一起抬起头，笑了。',
+ request:'阿火低下头，悄悄攥住了围裙。',
+ give:'主厨侧身让开半步，把勺柄转向阿火。',
+ yes:'阿火点点头，尾巴一下子翘了起来。',
+ end:'阿火接住勺子，站到了主厨身旁。'
+};
+let bookReaction='';
+export function bookReset(){bookReaction='';}
+
+export function bookPage(d){
+ if(!d?.story||!d.lines[d.cursor])return null;
+ const entry=d.lines[d.cursor],lesson=bookLessons[d.id];
+ if(lesson)return {shot:'lesson',line:entry,title:lesson[0],face:lesson[d.cursor+1]};
+ const shots=bookShots[d.id];
+ if(!shots)return null;
+ const noMeet=d.id==='hearth.crew.raccoon'&&d.lines.length===2;
+ const shot=noMeet?['return','give'][d.cursor]:shots[d.cursor]==='voice'&&bookReaction?bookReaction:shots[d.cursor];
+ if(!bookStaging[shot])return null;
+ const [face,action,caption]=bookStaging[shot];
+ const night=d.id==='hearth.day1.closing'||d.id==='hearth.crew.raccoon.meet';
+ const title=night?'打烊以后':d.id==='hearth.day1.opening'?'开门以前':noMeet?'清晨来客':'明早见';
+ return {shot,line:bookAside[shot]||entry,title,night,face,noMeet,caption,
+  action:noMeet?(d.cursor?'一起守灶':'把勺柄转向他'):action};
+}
+
+// A true result tells app.js to render a reaction inside this cursor.
+// A false result hands control back to the existing story transaction.
+export function bookAdvance(d,act){
+ const page=bookPage(d);
+ if(!page)return false;
+ if(page.shot==='voice'){
+  if(act==='book-turn')bookReaction='turn';
+  if(act==='book-pot')bookReaction='mistake';
+ }
+ else if(page.shot==='mistake')bookReaction='hello';
+ else if(page.shot==='hello'||page.shot==='turn')bookReaction='hear';
+ else {bookReset();return false;}
+ return true;
+}
+
+const bookEscape=value=>String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+const bookArrow='<svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true"><path d="M6 4L13 10 6 16" stroke="currentColor" stroke-width="3" fill="none" stroke-linejoin="round" stroke-linecap="round"/></svg>';
+
+export function bookMarkup(d,page,shownText,complete){
+ const {shot,line,title,face,action,caption}=page;
+ const lesson=shot==='lesson',choice=shot==='voice',ending=shot==='end';
+ const guest=line.sprite==='raccoon',kind=guest?'raccoon':'chef',side=guest?'right':'left';
+ const base=guest?'raccoon':'kett',asset=bookFaces[face]?face:base;
+ const speaker=shot==='book'?'师傅的字迹':line.speaker;
+ const fallback=asset===base?'this.hidden=true':"this.onerror=function(){this.hidden=true};this.src=this.dataset.base";
+ const art='<div class="nf-portrait book-face nf-'+side+'" data-nf-side="'+side+'" data-nf-kind="'+kind+'" data-nf-active="'+(choice?0:1)+'" aria-hidden="true">'+
+  '<img alt="" draggable="false" data-nf-portrait="'+kind+'" data-nf-asset="'+asset+'" src="'+bookFaces[asset]+'" data-base="'+bookFaces[base]+'" onerror="'+fallback+'"></div>';
+ const partner=ending?'<div class="nf-portrait book-partner" aria-hidden="true"><img alt="" draggable="false" data-nf-portrait="raccoon" data-nf-asset="proud" src="'+bookFaces.proud+'" onerror="this.hidden=true"></div>':'';
+ const scene=lesson?'':'<div class="book-room" aria-hidden="true"><img class="book-inn" src="'+bookInterior+'" alt="" onerror="this.hidden=true"><canvas id="storybook-scene"></canvas></div>';
+ const choices=choice?'<div class="book-choices"><button type="button" data-act="book-pot">凑近锅沿</button><button type="button" data-act="book-turn">朝门口看</button></div>':'';
+ const next=choice?'':lesson?'<span class="book-chevron" aria-hidden="true">'+bookArrow+'</span>':'<span class="book-turn" aria-hidden="true">'+action+bookArrow+'</span>';
+ const label=speaker+'。'+line.text+' '+(choice?'请选择凑近锅沿或朝门口看':action||'继续对白');
+ const note=caption||bookStill[shot];
+ const identity=ending?'data-act="nf-next"':'data-nf-story="'+bookEscape(d.id)+'" data-nf-step="'+d.cursor+'"';
+ return '<section class="nf-dialogue nf-stage-dialogue nf-hearth-dialogue storybook" '+identity+(page.noMeet?' data-book-no-meet="1"':'')+' data-nf-revealed="'+(complete?1:0)+'" data-nf-tier="'+(choice?'choice':'short')+'" data-book-shot="'+shot+'" data-book-hour="'+(page.night?'night':'day')+'" data-book-side="'+side+'">'+
+  scene+'<div class="book-stage">'+art+partner+'</div>'+
+  '<div class="nf-panel book-leaf"><div class="book-heading"><strong>'+bookEscape(speaker)+'</strong><span>'+title+'</span></div>'+
+  '<button type="button" class="nf-words nf-passage" data-act="nf-next" aria-label="'+bookEscape(label)+'">'+
+  '<span class="book-copy"><span class="nf-full-text" aria-hidden="true">'+bookEscape(line.text)+'</span><span class="nf-text" aria-hidden="true">'+bookEscape(shownText)+'</span></span>'+next+'</button>'+choices+'</div>'+
+  (note?'<p class="book-caption'+(caption?'':' book-still')+'">'+note+'</p>':'')+
+  (ending?'':'<button type="button" data-act="book-skip" class="book-skip" aria-label="略过这段对话">略过</button>')+'</section>';
+}

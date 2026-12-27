@@ -191,35 +191,35 @@ const NF03_EVENTS=Object.freeze([
  ]},
  nfLesson('departure',s=>s.phase==='field'&&!s.field,s=>s.chapterOne?.stage==='survey'?[
   '选「森林遗迹」就能去古渡。想先备菜，也可以去别处找食材。']:[
-  '今天先去晨露森林。采集路线比较安稳，狩猎路线则有机会找到更多肉类。先从这两条里选一条吧！',
-  '还得挑一件顺手的厨具当武器。选好路线和装备，再按正式出发。']),
+  '晨露森林，两条路。走采集那条稳当，走狩猎那条，没准能多带点肉。',
+  '装备嘛……一口趁手的锅，也能防身！选好厨具就出发。']),
  nfLesson('field',s=>s.phase==='field'&&!!s.field?.action&&!s.field.settled&&s.field.segmentIndex===1,s=>s.field.ruin?[
   '草里埋着两条铜轨，一直伸到河对岸。去西岸看看，那里还亮着灯。',
   '拖动摇杆就能走路，靠近怪物会自动攻击。右下角的厨具招式也能帮忙。过桥后，往上方的石门走。']:[
-  s.field.hearthStep?.cadence?'师傅说过，在野外得看脚下！避开扑啄和孢雾，趁它们冒金星时再出手。':'呼……好久没来林子里了！师傅不只教我做菜，还教过我怎么带着厨具在野外保护自己。',
-  '拖动摇杆就能走路，靠近食材停留一小会，等它装进背包。遇到怪物会自动攻击。右下角的厨具技能快亮时，提前按一下就能接着出招！',
-  s.field.hearthStep?.borrowRush?'牛角一低就往旁边闪，让它撞上倒木或孢怪。冒金星时追上去，第一下打得重！跟红针找目标，想回店随时都能走。':s.field.hearthStep?'跟着红针，借倒木挡飞弹。擦身躲过一击，厨具就能快一秒回气！':'拿到想要的食材就能回店，也可以继续深入。可别把背包塞满才想起回家！']),
+  s.field.hearthStep?.cadence?'师傅说，野外得看脚下。躲过扑啄和孢雾，等它们冒金星！':'师傅教的野外第一课，先看清哪朵蘑菇会跑！',
+  '拖摇杆走近食材，停一停就能装包。遇怪自动挥厨具，右下角快亮时按技能！',
+  s.field.hearthStep?.borrowRush?'牛角一低就闪开，让它撞倒木或孢怪。冒金星时追上去！跟红针走，随时能回店。':s.field.hearthStep?'跟着红针走，借倒木挡飞弹。擦身躲开，厨具快一秒回气。随时能回店。':'带够今晚的就能回店。还是……再往里瞧瞧？']),
  nfLesson('research',s=>s.phase==='research'&&!s.cook&&!s.researchReceipt,s=>[
-  s.field?.settled?(s.field.reason==='faint'?'刚才真险！还好仓库里的食材没丢，今晚仍然能开门。':Object.values(s.field.winnings||{}).some(n=>n>0)?'新鲜食材带回来了！师傅说，食材到了厨房才算真正开始冒险。':'今天没带回新食材，先用库存也能做菜。'):'今天先用库里的食材吧，不一定每天都要去冒险。',
-  '师傅说，食材下锅就看火候，指针进金格再动勺。忙不过来就点「定神」，每锅能慢两秒。做好了记得收藏工艺！']),
+  s.field?.settled?(s.field.reason==='faint'?'呼……还好仓库里的食材没丢。今晚照常开门！':Object.values(s.field.winnings||{}).some(n=>n>0)?'带回来啦！师傅说，食材进了厨房才算开始冒险。':'空着手回来，倒能腾出两只手翻翻库存。'):'今天先用库里的食材，试试新吃法。',
+  '指针进金格再动勺。手忙就点「定神」，每锅能慢两秒。做好记得收藏工艺！']),
  nfLesson('menu',s=>s.phase==='menu',s=>[
-  s.lastCook?.cbCollected?'新工艺记好了！打开菜单，点「试卖」挑一道换下来，今晚就能尝尝客人的反应。':'手记里的旧菜也能营业，今天就先从熟悉的味道开始。',
-  '点菜单换菜，看看食材够不够、预算是否超限。不同的菜需要不同厨具，别让所有订单都挤在一口锅上。']),
+  s.lastCook?.cbCollected?'新工艺记好了。去菜单点「试卖」，换道菜让客人尝尝！':s.lastCook&&!s.lastCook.sellable?'这锅还得再练。先拿手记里的老菜撑场面！':'师傅手记里的老菜，今晚就靠你们啦。',
+  '换菜得看库存和预算。还有，可别让三道菜都抢同一口锅。']),
  nfLesson('prep',s=>s.phase==='prep',s=>[
-  '开门前最后检查一下厨房。每道菜都要有对应的厨位，库存也得够。',
-  '师傅以前说过，炒菜可以等客人来了再做，但炖菜可急不得。',
-  nfPrepRecommendation(s)?'趁现在还没开门，先做一份耗时长的菜吧。客人点单时就能省去现场制作。不过卖不完可就浪费了。':'如果有食材和合适的厨位，可以先做一份耗时长的菜。卖不完就浪费了，没有合适的备餐也可以直接开门。']),
+  '数一数食材，看看每道菜都找得着合适的厨位没有。',
+  '师傅说，客人能等我炒盘菜，未必肯等一锅汤。',
+  nfPrepRecommendation(s)?'先预制一份慢菜？点单就能出锅。可得悠着点，卖不完就浪费了。':'慢菜可以提前做，卖不完就浪费了。没有合适的，直接开门也行。']),
  nfLesson('service',s=>s.phase==='service'&&!!s.service&&!s.service.done,()=>[
-  '终于开门啦！今天只有我一个人，得一边做菜一边招呼客人。',
-  '靠近亮起的厨位，站稳了再做菜。出锅后穿过中间的缺口，到左侧取餐。五秒内亲手送到桌边，能多赢四点满意！',
-  '留意客人的耐心和厨房提示。遇到忙不过来的时候，可以用主厨技能救场。先让第一位客人吃上热菜吧！']),
+  '欢、欢迎光临！今天我掌勺，跑堂的……也是我！',
+  '到亮起的厨位站稳做菜。出锅走中间的缺口，到左侧取餐。五秒内亲手送到桌边，多四点满意！',
+  '别让客人等太久。忙不过来，就使出主厨技能！']),
  nfLesson('report',s=>s.phase==='report'&&s.report?.absoluteDay===1,s=>[
-  s.report.served>0?'第一天打烊了！总算有客人吃到了我的料理。':'第一天不太顺利……不过明天还有机会！',
-  '看看账本里的收入、利润、上菜数和满意度。今天的问题，就是明天该找什么食材、改什么菜的线索。']),
+  s.report.served>0?'端上桌了！今晚一共送出了'+s.report.served+'份。':'忙到打烊，竟然没送出一份……',
+  s.report.profit<0?'账本上少了'+Math.abs(s.report.profit)+'枚金币。得看看钱花在哪儿了。':'把账本摊开，看看今晚赚了多少，客人吃得怎么样。']),
  {id:'hearth.crew.raccoon.meet',priority:93,eligible:s=>nfDay1Story(s)&&s.phase==='upgrade'&&s.report?.absoluteDay===1&&!s.crew?.helper?.hired,
   instance:()=> 'hearth.crew.raccoon.meet',lines:()=>[
-   {speaker:'阿火',sprite:'raccoon',text:'老板，还没关门吧？我路过好几次了，这间小馆的锅可真有意思！'},
-   nfKett('你也喜欢研究火候？今天已经打烊了，明早过来聊聊怎么样？'),
+   {speaker:'门外的声音',text:'我会呀。'},
+   nfKett('我守了它一天，怎么没听出来？明早再来，教教我？'),
    {speaker:'阿火',sprite:'raccoon',text:'好啊！我叫阿火，明早见。'}
   ]},
  {id:'hearth.crew.boar.rumor',priority:60,eligible:s=>s.phase==='forecast'&&s.nfStory.mapGate===true&&(s.chapterProgress?.stars||0)>=1,
@@ -246,24 +246,24 @@ const NF03_EVENTS=Object.freeze([
  {id:'hearth.crew.boar.onDuty',priority:107,eligible:s=>['upgrade','forecast'].includes(s.phase)&&s.nfStory.boarFirstShiftPending===true&&s.kitchen?.thirdUnlocked&&s.crew?.helper2?.hired,instance:()=> 'hearth.crew.boar.onDuty',lines:()=>[{speaker:'小炭',sprite:'boar',text:'新灶台终于建好了！这下轮到我露两手了！'},nfKett('欢迎正式上岗，小炭！等拿到二星，再一起添置烤架和烤叉吧。')],onComplete:s=>{s.nfStory.boarFirstShiftPending=false;return true;}},
  {id:'hearth.day1.opening',priority:100,eligible:s=>s.cycle===1&&s.day===1&&s.phase==='forecast',
   instance:()=> 'hearth.day1.opening',lines:()=>[
-   {speaker:'主厨',sprite:'chef',actorId:'kett',expression:'neutral',text:'师傅出门调查以后，这间食堂就交给我了。也不知道他什么时候才回来。'},
-   {speaker:'主厨',sprite:'chef',actorId:'kett',expression:'neutral',text:'师傅的旧食谱里夹着一本空白手记。扉页写着，客人记住的那一口，值得写下来。'},
-   {speaker:'主厨',sprite:'chef',actorId:'kett',expression:'neutral',text:'不过嘛……今天还是先争取有客人进门吧！'},
-   {speaker:'主厨',sprite:'chef',actorId:'kett',expression:'neutral',text:'先看看门边的公告牌，再到林子里找些新鲜食材。怪味食堂，今天开张！'}
+   nfKett('师傅，今天我要一个人开门了。'),
+   nfKett('客人记住的那一口，值得写下来。'),
+   nfKett('唔……得先让人家吃上一口。'),
+   nfKett('怪味食堂，今天开张！')
   ]},
  {id:'hearth.day1.closing',priority:95,eligible:s=>s.cycle===1&&s.day===1&&s.phase==='upgrade'&&s.report?.absoluteDay===1&&s.nfStory.completed.includes('hearth.day1.opening'),
   instance:()=> 'hearth.day1.closing',lines:s=>[
-   {speaker:'主厨',sprite:'chef',actorId:'kett',text:s.report.served>0?'今天终于把师傅的小馆重新开起来了！'+(s.report.profit<0?'不过账本可还得好好算算。':'小馆手记也有第一页了。'):'第一天比想象中难啊……明天得换个办法。'},
-   {speaker:'主厨',sprite:'chef',actorId:'kett',text:'做菜、取餐、招呼客人，一个人真有点忙不过来。要是有人愿意一起守着这间小馆就好了。'}
+   nfKett(s.report.served>0?'师傅，小馆重新开起来了！'+(s.report.profit<0?'不过……算账这门课，我得补补。':'手记的第一页，总算有东西可写了。'):'一个人开店，真难啊……明天得想个办法。'),
+   nfKett('你要是会自己看火就好啦。')
   ]},
  {id:'hearth.crew.raccoon',priority:90,eligible:s=>s.phase==='forecast'&&(s.cycle-1)*3+s.day>=2&&!s.crew?.helper?.hired,
   instance:()=> 'hearth.crew.raccoon',lines:s=>s.nfStory.completed.includes('hearth.crew.raccoon.meet')?[
    {speaker:'阿火',sprite:'raccoon',text:'老板！我来赴约啦！昨晚回去以后，我满脑子都是你那口锅。'},
    nfKett('早啊，阿火！昨晚没来得及细聊，你以前也在厨房干过活吗？'),
-   {speaker:'阿火',sprite:'raccoon',text:'嘿嘿，我以前也在镇上的厨房帮过忙。别看我个子小，守火可是我的拿手好戏！'},
-   {speaker:'阿火',sprite:'raccoon',text:'我一直想试试那些从森林里带回来的奇怪食材。要不……让我在这儿帮忙吧？'},
-   nfKett('正好，我一个人又要做菜又要招呼客人。那以后厨房就拜托你了。'),
-   {speaker:'阿火',sprite:'raccoon',text:'包在我身上！总有一天，我们的食堂会成为镇上最香的地方！'}
+   {speaker:'阿火',sprite:'raccoon',text:'在镇上帮过厨。你听，快响了……就是这两下！'},
+   {speaker:'阿火',sprite:'raccoon',text:'我还想试试森林里那些怪食材。要不……让我留下来帮忙吧？'},
+   nfKett('阿火，这回我问的是你。以后，能帮我看火吗？'),
+   {speaker:'阿火',sprite:'raccoon',text:'我会呀！包在我身上！'}
   ]:[
    {speaker:'阿火',sprite:'raccoon',text:'老板好！我叫阿火，在镇上的厨房帮过忙。听说这儿开张了，能来帮你守锅吗？'},
    nfKett('欢迎！以后厨房就有你的一份了。今晚试试分工吧。')

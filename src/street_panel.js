@@ -65,7 +65,9 @@ export function boardLetter(s,plan,challenge){
  const echo=yesterday?.cookoff?.won?'昨晚厨王尝过的'+dish(yesterday.cookoff.id)+'出了名，街上都在聊那道菜。':yesterday?.served&&yesterday.sat>=70?guest(yesterday)+'昨天吃的'+dish(yesterday.id)+'，今早还有人打听。':'';
  const [author,words]=day===1?['师傅夹在食谱里的字条','头一晚别急。进林子找鲜菇，回来研究菜谱。开门前，记得先炖上一碗。']:
   challenge?['街角传来的消息','爆炎厨王要来尝压轴菜！他爱辣和爆香。先预制一盘，再点「压轴菜」留给他。']:
-  day===2?['主厨的铅笔字',echo||'一个人可忙不过来。有人来敲门的话，听听他想说什么吧。']:
+  day===2?['主厨的铅笔字',echo||(s.crew?.helper?.hired&&s.crew.helper.ldId==='raccoon'?
+   (s.crew.helper.onDuty?'今晚阿火帮我看火，我能多跑几趟，趁热把菜送到桌上了。':'阿火的围裙挂在我的旁边。开门前，记得看看今晚谁当班。'):
+   '一个人可忙不过来。有人来敲门的话，听听他想说什么吧。')]:
   yesterday?.gift?['门把上系了一张纸条','「谢谢你留的这口热饭。」街坊送来的'+pledgeTools[yesterday.gift]+'，夹在手记的回礼页里。']:
   yesterday&&!yesterday.served?['记在围裙上的事','昨晚空着肚子离开的客人，今天或许还会来。先看看仓库，给他们留口热的。']:
   plan.arrivalSpacing===1?['街头巷尾','今晚人来得密。备下一锅快手菜，灶前就能腾出手来。']:

@@ -1,0 +1,497 @@
+// ART39. The counter, door and stove remain in the same places across the
+// cuts. This stage owns no gameplay actors, time, orders, or transactions.
+import {atelier,makeCook,ramp,sides,turn} from './three_finale_props.js?v=cb3-art37';
+import {makeLivingCrew} from './three_ld01_crew.js?v=nf05a-hl8';
+import {applyArm} from './three_y3d_pose.js?v=y5c3-hl8';
+import {sharedThree,visibleHost,createRecovery} from './three_y6a_recovery.js?v=art21-r170';
+import {makeOrganicCanopy} from './three_y5d_landscape.js?v=hl8';
+
+const {sin,cos,PI}=Math;
+const cherry='#9e4127',honey='#ffbd5d',cream='#ffecbd',leaf='#427862',spruce='#20524a',ink='#52272a';
+const pages=['dawn','book','smile','open','ink','pot','voice','mistake','turn','hello','hear','invite','name','return','question','skill','request','give','yes','end'];
+const bump=(t,start,stop)=>sin(PI*ramp(t,start,stop));
+
+function buildInn(a,room){
+ const {T,oak,block,join,relief,ball,hoop,shine,contact}=a;
+ // The same warm lime plaster, pegged wood and deep sill as the last
+ // journal page. The low gate has a working hinge on the right-hand jamb.
+ for(let i=0;i<12;i++)block(room,oak[i%3?1:2],0,-.086,-2.21+.44*i,7,.17,.436);
+ const wall=(x,y,w,h)=>block(room,'#ffd797',x,y,-1.247,w,h,.154,.012);
+ wall(-2.414,1.34,1.73,3.55);wall(2.196,1.34,2.043,3.55);
+ wall(-.57,.345,1.962,.74);wall(-.53,2.63,2.2,1.1);
+ wall(.749,2.517,1.365,1.28);wall(.066,1.015,.45,2.22);
+ for(const x of [-1.637,-.135,.222,1.293]){
+  block(room,oak[0],x,1.355,-1.152,.156,3.16,.212);
+  block(room,oak[2],x,.231,-1.152,.19,.459,.231);
+ }
+ for(const x of [-1.183,-.639])block(room,oak[0],x,1.43,-1.237,.052,1.48,.081);
+ block(room,oak[0],-.884,1.652,-1.23,1.486,.06,.086);
+ block(room,oak[1],-.884,.716,-1.092,1.694,.108,.382,.028);
+ block(room,oak[0],-.884,2.062,-1.17,1.8,.152,.21);
+ block(room,oak[0],.75,1.938,-1.178,1.132,.184,.222);
+ block(room,oak[0],0,2.315,-1.079,5.66,.207,.26);
+ block(room,oak[1],.758,.037,-1.202,1.028,.072,.29);
+ const gate=join(room,1.21,0,-1.071);
+ gate.name='inn-half-door';
+ for(let i=0;i<7;i++){
+  const h=.606+.093*cos((i-3)*.49);
+  block(gate,i%2?'#347462':'#306657',-.065-i*.13,h/2,0,.129,h,.092,.018);
+ }
+ for(const y of [.154,.523]){
+  block(gate,oak[0],-.451,y,.045,.916,.079,.056);
+  for(const x of [-.09,-.814])ball(gate,honey,x,y,.075,.018,.02,.015);
+ }
+ hoop(gate,honey,-.784,.419,.084,.067,.013).rotation.x=0;
+ block(gate,oak[1],-.452,.686,0,.93,.063,.13,.018);
+
+ const garden=join(room),sky=new T.MeshBasicMaterial({color:'#acdfe3'});
+ const backdrop=block(garden,sky,0,1,-6.1,12,9,.12);
+ backdrop.castShadow=false;
+ const leaves=new T.MeshStandardMaterial({vertexColors:true,roughness:.96,side:T.DoubleSide});
+ for(const [i,[x,y,z,r]] of [[-1.598,.629,-2.754,.836],[-.026,.247,-2.868,.787],[1.828,.622,-2.744,.869]].entries()){
+  const o=a.mesh(garden,makeOrganicCanopy(T,i,true),leaves,x,y,z);
+  o.scale.setScalar(r);o.castShadow=false;
+ }
+ const foliage=relief(garden,'kitchen-garden',b=>{
+  for(let j=0;j<2;j++)for(let i=0;i<12;i++){
+   const x=-4+.73*i+.14*sin(i*13+j),y=.025+j*.192+.29*cos(i*2.33)+.13*sin(i*2.7-j);
+   b.ellipse(x,y,-3.942-j*.77,1.08,.653+.131*j,.819,j?'#76ae82':'#598c78',12);
+  }
+  for(let i=0;i<11;i++){
+   const x=i*.39-2;
+   b.taper([x,-.12,-1.914],[x,.486+.09*sin(2*i),-1.914],.041,.032,'#9c6536');
+  }
+  b.taper([-2,.311,-1.912],[2,.311,-1.912],.037,.036,'#b07449');
+ });
+ const warm=shine(room,'#ffb755',-.73,1.452,-1.216,1.825,1.91,.23);
+ const lamp=join(room,.044,1.794,-.958);
+ const glow=new T.MeshBasicMaterial({color:'#fff3af'});
+ ball(lamp,glow,0,0,0,.102,.146,.102);
+ relief(lamp,'oil-lamp',b=>{
+  b.taper([0,.119,0],[0,.623,0],.011,.009,ink);
+  b.turn(0,0,0,[[-.171,0,ink],[-.166,.068,cherry],[-.122,.082,honey],[-.105,0,honey]],12);
+  b.turn(0,.086,0,[[0,.038,ink],[.034,.131,cherry],[.054,.135,honey],[.115,.053,cherry],[.14,0,honey]],12);
+  for(const k of sides)b.taper([k*.093,-.111,0],[k*.103,.122,0],.011,.009,cherry);
+ });
+ const lampHalo=shine(lamp,'#ffaf42',0,-.01,.128,.907,.88);
+ const lampLight=new T.PointLight('#ffab4e',1.12,3.12,1.56);
+ lampLight.position.set(.037,1.561,-.746);room.add(lampLight);
+ const stars=[];
+ for(let i=0;i<12;i++){
+  const x=-1.646+i*.259,scale=(i%3+1)*.019;
+  stars.push(shine(room,'#ffed92',x,0,-1.877,scale,scale));
+ }
+ // Herbs and tiny, individually turned ceramic jars flank the actors.
+ relief(room,'sill-pots-and-herbs',b=>{
+  for(const [x,c] of [[-1.379,leaf],[-1.058,cherry],[-.372,leaf]]){
+   b.turn(x,.77,-.99,[[0,.081,ink],[.037,.106,c],[.155,.139,c],[.161,.14,honey],[.18,.133,c],[.188,0,ink]],12);
+   for(let i=0;i<13;i++)b.blade(x,.956,-.988,2.392*i,.217-.01*(i%4),.065+.056*(i%4),.041,spruce,i%2?'#94b336':'#719e38');
+   if(c===cherry)for(let j=0;j<4;j++){
+    const u=x+.073*sin(j*4),v=1.217+.058*cos(j*3.82);
+    b.taper([x,.95,-.993],[u,v,-1],.011,.006,leaf);
+    for(let i=0;i<5;i++)b.blade(u,v,-1,turn*i/5,.066,.015,.026,honey,cream);
+    b.ellipse(u,v+.023,-1,.025,.023,.024,honey);
+   }
+  }
+  for(const [x,y] of [[-1.537,2.051],[-.253,2.046],[1.317,1.977],[-1.681,1.89],[1.797,1.864],[1.939,1.829]]){
+   for(let j=0;j<7;j++){
+    const u=x+.027*sin(j*2),v=y-.063*j;
+    b.taper([x,y,-.956],[u,v,-.966],.009,.007,'#744523');
+    for(const k of sides)b.blade(u,v,-.966,k*1.54+1.51,.148,-.153,.047,spruce,j%2?'#91ad51':'#5d944a');
+   }
+  }
+ });
+ block(room,oak[2],1.854,1.882,-1.036,.879,.083,.216);
+ block(room,oak[0],2.279,1.233,-1.173,.139,2.466,.19);
+ for(const [x,y,k] of [[1.543,1.034,1],[1.957,.921,-1]]){
+  const board=join(room,x,y,-1.06);board.rotation.z=k*.072;
+  block(board,oak[2],0,.452,0,.092,.324,.076,.029);
+  block(board,oak[1],0,.144,0,.307,.453,.075,.033);
+  ball(board,honey,0,.559,.053,.03,.028,.026);
+ }
+ const counter=join(room,0,.53,.714);
+ for(let i=-1;i<=1;i++)block(counter,oak[i===0?1:2],0,-.047,.365*i,3.83,.096,.362,.017);
+ block(counter,oak[0],0,-.157,0,3.699,.159,1.023);
+ for(const k of sides){
+  block(counter,oak[0],k*1.625,-.267,.368,.194,.53,.212);
+  block(counter,spruce,k*1.21,.004,0,.373,.015,1.101,.006);
+  for(const z of sides)block(counter,honey,k*1.21+z*.146,.013,0,.013,.004,1.1,.001);
+ }
+ relief(counter,'pantry',b=>{
+  for(const [x,z,r,c] of [[1.24,-.269,.141,leaf],[-1.141,-.137,.131,'#b55224'],[-1.362,.027,.134,leaf],[1.076,.026,.106,cherry]]){
+   b.turn(x,.011,z,[[0,.7*r,ink],[.28*r,r,c],[1.16*r,r,c],[1.31*r,.95*r,cream],[1.37*r,.68*r,honey],[1.42*r,.72*r,c],[1.46*r,.746*r,honey],[1.64*r,.568*r,cherry],[1.746*r,.51*r,'#935235'],[1.761*r,0,'#dc9947']],16);
+   b.ellipse(x,1.81*r,z,.27*r,.18*r,.27*r,honey);
+  }
+ });
+ contact(room,-.439,.004,-.14,1.12,.768);
+ return {counter,gate,light(night,t){
+  sky.color.set(night?'#273a69':'#b6edeb');
+  foliage.material.color.set(night?'#3566ad':'#edffff');
+  leaves.color.set(night?'#4983c4':'#efffff');
+  gate.rotation.y=night?0:1.49;
+  lampLight.intensity=night?1.286+.032*sin(t*3.15):.033;
+  glow.color.set(night?'#fff49b':'#ffcf76');
+  lampHalo.material.opacity=night?.66+.036*cos(t*3.15):.104;
+  warm.material.opacity=night?0:.194;
+  for(const [i,o] of stars.entries()){
+   o.position.y=1.298+.48*sin(2.8*i+t*.38);
+   o.material.opacity=night?.51+.37*sin(i+t*1.726):0;
+  }
+ }};
+}
+
+function makeJournal(a,room,chef){
+ const {T,join,block,relief,contact}=a;
+ const book=join(room,-.459,.547,.441);book.name='blank-journal';
+ book.rotation.y=-.086;
+ contact(book,0,-.012,0,1.226,.858,.78);
+ for(const k of sides){
+  block(book,'#8b3125',k*.18,0,0,.375,.032,.501,.014);
+  block(book,'#e09d4d',k*.177,.032,0,.35,.047,.469,.011);
+  block(book,cream,k*.175,.057,0,.344,.012,.462,.005);
+ }
+ block(book,'#c64a32',-.038,.068,-.098,.033,.006,.43,.002);
+ const silk=join(book,0,.066,0);silk.name='turning-leaf';
+ // A double-sided sheet turns on its stitched inner edge. The ink is on
+ // the underside so the page which opens on the right really is blank.
+ block(silk,'#fff3c8',.171,0,0,.342,.007,.451,.003);
+ relief(silk,'master-mark',b=>{
+  for(const k of sides){
+   b.taper([.183,-.005,-.09],[.183+.079*k,-.005,-.141],.006,.004,leaf);
+   for(let i=0;i<3;i++)b.ellipse(.183+(.069-.017*i)*k,-.006,-.104-.013*i,.014,.003,.018,leaf);
+  }
+  b.ellipse(.183,-.005,-.139,.024,.005,.033,'#cb6631');
+  for(let i=0;i<3;i++)for(let j=0;j<4;j++){
+   const x=.051+.054*j,z=.085-i*.052;
+   b.taper([x,-.006,z],[x+.034+.013*sin(i+j),-.006,z+.003],.006,.004,'#89543a');
+  }
+ });
+ const writing=join(book);
+ const lines=Array.from({length:3},(_,i)=>block(writing,ink,.041,.066,-.15+.067*i,.197,.007,.01,.003));
+ const pen=join(room);pen.name='quill';
+ relief(pen,'saffron-feather',b=>{
+  b.taper([0,0,0],[0,.222,0],.003,.016,ink);
+  b.taper([0,.145,0],[0,.338,0],.019,.009,honey);
+  for(let i=0;i<8;i++)for(const k of sides)b.taper([0,.238+i*.022,0],[.041*k*sin(.53+.326*i),.285+i*.022,0],.016,.012,i%2?cream:honey);
+ });
+ const grip=new T.Vector3(),tip=new T.Vector3(),up=new T.Vector3(0,1,0);
+ return (page,t)=>{
+  const inked=page==='ink';
+  book.visible=['dawn','book','smile','open','ink'].includes(page);
+  pen.visible=writing.visible=inked;
+  if(!book.visible)return;
+  const roll=page==='dawn'?0:page==='book'?ramp(t,.09,1.03):1;
+  silk.rotation.z=(PI-.008)*roll;
+  if(page==='book'||page==='dawn'){
+   tip.set(.197,.038,-.154);
+   silk.localToWorld(tip);
+   if(roll<.49)chef.reachTo(1,tip.toArray());
+   else chef.reachTo(0,tip.toArray());
+  }
+  if(!inked)return;
+  const row=3*ramp(t,.08,1.926),i=Math.min(2,Math.floor(row));
+  for(const [k,line] of lines.entries()){
+   line.scale.x=Math.max(.001,Math.min(1,row-k));line.position.x=.058+line.scale.x*.0985;
+  }
+  tip.set(.058+.197*(row-i),.074+.015*sin(PI*(row-i)),-.15+.067*i);
+  book.localToWorld(tip);
+  chef.reachTo(1,[tip.x-.019,.749,.171]);
+  chef.rig.grips[1].getWorldPosition(grip);
+  pen.position.copy(tip);
+  const delta=grip.sub(tip);
+  pen.scale.y=delta.length()/.234;
+  pen.quaternion.setFromUnitVectors(up,delta.normalize());
+ };
+}
+
+function hearth(a,room){
+ const {relief,join,block,contact,shine,steam,hoop}=a;
+ const pot=join(room,.024,.535,.451);pot.name='singing-pot';
+ pot.scale.setScalar(.827);
+ const lid=join(pot,0,.279,0);lid.name='pot-lid';
+ relief(pot,'red-copper',b=>{
+  b.turn(0,0,0,[[0,.158,ink],[.04,.185,'#954625'],[.067,.186,ink],[.081,.166,'#e6731f'],
+   [.096,.111,'#ffbd53'],[.103,.144,'#7b3021'],[.162,.193,'#aa4323'],[.233,.198,'#e87730'],
+   [.256,.186,'#d06023'],[.266,.208,'#a64c23'],[.284,.206,honey],[.281,0,ink]],28);
+  for(const k of sides){
+   b.taper([k*.161,.211,0],[k*.253,.217,0],.022,.02,honey);
+   b.taper([k*.244,.224,-.099],[k*.248,.226,.099],.023,.032,ink,9);
+   b.ellipse(k*.165,.205,.113,.014,.013,.014,honey);
+  }
+ });
+ relief(lid,'enameled-cover',b=>{
+  b.turn(0,0,0,[[0,.184,honey],[.01,.198,'#dc7333'],[.025,.182,'#863718'],[.067,.148,'#ce511a'],[.085,.062,'#ffa943'],[.086,0,cherry]],28);
+  b.turn(0,.078,0,[[0,.039,honey],[.048,.022,ink],[.056,.049,honey],[.082,.045,'#a55121'],[.086,0,honey]],16);
+ });
+ hoop(pot,honey,0,.235,0,.198,.007);
+ const plume=steam(lid),embers=shine(pot,'#ff8822',0,.084,.134,.59,.195,.61);
+ contact(pot,0,-.003,0,.756,.649,.89);
+ const cloth=join(room);cloth.name='cleaning-cloth';
+ block(cloth,'#f3deb3',0,0,0,.167,.029,.124,.014);
+ for(const k of sides)block(cloth,'#c75b37',k*.052,.014,0,.015,.003,.111,.001);
+ const rest=join(room,.782,.537,.287);
+ block(rest,'#26706c',0,.008,0,.237,.019,.148,.007);
+ return {pot,cloth,play(page,t,reduced){
+  pot.visible=!['dawn','book','smile','open','ink'].includes(page);
+  const ring=page==='hear'||page==='skill';
+  const trill=reduced||!ring?0:bump(t,.528,.68)+.78*bump(t,.872,1.022);
+  lid.rotation.z=.092*trill;
+  lid.position.y=.279+.017*trill;
+  plume(0,.055,0,t,.267+.68*trill);
+  embers.material.opacity=.42+.14*sin(t*3.14)+trill*.32;
+  cloth.visible=pot.visible;
+  pot.position.set(.024,.535,.512);
+  cloth.position.set(-.543,.557,.265);
+ }};
+}
+
+// A single utensil changes hands. The span between the palms defines the
+// yaw of the prop, and the release follows contact rather than the cut.
+function handoff(a,room,chef,friend){
+ const {T,join,relief}=a,spoon=join(room);
+ spoon.name='shared-ladle';
+ relief(spoon,'hammered-brass',b=>{
+  b.taper([-.197,0,0],[.318,0,0],.022,.019,'#96421d',12);
+  b.taper([-.173,0,0],[-.068,0,0],.024,.027,honey,12);
+  b.taper([.263,0,0],[.329,0,0],.021,.027,honey,12);
+  b.ellipse(.321,0,0,.026,.027,.027,cherry);
+  b.ellipse(-.211,0,0,.102,.076,.042,'#aa4319',18);
+  b.ellipse(-.211,0,.023,.091,.068,.028,honey,18);
+  b.ellipse(-.211,0,.047,.073,.053,.009,'#da7529',18);
+  b.ellipse(-.235,.021,.054,.025,.013,.005,'#ffdd93',10);
+ });
+ const A=new T.Vector3(),B=new T.Vector3(),D=new T.Vector3(),right=new T.Vector3(1,0,0);
+ const hand=(i,point)=>{
+  const {body,arms}=friend.rig;
+  const p=body.worldToLocal(new T.Vector3(...point));
+  arms[i].position.z=Math.min(.053,Math.max(0,p.z-.162));
+  applyArm(T,friend.rig,i,p.toArray(),[sides[i],-.54,-.6]);
+ };
+ return {hand,play(page,t){
+  const give=page==='give',yes=page==='yes',end=page==='end';
+  spoon.visible=give||yes||end;
+  if(!spoon.visible)return;
+  const offer=give?ramp(t,.193,1.126):1;
+  const take=yes?ramp(t,.476,1.167):end?1:0;
+  const depart=end?ramp(t,.17,.815):0;
+  chef.reachTo(1,[-.294+.178*offer-.1*depart,.619+.062*offer-.086*depart,.151]);
+  hand(0,[.325-.19*take+.124*depart,.54+.123*take+.044*depart,.08+.061*take+.073*depart]);
+  chef.rig.grips[1].getWorldPosition(A);
+  friend.rig.grips[0].getWorldPosition(B);
+  D.subVectors(B,A).normalize().lerp(right,1-take).normalize();
+  if(end){
+   // During release keep the grip in the paw, then lift the bowl towards
+   // the viewer and up through the free space between their two caps.
+   const lift=ramp(t,.412,1.219);
+   D.set(cos(1.117*lift),-sin(1.117*lift),-.839*sin(PI*lift)).normalize();
+  }else{
+   const pitch=.612*(1-offer)-.058*offer*(1-take);
+   D.applyAxisAngle(new T.Vector3(0,0,1),pitch);
+  }
+  spoon.quaternion.setFromUnitVectors(right,D);
+  spoon.position.copy(A);
+  if(end)spoon.position.lerp(B.addScaledVector(D,-.257),ramp(t,0,.153));
+ }};
+}
+
+export function makeStorybook(T){
+ const scene=new T.Scene(),camera=new T.PerspectiveCamera(32,1,.045,32),a=atelier(T);
+ const room=a.join(scene),inn=buildInn(a,room),chef=makeCook(a,scene);
+ const friend=makeLivingCrew(T,a.rounded,'raccoon');
+ chef.rig.grips[1].name='offering-hand';
+ friend.rig.grips[0].name='receiving-paw';
+ scene.add(friend.root);
+ const shade=a.contact(scene,0,.007,0,.852,.598);
+ const dais=a.block(scene,a.oak[2],.431,.052,-.081,.629,.106,.519,.019);
+ dais.name='stove-step';
+ const journal=makeJournal(a,room,chef),stove=hearth(a,room),ladle=handoff(a,scene,chef,friend);
+ const key=new T.DirectionalLight('#fff2cc',2.08);
+ key.position.set(-2.7,4.57,2.41);key.castShadow=true;
+ key.shadow.mapSize.set(1024,1024);
+ Object.assign(key.shadow.camera,{left:-2.35,right:2.35,bottom:-2,top:2.41,near:.22,far:10});
+ key.shadow.bias=-.00034;key.shadow.normalBias=.008;
+ const fill=new T.HemisphereLight('#fffae5','#c17a5e',1.814);
+ const rim=new T.DirectionalLight('#ffe994',1.44);
+ rim.position.set(.43,2.45,-3.982);
+ scene.add(key,fill,rim);
+ function frame(w,h,x,y,z,width,yaw,pitch,focus=.279){
+  // Keep the tabletop and eyes above the text area at every phone width.
+  camera.aspect=w/h;
+  const visibleWidth=width*Math.max(1,camera.aspect/.511);
+  const d=visibleWidth/(2*Math.tan(camera.fov*PI/360)*camera.aspect);
+  camera.setViewOffset(w,h,0,h*(.5-focus),w,h);
+  camera.position.set(x+d*sin(yaw)*cos(pitch),y+d*sin(pitch),z+d*cos(yaw)*cos(pitch));
+  camera.lookAt(x,y,z);camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
+ }
+ function play(state,page,elapsed,reduced,w,h){
+  const n=pages.indexOf(page);
+  if(n<0||!Number.isFinite(elapsed)||!(w>0&&h>0))return false;
+  if(page==='end'&&!(state?.crew?.helper?.hired&&state.crew.helper.ldId==='raccoon'))return false;
+  const t=reduced?0:Math.max(0,elapsed),age=reduced?4:t;
+  const night=n>=4&&n<=12,atDoor=n>=8&&n<=13;
+  const small=n>=8;
+  scene.background??=new T.Color();
+  scene.background.set(night?'#242339':'#ffdb98');
+  key.color.set(night?'#ffb964':'#fff0c8');key.intensity=night?1.412:2.048;
+  fill.color.set(night?'#bab9fa':'#fff3db');fill.intensity=night?1.079:1.893;
+  rim.color.set(night?'#81d0ff':'#ffe187');rim.intensity=night?1.957:1.62;
+  inn.light(night,t);stove.play(page,t,reduced);
+  for(const m of [chef,friend])for(const [i,arm] of m.rig.arms.entries()){
+   arm.position.z=0;
+   m.rig.elbows[i].rotation.set(0,0,0);
+   m.rig.grips[i].rotation.set(0,0,0);
+  }
+  const move=ramp(age,0,1.82),drift=reduced?0:.016*sin(t*1.92);
+  const listen=page==='hear'||page==='skill',reply=page==='name',came=page==='return';
+  const surprise=page==='hello'||page==='turn';
+  const smile=page==='smile';
+  const pot=page==='pot',voice=page==='voice',mistake=page==='mistake';
+  const point=page==='skill',ask=page==='request',yes=page==='yes',end=page==='end';
+  const dip=listen?bump(age,.088,1.669):0;
+  const lift=mistake?ramp(age,.724,1.448):0;
+  const startle=voice?bump(age,.039,.431):0;
+  const nod=yes?bump(age,.05,.519)+.53*bump(age,.455,.812):0;
+  const pull=end?ramp(age,.44,1.527):0;
+  const ready=page==='give'||yes||end;
+  // A cut further along the counter. They now stand to the right of the
+  // trivet, leaving the space between their two wrists clear.
+  room.position.x=ready||ask?-.652:0;
+  dais.visible=n>=14;
+  const look=surprise?ramp(age,0,.498):1;
+  const glance=listen?ramp(age,1.135,1.608):0;
+  const wait=page==='invite'||smile;
+  let c={x:-.443,z:-.068,yaw:.177,nod:.239,lean:.05,look:-.082,reach:.62,mood:'neutral'};
+  if(smile||page==='open')c={...c,nod:.3-.346*move,lean:.032,mood:smile?'joy':'eager',look:smile?.143:.618*move};
+  if(page==='ink'){
+   const satisfied=state?.report?.served>0&&state.report.profit>=0;
+   c.mood=move<.572?'focus':satisfied?'joy':'sad';
+   c.nod+=satisfied?-.138*move:.051*move;
+  }
+  if(pot||voice||mistake)c={...c,x:-.472,yaw:.39,nod:.158-.227*lift-.18*startle,
+   lean:.069+(voice||mistake?.039:0)-.113*lift,look:.143,tilt:.046+.081*move,
+   mood:pot?'sad':mistake&&lift<.23?'joy':'eager'};
+  if(atDoor)c={...c,yaw:.421+look*(came?.406:.766),look:.145+(came?.216:.525)*look,lean:.038,nod:.341-.243*look,
+   tilt:.038,mood:wait||reply?'joy':'eager',reach:.296};
+  if(listen&&atDoor)Object.assign(c,{yaw:.957-.476*move,look:.725-.566*move,nod:.158+.046*move,lean:.074,tilt:.12+.128*move,mood:'focus'});
+  if(!atDoor&&small)c={...c,yaw:.312+.165*(1-dip)-.32*pull,look:.204+.248*(1-dip)-.309*pull,
+   nod:.036+.136*dip,tilt:.056+.145*dip,lean:.024+.037*dip,
+   mood:point&&glance>.21||yes||end?'joy':ask?'neutral':ready?'eager':'focus',reach:.404};
+  c.nod+=drift;
+  chef.pose(t,reduced,c);
+  if(wait){
+   const k=ramp(age,.014,.514);
+   chef.reachTo(0,[c.x-.311,.51+k*.449+.04*sin(t*13),-.032]);
+  }
+  if(reply||page==='open'){
+   const k=ramp(age,.061,.419);
+   applyArm(T,chef.rig,1,[.418+.064*sin(t*11)*bump(age,0,1.615),.51+.321*k,.131],[1,-.34,-.51]);
+  }
+  if(pot||voice||mistake){
+   const wipe=pot?bump(age,0,1.37):0;
+   chef.reachTo(1,[-.195+.072*wipe,.659,.195+.066*wipe]);
+   chef.reachTo(0,[-.614,.612,.23]);
+   chef.rig.grips[1].getWorldPosition(stove.cloth.position);
+   stove.cloth.position.y-=.065;
+  }
+  friend.root.visible=shade.visible=small;
+  if(small){
+   const leave=reply?bump(age,.031,1.449):0;
+   const approach=came?ramp(age,.015,1.349):0;
+   const peek=surprise?ramp(age,.12,.942):1;
+   const x=atDoor?.765-.211*approach+.149*leave:.44-.066*pull;
+   const z=atDoor?-1.394-.362*leave+1.186*approach-.15*(1-peek):-.054;
+   const yaw=atDoor?-.167-.261*approach+2.54*leave:-.369+.302*pull;
+   const mood=reply||yes||end||point&&glance>.413?'joy':listen?'focus':ask?'sad':'eager';
+   friend.update(t+.35,{emotion:mood,calm:reduced,facing:'front'});
+   const root=friend.root,rig=friend.rig;
+   root.position.set(x,dais.visible?.106:-.726*(1-peek),z);root.rotation.y=yaw;
+   shade.position.set(x,dais.visible?.109:.007,z);
+   rig.body.rotation.x=.064+.066*dip-.044*pull;
+   rig.head.rotation.set(-.031+.283*nod+.114*dip-.072*ask*move+.094*pull-drift,
+    atDoor?-.298+.197*move:-.312+.173*dip+.244*pull,.075+.221*dip-.198*ask-.124*nod);
+   if(atDoor&&!came){
+    for(const [i,k] of sides.entries()){
+     const wave=reply?bump(age,.862,2.119):0;
+     applyArm(T,rig,i,[k*(.189+.069*wave*sin(t*12)),.765+.146*(k>0?wave:0)-.162*leave,.249-.093*leave],[k,-.44,-.7]);
+    }
+   }else if(came){
+    const stride=sin(approach*4*PI),jump=sin(approach*PI);
+    for(const [i,k] of sides.entries()){
+     rig.legs[i].rotation.x=.482*stride*k;
+     rig.legs[i].position.y=.29+.049*jump*Math.max(0,-k*cos(approach*4*PI));
+     rig.arms[i].rotation.x=-.583-k*stride*.497;
+    }
+   }else if(ask){
+    for(const [i,k] of sides.entries())applyArm(T,rig,i,[k*.081,.505,.18],[k,-.43,-.622]);
+   }else if(point||page==='question'){
+    ladle.hand(0,[.11,.635+.146*dip,.226]);
+   }
+  }
+  journal(page,age);
+  ladle.play(page,age);
+  if(page==='book')frame(w,h,-.448,.618,.414,1.261-.139*move,-.176,.944,.296);
+  else if(page==='dawn')frame(w,h,-.247,1.006,-.068,3.093-.691*move,-.18+.153*move,.352,.288);
+  else if(page==='ink')frame(w,h,-.39,1.051,.197,1.897-.251*move,.335,.52,.284);
+  else if(smile||page==='open')frame(w,h,-.398,1.021,.024,1.729+.438*move,-.176+.13*move,.171);
+  else if(pot||voice||mistake)frame(w,h,-.245,1.012,.197,(pot?1.922:1.761)-.113*move,
+   .135+.089*move,.235+.038*move);
+  else if(came)frame(w,h,.198,.932,-.566+.444*move,2.427+.147*move,.273-.156*move,.233);
+  else if(surprise)frame(w,h,.114+.186*move,.968,-.542-.257*move,2.355-.199*move,.243-.281*move,.21);
+  else if(atDoor)frame(w,h,.142,.975,-.555,2.409-.145*move,.178-.083*move,.258);
+  else if(end)frame(w,h,0,1,-.076,2.018+1.304*ramp(age,0,2.811),.153,.174+.241*move);
+  else frame(w,h,ask?.128*move:0,.994,.01,2.132-(ask?.209:.108)*move,
+   (ask?.156:-.107)*(1-.565*move),point?.337:ready?.273:.21);
+  return true;
+ }
+ function dispose(){
+  const resources=new Set();
+  scene.traverse(o=>{
+   if(o.isLight)o.shadow?.dispose();
+   if(o.geometry)resources.add(o.geometry);
+   if(o.material){resources.add(o.material);if(o.material.map)resources.add(o.material.map)}
+  });
+  for(const obj of resources)obj.dispose();
+ }
+ return {scene,camera,play,dispose};
+}
+
+let stage,renderer;
+const recovery=createRecovery();
+export function disposeStorybook(){
+ const r=renderer;
+ renderer=null;
+ if(stage){stage.dispose();stage=null}
+ if(r){r.dispose();r.forceContextLoss()}
+}
+export function drawStorybook(canvas,game,shot,elapsedSeconds,reduced=false){
+ if(!pages.includes(shot)||!visibleHost(canvas))return false;
+ const w=canvas.clientWidth,h=canvas.clientHeight;
+ try{
+  if(!renderer){
+   if(!recovery.canTry())return false;
+   const T=sharedThree.value;
+   if(!T){sharedThree.tryLoad();return false}
+   renderer=new T.WebGLRenderer({antialias:true,alpha:false});
+   renderer.outputColorSpace=T.SRGBColorSpace;
+   renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
+   renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.14;
+   renderer.domElement.addEventListener('webglcontextlost',e=>{
+    e.preventDefault();
+    if(renderer?.domElement===e.target){disposeStorybook();recovery.fail()}
+   });
+   stage=makeStorybook(T);
+  }
+  if(!stage.play(game,shot,elapsedSeconds,reduced,w,h))return false;
+  const dpr=Math.min(1.65,globalThis.devicePixelRatio||1);
+  const x=Math.round(w*dpr),y=Math.round(h*dpr);
+  if(renderer.domElement.width!==x||renderer.domElement.height!==y)renderer.setSize(x,y,false);
+  renderer.render(stage.scene,stage.camera);
+  if(canvas.width!==x||canvas.height!==y){canvas.width=x;canvas.height=y}
+  canvas.getContext('2d').drawImage(renderer.domElement,0,0);
+  canvas.dataset.cue=shot;
+  recovery.success();
+  return true;
+ }catch(error){
+  disposeStorybook();recovery.fail();console.warn('Storybook 3D unavailable',error);return false;
+ }
+}
