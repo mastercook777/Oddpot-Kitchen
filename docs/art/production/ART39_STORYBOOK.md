@@ -52,7 +52,23 @@ Sound 使用一个私有声线录制两段 47 秒对白。首遍问候与锅边�
 
 Skyfront 的选角脚本 `tools/voice-lab/generate-r06.py` 从文字设计原创声线并保存参考干声。`output/ridge6/record6.py`、`output/bridge2/record.py` 分开指定角色参考与表演参考，逐句生成。`output/m03-pass10/voices-test.py` 比对成品与各角色参考。本次只借鉴最后一项的对照方法，使用 Oddpot 自身录音互比。未使用 Skyfront 人物声音。
 
-下一次先单听主厨向空屋轻声说的开门句，换一次录制再盲听同句。随后在同一音量下连听门口招呼、打烊自语和递勺询问。三处都应听得出一个成年人从鼓劲、疲倦到信任的变化。记录原始干声、模型版本、种子、参考音散列、逐句取舍和混音版本。验收后才做整章录制与口型。
+玩家确定主厨应为自然、清亮的少年男声。先单听他向空屋轻声说的开门句，换一次录制再盲听同句。随后在同一音量下连听门口招呼、打烊自语和递勺询问。三处都应听得出同一个少年从鼓劲、疲倦到信任的变化。记录原始干声、模型版本、种子、参考音散列、逐句取舍和混音版本。验收后才做整章录制与口型。
+
+### 本机少年声选角 · 仅主厨
+
+用户指定使用本地 Qwen3-TTS。SLG 的 `foley/voice.py` 和 `foley/README.md` 记录了普通话奥托、米洛各两份 VoiceDesign 定调试音，`foley/english.py` 用选中的干声和逐字文本试录英文，`foley/record-field.py` 又为战场对白分配独立参考、核对散列、保存种子与批次。Oddpot 采用同一套本地模型和中文表演设计，全部角色参考都由本项目重新录制。未下载新模型、未创建新 Sound 声线，未读取 SLG 或 Skyfront 的角色音频。
+
+本机 VoiceDesign 在 `D:\SLG\output\foley\design`，版本 `5ecdb67327fd37bb2e042aab12ff7391903235d3`。Base 在 `D:\Skyfront 2\.local-dev\hf\qwen-ash`，版本 `fd4b254389122332181a7c3db7f27e918eec64e3`。均对本地清单核验权重。Skyfront ridge2 的 Python 环境，qwen-tts 0.1.1、PyTorch 2.6.0+cu124、CUDA FP16 SDPA，24 kHz 单声道 PCM16。缺少 SoX 和 flash-attn，实际通过 soundfile 读写波形和 SDPA 完成，未联网。
+
+工作目录为 `.playtest/art39-kett/`。六条原创定调音选三条做同句与跨句复录，每条先在 VoiceDesign 做开门句，再用 Base 读取对应的原始 WAV 和原文，逐句录制。第二次加载 Base 单独补录打烊句。保留所有原始版本。每条 WAV 的 JSON 记录台词、模型、参考或导演指示、种子和散列。发布前需另做对白压乐、翻页打断与口型验收。
+
+| 试听页 | 原始参考 | 种子 | 参考 SHA256 前 12 位 | 打烊句 | 初听 |
+| --- | --- | ---: | --- | --- | --- |
+| A | D-dawn.wav | 129 | af91cdb10f4f | D-wish | 少年感明显，开张前吸气稍重 |
+| B | B-dawn.wav | 285 | 8f880f9361df | B-rest | 招呼自然，递勺时能放轻，导演首选 |
+| C | F-dawn.wav | 871 | fb2ecfbebd9e | F-wish | 轻声自语好，开张时稍显拘谨 |
+
+试听页里的字母与原始试音文件代号不同。后续从 `selections.json` 按试听页字母查参考，检查第一条的 SHA256 与后四条的 reference。保留干声和文本，避免重新设计、拼接替换音色或拿合集反向当参考。用同一 Python 环境运行 `assemble.py D/wish B/rest F/wish` 重建本地单文件 `Kett.html` 与三条连续听样，仅读源 WAV、原画面，调整音量和尾部留白。使用 `node check.mjs` 实测 1200 和 390 宽 Chrome 各自解码 15 段、连听、跨角色切换及停止，未发网络请求。全部 15 段已对照三条参考散列并回听。只做主厨本机试音，等待定角。原站 v17 无人声版保持不动。
 
 ## 文件指纹
 
