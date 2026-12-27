@@ -1,6 +1,7 @@
 // ART39. A page is a view of the current nfStory cursor. Only the brief
 // reaction to the voice is ephemeral; the underlying story still owns saves.
 const bookFaces={
+ rabbit:new URL('../assets/portraits/rabbit_bust_neutral_v1.webp',import.meta.url).href,
  kett:new URL('../assets/portraits/kett_bust_neutral_v1.webp',import.meta.url).href,
  shy:new URL('../assets/portraits/kett_shy_bust_v1.webp',import.meta.url).href,
  wonder:new URL('../assets/portraits/kett_wonder_bust_v1.webp',import.meta.url).href,
@@ -14,6 +15,9 @@ const bookFaces={
 };
 const bookInterior=new URL('../assets/brand/art35-table.webp',import.meta.url).href;
 const bookShots={
+ 'hearth.crew.raccoon.travel':['mushroom','pack','pan'],
+ 'hearth.crew.rabbit.meet':['knock','recognize','parcel','rest','warm','tomorrow'],
+ 'hearth.crew.rabbit':['early','delivery','home','roles','carry','welcome'],
  'hearth.day1.opening':['dawn','book','smile','open'],
  'hearth.day1.closing':['ink','pot'],
  'hearth.crew.raccoon.meet':['voice','invite','name'],
@@ -31,6 +35,11 @@ const bookLessons={
 // Portrait, the action on this page, and a small amount of context when the
 // spoken line alone cannot carry the change of place or the passage of time.
 const bookStaging={
+ mushroom:['proud','听听他的打算'],pack:['kett','看他比划'],pan:['proud','去整装'],
+ knock:['rabbit','朝门边看'],recognize:['ear','等她回答'],parcel:['rabbit','往里让让'],
+ rest:['relief','请她进来'],warm:['rabbit','答应她'],tomorrow:['shy','送她出门'],
+ early:['rabbit','和她打招呼'],delivery:['wonder','听她说'],home:['rabbit','留她下来'],
+ roles:['proud','递过托盘'],carry:['rabbit','一起开工'],welcome:['relief','翻开手记'],
  dawn:['kett','翻开手记','师傅出门调查去了。旧食谱里夹着一本薄薄的手记。'],
  book:['read','翻到第一页','扉页的角落，沾着一小滴油。'],
  smile:['shy','推开店门','往后翻，一页一页都是空白。'],
@@ -59,6 +68,11 @@ const bookAside={
 };
 // Without a live scene, the picture book also carries the silent gestures.
 const bookStill={
+ mushroom:'阿火的爪子在柜台上跑了起来。',pan:'他把锅举起来，悄悄瞄了一眼主厨。',
+ knock:'门缝里，先挤进来两只长耳朵。',recognize:'阿火探出头，眼睛亮了。',
+ parcel:'小芽低头看看自己的脚。',rest:'主厨往旁边挪了挪，让出了炉边的位置。',
+ warm:'小芽的肩膀慢慢松了下来。',tomorrow:'走到门口，小芽又回头看了一眼。',
+ home:'说到一半，小芽慢慢抬起头。',carry:'她伸出两只手，接稳了托盘。',
  ink:'主厨蘸了蘸墨，在第一页写下今晚的事。',
  voice:'主厨一愣，擦灶台的手停住了。',
  turn:'矮门上冒出两只圆耳朵。',
@@ -72,6 +86,12 @@ const bookStill={
  yes:'阿火点点头，尾巴一下子翘了起来。',
  end:'阿火接住勺子，站到了主厨身旁。'
 };
+// A photograph after hiring. Never append a seventh saved line.
+export function bookTogether(helper=true){
+ return {shot:'together',helper,met:true,title:helper?'三个人的小馆':'两个人的小馆',
+  face:'relief',action:'回到小馆',line:{speaker:'小馆手记',sprite:'chef',
+   text:'小芽的下一趟，只有从灶边到桌边这么远。'}};
+}
 let bookReaction='';
 export function bookReset(){bookReaction='';}
 
@@ -85,6 +105,16 @@ export function bookPage(d){
  const shot=noMeet?['return','give'][d.cursor]:shots[d.cursor]==='voice'&&bookReaction?bookReaction:shots[d.cursor];
  if(!bookStaging[shot])return null;
  const [face,action,caption]=bookStaging[shot];
+ if(d.id==='hearth.crew.raccoon.travel'||d.id==='hearth.crew.rabbit.meet'||d.id==='hearth.crew.rabbit'){
+  if(d.key!=='story:'+d.id||shots.length!==d.lines.length)return null;
+  const join=d.id==='hearth.crew.rabbit',night=d.id==='hearth.crew.rabbit.meet';
+  // Both bits are reconstructed from the original event on every resume.
+  const helper=!join||d.lines[3]?.sprite==='raccoon',met=!join||d.lines[0].met===true;
+  const variant=!met&&(shot==='early'||shot==='delivery')?shot+'-new':
+   !helper&&(shot==='roles'||shot==='welcome')?shot+'-alone':shot;
+  return {shot,line:entry,helper,met,variant,night,face:variant==='roles-alone'?'kett':face,action,
+   title:night?'最后一单':!join?'出发以前':met?'说好了，明早见':'清晨来客'};
+ }
  const night=d.id==='hearth.day1.closing'||d.id==='hearth.crew.raccoon.meet';
  const title=night?'打烊以后':d.id==='hearth.day1.opening'?'开门以前':noMeet?'清晨来客':'明早见';
  return {shot,line:bookAside[shot]||entry,title,night,face,noMeet,caption,
@@ -151,21 +181,22 @@ export function nfRevealThrough(node,count,chars){
 
 export function bookMarkup(d,page,shownText,complete){
  const {shot,line,title,face,action,caption}=page;
- const lesson=shot==='lesson',choice=shot==='voice',ending=shot==='end';
- const guest=line.sprite==='raccoon',kind=guest?'raccoon':'chef',side=guest?'right':'left';
- const base=guest?'raccoon':'kett',asset=bookFaces[face]?face:base;
+ const lesson=shot==='lesson',choice=shot==='voice',ending=shot==='end'||shot==='together';
+ const guest=line.sprite==='raccoon'||line.sprite==='rabbit',kind=guest?line.sprite:'chef',side=guest?'right':'left';
+ const base=guest?kind:'kett',asset=bookFaces[face]?face:base;
  const speaker=shot==='book'?'师傅的字迹':line.speaker;
  const fallback=asset===base?'this.hidden=true':"this.onerror=function(){this.hidden=true};this.src=this.dataset.base";
  const art='<div class="nf-portrait book-face nf-'+side+'" data-nf-side="'+side+'" data-nf-kind="'+kind+'" data-nf-active="'+(choice?0:1)+'" aria-hidden="true">'+
   '<img alt="" draggable="false" data-nf-portrait="'+kind+'" data-nf-asset="'+asset+'" src="'+bookFaces[asset]+'" data-base="'+bookFaces[base]+'" onerror="'+fallback+'"></div>';
- const partner=ending?'<div class="nf-portrait book-partner" aria-hidden="true"><img alt="" draggable="false" data-nf-portrait="raccoon" data-nf-asset="proud" src="'+bookFaces.proud+'" onerror="this.hidden=true"></div>':'';
+ const partner=shot==='together'?('<div class="nf-portrait book-partner" aria-hidden="true"><img alt="" draggable="false" data-nf-portrait="rabbit" src="'+bookFaces.rabbit+'" onerror="this.hidden=true"></div>'+(page.helper?'<div class="nf-portrait book-third" aria-hidden="true"><img alt="" draggable="false" data-nf-portrait="raccoon" src="'+bookFaces.proud+'" onerror="this.hidden=true"></div>':'')):ending?'<div class="nf-portrait book-partner" aria-hidden="true"><img alt="" draggable="false" data-nf-portrait="raccoon" data-nf-asset="proud" src="'+bookFaces.proud+'" onerror="this.hidden=true"></div>':'';
  const scene=lesson?'':'<div class="book-room" aria-hidden="true"><img class="book-inn" src="'+bookInterior+'" alt="" onerror="this.hidden=true"><canvas id="storybook-scene"></canvas></div>';
  const choices=choice?'<div class="book-choices"><button type="button" data-act="book-pot">凑近锅沿</button><button type="button" data-act="book-turn">朝门口看</button></div>':'';
  const next=choice?'':lesson?'<span class="book-chevron" aria-hidden="true">'+bookArrow+'</span>':'<span class="book-turn" aria-hidden="true">'+action+bookArrow+'</span>';
  const label=speaker+'。'+line.text+' '+(choice?'请选择凑近锅沿或朝门口看':action||'继续对白');
  const note=caption||bookStill[shot];
  const identity=ending?'data-act="nf-next"':'data-nf-story="'+bookEscape(d.id)+'" data-nf-step="'+d.cursor+'"';
- return '<section class="nf-dialogue nf-stage-dialogue nf-hearth-dialogue storybook" '+identity+(page.noMeet?' data-book-no-meet="1"':'')+' data-nf-revealed="'+(complete?1:0)+'" data-nf-tier="'+(choice?'choice':'short')+'" data-book-shot="'+shot+'" data-book-hour="'+(page.night?'night':'day')+'" data-book-side="'+side+'">'+
+ const cast=page.helper===undefined?'':' data-book-helper="'+Number(page.helper)+'" data-book-met="'+Number(page.met)+'" data-book-variant="'+(page.variant||shot)+'"';
+ return '<section class="nf-dialogue nf-stage-dialogue nf-hearth-dialogue storybook" '+identity+cast+(page.noMeet?' data-book-no-meet="1"':'')+' data-nf-revealed="'+(complete?1:0)+'" data-nf-tier="'+(choice?'choice':'short')+'" data-book-shot="'+shot+'" data-book-hour="'+(page.night?'night':'day')+'" data-book-side="'+side+'">'+
   scene+'<div class="book-stage">'+art+partner+'</div>'+
   '<div class="nf-panel book-leaf"><div class="book-heading"><strong>'+bookEscape(speaker)+'</strong><span>'+title+'</span></div>'+
   '<button type="button" class="nf-words nf-passage" data-act="nf-next" aria-label="'+bookEscape(label)+'">'+

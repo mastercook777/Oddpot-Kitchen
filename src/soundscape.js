@@ -66,8 +66,8 @@ export function soundBus(kind){
 export function playFoley(id){
  try{studio?.play(id)}catch{}
 }
-export function syncSound(game,shot='',blocked=false,lidAt){
- try{studio?.sync(game,shot,blocked,lidAt)}catch{}
+export function syncSound(game,shot='',blocked=false,lidAt,cast){
+ try{studio?.sync(game,shot,blocked,lidAt,cast)}catch{}
 }
 
 // A fresh observation starts at the end of each existing log. This also
@@ -197,6 +197,32 @@ function kitchenGesture(id,{tap,tone,dust,random,lidDelay=.60}){
  switch(id){
   // The contact times follow three_storybook.js. Moving to the next page
   // cancels the complete group, including contacts still in the future.
+  // The runner's steps belong to the wooden floor. The quieter, shorter
+  // pair after the invitation is already inside, on the mat by the stove.
+  case 'atDoor':
+   tap('wood',.34,.083,1.43,.71);tap('wood',.59,.067,1.29,.81);
+   dust(.615,760,.17,.092);break;
+  case 'inTheDoor':
+   swish(2.7,573,.78,.079);tone(2.86,355,.42,.009,430,.07);
+   tap('wood',3.94,.045,.86);tap('wood',4.40,.06,1.26,.64);tap('wood',4.98,.05,1.19,.63);break;
+  case 'makeRoom':
+   swish(.44,1200,.43,.067);
+   for(const t of [2.36,3.27]){tap('wood',t,.042,1.19,.45);dust(t,540,.13,.11)}
+   break;
+  case 'quickFeet':case 'shyFeet':
+   for(const t of id==='quickFeet'?[.64,1.23]:[.875,1.69]){
+    tap('wood',t,.062,1.25,.64);tap('wood',t+.082,.023,1.46,.48)
+   }
+   break;
+  case 'swingPan':
+   swish(2.11,1120,.396,.18);tap('iron',2.45,.061,1.08,.74);break;
+  case 'slideTray':
+   swish(.57,437,.64,.11);swish(1.16,835,.68,.068);tap('wood',1.9,.046,1.37,.56);break;
+  case 'liftTray':
+   tap('wood',.68,.084,1.28,.74);swish(.848,1480,.431,.065);
+   tap('china',1.46,.056,1.03,.72);tap('china',1.53,.023,1.07,.37);break;
+  case 'atWork':
+   swish(.42,790,.373,.068);tap('wood',.74,.063,1.29,.75);tap('china',.769,.052,1.04,.92);break;
   case 'journal':
    swish(.134,2360,.37,.099);swish(.339,1150,.61,.166);swish(.618,3970,.21,.067);
    dust(.931,644,.093,.18);tap('wood',.979,.04,.74);break;
@@ -389,10 +415,10 @@ function makeKitchenStudio(ctx){
   };
   return item;
  }
- function play(id,kind='action',lidAt){
+ function play(id,kind='action',lidAt,origin){
   const air=kind==='air',bus=air?'ambient':'effects';
   if(deviceMix.mute||!deviceMix[bus]||document.hidden||ctx.state!=='running')return;
-  const now=ctx.currentTime;
+  const now=Math.max(ctx.currentTime,origin??0);
   if(kind==='action'&&now-(recent.get(id)??-1)<.067)return;
   if(live.size>=18&&kind!=='shot')return;
   const angle=(random()-.5)*(air?1.18:.26),pitch=.944+random()*.112;
@@ -482,8 +508,10 @@ function makeKitchenStudio(ctx){
   hello:'sill',hear:'listen',invite:'sleeve',name:'turnBack',return:'approach',skill:'listen',
   request:'clearStove',give:'offer',yes:'catch',end:'handover'};
  let observe=kitchenObserver(play);
- let awaitingLid=false;
- function sync(s,shot,blocked,lidAt){
+ const steps={pan:'swingPan',knock:'atDoor',parcel:'inTheDoor',rest:'makeRoom',
+  early:'quickFeet','early-new':'shyFeet',roles:'slideTray','roles-alone':'slideTray',carry:'liftTray',together:'atWork'};
+ let awaitingLid=false,pendingContact='';
+ function sync(s,shot,blocked,lidAt,cast){
   if(document.hidden||ctx.state!=='running')return;
   if(!s?.cb3Trial||s.encore35||s.field?.ruin){
    if(room){stopKind(null,.15);room='';previousShot='';observe=kitchenObserver(play)}
@@ -495,7 +523,12 @@ function makeKitchenStudio(ctx){
    if(shot==='voice')stopKind('air');
    const joined=s.crew?.helper?.hired&&s.crew.helper.ldId==='raccoon';
    awaitingLid=cues[shot]==='listen';
+   pendingContact=cast&&Object.hasOwn(steps,cast.variant)?steps[cast.variant]:'';
    if(!awaitingLid&&Object.hasOwn(cues,shot)&&(shot!=='end'||joined))play(cues[shot],'shot');
+  }
+  if(pendingContact&&cast&&cast.at!==null){
+   play(pendingContact,'shot',undefined,cast.at);
+   pendingContact='';
   }
   if(awaitingLid&&lidAt!==null){
    awaitingLid=false;

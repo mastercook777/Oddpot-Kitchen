@@ -3,8 +3,8 @@ import {makeArtGrass,makeArtRock,makeArtShrub} from './three_y5d_landscape.js?v=
 import {makeLD02Weather} from './three_ld02_weather.js?v=cb3-ld02d';
 import {planeWood,innJoinery,innFloor} from './three_artisan.js?v=hl8';
 import {disposeSceneRenderer} from './ui_foundation_z2ed0.js?v=z2ed0';
-import {speechOpacity} from './diner_ambience_v077.js?v=hl8';
-import {z2a2LiveSpeech,z2a2DrawSpeech} from './diner_speech_z2a2.js?v=hl8';
+import {speechOpacity} from './diner_ambience_v077.js?v=art43';
+import {z2a2LiveSpeech,z2a2DrawSpeech} from './diner_speech_z2a2.js?v=art43';
 import {z2aOrderMark,z2aDrawMark} from './scene_hud_z2a.js?v=z2a3';
 import {createRecovery,sharedThree,visibleHost} from './three_y6a_recovery.js?v=art21-r170';
 // Y2a read-only 3D renderer. Original game remains the only simulation.

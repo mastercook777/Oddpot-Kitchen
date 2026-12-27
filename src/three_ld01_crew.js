@@ -308,7 +308,7 @@ export function makeLivingCrew(T,rounded,species){
   ell(head,rabbit?pink:ink,0,-.036,snout+.049,otter?.062:.036,otter?.033:.023,.024,'nose');
   ell(head,warm,-.009,-.029,snout+.071,.008,.004,.003);
   smile(snout+.059,-.103,rabbit?.061:.053,rabbit?.011:.006);
-  if(raccoon&&lips){
+  if((raccoon||rabbit)&&lips){
    // The lower lip travels down the curved muzzle on open vowels. Keep the
    // original smile projection exactly as authored outside a spoken mark.
    const rest=lips.z,{position:p,scale:r}=muzzle;
@@ -438,7 +438,7 @@ export function makeLivingCrew(T,rounded,species){
   clearance:species==='rabbit'?.114:species==='boar'?.058:.075
  });
  const rig={body,head,arms,elbows,grips,legs,ldProfile:p};
- if(raccoon){
+ if(raccoon||rabbit){
   // Existing pivots in local -X, +X order. Story offsets are applied after
   // update and must not accumulate if the same frame is drawn twice.
   rig.ears=ears.map(({ear})=>ear);
@@ -455,12 +455,15 @@ export function makeLivingCrew(T,rounded,species){
  const phase=p.headY*11+species.length,cycle=((t+phase)%4.71+4.71)%4.71;
  const shut=s.calm?0:Math.max(0,1-Math.abs(cycle-2.6)*10);
  const mood=chefEmotion(s);
-  const mark=raccoon&&!s.calm&&!s.hearth&&!s.field&&s.viseme;
+  // Xiao Ya uses her original static smile everywhere outside the story.
+  const mark=(raccoon||rabbit&&s.storytelling===true)&&!s.calm&&!s.hearth&&!s.field&&s.viseme;
   viseme=typeof mark==='string'&&/^[mieaou]$/.test(mark)?mark:'';
   expression(mood,shut>.34,viseme);
- if(species==='raccoon'){
+ if(raccoon||rabbit){
    tail.rotation.x=tail.rotation.z=0;
    for(const {ear} of ears)ear.rotation.y=0;
+ }
+ if(raccoon){
   // The dark mask needs a light crease when the lids close.
   iris.color.set?.(mood==='joy'||mood==='taste'?'#e8b784':'#4f3023');
  }

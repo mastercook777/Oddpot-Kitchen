@@ -60,7 +60,15 @@
    illustrated version as well, only on the confirmed, unpersisted last page. */
 #app .ui2-shell .storybook[data-book-shot=end]:not(:has([data-ready="1"])) .book-face{width:57%;left:-3%}
 #app .ui2-shell .storybook .book-partner{width:55%;height:91%;left:auto;right:-3%;bottom:0;aspect-ratio:auto}
-.storybook[data-book-shot=end]:has([data-ready="1"]) .book-stage{visibility:hidden}
+.storybook:is([data-book-shot=end],[data-book-shot=together]):has([data-ready="1"]) .book-stage{visibility:hidden}
+#app .ui2-shell .storybook[data-book-shot=together]:not(:has([data-ready="1"])) .book-face{
+ width:55%;left:-3%;z-index:2
+}
+#app .ui2-shell .storybook[data-book-shot=together][data-book-helper="1"]:not(:has([data-ready="1"])) .book-face{width:46%;left:27%;bottom:6%}
+#app .ui2-shell .storybook[data-book-shot=together][data-book-helper="1"] :is(.book-third,.book-partner){
+ width:42%;height:81%;bottom:0;aspect-ratio:auto;left:auto;right:-3%;z-index:3
+}
+#app .ui2-shell .storybook[data-book-shot=together][data-book-helper="1"] .book-third{left:-3%;right:auto}
 
 #app .ui2-shell .z2c13-sheet .storybook .book-skip{
  position:absolute;right:10px;top:var(--book-top);z-index:5;min-height:44px!important;

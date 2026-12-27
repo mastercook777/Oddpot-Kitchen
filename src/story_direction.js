@@ -1,8 +1,10 @@
 // ART39. Presentation has its own clock. It never advances the simulation,
 // writes a save, or waits for a download before showing an action.
-import {wakeSound,syncSound,playFoley,soundBus} from './soundscape.js?v=art42';
+import {selectDiningSpeech,selectStaffSpeech} from './diner_ambience_v077.js?v=art43';
+import {wakeSound,syncSound,playFoley,soundBus} from './soundscape.js?v=art43';
 
 const clips={
+ friends:new URL('../assets/audio/friends-scenes.mp3',import.meta.url).href,
  alone:new URL('../assets/audio/kitchen-alone.mp3',import.meta.url).href,
  together:new URL('../assets/audio/kitchen-together.mp3',import.meta.url).href,
  forest:new URL('../assets/audio/forest.mp3',import.meta.url).href,
@@ -34,6 +36,66 @@ const ahuLines={
  name:[13.34,3.04],return:[16.58,5.77],skill:[22.55,5.05],
  request:[27.8,5.63],yes:[33.63,2.34],stranger:[36.17,6.24]
 };
+// Guest branches use the event and the two flags on its reconstructed page.
+// "welcome" in this reel and in the earlier chef reel are different lines.
+const friendCuts={
+ 'hearth.crew.raccoon.travel':['mushroom','pack','pan'],
+ 'hearth.crew.rabbit.meet':['knock','recognize','parcel','rest','warm','tomorrow'],
+ 'hearth.crew.rabbit':['early','delivery','home','roles','carry','welcome']
+};
+const friendLines={
+ mushroom:[0,6.34],
+ pack:[6.54,7.16],
+ pan:[13.9,5.35],
+ knock:[19.45,6.39],
+ recognize:[26.04,5.47],
+ parcel:[31.71,6.75],
+ rest:[38.66,4.9],
+ warm:[43.76,3.88],
+ tomorrow:[47.84,3.33],
+ early:[51.37,4.02],
+ delivery:[55.59,3.21],
+ home:[59,5.88],
+ roles:[65.08,6.42],
+ carry:[71.7,4.5],
+ welcome:[76.4,9.88],
+ 'early-new':[86.48,4.96],
+ 'delivery-new':[91.64,4.9],
+ 'roles-alone':[96.74,4.96],
+ 'welcome-alone':[101.9,4.75]
+};
+const friendPhrases={
+ mushroom:[[0,0.205],[3,0.925],[10,2.185],[15,3.355],[20,4.535]],
+ pack:[[0,0.335],[3,1.245],[10,2.835],[17,4.545],[23,5.765]],
+ pan:[[0,0.435],[7,1.875],[15,3.395],[19,4.135]],
+ knock:[[0,0.565],[4,1.505],[9,2.795],[16,4.055],[21,5.015]],
+ recognize:[[0,0.305],[3,1.355],[5,2.055],[16,3.895]],
+ parcel:[[0,0.305],[2,0.965],[7,2.125],[15,3.635],[20,4.555],[25,5.405]],
+ rest:[[0,0.465],[9,1.695],[11,2.305],[15,3.535]],
+ warm:[[0,0.385],[6,2.115]],
+ tomorrow:[[0,0.665],[4,1.575],[8,2.415]],
+ early:[[0,0.435],[3,1.425],[5,2.335]],
+ delivery:[[0,0.305],[4,1.485]],
+ home:[[0,0.515],[5,1.495],[10,2.765],[16,4.245]],
+ roles:[[0,0.185],[7,1.545],[11,2.365],[15,3.485],[18,4.385],[25,5.655]],
+ carry:[[0,0.265],[5,1.085],[10,2.115],[17,3.165]],
+ welcome:[[0,0.525],[4,1.325],[7,2.735],[10,4.045],[12,4.695],[19,6.165],[26,7.895],[30,8.775]],
+ 'early-new':[[0,0.305],[4,1.105],[9,1.955],[18,3.495]],
+ 'delivery-new':[[0,0.855],[3,2.185]],
+ 'roles-alone':[[0,0.935],[10,2.655]],
+ 'welcome-alone':[[0,0.465],[9,2.235],[12,3.115]]
+};
+function friendPage(shot,data){
+ if(!data||data.bookHelper===undefined)return null;
+ const helper=data.bookHelper==='1',met=data.bookMet==='1';
+ if(shot==='together')return {shot,helper,met,variant:shot};
+ const cuts=friendCuts[data.nfStory];
+ if(!Array.isArray(cuts)||cuts[data.nfStep]!==shot||(!helper&&data.nfStory!=='hearth.crew.rabbit'))return null;
+ const variant=!met&&['early','delivery'].includes(shot)?shot+'-new':
+  !helper&&['roles','welcome'].includes(shot)?shot+'-alone':shot;
+ if(data.bookVariant!==variant)return null;
+ return {shot,helper,met,variant};
+}
 const morningAhu={return:0,skill:2,request:3,yes:5};
 // Stop the ink at a phrase boundary, not the cursor. The number is the
 // first glyph of the next phrase. In particular both lid contacts occur
@@ -53,8 +115,9 @@ const phraseStarts={
 };
 export function storyRevealCount(shot,chars,elapsedMs,previousCount=0){
  let count=Math.max(1,1+Math.floor(elapsedMs/28));
+ if(speech?.name==='friends'&&!speech.started&&elapsedMs<480)count=1;
  if(speech?.started&&speech.line===shot&&speech.ctx.state==='running'){
-  const phrases=phraseStarts[speech.cue];
+  const phrases=(speech.name==='friends'?friendPhrases:phraseStarts)[speech.cue];
   if(phrases){
    const at=speech.ctx.currentTime-speech.at;
    for(const [first,start] of phrases){
@@ -121,11 +184,29 @@ function end(track,seconds){
 function levelScore(){
  if(score)fade(score,score.level*(speech?.started ? .44 : 1),.22);
 }
+// Short answers use only the isolated part of the same morning take.
+// The order log survives saves. The audio cursor never does.
+const replies={helper:[friendLines.roles[0]+2.426,.781],waiter:[friendLines.carry[0]+.338,.824]};
+let shiftLog=null,seenEvents=0;
+function firstShiftVoice(s,voice,canSpeak){
+ const v=s?.phase==='service'&&s.day===3&&s.cycle===1?s.service:null;
+ const events=v?.events;
+ if(shiftLog!==events){shiftLog=events;seenEvents=events?.length||0;return}
+ if(!events||events.length===seenEvents)return;
+ const from=seenEvents;seenEvents=events.length;
+ if(!canSpeak||speech||!v.walkable||document.hidden||!v.orders)return;
+ const t=v.time+(v.clockAccumulator||0);
+ const cue=selectStaffSpeech(s,t,selectDiningSpeech(v.orders,t,2));
+ if(cue?.answerEvent>=from&&Object.hasOwn(replies,cue.staffRole)){
+  speech=startClip(voice,'reply',cue.staffRole);
+ }
+}
 function startClip(bus,name,line='',shot=line){
  const {ctx,output}=bus,track={ctx,name,level:.46};
- bufferFor(ctx,name).then(buffer=>{
+ const reply=name==='reply',requestedAt=ctx.currentTime;
+ bufferFor(ctx,reply?'friends':name).then(buffer=>{
   if((line?speech:score)!==track)return;
-  if(!buffer||(line&&bus.enabled?.()===false)){
+  if(!buffer||(line&&bus.enabled?.()===false)||(reply&&(document.hidden||ctx.currentTime-requestedAt>.35))){
    if(line)speech=null;
    return;
   }
@@ -138,9 +219,9 @@ function startClip(bus,name,line='',shot=line){
   };
   if(line){
    track.started=true;
-   fade(track,1,.012);
+   fade(track,reply ? .78 : 1,.012);
    levelScore();
-   const [offset,seconds]=(name==='asides'?reactions:name==='scenes'?encores:name==='ahu'?ahuLines:lines)[line];
+   const [offset,seconds]=(reply?replies:name==='asides'?reactions:name==='scenes'?encores:name==='ahu'?ahuLines:name==='friends'?friendLines:lines)[line];
    track.at=ctx.currentTime+.045;
    track.line=shot;
    track.cue=line;
@@ -155,25 +236,27 @@ function startClip(bus,name,line='',shot=line){
 
 function musicAt(s,shot){
  if(!s||s.phase==='upgrade'||s.phase==='report'||s.cook?.live)return '';
- if(shot&&shot!=='lesson'&&shot!=='end'&&!['dawn','book','smile','open'].includes(shot))return '';
+ if(shot&&shot!=='lesson'&&shot!=='end'&&shot!=='together'&&!['dawn','book','smile','open'].includes(shot))return '';
  if(s.phase==='service')return 'supper';
  if(s.phase==='field'&&s.field?.action&&!s.field?.settled)return 'forest';
  return s.crew?.helper?.hired&&s.crew.helper.ldId==='raccoon'?'together':'alone';
 }
-function mix(s,shot,page,blocked,visitor){
+function mix(s,shot,page,blocked,visitor,friends){
  const music=soundBus('music');
  if(!music)return;
  const voice=soundBus('voice'),audible=voice&&voice.enabled?.()!==false;
  if(speech&&!audible){end(speech,.025);speech=null;levelScore()}
  if(music.ctx.state!=='running')return;
- const key=page?[shot,page.nfStory,page.nfStep,page.bookNoMeet].join(':'):'';
+ const key=page?[shot,page.nfStory,page.nfStep,page.bookNoMeet,page.bookVariant].join(':'):'';
  if(key!==previousPage||s!==previousGame){
   end(speech,.025);speech=null;
   previousPage=key;previousGame=s;
   if(audible&&clips.kett&&page){
    const cue=sceneCue(s,shot,page);
    if(shot==='pot'&&page.nfStory==='hearth.day1.closing')bufferFor(voice.ctx,'ahu');
-   if(visitor)speech=startClip(voice,'ahu',visitor,shot);
+   if((shot==='yes'||shot==='end')&&s?.day===2)bufferFor(voice.ctx,'friends');
+   if(friends&&Object.hasOwn(friendLines,friends.variant))speech=startClip(voice,'friends',friends.variant,shot);
+   else if(visitor)speech=startClip(voice,'ahu',visitor,shot);
    else if(Object.hasOwn(encores,cue))speech=startClip(voice,'scenes',cue,shot);
    else if(shot==='lesson'){
     const id=page.nfStory+':'+page.nfStep;
@@ -181,6 +264,9 @@ function mix(s,shot,page,blocked,visitor){
    }else if(!page.bookNoMeet&&Object.hasOwn(lines,shot))speech=startClip(voice,'kett',shot);
   }
  }
+ const atTables=s?.phase==='service'&&!blocked&&!page&&!s.cook;
+ if(speech?.name==='reply'&&!atTables){end(speech,.025);speech=null;levelScore()}
+ firstShiftVoice(s,voice,atTables&&audible);
  const name=musicAt(s,shot);
  if(name!==(score?.name||'')){
   end(score,name ? .48 : .32);
@@ -196,7 +282,7 @@ let stage,loading=false,host,scene='',time=0,previousTime=0,lastDraw=0;
 function loadStage(){
  if(loading||new URLSearchParams(location.search).get('render')!=='3d')return;
  loading=true;
- import('./three_storybook.js?v=art42').then(mod=>{stage=mod}).catch(()=>{});
+ import('./three_storybook.js?v=art43').then(mod=>{stage=mod}).catch(()=>{});
 }
 // A still photographed by the same camera as the first page is mounted in
 // the doorway. The snapshot never starts music, voice or the story clock.
@@ -269,7 +355,7 @@ function followCook(now,s,overlay){
  if(!ok)stopArrival();
  return ok;
 }
-function camera(now,s,shot,canvas,visitor){
+function camera(now,s,shot,canvas,visitor,friends){
  if(!canvas){
   if(host)stage?.disposeStorybook();
   host=null;scene='';
@@ -288,8 +374,8 @@ function camera(now,s,shot,canvas,visitor){
  // drive speech from the camera clock or from the typewriter reveal.
  const speaking=!reduced&&speech?.line===shot&&speech.ctx.state==='running';
  const spokenAt=speaking?speech.ctx.currentTime-speech.at:-1;
- const waiting=!!visitor&&speech?.name==='ahu'&&(!speech.started||spokenAt<0);
- if(stage.drawStorybook(canvas,s,shot,time,reduced,spokenAt,0,visitor||speech?.cue,waiting)){
+ const waiting=!!((visitor&&speech?.name==='ahu'||friends&&speech?.name==='friends')&&(!speech.started||spokenAt<0));
+ if(stage.drawStorybook(canvas,s,shot,time,reduced,spokenAt,0,friends?.variant||visitor||speech?.cue,waiting,friends)){
   canvas._drawW=canvas.clientWidth;canvas._drawH=canvas.clientHeight;
   if(!canvas.dataset.ready)canvas.dataset.ready='1';
  }
@@ -320,15 +406,18 @@ export function storyFrame(now,s,overlay){
  const shot=root?.dataset.bookShot||'';
  const blocked=!!overlay&&!shot||game?.phase==='service'&&(game.service?.paused||game.service?.breakAt);
  const visitor=ahuCue(shot,root?.dataset);
- mix(game,shot,root?.dataset,blocked,visitor);
+ const friends=friendPage(shot,root?.dataset);
+ mix(game,shot,root?.dataset,blocked,visitor,friends);
  // null holds the lid until the decoder resolves. Without a recording the
  // original short pantomime still supplies both contacts.
  let lidAt;
  if((visitor==='hear'||visitor==='skill')&&speech?.name==='ahu'){
   lidAt=speech.started?speech.at+(visitor==='hear'?5.20:3.29):null;
  }
- syncSound(game,shot,blocked,lidAt);
+ // Defer hand and foot contacts while their voice clock is buffering.
+ const at=speech?.name==='friends'?speech.started?speech.at:null:undefined;
+ syncSound(game,shot,blocked,lidAt,friends&&{variant:friends.variant,at});
  try{if(followCook(now,game,overlay))return}
  catch(error){stopArrival();throw error}
- camera(now,game,shot,root?.querySelector('#storybook-scene'),visitor);
+ camera(now,game,shot,root?.querySelector('#storybook-scene'),visitor,friends);
 }

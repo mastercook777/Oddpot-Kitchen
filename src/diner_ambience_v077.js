@@ -363,6 +363,24 @@ export function selectDiningSpeech(orders,t,max=2){
  return ranked.slice(0,Math.min(2,max));
 }
 // Short, event-triggered kitchen banter. It never generates/consumes resources.
+// A single reply from each partner on their first shared dinner service.
+// Read the immutable event history so resuming a shift cannot make another
+// plate or a rejected button press count as the first handoff.
+function firstShiftAnswer(s,t,events){
+ if(!s.cb3Trial||s.activeWorld==='cloud'||s.cycle!==1||s.day!==3)return null;
+ const v=s.service;
+ for(let i=events.length-1;i>=0&&t-events[i].t<1.45;i--){
+  const e=events[i],pickup=e.type==='waiter_pickup'&&e.role==='waiter';
+  if(!pickup&&!(e.type==='crew_move'&&e.role==='helper'&&e.relayOrder!=null))continue;
+  if(t<e.t||!v.crew[e.role]?.hired||s.crew?.[e.role]?.ldId!==(pickup?'rabbit':'raccoon'))continue;
+  const first=events.findIndex(other=>other.type===e.type&&other.role===e.role&&(pickup||other.relayOrder!=null));
+  if(first!==i)continue;
+  return {id:'staff-first-'+e.role,staffRole:e.role,kind:'staff',priority:3,
+   text:pickup?'交给我吧！':'我看火！',phase:clampSpeech((t-e.t)/1.45),answerEvent:i};
+ }
+ return null;
+}
+
 // One worker speaks at a time; high-priority customer speech suppresses it.
 export function selectStaffSpeech(s,t,customerCues=[]){
  const v=s?.service,crew=v?.crew;
@@ -381,6 +399,8 @@ export function selectStaffSpeech(s,t,customerCues=[]){
    kind:'staff',priority:4,text:['哎呀，材料用完了！','得赶紧补补库存！','这道菜缺食材了！'][speechHash(recentShortage.order)%3],
    phase:clampSpeech((t-recentShortage.t-2.55)/1.45)};
  }
+ const answer=firstShiftAnswer(s,t,events);
+ if(answer)return answer;
  for(let i=events.length-1;i>=Math.max(0,events.length-10);i--){
   const e=events[i],elapsed=t-e.t;
   if(elapsed<0||elapsed>=1.45)continue;

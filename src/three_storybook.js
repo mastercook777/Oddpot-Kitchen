@@ -1,7 +1,8 @@
 // ART39. The counter, door and stove remain in the same places across the
 // cuts. This stage owns no gameplay actors, time, orders, or transactions.
 import {atelier,makeCook,ramp,sides,turn} from './three_finale_props.js?v=cb3-art39b';
-import {makeLivingCrew} from './three_ld01_crew.js?v=art41';
+import {makeLivingCrew} from './three_ld01_crew.js?v=art43';
+import {friendAct,makeFriendScenes} from './three_storybook_friends.js?v=art43';
 import {ahuMouth} from './ahu_performance.js?v=art42';
 import {applyArm} from './three_y3d_pose.js?v=y5c3-hl8';
 import {sharedThree,visibleHost,createRecovery} from './three_y6a_recovery.js?v=art21-r170';
@@ -428,18 +429,20 @@ export function makeStorybook(T){
  const partner=[friend.rig.head,friend.rig.body,...friend.rig.arms,...friend.rig.elbows,...friend.rig.ears,friend.rig.tail];
  const joints=[...bones,chef.root,...partner,friend.root];
  let lastArms,startArms,outgoing,entry,heldCloth;
- let speechOffset=0,lastSpeech;
+ let speechOffset=0,lastSpeech,friends;
  const poseOf=joint=>({q:joint.quaternion.clone(),p:joint.position.clone()});
- function play(state,page,elapsed,reduced,w,h,spokenAt=-1,continuous=false,cue=page,waiting=false){
-  const n=pages.indexOf(page);
-  if(n<0||!Number.isFinite(elapsed)||!(w>0&&h>0))return false;
+ function play(state,page,elapsed,reduced,w,h,spokenAt=-1,continuous=false,cue=page,waiting=false,script){
+  const n=pages.indexOf(page),act=friendAct(page);
+  if(n<0&&!act||!Number.isFinite(elapsed)||!(w>0&&h>0))return false;
   if(page==='end'&&!(state?.crew?.helper?.hired&&state.crew.helper.ldId==='raccoon'))return false;
+  if(page==='together'&&!(state?.crew?.waiter?.hired&&state.crew.waiter.ldId==='rabbit'))return false;
   const t=reduced?0:Math.max(0,elapsed),age=reduced?8:t;
   if(page!==cut){
    // Both choices at the door stay in the room, even when one branch
    // omits a reaction. Only a different time of day resets the lens.
    const last=pages.indexOf(cut);
-   const adjacent=last>=0&&n>last&&[4,13].every(boundary=>last>=boundary||n<boundary);
+   const adjacent=act?friendAct(cut)===act:last>=0&&n>last&&[4,13].every(boundary=>last>=boundary||n<boundary);
+   if(!act&&friends)friends.hide();
    from=continuous&&!reduced&&adjacent?previous:null;
    startArms=from&&n<4?lastArms:null;
    entry=from&&n>=4?outgoing:null;
@@ -447,7 +450,7 @@ export function makeStorybook(T){
    cut=page;speechOffset=0;lastSpeech=null;
   }
   travel=from?ramp(age,0,page==='book'?.88:page==='smile'?.94:.68):1;
-  const night=n>=4&&n<=12,atDoor=n>=8&&n<=13;
+  const night=act==='meet'||n>=4&&n<=12,atDoor=n>=8&&n<=13;
   const small=n>=8;
   scene.background??=new T.Color();
   scene.background.set(night?'#242339':'#ffdb98');
@@ -470,7 +473,7 @@ export function makeStorybook(T){
   // proceed, but don't play the silent double ring before a slow decode.
   // If speech stops, finish the gesture without restarting it or the lips.
   const stranger=came&&cue==='stranger';
-  const ownsLine=cue===page||stranger;
+  const ownsLine=cue===page||stranger||act&&cue===script?.variant;
   const sounding=ownsLine&&!reduced&&Number.isFinite(spokenAt)&&spokenAt>=0;
   if(reduced||!continuous||lastSpeech?.cue!==cue||age<lastSpeech?.age)lastSpeech=null;
   if(sounding)lastSpeech={cue,age,at:spokenAt,recorded:true};
@@ -482,6 +485,13 @@ export function makeStorybook(T){
   }
   const line=lastSpeech?lastSpeech.at+(age-lastSpeech.age):age;
   const timed=!!lastSpeech?.recorded||waiting&&!reduced;
+  if(act){
+   friends??=makeFriendScenes({a,scene,inn,chef,friend,eyes,shade,stove,frame});
+   dais.visible=false;
+   journal(page,age);ladle.play(page,age);stove.play(page,t,0);
+   friends.play({state,act,shot:page,script,age,line,t,reduced,w,h,spokenAt:sounding?spokenAt:-1,continuous});
+   return true;
+  }
   const rhythm=listen?listenForPot(point,line,timed,reduced):null;
   const dip=rhythm?.dip||0,echo=rhythm?.echo||0,glance=rhythm?.after||0;
   stove.play(page,t,rhythm?.lid||0);
@@ -868,17 +878,17 @@ export function disposeStorybook(){
  if(stage){stage.dispose();stage=null}
  if(r){r.dispose();r.forceContextLoss()}
 }
-export function drawStorybook(canvas,game,shot,elapsedSeconds,reduced=false,spokenAt=-1,out=0,cue=shot,waiting=false){
- if(!pages.includes(shot)||!visibleHost(canvas))return false;
+export function drawStorybook(canvas,game,shot,elapsedSeconds,reduced=false,spokenAt=-1,out=0,cue=shot,waiting=false,script){
+ if(!pages.includes(shot)&&!friendAct(shot)||!visibleHost(canvas))return false;
  const w=canvas.clientWidth,h=canvas.clientHeight;
  try{
   if(!recovery.canTry())return false;
   const T=sharedThree.value;
   if(!T){sharedThree.tryLoad();return false}
   stage??=makeStorybook(T);
-  if(!stage.play(game,shot,elapsedSeconds,reduced,w,h,spokenAt,true,cue,waiting))return false;
+  if(!stage.play(game,shot,elapsedSeconds,reduced,w,h,spokenAt,true,cue,waiting,script))return false;
   const room=globalThis.__oddpotY2Renderer;
-  if(pages.indexOf(shot)<4&&room?.morning?.(canvas,game,data=>stage.morning(canvas,out,data))){
+  if(!friendAct(shot)&&pages.indexOf(shot)<4&&room?.morning?.(canvas,game,data=>stage.morning(canvas,out,data))){
    canvas.dataset.cue=shot;recovery.success();return true;
   }
   if(out>0)return false;
