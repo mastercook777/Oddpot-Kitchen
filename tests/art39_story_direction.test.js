@@ -6,9 +6,10 @@ const src=readFileSync(new URL('../src/story_direction.js',import.meta.url),'utf
 const file=new URL('../src/story_direction.js',import.meta.url);
 const approved=new URL('../assets/audio/kett-day1.mp3',file);
 const dayOneLines={give:[0,6.99],mistake:[6.99,2.386],pot:[9.376,3.062],dawn:[12.438,3.477]};
-function harness({fail=false,cast='fixture',enabled,decodeWait}={}){
- const played=[],fetched=[],ctx={currentTime:0,state:'running',
+function harness({fail=false,cast='fixture',enabled,decodeWait,ahuWait}={}){
+ const lids=[],played=[],fetched=[],ctx={currentTime:0,state:'running',
   decodeAudioData:async url=>{
+   if(ahuWait&&url===ahuAsset.href)await ahuWait;
    if(url===approved.href&&decodeWait)await decodeWait;
    return {url,duration:30};
   },
@@ -20,9 +21,9 @@ function harness({fail=false,cast='fixture',enabled,decodeWait}={}){
  let page;
  const document={querySelector:()=>page?{dataset:page,querySelector:()=>null}:null};
  const fetch=async url=>{fetched.push(url);return {ok:!fail,arrayBuffer:()=>url}};
- const run=new Function('document','fetch','soundBus','syncSound','location','playFoley',src.replace(/^import .+$/gm,'').replaceAll('export function','function').replaceAll('import.meta.url',JSON.stringify(file.href))+'\nreturn {storyFrame,storyAction,lines,clips,hasStoryVoice};');
+ const run=new Function('document','fetch','soundBus','syncSound','location','playFoley',src.replace(/^import .+$/gm,'').replaceAll('export function','function').replaceAll('import.meta.url',JSON.stringify(file.href))+'\nreturn {storyFrame,storyAction,lines,clips,hasStoryVoice,storyRevealCount};');
  const bus=kind=>({ctx,output:{kind},enabled:kind==='voice'?enabled:undefined});
- const {storyFrame,storyAction,lines,clips,hasStoryVoice}=run(document,fetch,bus,()=>{},{search:''},()=>{});
+ const {storyFrame,storyAction,lines,clips,hasStoryVoice,storyRevealCount}=run(document,fetch,bus,(s,shot,blocked,lid)=>lids.push(lid),{search:''},()=>{});
  // The synthetic scheduler fixture and the uncast version must not inherit
  // any of the production cues (in particular, the new response to the pot).
  if(cast!=='live'){
@@ -37,7 +38,7 @@ function harness({fail=false,cast='fixture',enabled,decodeWait}={}){
   page=shot?{bookShot:shot,...extra}:null;
   storyFrame(0,game,shot?'ld-life':'');
  }
- return {move,played,fetched,lines,clips,storyAction,hasStoryVoice};
+ return {move,played,fetched,lines,clips,storyAction,hasStoryVoice,storyRevealCount,lids,ctx};
 }
 const settle=()=>new Promise(resolve=>setImmediate(resolve));
 const morning=()=>({cb3Trial:true,phase:'forecast',crew:{helper:{hired:false}}});
@@ -218,4 +219,70 @@ test('ART41 | one dry take per actual line, including each outcome and the unpro
  await check('crew.raccoon.meet',1,'invite','invite');
  await check('crew.raccoon',1,'question','question');
  await check('crew.raccoon',1,'give','welcome',undefined,'1');
+});
+
+const ahuAsset=new URL('../assets/audio/ahu-scenes.mp3',file);
+const visitorPage=(step,night=false,old=false)=>({
+ nfStory:'hearth.crew.raccoon'+(night?'.meet':''),nfStep:String(step),bookNoMeet:old?'1':undefined
+});
+test('ART42 | the ten Ahu cues require both the actual story cursor and page, including the old introduction',async()=>{
+ assert.equal(createHash('sha256').update(readFileSync(ahuAsset)).digest('hex'),'13266abb5230944023db0feac1614ef6bc2beb1b29b2a2342b208a5e83612254');
+ const s=morning(),before=structuredClone(s);
+ const h=harness({cast:'live'});
+ let n=0;
+ for(const [shot,step,night,offset,length,old] of [
+  ['voice',0,true,0,.95],['turn',0,true,1.15,2.24],['hello',0,true,3.59,3.17],
+  ['hear',0,true,6.96,6.18],['name',2,true,13.34,3.04],['return',0,false,16.58,5.77],
+  ['skill',2,false,22.55,5.05],['request',3,false,27.8,5.63],['yes',5,false,33.63,2.34],
+  ['return',0,false,36.17,6.24,true]
+ ]){
+  const page=visitorPage(step,night,old);
+  h.move(s,shot,{...page,nfStep:'17'});await settle();
+  h.move(s,shot,{...page,nfStory:'hearth.crew.rabbit'});await settle();
+  h.move(s,shot,page);await settle();h.move(s,shot,page);await settle();
+  const voices=h.played.filter(x=>x.channel==='voice');
+  assert.equal(voices.length,++n);
+  const latest=voices.at(-1);
+  assert.deepEqual([latest.url,latest.offset,latest.duration],[ahuAsset.href,offset,length]);
+  h.move(s,'');await settle();
+  assert.ok(latest.node.stopped<.05);
+ }
+ assert.equal(h.fetched.filter(x=>x===ahuAsset.href).length,1);
+ assert.deepEqual(s,before);
+});
+test('ART42 | the two pot notes precede the punch line, with no rollback on a slow decode',async()=>{
+ let resume;
+ const pending=new Promise(resolve=>{resume=resolve});
+ const h=harness({cast:'live',ahuWait:pending}),s=morning(),page=visitorPage(2);
+ const chars=Array.from('在镇上帮过厨。你听，快响了……就是这两下！');
+ h.move(s,'skill',page);await settle();assert.equal(h.lids.at(-1),null);
+ h.ctx.currentTime=4;resume();await settle();h.move(s,'skill',page);
+ const start=h.ctx.currentTime+.045;
+ assert.equal(h.lids.at(-1),start+3.29);
+ const visible=(at,prev=0)=>{
+  h.ctx.currentTime=start+at;
+  return chars.slice(0,h.storyRevealCount('skill',chars,at*1000,prev)).join('');
+ };
+ assert.equal(visible(.75),'在镇上帮过厨。');
+ assert.equal(visible(1.86),'在镇上帮过厨。你听，');
+ for(const t of [3.29,3.64,3.86])assert.equal(visible(t),'在镇上帮过厨。你听，快响了……');
+ assert.equal(visible(4.48),chars.join(''));
+ assert.equal(visible(.5,18),chars.slice(0,18).join(''));
+ h.move(s,'hear',visitorPage(0,true));await settle();h.move(s,'hear',visitorPage(0,true));
+ assert.equal(h.lids.at(-1),h.ctx.currentTime+.045+5.2);
+});
+test('ART42 | leaving during decode, missing clips and muted scenes cannot leak an answer',async()=>{
+ let release;
+ const wait=new Promise(resolve=>{release=resolve});
+ const h=harness({cast:'live',ahuWait:wait}),s=morning();
+ h.move(s,'hear',visitorPage(0,true));await settle();
+ h.move(s,'');release();await settle();
+ assert.ok(!h.played.some(x=>x.url===ahuAsset.href));assert.equal(h.lids.at(-1),undefined);
+ for(const opt of [{fail:true},{enabled:()=>false}]){
+  const silent=harness({cast:'live',...opt});
+  silent.move(s,'skill',visitorPage(2));await settle();silent.move(s,'skill',visitorPage(2));
+  assert.equal(silent.lids.at(-1),undefined);
+  assert.equal(silent.storyRevealCount('skill',Array(21),800),21);
+  assert.equal(silent.played.filter(x=>x.channel==='voice').length,0);
+ }
 });

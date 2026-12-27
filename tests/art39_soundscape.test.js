@@ -179,3 +179,23 @@ test('ART39 resumed logs stay quiet and only new delivery, verdict, harvest and 
  s.field.impactFx[0].ttl=.15;assert.equal(update(),0);
  s.field.hearthStep.steps+=.65;assert.ok(update()>0);assert.equal(update(),0);
 });
+
+test('ART42 | deferred lid sounds use the hardware clock and stop on page change',async t=>{
+ const api=await setup(t);api.wakeSound();
+ const {ctx}=api.soundBus('effects'),game=newCB3Trial(9);
+ api.syncSound(game,'voice');
+ const start=ctx.starts.length;
+ api.syncSound(game,'skill',false,null);
+ assert.equal(ctx.starts.length,start);
+ const first=ctx.currentTime+3.335;
+ api.syncSound(game,'skill',false,first);
+ const hits=ctx.starts.slice(start);
+ const times=[...new Set(hits.map(n=>n.started))];
+ assert.equal(times.length,2);
+ assert.ok(Math.abs(times[0]-first)<1e-9&&Math.abs(times[1]-first-.35)<1e-9);
+ api.syncSound(game,'skill',false,first);
+ assert.equal(ctx.starts.length,start+hits.length);
+ ctx.currentTime=first+.125;
+ api.syncSound(game,'request');
+ assert.ok(hits.filter(n=>n.started>first).every(n=>n.ends<first+.16));
+});

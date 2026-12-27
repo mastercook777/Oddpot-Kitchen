@@ -1,6 +1,6 @@
 // ART39. Presentation has its own clock. It never advances the simulation,
 // writes a save, or waits for a download before showing an action.
-import {wakeSound,syncSound,playFoley,soundBus} from './soundscape.js?v=art41';
+import {wakeSound,syncSound,playFoley,soundBus} from './soundscape.js?v=art42';
 
 const clips={
  alone:new URL('../assets/audio/kitchen-alone.mp3',import.meta.url).href,
@@ -10,6 +10,7 @@ const clips={
  // Exact dry take selected in R05. Ambience and foley remain live.
  kett:new URL('../assets/audio/kett-day1.mp3',import.meta.url).href,
  scenes:new URL('../assets/audio/kett-scenes.mp3',import.meta.url).href,
+ ahu:new URL('../assets/audio/ahu-scenes.mp3',import.meta.url).href,
  asides:new URL('../assets/audio/kett-asides.mp3',import.meta.url).href
 };
 // [offset, duration] in the original MP3, including the lead-in for each gesture.
@@ -26,6 +27,54 @@ const encores={
  welcome: [30.79,5.39],
  question: [36.38,6.5]
 };
+// Trio 03. The opening answer and both reactions at the door share cursor 0.
+// A restored game can show the same entrance with a different introduction.
+const ahuLines={
+ voice:[0,.95],turn:[1.15,2.24],hello:[3.59,3.17],hear:[6.96,6.18],
+ name:[13.34,3.04],return:[16.58,5.77],skill:[22.55,5.05],
+ request:[27.8,5.63],yes:[33.63,2.34],stranger:[36.17,6.24]
+};
+const morningAhu={return:0,skill:2,request:3,yes:5};
+// Stop the ink at a phrase boundary, not the cursor. The number is the
+// first glyph of the next phrase. In particular both lid contacts occur
+// before the first glyph of “就是这两下”. A tap still reveals the entire line.
+const phraseStarts={
+ turn:[[3,1.12]], hello:[[3,1.00],[8,1.96]],
+ hear:[[8,1.60],[13,2.63],[17,3.49]],
+ invite:[[7,1.43],[14,2.85],[19,3.96]],
+ name:[[3,1.01],[8,2.05]],
+ return:[[3,1.15],[9,2.57],[16,3.85]],
+ question:[[6,2.18],[15,4.06]],
+ skill:[[7,1.41],[10,2.25],[15,3.96]],
+ request:[[14,2.95],[18,4.14]],
+ give:[[3,1.93],[9,3.12],[11,4.04],[14,4.98]],
+ yes:[[4,1.13]],
+ stranger:[[4,.92],[9,1.86],[19,3.52],[27,4.82]]
+};
+export function storyRevealCount(shot,chars,elapsedMs,previousCount=0){
+ let count=Math.max(1,1+Math.floor(elapsedMs/28));
+ if(speech?.started&&speech.line===shot&&speech.ctx.state==='running'){
+  const phrases=phraseStarts[speech.cue];
+  if(phrases){
+   const at=speech.ctx.currentTime-speech.at;
+   for(const [first,start] of phrases){
+    count=Math.min(count,first+Math.max(0,1+Math.floor((at-start)/.046)));
+   }
+  }
+ }
+ // Never conceal letters already read if audio arrived late or was muted.
+ return Math.min(chars.length,Math.max(count,previousCount));
+}
+function ahuCue(shot,page){
+ if(!page)return '';
+ const id=page.nfStory+':'+page.nfStep;
+ if(page.bookNoMeet)return id==='hearth.crew.raccoon:0'&&shot==='return'?'stranger':'';
+ if(id==='hearth.crew.raccoon.meet:0'&&['voice','turn','hello','hear'].includes(shot))return shot;
+ if(id==='hearth.crew.raccoon.meet:2'&&shot==='name')return shot;
+ if(page.nfStory==='hearth.crew.raccoon'&&Object.hasOwn(morningAhu,shot)
+  &&String(morningAhu[shot])===String(page.nfStep))return shot;
+ return '';
+}
 function sceneCue(s,shot,page){
  const id=page.nfStory+':'+page.nfStep;
  if(page.bookNoMeet)return id==='hearth.crew.raccoon:1'&&shot==='give'?'welcome':'';
@@ -91,7 +140,7 @@ function startClip(bus,name,line='',shot=line){
    track.started=true;
    fade(track,1,.012);
    levelScore();
-   const [offset,seconds]=(name==='asides'?reactions:name==='scenes'?encores:lines)[line];
+   const [offset,seconds]=(name==='asides'?reactions:name==='scenes'?encores:name==='ahu'?ahuLines:lines)[line];
    track.at=ctx.currentTime+.045;
    track.line=shot;
    track.cue=line;
@@ -111,7 +160,7 @@ function musicAt(s,shot){
  if(s.phase==='field'&&s.field?.action&&!s.field?.settled)return 'forest';
  return s.crew?.helper?.hired&&s.crew.helper.ldId==='raccoon'?'together':'alone';
 }
-function mix(s,shot,page,blocked){
+function mix(s,shot,page,blocked,visitor){
  const music=soundBus('music');
  if(!music)return;
  const voice=soundBus('voice'),audible=voice&&voice.enabled?.()!==false;
@@ -123,7 +172,9 @@ function mix(s,shot,page,blocked){
   previousPage=key;previousGame=s;
   if(audible&&clips.kett&&page){
    const cue=sceneCue(s,shot,page);
-   if(Object.hasOwn(encores,cue))speech=startClip(voice,'scenes',cue,shot);
+   if(shot==='pot'&&page.nfStory==='hearth.day1.closing')bufferFor(voice.ctx,'ahu');
+   if(visitor)speech=startClip(voice,'ahu',visitor,shot);
+   else if(Object.hasOwn(encores,cue))speech=startClip(voice,'scenes',cue,shot);
    else if(shot==='lesson'){
     const id=page.nfStory+':'+page.nfStep;
     if(Object.hasOwn(reactions,id))speech=startClip(voice,'asides',id);
@@ -145,7 +196,7 @@ let stage,loading=false,host,scene='',time=0,previousTime=0,lastDraw=0;
 function loadStage(){
  if(loading||new URLSearchParams(location.search).get('render')!=='3d')return;
  loading=true;
- import('./three_storybook.js?v=art41').then(mod=>{stage=mod}).catch(()=>{});
+ import('./three_storybook.js?v=art42').then(mod=>{stage=mod}).catch(()=>{});
 }
 // A still photographed by the same camera as the first page is mounted in
 // the doorway. The snapshot never starts music, voice or the story clock.
@@ -218,7 +269,7 @@ function followCook(now,s,overlay){
  if(!ok)stopArrival();
  return ok;
 }
-function camera(now,s,shot,canvas){
+function camera(now,s,shot,canvas,visitor){
  if(!canvas){
   if(host)stage?.disposeStorybook();
   host=null;scene='';
@@ -237,7 +288,8 @@ function camera(now,s,shot,canvas){
  // drive speech from the camera clock or from the typewriter reveal.
  const speaking=!reduced&&speech?.line===shot&&speech.ctx.state==='running';
  const spokenAt=speaking?speech.ctx.currentTime-speech.at:-1;
- if(stage.drawStorybook(canvas,s,shot,time,reduced,spokenAt,0,speech?.cue)){
+ const waiting=!!visitor&&speech?.name==='ahu'&&(!speech.started||spokenAt<0);
+ if(stage.drawStorybook(canvas,s,shot,time,reduced,spokenAt,0,visitor||speech?.cue,waiting)){
   canvas._drawW=canvas.clientWidth;canvas._drawH=canvas.clientHeight;
   if(!canvas.dataset.ready)canvas.dataset.ready='1';
  }
@@ -267,9 +319,16 @@ export function storyFrame(now,s,overlay){
  const root=game&&overlay==='ld-life'?document.querySelector('.storybook[data-book-shot]'):null;
  const shot=root?.dataset.bookShot||'';
  const blocked=!!overlay&&!shot||game?.phase==='service'&&(game.service?.paused||game.service?.breakAt);
- syncSound(game,shot,blocked);
- mix(game,shot,root?.dataset,blocked);
+ const visitor=ahuCue(shot,root?.dataset);
+ mix(game,shot,root?.dataset,blocked,visitor);
+ // null holds the lid until the decoder resolves. Without a recording the
+ // original short pantomime still supplies both contacts.
+ let lidAt;
+ if((visitor==='hear'||visitor==='skill')&&speech?.name==='ahu'){
+  lidAt=speech.started?speech.at+(visitor==='hear'?5.20:3.29):null;
+ }
+ syncSound(game,shot,blocked,lidAt);
  try{if(followCook(now,game,overlay))return}
  catch(error){stopArrival();throw error}
- camera(now,game,shot,root?.querySelector('#storybook-scene'));
+ camera(now,game,shot,root?.querySelector('#storybook-scene'),visitor);
 }

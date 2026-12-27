@@ -66,8 +66,8 @@ export function soundBus(kind){
 export function playFoley(id){
  try{studio?.play(id)}catch{}
 }
-export function syncSound(game,shot='',blocked=false){
- try{studio?.sync(game,shot,blocked)}catch{}
+export function syncSound(game,shot='',blocked=false,lidAt){
+ try{studio?.sync(game,shot,blocked,lidAt)}catch{}
 }
 
 // A fresh observation starts at the end of each existing log. This also
@@ -186,7 +186,7 @@ const kitchenMaterials={
  china:[[814,.82,.47],[823,.25,.28],[1411,.52,.29],[2315,.25,.19],[3700,.18,.12]],
  brass:[[1234,1,.52],[2370,.47,.32],[3469,.2,.22]]
 };
-function kitchenGesture(id,{tap,tone,dust,random}){
+function kitchenGesture(id,{tap,tone,dust,random,lidDelay=.60}){
  // Tap a resonant body at a given time, strength, size and damping.
  const lid=(at=0)=>tap('iron',at,.08,.82,.72);
  const sparks=(at,n,power)=>{
@@ -207,7 +207,7 @@ function kitchenGesture(id,{tap,tone,dust,random}){
    tap('wood',1.867,.039,1.95);break;
   case 'polish':
    swish(.092,1840,.55,.127);swish(.699,1320,.49,.146);tap('iron',1.16,.038,1.11);break;
-  case 'listen':tap('iron',.60,.092,1.37,1.28);tap('iron',.95,.073,1.4,1.18);break;
+  case 'listen':tap('iron',lidDelay,.092,1.37,1.28);tap('iron',lidDelay+.35,.073,1.4,1.18);break;
   case 'approach':
    for(const [t,v] of [[.19,.037],[.466,.049],[.76,.061],[1.11,.074]])tap('wood',t,v,1.09,.85);
    break;
@@ -389,7 +389,7 @@ function makeKitchenStudio(ctx){
   };
   return item;
  }
- function play(id,kind='action'){
+ function play(id,kind='action',lidAt){
   const air=kind==='air',bus=air?'ambient':'effects';
   if(deviceMix.mute||!deviceMix[bus]||document.hidden||ctx.state!=='running')return;
   const now=ctx.currentTime;
@@ -424,7 +424,8 @@ function makeKitchenStudio(ctx){
     tone(at,hz*size,life*damping,power*amount);
    }
   }
-  if(!kitchenGesture(id,{tap,tone,dust,random})){item.gate.disconnect();return}
+  const lidDelay=Number.isFinite(lidAt)?Math.max(0,lidAt-now):undefined;
+  if(!kitchenGesture(id,{tap,tone,dust,random,lidDelay})){item.gate.disconnect();return}
   if(kind==='action')recent.set(id,now);
  }
 
@@ -481,7 +482,8 @@ function makeKitchenStudio(ctx){
   hello:'sill',hear:'listen',invite:'sleeve',name:'turnBack',return:'approach',skill:'listen',
   request:'clearStove',give:'offer',yes:'catch',end:'handover'};
  let observe=kitchenObserver(play);
- function sync(s,shot,blocked){
+ let awaitingLid=false;
+ function sync(s,shot,blocked,lidAt){
   if(document.hidden||ctx.state!=='running')return;
   if(!s?.cb3Trial||s.encore35||s.field?.ruin){
    if(room){stopKind(null,.15);room='';previousShot='';observe=kitchenObserver(play)}
@@ -492,7 +494,12 @@ function makeKitchenStudio(ctx){
    previousShot=shot;
    if(shot==='voice')stopKind('air');
    const joined=s.crew?.helper?.hired&&s.crew.helper.ldId==='raccoon';
-   if(Object.hasOwn(cues,shot)&&(shot!=='end'||joined))play(cues[shot],'shot');
+   awaitingLid=cues[shot]==='listen';
+   if(!awaitingLid&&Object.hasOwn(cues,shot)&&(shot!=='end'||joined))play(cues[shot],'shot');
+  }
+  if(awaitingLid&&lidAt!==null){
+   awaitingLid=false;
+   play('listen','shot',lidAt);
   }
   const paused=blocked||s.phase==='service'&&(s.service?.paused||s.service?.breakAt);
   observe(s,paused||!!shot);

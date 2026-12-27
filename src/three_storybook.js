@@ -2,6 +2,7 @@
 // cuts. This stage owns no gameplay actors, time, orders, or transactions.
 import {atelier,makeCook,ramp,sides,turn} from './three_finale_props.js?v=cb3-art39b';
 import {makeLivingCrew} from './three_ld01_crew.js?v=art41';
+import {ahuMouth} from './ahu_performance.js?v=art42';
 import {applyArm} from './three_y3d_pose.js?v=y5c3-hl8';
 import {sharedThree,visibleHost,createRecovery} from './three_y6a_recovery.js?v=art21-r170';
 import {makeOrganicCanopy} from './three_y5d_landscape.js?v=hl8';
@@ -62,6 +63,27 @@ function speakingShape(page,seconds){
  const marks=phrasing[page];
  if(marks)for(let i=marks.length-1;i>=0;i--)if(seconds*1000>=marks[i][0])return marks[i][1];
  return '';
+}
+
+// Separate the three movements of the listening shot. The ear anticipates
+// each strike. Eyes and shoulders react after the lid moves. The lens stays
+// close through both sounds, then follows the speaker looking up again.
+function listenForPot(morning,seconds,recorded,reduced){
+ const ring=recorded?(morning?3.29:5.20):.604;
+ const second=recorded?ring+.35:.947;
+ const call=recorded?(morning?1.65:1.95):0;
+ const after=ramp(seconds,second+.035,second+.495);
+ const low=ramp(seconds,call+(recorded?.115:0),ring-.116);
+ const dip=low*(1-after);
+ const point=ramp(seconds,call,call+(recorded?.568:.35))*(1-ramp(seconds,second+.057,second+.606));
+ const alert=ramp(seconds,call,call+.238)*(1-after);
+ const strike=(dt,width)=>bump(seconds,ring+dt,ring+dt+width)+.78*bump(seconds,second+dt,second+dt+width);
+ return {dip,point,after,alert,
+  lid:reduced?0:strike(-.076,.152),
+  ear:reduced?0:strike(-.19,.26),
+  eyes:reduced?0:strike(.012,.172),
+  echo:reduced?0:strike(.044,.264),
+  answer:reduced?0:bump(seconds,second+.19,second+.84)};
 }
 
 function buildInn(a,room){
@@ -288,10 +310,8 @@ function hearth(a,room){
  for(const k of sides)block(cloth,'#c75b37',k*.052,.014,0,.015,.003,.111,.001);
  const rest=join(room,.782,.537,.287);
  block(rest,'#26706c',0,.008,0,.237,.019,.148,.007);
- return {pot,cloth,play(page,t,reduced){
+ return {pot,cloth,play(page,t,trill){
   pot.visible=!['dawn','book','smile','open','ink'].includes(page);
-  const ring=page==='hear'||page==='skill';
-  const trill=reduced||!ring?0:bump(t,.528,.68)+.78*bump(t,.872,1.022);
   lid.rotation.z=.092*trill;
   lid.position.y=.279+.017*trill;
   plume(0,.055,0,t,.267+.68*trill);
@@ -363,6 +383,10 @@ export function makeStorybook(T){
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(32,1,.045,32),a=atelier(T);
  const room=a.join(scene),inn=buildInn(a,room),chef=makeCook(a,scene);
  const friend=makeLivingCrew(T,a.rounded,'raccoon');
+ const eyes=[];
+ friend.rig.head.traverse(part=>{
+  if(part.name==='pupil'||part.name==='eye-glint')eyes.push({part,rest:part.position.clone()});
+ });
  chef.rig.grips[0].name='wiping-hand';
  chef.rig.grips[1].name='offering-hand';
  friend.rig.grips[0].name='receiving-paw';
@@ -401,12 +425,12 @@ export function makeStorybook(T){
  const bones=[chef.rig.head,chef.rig.body,...chef.rig.arms,...chef.rig.elbows];
  // Preserve only the outgoing local pose. Growth, look direction and
  // wrist constraints are still evaluated from scratch on every frame.
- const partner=[friend.rig.head,friend.rig.body,...friend.rig.arms,...friend.rig.elbows];
+ const partner=[friend.rig.head,friend.rig.body,...friend.rig.arms,...friend.rig.elbows,...friend.rig.ears,friend.rig.tail];
  const joints=[...bones,chef.root,...partner,friend.root];
  let lastArms,startArms,outgoing,entry,heldCloth;
- let speechOffset=0;
+ let speechOffset=0,lastSpeech;
  const poseOf=joint=>({q:joint.quaternion.clone(),p:joint.position.clone()});
- function play(state,page,elapsed,reduced,w,h,spokenAt=-1,continuous=false,cue=page){
+ function play(state,page,elapsed,reduced,w,h,spokenAt=-1,continuous=false,cue=page,waiting=false){
   const n=pages.indexOf(page);
   if(n<0||!Number.isFinite(elapsed)||!(w>0&&h>0))return false;
   if(page==='end'&&!(state?.crew?.helper?.hired&&state.crew.helper.ldId==='raccoon'))return false;
@@ -420,7 +444,7 @@ export function makeStorybook(T){
    startArms=from&&n<4?lastArms:null;
    entry=from&&n>=4?outgoing:null;
    heldCloth=entry?stove.cloth.position.clone():null;
-   cut=page;speechOffset=0;
+   cut=page;speechOffset=0;lastSpeech=null;
   }
   travel=from?ramp(age,0,page==='book'?.88:page==='smile'?.94:.68):1;
   const night=n>=4&&n<=12,atDoor=n>=8&&n<=13;
@@ -430,7 +454,7 @@ export function makeStorybook(T){
   key.color.set(night?'#ffb964':'#fff0c8');key.intensity=night?1.412:2.048;
   fill.color.set(night?'#bab9fa':'#fff3db');fill.intensity=night?1.079:1.893;
   rim.color.set(night?'#81d0ff':'#ffe187');rim.intensity=night?1.957:1.62;
-  inn.light(night,t);stove.play(page,t,reduced);
+  inn.light(night,t);
   for(const m of [chef,friend])for(const [i,arm] of m.rig.arms.entries()){
    arm.position.z=0;
    m.rig.elbows[i].rotation.set(0,0,0);
@@ -442,15 +466,34 @@ export function makeStorybook(T){
   const smile=page==='smile';
   const pot=page==='pot',voice=page==='voice',mistake=page==='mistake';
   const point=page==='skill',ask=page==='request',yes=page==='yes',end=page==='end';
-  const dip=listen?bump(age,.088,1.669):0;
+  // Waiting is distinct from quiet play. Let the walk and page transition
+  // proceed, but don't play the silent double ring before a slow decode.
+  // If speech stops, finish the gesture without restarting it or the lips.
+  const stranger=came&&cue==='stranger';
+  const ownsLine=cue===page||stranger;
+  const sounding=ownsLine&&!reduced&&Number.isFinite(spokenAt)&&spokenAt>=0;
+  if(reduced||!continuous||lastSpeech?.cue!==cue||age<lastSpeech?.age)lastSpeech=null;
+  if(sounding)lastSpeech={cue,age,at:spokenAt,recorded:true};
+  else if(waiting&&!reduced){
+   // Waiting can also mean the audio device suspended mid-line. Keep the
+   // last photographed beat until it resumes, with the mouth at rest.
+   if(lastSpeech)lastSpeech.age=age;
+   else lastSpeech={cue,age,at:0,recorded:false};
+  }
+  const line=lastSpeech?lastSpeech.at+(age-lastSpeech.age):age;
+  const timed=!!lastSpeech?.recorded||waiting&&!reduced;
+  const rhythm=listen?listenForPot(point,line,timed,reduced):null;
+  const dip=rhythm?.dip||0,echo=rhythm?.echo||0,glance=rhythm?.after||0;
+  stove.play(page,t,rhythm?.lid||0);
   const lift=mistake?ramp(age,.724,1.448):0;
-  const startle=voice?bump(age,.039,.431):0;
-  const nod=yes?bump(age,.05,.519)+.53*bump(age,.455,.812):0;
+  const startle=voice||yes?bump(line,timed?.26:.039,timed?.742:.431):0;
+  const nod=yes?timed?bump(line,.25,.825)+.52*bump(line,1.33,1.93):bump(age,.05,.519)+.53*bump(age,.455,.812):0;
   const pull=end?ramp(age,.44,1.527):0;
   const ready=page==='give'||yes||end;
-  const askDown=ask?ramp(age,.17,.81)*(1-ramp(age,1.48,2.26)):0;
+  const askDown=ask?timed?ramp(line,3.08,3.655)*(1-ramp(line,4.196,4.964)):ramp(age,.17,.81)*(1-ramp(age,1.48,2.26)):0;
+  const tentative=ask&&timed?ramp(line,3.124,4.017):0;
+  const forest=ask&&timed?bump(line,.31,2.745):0;
   const give=page==='give',question=page==='question';
-  const echo=listen&&!reduced?bump(age,.603,.838)+.72*bump(age,.957,1.216):0;
   // A voice that arrives after the gesture has begun must never send the
   // ladle back into the drawer. Keep the hardware clock for the mouth.
   if(continuous&&spokenAt>=0&&!reduced)speechOffset=Math.max(speechOffset,age-spokenAt-.18);
@@ -466,7 +509,6 @@ export function makeStorybook(T){
   if(n>=14)stove.pot.position.z=.402;
   dais.visible=n>=14;
   const look=surprise?ramp(age,.08,.613):1;
-  const glance=listen?ramp(age,1.135,1.608):0;
   const wait=page==='invite'||smile;
   let c={x:-.443,z:-.068,yaw:.177,nod:.239,lean:.05,look:-.082,reach:.62,mood:'neutral'};
   if(smile||page==='open')c={...c,nod:.3-.346*move,lean:.032,mood:smile?'joy':'eager',look:smile?.143:.618*move};
@@ -492,12 +534,20 @@ export function makeStorybook(T){
   }
   if(atDoor)c={...c,yaw:.421+look*(came?.406:.766),look:.145+(came?.216:.525)*look,lean:.038,nod:.341-.243*look,
    tilt:.038,mood:wait||reply?'joy':'eager',reach:.296};
-  if(listen&&atDoor)Object.assign(c,{yaw:.957-.476*move+.432*glance,look:.725-.566*move+.437*glance,
-   nod:.124+.17*dip-.06*echo-.083*glance,lean:.052+.056*dip,tilt:.072+.199*dip-.087*glance,mood:glance>.65?'eager':'focus'});
+  if(listen&&atDoor)Object.assign(c,{yaw:1.01-.647*rhythm.point,look:.55-.434*rhythm.point,
+   nod:.124+.147*dip-.078*echo-.083*glance,lean:.052+.056*dip,tilt:.072+.23*dip-.087*glance,mood:'focus'});
   if(!atDoor&&small)c={...c,yaw:.312+.165*(1-dip)-.32*pull,look:.204+.248*(1-dip)-.309*pull,
    nod:.036+.136*dip-.055*echo,tilt:.056+.145*dip,lean:.024+.037*dip,
    mood:point&&glance>.21||yes||end?'joy':ask?'neutral':ready?'eager':'focus',reach:.404};
-  if(came)c.look-=.283*move;
+  if(point){
+   c.tilt+=.104*dip+.089*echo;c.nod+=.118*dip+.104*rhythm.answer;
+   c.look+=.136*rhythm.point;c.lean+=.055*dip;
+  }
+  if(came){
+   c.look-=.283*move;
+   c.nod+=.15*bump(line,.59,1.31)-.115*bump(line,2.31,3.75);
+   c.tilt+=.118*bump(line,3.43,5.12);c.mood=stranger||line<1.2?'eager':'joy';
+  }
   if(question){
    const curious=bump(clock,1.55,3.24)+.67*bump(clock,4.58,6.62);
    c.mood=clock<2.256?'joy':'eager';c.nod+=.092*bump(clock,.135,.797)-.106*curious;
@@ -512,6 +562,8 @@ export function makeStorybook(T){
    c.nod+=.228*clearBench+.153*bump(age,1.28,2.07);
    c.lean+=.202*clearBench;c.yaw-=(.287+.721*clear)*clearBench;
    c.look-=(.402-.24*clear)*clearBench;
+   c.tilt+=.113*askDown;c.nod-=.122*askDown;
+   if(tentative>.6)c.mood='eager';
   }
   if(give){
    const name=bump(clock,.8,1.71);
@@ -519,7 +571,12 @@ export function makeStorybook(T){
    c.tilt+=.053*roll-.123*offer;c.look-=.31*roll;
    c.lean+=.041*offer;c.mood=offer>.73?'joy':'eager';
   }
-  if(yes)c.nod+=.171*bump(age,.52,1.32);
+  if(yes){
+   // The same surprised lift as last night, this time looking at Ahu.
+   c.nod+=.171*bump(line,.52,1.32)-.18*startle;
+   c.tilt+=.161*startle;c.look+=.12*startle;
+   if(line<.9)c.mood='eager';
+  }
   c.nod+=drift;
   if(!reduced)c.viseme=speakingShape(cue,spokenAt);
   chef.pose(t,reduced,c);
@@ -534,7 +591,7 @@ export function makeStorybook(T){
   }
   if(reply||page==='open'){
    const k=ramp(age,.061,.419);
-   const wave=reply?bump(age,.95,2.41):bump(age,0,1.615);
+   const wave=reply?timed?bump(line,2.34,3.21):bump(age,.95,2.41):bump(age,0,1.615);
    applyArm(T,chef.rig,1,[.418+.064*sin(t*11)*wave,.51+.321*k,.131],[1,-.34,-.51]);
   }
   if(pot||voice||mistake||surprise){
@@ -553,26 +610,36 @@ export function makeStorybook(T){
   if(small){
    // Paws catch the sill before the ears quite clear it. Only the second
    // reply gets a double tap. The other branch has already heard two knocks.
-   const retreat=reply?ramp(age,.64,1.33):0,back=reply?ramp(age,1.36,2.24):0;
-   const leave=retreat-.68*back;
+   const retreat=reply?ramp(line,.64,timed?1.034:1.33):0;
+   const back=reply?timed?ramp(line,.959,1.431):ramp(age,1.36,2.24):0;
+   const leave=retreat-.92*back;
    const approach=came?ramp(age,.015,1.349):0;
-   const peek=surprise?.38*ramp(age,.073,.418)+.62*ramp(age,.43,1.04):1;
+   const peek=!surprise?1:timed?.38*ramp(age,.056,.296)+.62*ramp(age,.296,.56):
+    .38*ramp(age,.073,.418)+.62*ramp(age,.43,1.04);
+   // Stand on the existing wooden threshold, keeping the chin and
+   // lips clear of the top rail as the paws rest on it.
+   const sill=atDoor&&!came?.072*peek*(1-ramp(leave,.08,.41)):0;
    const stepUp=question&&!reduced?ramp(age,.037,.473):1;
    const x=atDoor?.765-.211*approach+.163*leave:.44+.114*(1-stepUp)-.066*pull;
-   const z=atDoor?-1.394-.362*leave+1.186*approach-.15*(1-peek):-.054-.154*(1-stepUp);
+   const z=atDoor?-1.394+sill-.362*leave+1.186*approach-.15*(1-peek):-.054-.154*(1-stepUp);
    const yaw=atDoor?-.167-.261*approach+1.97*retreat-1.876*back:-.369+.302*pull;
    const hearName=give?bump(clock,.9,1.77):0;
-   const promise=yes?ramp(age,.13,.49):0;
-   const perk=point?ramp(age,.926,1.17):0;
-   const mood=reply||yes&&promise>.58||end||perk>.34?'joy':listen?'focus':ask&&age<1.84?'sad':
+   const promise=yes?ramp(line,timed?.633:.13,timed?1.235:.49):0;
+   const perk=point?glance:0;
+   const hail=page==='hello'?bump(line,1.092,1.993):0;
+   const remember=came&&!stranger?bump(line,2.18,5.366):0;
+   const polite=stranger?bump(line,.46,1.402)+.77*bump(line,4.276,5.706):0;
+   const uncertain=ask&&(timed?line>3.09&&line<4.67:age<1.84);
+   const mood=reply||yes&&promise>.58||end||perk>.34?'joy':listen&&rhythm.alert>.17?'focus':uncertain?'sad':
     give&&clock<1.12?'neutral':page==='invite'&&age>2.22?'joy':'eager';
-   friend.update(t+.35,{emotion:mood,calm:reduced,facing:'front'});
+   const viseme=sounding?ahuMouth(cue,spokenAt):'';
+   friend.update(t+.35,{emotion:mood,calm:reduced,facing:'front',viseme});
    const root=friend.root,rig=friend.rig;
    const landing=question?sin(PI*stepUp):0;
-   root.position.set(x,dais.visible?.106*stepUp+.083*landing:-.726*(1-peek),z);
+   root.position.set(x,dais.visible?.106*stepUp+.083*landing:sill-.726*(1-peek),z);
    root.rotation.y=yaw;
-   shade.position.set(x,dais.visible?.109:.007,z);
-   const answer=reply?bump(age,1.54,2.73):0;
+   shade.position.set(x,dais.visible?.109:.007+sill,z);
+   const answer=reply?timed?bump(line,2.06,3.129):bump(age,1.54,2.73):0;
    const duck=surprise?bump(age,.624,1.24):0;
    const hope=give?ramp(clock,4.31,5.98):0;
    const excited=promise+perk+.85*answer;
@@ -581,20 +648,51 @@ export function makeStorybook(T){
    rig.head.rotation.set(-.031+.283*nod+.114*dip+.251*askDown+.094*pull-drift+.104*roll-.074*hearName-.089*hope-.058*echo,
     atDoor?-.298+.197*move-.537*retreat+.206*back:-.312+.173*dip+.244*pull+.076*roll,
     .075+.221*dip-.198*askDown-.124*nod-.13*echo+.119*hearName-.173*hope);
+   // Small independent glances along the existing eyelids. Keep the glint
+   // with the pupil. Looking toward the pot precedes turning the whole body.
+   const glanceDown=listen?rhythm.point+.45*rhythm.eyes:askDown+.41*roll+.49*remember;
+   for(const {part,rest} of eyes){
+    part.position.copy(rest);
+    part.position.x+=.005*(glanceDown-.676*forest-.68*hail);
+    part.position.y+=.005*(forest+hope)-.009*glanceDown;
+   }
+   if(listen){
+    const earlier=timed?bump(line,.32,1.28):0;
+    rig.head.rotation.y=atDoor?-.536+.328*rhythm.point:-.505+.247*rhythm.point;
+    rig.head.rotation.x+=.073*dip+.088*earlier-.094*rhythm.answer;
+    rig.head.rotation.z+=.079*dip-.119*rhythm.answer;
+    rig.body.rotation.x+=.039*dip;
+   }
+   if(surprise){
+    rig.head.rotation.z-=.194*hail;
+    rig.head.rotation.x+=.097*bump(line,page==='turn'?1.05:2.133,page==='turn'?2.061:2.94);
+   }
+   if(came){
+    rig.head.rotation.z+=.114*remember-.103*polite;
+    rig.body.rotation.x+=.143*polite;
+    rig.head.rotation.x+=.147*remember+.082*polite;
+   }
+   if(ask){
+    rig.body.position.y-=.029*askDown;
+    rig.body.rotation.z+=.07*askDown;
+    rig.head.rotation.x-=.121*forest+.061*tentative;
+    rig.head.rotation.z+=.104*forest-.163*askDown;
+    rig.head.rotation.y+=.138*forest-.082*tentative;
+   }
    for(const [i,k] of sides.entries()){
-    const ear=rig.ears[i],delay=.079*i;
-    const alert=listen&&!reduced?bump(age,.372+delay,.805+delay)+.63*bump(age,.903+delay,1.198+delay):0;
-    ear.rotation.z+=k*(.225*alert+.202*hearName-.168*askDown+.127*hope+.084*excited);
+    const ear=rig.ears[i];
+    const alert=listen&&!reduced?.50*rhythm.alert+(i?.64:1.18)*rhythm.ear:0;
+    ear.rotation.z+=k*(.265*alert+.202*hearName-.215*askDown+.127*hope+.084*excited+.153*forest+.164*hail);
     ear.rotation.x-=.168*alert+.104*duck;
    }
    rig.tail.rotation.x+=.51*excited-.309*askDown+.236*hope;
    rig.tail.rotation.y-=(.427+.22*sin(t*14)*bump(age,.143,1.55))*excited;
    if(atDoor&&!came){
     for(const [i,k] of sides.entries()){
-     const wave=k>0?answer:0;
+     const wave=k>0?answer+.76*hail:0;
      const tap=surprise&&k>0?bump(age,.707,.925)+.76*bump(age,.93,1.169):0;
      const stretch=surprise?bump(age,.34,.839):0;
-     applyArm(T,rig,i,[k*(.189+.077*wave*sin(t*13)),.765+.19*wave+.087*tap+.058*stretch-.162*leave,.249-.093*leave],[k,-.44,-.7]);
+     applyArm(T,rig,i,[k*(.205+.077*wave*sin(t*13)),.765-sill+.19*wave+.087*tap+.058*stretch-.162*leave,.249-.093*leave],[k,-.44,-.7]);
      if(reply){
       const foot=sin(PI*4*(retreat+back))*k;
       rig.legs[i].rotation.x=.365*foot;
@@ -606,15 +704,19 @@ export function makeStorybook(T){
     for(const [i,k] of sides.entries()){
      rig.legs[i].rotation.x=.482*stride*k;
      rig.legs[i].position.y=rig.ldProfile.leg+.049*jump*Math.max(0,-k*cos(approach*4*PI));
-     rig.arms[i].rotation.x=-.583-k*stride*.497;
+     rig.arms[i].rotation.x=-.583-k*stride*.497-.54*polite-(i?.62:0)*remember;
     }
    }else if(ask||give){
-    const grip=.025*askDown+.014*bump(clock,.23,.74);
-    for(const [i,k] of sides.entries())applyArm(T,rig,i,[k*(.108-grip),.491+grip,.178],[k,-.43,-.622]);
+    const grip=.037*askDown+.014*bump(clock,.23,.74);
+    for(const [i,k] of sides.entries())applyArm(T,rig,i,[k*(.108-grip+.158*forest*i),.491+grip+.211*forest*i,.178+.042*forest*i],[k,-.43,-.622]);
    }else if(point||question){
-    const pointOut=point?bump(age,0,1.64):0;
+    const pointOut=point?rhythm.point:0;
     ladle.hand(0,[.165-.102*pointOut,.596+.165*dip+.051*echo,.162+.119*pointOut]);
     if(question)rig.legs[0].position.y+=.093*landing;
+   }else if(yes){
+    // Pledge with the free paw. The other remains on the same handle.
+    const pledge=ramp(line,1.139,1.62)*(1-ramp(line,2.129,2.652));
+    applyArm(T,rig,1,[.137-.051*pledge,.506+.147*pledge,.188+.038*pledge],[1,-.41,-.57]);
    }
   }
   journal(page,page==='book'&&from?Math.max(0,age-.36):age);
@@ -658,8 +760,7 @@ export function makeStorybook(T){
   else if(came)frame(w,h,.198,.932,-.566+.444*move,2.427+.147*move,.273-.156*move,.233);
   else if(surprise)frame(w,h,.114+.186*move,.968,-.542-.257*move,2.355-.199*move,.243-.281*move,.21);
   else if(atDoor){
-   const incline=listen?bump(age,0,1.71):0;
-   frame(w,h,.142-.103*incline,.975-.133*incline,-.555+.333*incline,2.409-.145*move-.188*incline,.178-.083*move,.258+.157*incline);
+   frame(w,h,.142+.139*glance,.975-.092*dip,-.555+.324*dip,2.409-.145*move-.16*dip,.178-.083*move-.047*glance,.258+.084*dip);
   }
   else if(end)frame(w,h,0,1,-.076,2.018+1.304*ramp(age,0,2.811),.153,.174+.241*move);
   else if(give){
@@ -668,8 +769,15 @@ export function makeStorybook(T){
    const hand=ramp(clock,1.43,3.13)*(1-ramp(clock,3.62,5.39));
    frame(w,h,-.077*hand,.994-.269*hand,.01+.151*hand,2.057-.71*hand-.156*offer,
     .06-.265*hand,.21+.312*hand,.279+.034*hand);
-  }else frame(w,h,ask?.128*move:0,.994-.071*dip,.01+.087*dip,2.132-(ask?.209:.108)*move,
-   (ask?.156:-.107)*(1-.565*move),point?.337:ready?.273:.21);
+  }else if(point){
+   // One move over the steam, hold through the pair of taps, then look up
+   // with Ahu. No cut or reset of the inherited camera on the next page.
+   frame(w,h,.014+.174*glance,.994-.107*dip,.01+.211*dip,2.047-.471*dip-.312*glance,
+    -.045+.214*dip+.209*glance,.232+.11*dip-.042*glance);
+  }else if(ask){
+   const close=timed?tentative:move;
+   frame(w,h,.121+.096*close,.991-.051*askDown,.01,1.875-.224*close,.136-.061*close,.201);
+  }else frame(w,h,0,.994,.01,2.132-.108*move,-.107*(1-.565*move),ready?.273:.21);
   return true;
  }
  // The journal sits on the actual right service counter. Kett steps down
@@ -760,7 +868,7 @@ export function disposeStorybook(){
  if(stage){stage.dispose();stage=null}
  if(r){r.dispose();r.forceContextLoss()}
 }
-export function drawStorybook(canvas,game,shot,elapsedSeconds,reduced=false,spokenAt=-1,out=0,cue=shot){
+export function drawStorybook(canvas,game,shot,elapsedSeconds,reduced=false,spokenAt=-1,out=0,cue=shot,waiting=false){
  if(!pages.includes(shot)||!visibleHost(canvas))return false;
  const w=canvas.clientWidth,h=canvas.clientHeight;
  try{
@@ -768,7 +876,7 @@ export function drawStorybook(canvas,game,shot,elapsedSeconds,reduced=false,spok
   const T=sharedThree.value;
   if(!T){sharedThree.tryLoad();return false}
   stage??=makeStorybook(T);
-  if(!stage.play(game,shot,elapsedSeconds,reduced,w,h,spokenAt,true,cue))return false;
+  if(!stage.play(game,shot,elapsedSeconds,reduced,w,h,spokenAt,true,cue,waiting))return false;
   const room=globalThis.__oddpotY2Renderer;
   if(pages.indexOf(shot)<4&&room?.morning?.(canvas,game,data=>stage.morning(canvas,out,data))){
    canvas.dataset.cue=shot;recovery.success();return true;
