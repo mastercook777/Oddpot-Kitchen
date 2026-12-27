@@ -101,6 +101,11 @@ html[data-hearth] #app .ui2-shell .z2c13-sheet .storybook .book-leaf{
  overflow:visible;text-align:left;white-space:normal;box-shadow:none!important;background:none!important;
  font:600 clamp(17px,4.9vw,21px)/1.5 var(--type,system-ui)!important;letter-spacing:.02em!important
 }
+/* Tapping prose completes the same line. Keep its text on the same pixels
+   instead of inheriting the generic press animation for sheet buttons. */
+#app .nf-stage-dialogue button.nf-passage{scale:none;transform:none}
+.nf-stage-dialogue .nf-text::highlight(oddpot-unread){color:transparent;text-shadow:none}
+.nf-stage-dialogue .nf-text [data-nf-unread]{visibility:hidden}
 #app .ui2-shell .storybook .book-copy{
  display:grid;grid-template-columns:minmax(0,1fr);min-height:2.95em;align-content:center;
  text-align:left;font:inherit;line-break:strict;text-wrap:balance
@@ -157,9 +162,20 @@ html[data-hearth] #app .ui2-shell .z2c13-sheet .storybook .book-leaf{
  #app .ui2-shell .z2c13-sheet .storybook .book-leaf .nf-passage{font-size:16px!important;line-height:1.4!important}
 }
 @media(prefers-reduced-motion:no-preference){
- .storybook[data-book-shot=book] .book-leaf{animation:open-flyleaf .38s ease-out both;transform-origin:left center}
+ .storybook[data-book-shot=book] .book-leaf{animation:inn-caption .23s ease-out both}
  .storybook .book-face{animation:book-arrival .24s ease-out both}
  .storybook[data-nf-revealed="1"] .book-choices{animation:book-arrival .2s ease-out both}
 }
-@keyframes open-flyleaf{from{transform:perspective(900px) rotateY(-38deg);opacity:.45}to{transform:none;opacity:1}}
 @keyframes book-arrival{from{opacity:.3;translate:0 7px}to{opacity:1;translate:none}}
+
+/* The opening camera moves from the book to the existing touch viewport. */
+body:has(.inn-arrival) #app .ui2-shell[data-ui2-mode=forecast] :is(.ui2-hud,.ui2-room-dock,.ui2-hotspots){opacity:var(--inn-ui,0)!important;pointer-events:none!important}
+.inn-arrival{position:fixed;z-index:10002;overflow:hidden;isolation:isolate;touch-action:manipulation}
+.inn-arrival canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.inn-arrival button{position:absolute;top:calc(env(safe-area-inset-top) + 14px);right:16px;padding:8px 16px;min-height:40px;
+ background:#38281dc9;color:#fff6d7;border:1px solid #ffeab092;border-radius:22px;font-size:14px;font-weight:600}
+#app .t1-screen[data-mode=enter]:after,#app .t1-screen[data-mode=enter] .t1-transition{opacity:var(--inn-greeting,1)}
+@media(prefers-reduced-motion:no-preference){
+ .storybook[data-book-shot=dawn] > :not(.book-room),.storybook[data-book-shot=dawn] .book-room:after{animation:inn-caption .42s ease-out both}
+}
+@keyframes inn-caption{from{opacity:0}to{opacity:1}}

@@ -1,7 +1,7 @@
-import {storyTouch,storyFrame,storyAction,hasStoryVoice} from './story_direction.js?v=art39b';
+import {storyTouch,storyFrame,storyAction,hasStoryVoice,carryFrame,morningWindow,morningRelease,leaveCounter} from './story_direction.js?v=art40';
 import {audioSettings} from './soundscape.js?v=art39b';
 import {beginFinale,encoreCopy,ENCORE_KEY,sameEncore,finaleTurn} from './finale_rules.js?v=cb3-art37';
-import {drawBaker,finalPage,journeyDock,journeyRoomName,journeyFork,guardianMeter,tickJourney,journeySound,journeyPin,tickFinalFire} from './finale_ui.js?v=cb3-art39b';
+import {drawBaker,finalPage,journeyDock,journeyRoomName,journeyFork,guardianMeter,tickJourney,journeySound,journeyPin,tickFinalFire} from './finale_ui.js?v=cb3-art40';
 import {ruinAction,useRuinMechanism} from './field_v04.js?v=cb3-art37';
 import {canRetryHearthGuardian,retryHearthGuardian,dismissHearthRetry} from './engine.js?v=cb3-art37';
 import {canEnterHearthRuin,chapterMoment,chapterFinished,chapterTurn} from './chapter_one.js?v=cb3-art37';
@@ -14,8 +14,8 @@ import {hearthSharedStock,hearthPackHint,hearthScene,hearthKey,hearthRoute,heart
 import {nf10DinerDrawRequired,nf10FrameSummary,nf10SceneClock} from './performance_nf10a.js?v=art01c';
 import {DEV_SAVE_KEY,devConfig,devMakeState,devSavedState} from './devtools_01.js?v=cb3-art37';
 import {nfPortraitAsset,nfPortraitMarkup,nfWarmPortraits,nfMountPortraits,nfPortraitLoadStats} from './nf_portrait_art.js?v=art21';
-import {nfDialogueActive,nfDialogueOpen,nfDialogueStep,nfDialogueClose,nfDialogueCast,nfStoryInit,nfStoryActive,nfStorySchedule,nfStoryAdvance,nfDay1Cue,nfCrewLifeRole,nfSceneLifeEvent,nfCompleteCrewLife,nfRegularVisitIdentity,nfVisitSync,nfVisitAdvance,nfStoryVisitReady,nfWanweiEnabled,nfWanweiPages} from './narrative_nf01.js?v=cb3-art39b';
-import {bookPage,bookMarkup,bookAdvance,bookReset} from './storybook.js?v=art39';
+import {nfDialogueActive,nfDialogueOpen,nfDialogueStep,nfDialogueClose,nfDialogueCast,nfStoryInit,nfStoryActive,nfStorySchedule,nfStoryAdvance,nfDay1Cue,nfCrewLifeRole,nfSceneLifeEvent,nfCompleteCrewLife,nfRegularVisitIdentity,nfVisitSync,nfVisitAdvance,nfStoryVisitReady,nfWanweiEnabled,nfWanweiPages} from './narrative_nf01.js?v=cb3-art40';
+import {bookPage,bookMarkup,bookAdvance,bookReset,nfLineMarkup,nfRevealThrough} from './storybook.js?v=art40';
 import {ldNoticeboardUnread,ldReadNoticeboard,ldHomeActors} from './home_kitchen_v013j.js?v=cb3-art37';
 import {oddpotCelestialAt,oddpotPhaseHour} from './celestial_clock.js?v=cb3-art14b';
 import {CB_FORMULAS,resolveCBFormula} from './cooking_formulas_p1.js?v=cb2p1';
@@ -46,7 +46,7 @@ import {drawCrewPortraits} from './crew_portraits_v012d.js?v=ld01a2';
 import {firstDayGuide} from './first_day_guide_v013j.js';
 
 // Keep the running app's version and critical menu styling in the same JS response.
-globalThis.__oddpotAppVersion='v0.16-CB3-ART39B';
+globalThis.__oddpotAppVersion='v0.16-CB3-ART40';
 const ODDPOT_TITLE_LOGO_URL=new URL('../assets/brand/oddpot-title-cozy-v1.webp',import.meta.url).href;
 // NF09: actual visible mobile viewport after toolbar and story changes.
 function nf09SyncViewport(){
@@ -73,13 +73,13 @@ const r45HudStyle=document.createElement('style');r45HudStyle.id='oddpot-r45-hud
 const t1Style=document.createElement('style');t1Style.id='oddpot-t1-style';t1Style.textContent="#app .t1-screen{position:relative;isolation:isolate;width:100%;height:100dvh;min-height:0;overflow:hidden;color:#fff1ce;background:linear-gradient(180deg,#79b6c8 0%,#d5e6c5 58%,#6f9560 100%);font-family:system-ui,sans-serif;--t1-night:0}\n#app .t1-screen:before{content:\"\";position:absolute;inset:0;background:linear-gradient(#172a4d,#45516d 55%,#263e39);opacity:var(--t1-night);pointer-events:none}\n#app .t1-world{position:absolute;inset:12% 0 12%;overflow:hidden;pointer-events:none}\n#app .t1-world>svg,#app .t1-world>canvas{position:absolute;inset:0;width:100%;height:100%;display:block}\n#app .t1-world[data-t1-renderer=\"3d\"]>svg{visibility:hidden}#app .t1-world[data-t1-renderer=\"3d\"]>.ld02b-title-weather{display:none!important}\n#app .t1-brand{position:absolute;z-index:2;top:calc(5% + env(safe-area-inset-top));left:10px;right:10px;text-align:center;pointer-events:none}\n#app .t1-brand .t1-emblem{display:block;width:62px;height:45px;margin:0 auto -4px;filter:drop-shadow(0 2px 0 #553b2b)}\n#app .t1-brand h1{font:900 clamp(37px,10vw,66px)/.94 Georgia,serif;letter-spacing:-.06em;margin:0;color:#fff2bd;text-shadow:0 2px #765332,2px 3px #765332,-2px 3px #765332,0 5px 0 #3b4334,0 6px 14px #24352d88}\n#app .t1-brand h1 span{display:block;font-size:.57em;letter-spacing:.23em;margin-top:5px}\n#app .t1-brand p{margin:11px 0 0;font-size:13px;letter-spacing:.28em;font-weight:700;color:#fff5d8;text-shadow:0 1px 4px #20382c}\n#app .t1-menu{position:absolute;z-index:3;bottom:calc(24px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(74%,300px);display:grid;gap:8px;text-align:center}\n#app .t1-menu .t1-save{font-size:12px;line-height:1.4;color:#fff3d0;text-shadow:0 1px 4px #24352d;background:#243b30cf;border:1px solid #bdad7a;border-radius:18px;padding:5px 10px;margin:0}\n#app .t1-menu button{width:100%;min-height:46px;border:2px solid #e1bf83;border-radius:9px;background:linear-gradient(#496746,#2d4936);color:#fff0cc;font-weight:800;font-size:16px;box-shadow:0 3px #24372a;touch-action:manipulation;padding:6px 12px}\n#app .t1-menu button.t1-primary{background:linear-gradient(#f3d59a,#c59a5d);color:#433521;box-shadow:0 3px #6c4d2f}\n#app .t1-menu button:disabled{opacity:.52;box-shadow:none}\n#app .t1-menu button:focus-visible{outline:3px solid #fff1b7;outline-offset:2px}\n#app .t1-menu .t1-version{font-size:10px;color:#f0e2bf;text-shadow:0 1px 2px #23382d}\n#app .t1-transition{position:absolute;z-index:2;top:calc(9% + env(safe-area-inset-top));left:10px;right:10px;text-align:center;text-shadow:0 2px 4px #29382e;color:#fff2cf}\n#app .t1-transition h1{font:700 clamp(39px,11vw,64px)/1.1 Georgia,serif;margin:0}\n#app .t1-transition p{font-size:15px;margin:8px}\n#app .t1-settings{background:#233b30eb;border:2px solid #d6b27a;border-radius:12px;padding:10px;display:grid;gap:7px}\n#app .t1-settings h2{font-size:16px;margin:0}\n#app .t1-settings button[aria-pressed=true]{background:#d4b779;color:#342e20}\n#app .t1-cloud{animation:t1-drift 29s linear infinite alternate}\n#app .t1-smoke{animation:t1-float 4s ease-in-out infinite}\n#app .t1-slime{animation:t1-hop 3s ease-in-out infinite}\n#app .t1-walker{animation:t1-walk 10s ease-in-out infinite alternate}\n@keyframes t1-drift{to{transform:translateX(64px)}}@keyframes t1-float{0%{transform:translateY(6px);opacity:.1}50%{opacity:.6}100%{transform:translateY(-20px);opacity:0}}@keyframes t1-hop{50%{transform:translate(13px,-7px)}}@keyframes t1-walk{to{transform:translateX(48px)}}\n@media(max-height:640px){#app .t1-brand{top:calc(4% + env(safe-area-inset-top))}#app .t1-brand .t1-emblem{width:46px;height:30px}#app .t1-brand h1{font-size:36px}#app .t1-menu{bottom:calc(13px + env(safe-area-inset-bottom));gap:5px}#app .t1-menu button{min-height:44px;font-size:14px}#app .t1-menu .t1-save{font-size:11px}}\n@media(prefers-reduced-motion:reduce){#app .t1-screen *{animation:none!important;transition:none!important}}\n";document.head.append(t1Style);t1Style.textContent+="\n/* T2: portrait stage, art-directed title lockup, continuous black curtain. */\nbody:has(.t1-screen){background:radial-gradient(ellipse at 50% 38%,#394c38,#152820 68%,#0d1c17)}\n#app .t1-screen{width:min(100%,62.5dvh,520px);height:100dvh;margin:0 auto;box-shadow:0 0 90px #071b1799;background:linear-gradient(180deg,#70aab5 0%,#e1d9a6 48%,#7d9a62 100%);--t2-twilight:0}\n#app .t1-screen:before{background:linear-gradient(#17223e,#465774 48%,#293e39);opacity:var(--t1-night)}\n#app .t1-screen:after{content:\"\";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,transparent 48%,#15271d38 100%);z-index:1}\n#app .t1-world{inset:0;z-index:0}\n#app .t1-brand{top:calc(3% + env(safe-area-inset-top));left:4%;right:4%}\n#app .t2-lockup{display:block;width:min(94%,320px);height:auto;margin:auto;filter:drop-shadow(0 4px 3px #162e2580)}\n#app .t1-brand .t3-logo{width:min(64%,290px,32dvh);height:auto;object-fit:contain;filter:drop-shadow(0 4px 4px #162e2550)}\n#app .t1-brand .t3-logo[hidden],#app .t1-brand .t3-logo-fallback[hidden]{display:none!important}\n#app .t1-menu{width:min(60%,244px);bottom:calc(20px + env(safe-area-inset-bottom));gap:8px}\n#app .t1-menu button{background:linear-gradient(#425d43,#263c2e);border:1px solid #c6aa70;border-radius:7px;box-shadow:0 2px #142b20, inset 0 0 0 2px #283d2d;color:#f9edc5;letter-spacing:.09em}\n#app .t1-menu button.t1-primary{background:linear-gradient(#f0d9a4,#b8894d);color:#362c1d;box-shadow:0 2px #69462b,inset 0 0 0 2px #d5ae70}\n#app .t1-menu .t1-save{display:block;border:none;background:none;letter-spacing:.025em;font-size:10px;line-height:1.25;color:inherit;text-shadow:none;margin:2px 0 0;padding:0;font-weight:500}\n#app .t1-screen[data-mode=title] .t1-menu button{min-height:44px;font-size:15px}\n#app .t1-screen[data-mode=title] .t1-menu button[data-t1=settings]{position:absolute;bottom:0;right:-54px;width:44px;height:44px;padding:0;font-size:23px;letter-spacing:0;border-radius:50%;display:grid;place-items:center}\n#app .t1-screen[data-mode=title] .t1-menu .t1-settings{width:100%;box-sizing:border-box}\n#app .t1-brand .t3-logo-fallback .t2-lockup{width:min(64%,290px,32dvh)}\nbody:has(.t1-screen[data-mode=title]) #oddpot-build-label:not([data-debug=true]){visibility:hidden}\n#app .t1-transition{top:calc(10% + env(safe-area-inset-top));z-index:3}\n#app .t1-transition h1{letter-spacing:.05em;text-shadow:0 2px 12px #172e25}\n#app .t1-transition p{letter-spacing:.13em}\n#app .t1-screen[data-mode=enter] .t1-transition{top:6%;font-size:14px}\n#app .t1-screen:not([data-mode=title]) .t1-menu{width:min(42%,155px)}\n#app .t1-screen:not([data-mode=title]) .t1-menu button{background:#223b30b8;font-size:12px;border-color:#cbb98b88}\n#oddpot-t2-curtain{position:fixed;inset:0;background:#101b18;z-index:9988;opacity:0;pointer-events:none;transition:none}\n#app .t1-world[data-t1-renderer=2d] .t1-walker{animation-duration:8s}\n#app .t1-screen[data-mode=enter] .t1-walker{animation:t2-fallback-enter 2.4s ease-in-out forwards}\n@keyframes t2-fallback-enter{to{transform:translate(48px,-47px) scale(.76);opacity:0}}\n@media(max-aspect-ratio:10/16){#app .t1-screen{width:100%;max-width:none}}\n@media(max-height:640px){#app .t2-lockup{width:min(100%,265px)}#app .t1-menu{gap:5px;bottom:calc(10px + env(safe-area-inset-bottom))}}\n@media(prefers-reduced-motion:reduce){#oddpot-t2-curtain{display:none!important}}\n";
 if(globalThis.__oddpotBuild&&globalThis.__oddpotBuild.version!==globalThis.__oddpotAppVersion){
  const link=Array.from(document.querySelectorAll('link[rel="stylesheet"]')).find(x=>x.href.includes('/src/formal_ui_v2.css'));
- if(link){const cssUrl=new URL(link.href);cssUrl.searchParams.set('v','cb3-art39b');link.href=cssUrl.href;}
+ if(link){const cssUrl=new URL(link.href);cssUrl.searchParams.set('v','cb3-art40');link.href=cssUrl.href;}
  const entry=new URL(location.href);
- if(entry.searchParams.get('build')!=='cb3-art39b'){entry.searchParams.set('build','cb3-art39b');location.replace(entry.href);}
+ if(entry.searchParams.get('build')!=='cb3-art40'){entry.searchParams.set('build','cb3-art40');location.replace(entry.href);}
 }
 if(globalThis.__oddpotBuild?.version===globalThis.__oddpotAppVersion&&/^https?:$/.test(location.protocol)){
  const entry=new URL(location.href),old=entry.searchParams.get('build');
- if(old&&old!=='cb3-art39b'&&/^(cb3-t[0-9]|cb3-ld02[bcd]?$|cb3-ld03[ab]$|cb3-ld04[b-h]?$|cb3-nf01$|cb3-devtools01$|cb3-nf02b$|cb3-nf02c$|cb3-nf02d$|cb3-nf03a$|cb3-nf03a1$|cb3-nf03b$|cb3-nf03c$|cb3-nf03d$|cb3-nf04a$|cb3-nf04a1$|cb3-nf04a2$|cb3-nf04b$|cb3-nf04c$|cb3-nf04d$|cb3-nf04d1$|cb3-nf04d2$|cb3-nf04d3$|cb3-nf04d4$|cb3-nf04d5$|cb3-nf04d6$|cb3-nf05a$|cb3-nf05b$|cb3-nf05b1$|cb3-nf05c$|cb3-nf06$|cb3-nf07$|cb3-nf08$|cb3-nf09$|cb3-nf10a$|cb3-nf10b$|cb3-nf11$|cb3-nf12$|cb3-nf13$|cb3-art01a$|cb3-art01b$|cb3-art01c$|cb3-art02a$|cb3-art02a1$|cb3-art02a2$|cb3-art02b$|cb3-art03$|cb3-art03a$|cb3-art04$|cb3-art05$|cb3-art05\.1$|cb3-art06$|cb3-art06\.1$|cb3-art07$|cb3-art08$|cb3-art09$|cb3-art10$|cb3-art11$|cb3-art12$|cb3-art13$|cb3-art13a$|cb3-art14$|cb3-art14a$|cb3-art14b$|cb3-art15$|cb3-art16$|cb3-art17$|cb3-art17b$|cb3-art17c$|cb3-art18$|cb3-art18r$|cb3-art19$|cb3-art20$|cb3-art21$|cb3-art22$|cb3-art22a$|cb3-art22b$|cb3-art22c$|cb3-art22d$|cb3-art22e$|cb3-art23$|cb3-art24$|cb3-art25$|cb3-art26$|cb3-art27$|cb3-art28$|cb3-art29$|cb3-art30$|cb3-art31$|cb3-art32$|cb3-art33$|cb3-art34$|cb3-art35$|cb3-art36$|cb3-art37$|cb3-art38$|cb3-art39$|cb3-art39a$)/.test(old)){entry.searchParams.set('build','cb3-art39b');history.replaceState(history.state,'',entry.href);}
+ if(old&&old!=='cb3-art40'&&/^(cb3-t[0-9]|cb3-ld02[bcd]?$|cb3-ld03[ab]$|cb3-ld04[b-h]?$|cb3-nf01$|cb3-devtools01$|cb3-nf02b$|cb3-nf02c$|cb3-nf02d$|cb3-nf03a$|cb3-nf03a1$|cb3-nf03b$|cb3-nf03c$|cb3-nf03d$|cb3-nf04a$|cb3-nf04a1$|cb3-nf04a2$|cb3-nf04b$|cb3-nf04c$|cb3-nf04d$|cb3-nf04d1$|cb3-nf04d2$|cb3-nf04d3$|cb3-nf04d4$|cb3-nf04d5$|cb3-nf04d6$|cb3-nf05a$|cb3-nf05b$|cb3-nf05b1$|cb3-nf05c$|cb3-nf06$|cb3-nf07$|cb3-nf08$|cb3-nf09$|cb3-nf10a$|cb3-nf10b$|cb3-nf11$|cb3-nf12$|cb3-nf13$|cb3-art01a$|cb3-art01b$|cb3-art01c$|cb3-art02a$|cb3-art02a1$|cb3-art02a2$|cb3-art02b$|cb3-art03$|cb3-art03a$|cb3-art04$|cb3-art05$|cb3-art05\.1$|cb3-art06$|cb3-art06\.1$|cb3-art07$|cb3-art08$|cb3-art09$|cb3-art10$|cb3-art11$|cb3-art12$|cb3-art13$|cb3-art13a$|cb3-art14$|cb3-art14a$|cb3-art14b$|cb3-art15$|cb3-art16$|cb3-art17$|cb3-art17b$|cb3-art17c$|cb3-art18$|cb3-art18r$|cb3-art19$|cb3-art20$|cb3-art21$|cb3-art22$|cb3-art22a$|cb3-art22b$|cb3-art22c$|cb3-art22d$|cb3-art22e$|cb3-art23$|cb3-art24$|cb3-art25$|cb3-art26$|cb3-art27$|cb3-art28$|cb3-art29$|cb3-art30$|cb3-art31$|cb3-art32$|cb3-art33$|cb3-art34$|cb3-art35$|cb3-art36$|cb3-art37$|cb3-art38$|cb3-art39$|cb3-art39a$|cb3-art39b$)/.test(old)){entry.searchParams.set('build','cb3-art40');history.replaceState(history.state,'',entry.href);}
 }
 const entryParams=new URLSearchParams(location.search),devMode=entryParams.get('dev')==='1';
 const devOptions=devMode?devConfig(entryParams):null,devFresh=devMode&&entryParams.get('devReset')==='1';
@@ -365,7 +365,7 @@ function overlayMarkup(){if(!overlay)return '';
     body+='<section class="ld-market">'+(nfMarketUnlocked(game)?'<h3>🍃 森林人才市场</h3><p class="sheet-lead">每两日轮换 · 清晨、备餐或打烊后可招募。换岗时原员工进入候补（最多 2 位），保留经验与等级。候补满时可请伙伴暂时归乡，日后重新招募会保留成长。</p>'+ (offers.length?offers.map(id=>card(id)).join(''):'<p>本期暂无可招募的伙伴，继续经营并认识新朋友。</p>'):'')+'<h3>候补伙伴 '+bench.length+'/2</h3>'+(bench.length?bench.map(p=>card(p.ldId,true)).join(''):'<p>暂无候补。</p>')+'</section>';
    }
  }else if(overlay==='settings'){
-  body=`<h2>⚙ 游戏设置</h2><p class="sheet-lead">ODDPOT · v0.16-CB3-ART39B · 单机本地存档</p><section class="z2ed0-controls"><h3>移动摇杆</h3><div class="z2ed0-stick-options" role="group" aria-label="移动摇杆模式">${['floating','fixed'].map(m=>`<button type="button" class="game-btn secondary" data-act="stick-mode:${m}" aria-pressed="${stickMode===m}">${m==='floating'?'浮动摇杆':'固定摇杆'}</button>`).join('')}</div><p class="sheet-lead">${stickMode==='floating'?'在场景内按下即可移动。':'左下常驻摇杆，按住拖动。'} 野外与营业共用，自动保存。</p></section>${cb3TrialMode&&!devMode?audioSettings(hasStoryVoice()):''}${dayOneSample?'<p class="sheet-lead">首日试演单独存档。音量和摇杆设置与本机游戏共用。</p><a href="?render=3d&amp;cb3=1">返回原游戏标题</a>':devMode?'<p class="sheet-lead" data-dev-settings>开发者测试档 · 与正式进度完全独立。</p><a href="./developer.html">返回开发者测试台</a>':cb3TrialMode?'<p class="sheet-lead">《炉火旅记》和旧版分别存档，切换版本会回到各自的进度。</p><a href="?render=3d&amp;cb3=0">切换到旧版存档</a>':'<p class="sheet-lead">新版研发已提供独立核心试玩档。</p><a href="?render=3d&amp;cb3=1">进入新版料理试玩</a>'}${b('reset',dayOneSample?'重置试演进度':devMode?'重新建立当前测试预设':cb3TrialMode?'重置本章进度':'重置存档，从第 1 天重新开始','danger')}<p class="sheet-lead">切到后台时营业会自动暂停。更换设备不会同步存档。</p>`;
+  body=`<h2>⚙ 游戏设置</h2><p class="sheet-lead">ODDPOT · v0.16-CB3-ART40 · 单机本地存档</p><section class="z2ed0-controls"><h3>移动摇杆</h3><div class="z2ed0-stick-options" role="group" aria-label="移动摇杆模式">${['floating','fixed'].map(m=>`<button type="button" class="game-btn secondary" data-act="stick-mode:${m}" aria-pressed="${stickMode===m}">${m==='floating'?'浮动摇杆':'固定摇杆'}</button>`).join('')}</div><p class="sheet-lead">${stickMode==='floating'?'在场景内按下即可移动。':'左下常驻摇杆，按住拖动。'} 野外与营业共用，自动保存。</p></section>${cb3TrialMode&&!devMode?audioSettings(hasStoryVoice()):''}${dayOneSample?'<p class="sheet-lead">首日试演单独存档。音量和摇杆设置与本机游戏共用。</p><a href="?render=3d&amp;cb3=1">返回原游戏标题</a>':devMode?'<p class="sheet-lead" data-dev-settings>开发者测试档 · 与正式进度完全独立。</p><a href="./developer.html">返回开发者测试台</a>':cb3TrialMode?'<p class="sheet-lead">《炉火旅记》和旧版分别存档，切换版本会回到各自的进度。</p><a href="?render=3d&amp;cb3=0">切换到旧版存档</a>':'<p class="sheet-lead">新版研发已提供独立核心试玩档。</p><a href="?render=3d&amp;cb3=1">进入新版料理试玩</a>'}${b('reset',dayOneSample?'重置试演进度':devMode?'重新建立当前测试预设':cb3TrialMode?'重置本章进度':'重置存档，从第 1 天重新开始','danger')}<p class="sheet-lead">切到后台时营业会自动暂停。更换设备不会同步存档。</p>`;
  }else if(overlay==='ui2-discard'){
   const st=game.field?.bagStacks?.find(x=>x.stackId===ui2DiscardId);body=st?'<div class="ui2-summary">'+ingredientIconHtml(st.ingredientId,48)+'<h3>丢弃 '+esc(ING[st.ingredientId]?.name)+' ×'+st.quantity+'？</h3><p>只减少本次探索的收获，无法撤销。</p></div><div class="live-discard-actions">'+b('close-sheet','保留','secondary')+b('ui2-discard-confirm','确认丢弃','danger')+'</div>':'<p>这个背包格已不存在。</p>';
  }else if(overlay==='ld-mailbox'){
@@ -1342,12 +1342,17 @@ function t1StartTransition(mode){
  if(kitchenMix)safeSceneFrame('storybook',()=>storyFrame(t1Start,null,''));
  if(mode==='enter')t1Paint();return true;
 }
-let t1FirstVisit=false;
+let t1FirstVisit=false,t1Inside=null,t1Warm=0,t1LookInside=false;
 function t1Enter(fresh){
  if(!fresh&&!t1HadSave)return;
  if(fresh&&t1Stored&&!confirm(dayOneSample?'从头试演将替换本次试演进度。原游戏存档保留，确定继续吗？':'重新开始将覆盖本设备上'+(t1HadSave?'第 '+totalBusinessDay(game)+' 天的':'已有的')+'游戏进度。确定从第 1 天重新开始吗？'))return;
  if(fresh){if(cb3TrialMode&&!devMode)try{localStorage.removeItem(encoreSlot)}catch{}t3RouteDraft='';game=createGame();nfStoryInit(game);selectedIngredients=['chicken','chili'];selectedMethod='stir';selectedRegion='forest';overlay='';ui2Back='';}
  t1Settings=false;t1FirstVisit=fresh;
+ t1Inside=null;t1LookInside=fresh&&kitchenMix&&hearthStories()&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
+ if(t1LookInside){
+  const world=app.querySelector('.t1-world[data-t1-renderer="3d"]');
+  if(world)safeSceneFrame('storybook',()=>{t1Inside=morningWindow(world,game)});
+ }
  globalThis.__oddpotWarmInitialPortraits?.();
  if(!app.querySelector('.t1-screen[data-art21-fallback]')&&t1StartTransition('enter'))return;
  t1Mode='';globalThis.__oddpotTitleRenderer?.leave();lastFrame=0;serviceTickAt=performance.now();render();
@@ -1356,7 +1361,12 @@ function t1Finish(){
  ldDawnPrevious=null;
  if(!['enter','depart','noon','dawn','dusk'].includes(t1Mode))return;
  t1Mode='';t2Pending=false;globalThis.__oddpotTitleRenderer?.leave();lastFrame=0;serviceTickAt=performance.now();flashUntil=performance.now()+1900;
- t2Curtain(1);t2FadeAt=performance.now();render();
+ t1LookInside=false;
+ if(t1Inside){
+  t1Inside=null;t2Curtain(0);t2FadeAt=0;render();
+  safeSceneFrame('storybook',()=>storyFrame(performance.now(),game,overlay));
+ }else{t2Curtain(1);t2FadeAt=performance.now();render()}
+ morningRelease();
 }
 function t1ResumeLine(s,day,weather){
  // Static while the title is open. Keep the action independent of status length.
@@ -1379,7 +1389,7 @@ function t1Paint(){
  }
  const heading=title?`<div class="t1-brand"><img class="t2-lockup t3-logo" data-title-logo="cozy-v1" src="${ODDPOT_TITLE_LOGO_URL}" width="1024" height="768" alt="Oddpot Kitchen · 怪味食堂" decoding="async" fetchpriority="high" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><div class="t3-logo-fallback" hidden><svg class="t2-lockup t22-lockup" viewBox="0 0 380 184" role="img" aria-label="Oddpot Kitchen · 怪味食堂"><defs><linearGradient id="t2gold" x1="0" y1="0" x2=".13" y2="1"><stop stop-color="#fff3c6"/><stop offset=".28" stop-color="#f0d28c"/><stop offset=".63" stop-color="#ce9b51"/><stop offset="1" stop-color="#946036"/></linearGradient><linearGradient id="t2wood" x2="0" y2="1"><stop stop-color="#4b6650"/><stop offset=".48" stop-color="#344e3d"/><stop offset="1" stop-color="#20372f"/></linearGradient><linearGradient id="t22copper" x2="1" y2=".8"><stop stop-color="#83512e"/><stop offset=".31" stop-color="#d39955"/><stop offset=".59" stop-color="#f0c47c"/><stop offset="1" stop-color="#8d512e"/></linearGradient><pattern id="t22grain" width="37" height="11" patternUnits="userSpaceOnUse"><path d="M0 3Q17 0 37 3M0 8Q22 11 37 7" fill="none" stroke="#c5c09a" stroke-opacity=".09" stroke-width=".7"/></pattern></defs><path d="M37 66Q190 39 343 66L363 93 342 143Q190 164 38 143L17 93Z" fill="#182d25" stroke="#6c4931" stroke-width="7"/><path d="M36 61Q190 37 344 61L357 93 337 138Q190 155 43 138L23 93Z" fill="url(#t2wood)" stroke="url(#t22copper)" stroke-width="4"/><path d="M36 61Q190 37 344 61L357 93 337 138Q190 155 43 138L23 93Z" fill="url(#t22grain)"/><path d="M42 69Q190 47 338 69L348 93 332 132Q190 145 48 132L32 93Z" fill="none" stroke="#d4b173" stroke-width="1.1"/><path d="M48 74Q190 55 331 74M52 129Q190 140 328 129" fill="none" stroke="#a9b196" stroke-opacity=".35" stroke-width=".6"/><g transform="translate(190 31)"><path d="M-6-21Q-14-30-6-38M9-21Q19-32 11-42" stroke="#fff2c7" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".88"/><path d="M-29-1Q-28-18-10-18Q-2-25 8-18Q24-19 30-1" fill="url(#t2gold)" stroke="#6b492e" stroke-width="2.4"/><ellipse cx="0" cy="-18" rx="5.5" ry="3.5" fill="#d6ad61" stroke="#68482e" stroke-width="1.6"/><path d="M-42 7H42L35 27Q27 42 0 45Q-27 42-35 27Z" fill="url(#t22copper)" stroke="#583c29" stroke-width="2.8"/><path d="M-43 10Q-57 7-53 19Q-49 23-38 21M43 10Q57 7 53 19Q49 23 38 21" fill="none" stroke="#d8a864" stroke-width="4" stroke-linecap="round"/><ellipse cx="0" cy="6" rx="43" ry="4.6" fill="#6f482e" stroke="#f1d392" stroke-width="2.8"/><path d="M-30 14Q-26 29-12 34" fill="none" stroke="#ffe7b0" stroke-width="2.5" stroke-linecap="round" opacity=".7"/><path d="M12 33Q25 29 30 17" fill="none" stroke="#80512e" stroke-width="1.2" opacity=".6"/></g><g fill="#172d25" opacity=".7" font-family="Georgia,serif" font-weight="900" text-anchor="middle"><text x="190" y="110" font-size="59" letter-spacing="-2.7">Oddpot</text><text x="190" y="135" font-size="23" letter-spacing="7.5">KITCHEN</text></g><g fill="url(#t2gold)" stroke="#253228" stroke-width="1.25" paint-order="stroke" font-family="Georgia,serif" font-weight="900" text-anchor="middle"><text x="190" y="107" font-size="59" letter-spacing="-2.7">Oddpot</text><text x="190" y="132" font-size="23" letter-spacing="7.5">KITCHEN</text></g><path d="M104 150L121 145H259L276 150 260 171H120Z" fill="#60462f" stroke="url(#t2gold)" stroke-width="1.8"/><path d="M119 153H261M124 167H256" stroke="#d4b27a" stroke-opacity=".53" stroke-width=".75"/><text x="190" y="164" fill="#fff0c4" font-size="14" letter-spacing="4.5" text-anchor="middle" font-weight="bold">怪味食堂</text><g fill="url(#t2gold)" stroke="#684c30" stroke-width=".7"><circle cx="44" cy="89" r="2.8"/><circle cx="44" cy="100" r="2.8"/><circle cx="336" cy="89" r="2.8"/><circle cx="336" cy="100" r="2.8"/><path d="M48 94l10-5 5 5-5 5zM332 94l-10-5-5 5 5 5z"/></g></svg></div></div>`:`<div class="t1-transition"><h1>${t1Mode==='enter'?'': '第 '+(t1Mode==='dawn'&&ldDawnPrevious?ldDawnPrevious.day:day)+' 天'}</h1><p>${({enter:t1FirstVisit?'欢迎来到怪味食堂':'欢迎回到怪味食堂',depart:'清晨 · 出发探索',noon:'正午 · 料理研发',dawn:'清晨 · 新的一天',dusk:'夜幕降临 · 开门营业'})[t1Mode]}</p><p>${t1Mode==='enter'?'':esc(chapter)+' · '+(LD_WEATHER[(t1Mode==='dawn'&&ldDawnPrevious?ldDawnPrevious.id:ldWeatherProfile(game)?.id)]?.name||'')}</p></div>`;
  const existing=app.querySelector('.t1-screen');
- const edition=dayOneSample?'首日试演 · 独立存档':'v0.16-CB3-ART39B';
+ const edition=dayOneSample?'首日试演 · 独立存档':'v0.16-CB3-ART40';
  if(t1Mode==='enter'&&existing?.dataset.mode==='title'){existing.dataset.mode='enter';existing.querySelector('.t1-brand').outerHTML=heading;existing.querySelector('.t1-menu').innerHTML=controls;return;}
  if(existing?.dataset.mode===t1Mode){existing.querySelector('.t1-menu').innerHTML=controls+'<small class="t1-version">'+edition+'</small>';return;}
  globalThis.__oddpotFinale?.leave();globalThis.__oddpotY2Renderer?.leave();globalThis.__oddpotY3Renderer?.leave();globalThis.__oddpotY4bRenderer?.leave();globalThis.__oddpotDepartureRenderer?.leave();
@@ -1394,12 +1404,21 @@ function t1Click(act){
 }
 function t1Frame(now){
  const title=t1Mode==='title';
- if(!title){t2Elapsed+=Math.max(0,now-t2Last);t2Last=now;}
+ if(!title){t2Elapsed+=Math.min(t1Inside?100:Infinity,Math.max(0,now-t2Last));t2Last=now;}
  if(t2Pending&&t2Elapsed<350){t2Curtain(t2Elapsed/350);return;}
  const mounting=t2Pending;
  if(mounting){t2Pending=false;t1Paint();t2Elapsed=350;}
  const el=app.querySelector('.t1-screen');if(!el)return;
+ if(t1Mode==='enter'&&t1LookInside&&!t1Inside&&t2Elapsed<460){
+  const world=el.querySelector('.t1-world[data-t1-renderer="3d"]');
+  if(world)safeSceneFrame('storybook',()=>{t1Inside=morningWindow(world,game)});
+ }
  const timing=t2Timing(t1Mode,t2Elapsed);
+ if(t1Inside){
+  timing.p=Math.min(1,t2Elapsed/3250);
+  timing.curtain=0;
+  el.style.setProperty('--inn-greeting',String(Math.max(0,Math.min(1,(.68-timing.p)/.30))));
+ }
  if(!title&&timing.p>=1){t1Finish();return;}
  if(!title)t2Curtain(timing.curtain);
  const hour=title||t1Mode==='enter'?oddpotPhaseHour(game.phase,game):timing.time,clock=oddpotCelestialAt(hour),light=1-clock.day;
@@ -1419,7 +1438,10 @@ function t1Frame(now){
  const companionId=actualDeparture&&['raccoon','boar'].includes(game.field.companionId)?game.field.companionId:'';
  const presentation={mode:t1Mode,hour,progress:timing.p,returning,companionId,weapon:actualDeparture?game.field.weapon:null};
  const fallbackMate=host.querySelector('.nf04d4-t1-mate');if(fallbackMate){const q=Math.max(0,timing.p-.13),k=Math.max(0,(q-.18)/.82);fallbackMate.style.display=companionId&&q>.18?'':'none';fallbackMate.setAttribute('transform','translate('+(52+52*k)+' '+(-43+86*k)+')');}
- if(host.dataset.world==='hearth')safeSceneFrame('title',()=>globalThis.__oddpotTitleRenderer?.draw(host,light,now,matchMedia('(prefers-reduced-motion: reduce)').matches,{...presentation,weatherId,weatherStrength}));
+ if(host.dataset.world==='hearth')safeSceneFrame('title',()=>globalThis.__oddpotTitleRenderer?.draw(host,light,now,matchMedia('(prefers-reduced-motion: reduce)').matches,{...presentation,weatherId,weatherStrength,followInside:!!t1Inside,insideCanvas:t1Inside}));
+ if(title&&kitchenMix&&!t1HadSave&&hearthStories()&&host.dataset.t1Renderer==='3d'&&t1Warm<24&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+  if(++t1Warm>=2)safeSceneFrame('storybook',()=>{if(morningWindow(host,game))t1Warm=24});
+ }
  let weatherCanvas=host.querySelector('.ld02b-title-weather');if(host.dataset.t1Renderer!=='3d'&&weatherId){if(!weatherCanvas){weatherCanvas=document.createElement('canvas');weatherCanvas.className='ld02b-title-weather';weatherCanvas.setAttribute('aria-hidden','true');Object.assign(weatherCanvas.style,{position:'absolute',inset:'0',width:'100%',height:'100%',pointerEvents:'none',zIndex:'2'});host.append(weatherCanvas);}weatherCanvas.hidden=false;const w=host.clientWidth,h=host.clientHeight;if(weatherCanvas.width!==w||weatherCanvas.height!==h){weatherCanvas.width=w;weatherCanvas.height=h;}const c=weatherCanvas.getContext('2d');if(c){c.clearRect(0,0,w,h);c.globalAlpha=weatherStrength;drawLDWeather(c,w,h,weatherId,now/1000,false,matchMedia('(prefers-reduced-motion: reduce)').matches);c.globalAlpha=1;}}else if(weatherCanvas)weatherCanvas.remove();
  // The first scene build is hidden by the curtain. Start the visible clock
  // after that synchronous work, rather than consuming the entire shot.
@@ -1445,6 +1467,7 @@ function nfAdvanceStory(d,skip){
   if(current?.key!==d.key||current.cursor!==i||!nfStoryAdvance(game)){render();return;}
  }
  if(last===d.lines.length-1){
+  if(!skip&&d.id==='hearth.day1.opening')safeSceneFrame('storybook',()=>leaveCounter(game));
   bookReset();ui2Back='';
   if(hiring&&game.crew.helper.hired&&game.crew.helper.ldId==='raccoon'){
    const ending={owner:game,page:{shot:'end',title:'两个人的小馆',face:'relief',action:'回到小馆',
@@ -1474,16 +1497,15 @@ function nfStageMarkup(d){
  p.first=false;
  const choice=d.ready&&!d.linear,tier=choice?'choice':p.chars.length>44?'long':'short';
  const corners=['tl','tr','bl','br'].map(c=>'<span class="nf-fitting nf-fitting-'+c+'">'+NF02D_CORNER+'</span>').join('');
- return '<section class="nf-dialogue nf-stage-dialogue nf-hearth-dialogue" '+(d.story?'data-nf-story="'+esc(d.id)+'"':'data-ld-life-offer="'+esc(d.id)+'"')+' data-nf-step="'+d.cursor+'" data-nf-revealed="'+(complete?1:0)+'" data-nf-tier="'+tier+'"><div class="nf-stage" aria-hidden="true">'+portraits+'</div><div class="nf-panel"'+(choice?'':' data-act="nf-next"')+'>'+corners+'<div class="nf-chapter" data-nf-speaker-side="'+(line.sprite==='chef'?'left':line.sprite?'right':'narrator')+'"><strong>'+esc(line.speaker)+'</strong></div><button type="button" class="nf-words nf-passage" data-act="nf-next" aria-label="'+esc(line.text+'，'+(choice?'显示完整对白':'继续对白'))+'"><span class="nf-full-text" aria-hidden="true">'+esc(line.text)+'</span><span class="nf-text" aria-hidden="true">'+esc(p.chars.slice(0,count).join(''))+'</span></button>'+(choice?'<div class="nf-footer nf-decision"><div class="nf-choices"'+(complete?'':' inert aria-hidden="true"')+'><div class="nf-effect">'+esc(d.detail)+'</div><button type="button" class="nf-option nf-accept" data-act="ld-life-accept"><span>◆</span> 回应来访</button><button type="button" class="nf-option" data-act="ld-life-skip"><span>◇</span> 婉拒</button></div><span class="nf-reading"'+(complete?' hidden':'')+' aria-hidden="true">⌄</span></div>':'<span class="nf-forward" aria-hidden="true">⌄</span>')+'</div></section>';
+ return '<section class="nf-dialogue nf-stage-dialogue nf-hearth-dialogue" '+(d.story?'data-nf-story="'+esc(d.id)+'"':'data-ld-life-offer="'+esc(d.id)+'"')+' data-nf-step="'+d.cursor+'" data-nf-revealed="'+(complete?1:0)+'" data-nf-tier="'+tier+'"><div class="nf-stage" aria-hidden="true">'+portraits+'</div><div class="nf-panel"'+(choice?'':' data-act="nf-next"')+'>'+corners+'<div class="nf-chapter" data-nf-speaker-side="'+(line.sprite==='chef'?'left':line.sprite?'right':'narrator')+'"><strong>'+esc(line.speaker)+'</strong></div><button type="button" class="nf-words nf-passage" data-act="nf-next" aria-label="'+esc(line.text+'，'+(choice?'显示完整对白':'继续对白'))+'">'+nfLineMarkup(line.text,count)+'</button>'+(choice?'<div class="nf-footer nf-decision"><div class="nf-choices"'+(complete?'':' inert aria-hidden="true"')+'><div class="nf-effect">'+esc(d.detail)+'</div><button type="button" class="nf-option nf-accept" data-act="ld-life-accept"><span>◆</span> 回应来访</button><button type="button" class="nf-option" data-act="ld-life-skip"><span>◇</span> 婉拒</button></div><span class="nf-reading"'+(complete?' hidden':'')+' aria-hidden="true">⌄</span></div>':'<span class="nf-forward" aria-hidden="true">⌄</span>')+'</div></section>';
 }
 function nfSyncPresentation(){
  clearTimeout(nfPresentationTimer);const root=app.querySelector('.nf-stage-dialogue');
  if(!root?.classList.contains('storybook'))bookReset();
  if(root?.dataset.bookShot!=='end'&&nfBookEnding){clearTimeout(nfBookEnding.timer);nfBookEnding=null;}
- if(root?.dataset.bookShot==='end'){nfPresentation=null;return;}
- if(!root||!nfPresentation){nfPresentation=null;return;}
+ if(!root||!nfPresentation||root.dataset.bookShot==='end'){nfRevealThrough(null);nfPresentation=null;return;}
  const p=nfPresentation,count=nfRevealCount(p),complete=count>=p.chars.length;
- root.querySelector('.nf-text').textContent=p.chars.slice(0,count).join('');
+ nfRevealThrough(root.querySelector('.nf-text'),count,p.chars);
  root.dataset.nfRevealed=complete?'1':'0';
  const choices=root.querySelector('.nf-choices');if(choices){choices.inert=!complete;choices.setAttribute('aria-hidden',String(!complete));}
  const reading=root.querySelector('.nf-reading');if(reading)reading.hidden=complete;
@@ -1574,6 +1596,7 @@ function render(){
  restoreEventScroll(app,previousEvent);
  drawerFocusAfterRender(previousKind,previousFocus,origin,drawerState.focus);
  nfSyncPresentation();
+ if(kitchenMix&&overlay==='ld-life')carryFrame(app.querySelector('#storybook-scene'));
  if(game.phase==='field'&&!overlay&&(game.field?.segmentStatus==='choice'||game.field?.activeEvent)){const dialog=app.querySelector('.z2ed3-field-dialog,.field-event');if(dialog){for(const child of app.querySelector('.game-shell').children)if(!child.classList.contains('stage'))child.inert=true;for(const child of dialog.parentElement.children)if(child!==dialog)child.inert=true;if(!dialog.contains(document.activeElement))drawerControls(dialog)[0]?.focus({preventScroll:true});}}
  if(game.phase==='report'&&!overlay){const result=app.querySelector('.z2ed1-result');const shell=app.querySelector('.game-shell');for(const child of shell.children)if(!child.classList.contains('stage'))child.inert=true;if(result&&(!previousDinerPhase?.contains('report')||!result.contains(document.activeElement)))result.querySelector('[data-act="to-upgrade"]')?.focus({preventScroll:true});}
  // Preserve the on-screen floating stick when a second finger uses the skill.
@@ -1719,7 +1742,8 @@ function action(act){
   if(act==='book-skip'){if(page)nfAdvanceStory(d,true);return;}
   if(act!=='nf-next'&&page?.shot!=='voice')return;
   const p=nfRevealState(d,page);
-  if(!p.done&&nfRevealCount(p)<p.chars.length){p.done=true;nfSyncPresentation();return;}
+  // A delayed tick must not turn a tap on a partial line into a page turn.
+  if(!p.done){p.done=true;nfSyncPresentation();return;}
   if(page?.shot==='voice'&&act==='nf-next')return;
   if(page&&bookAdvance(d,act)){render();return;}
   if(d.story){nfAdvanceStory(d,false);return;}
@@ -2258,7 +2282,11 @@ function advanceFrame(now){if(t1Mode){if(!document.hidden)t1Frame(now);lastFrame
   const dialogue=overlay==='ld-life'&&app.querySelector('.nf-stage-dialogue');
   const frozen=!!dialogue&&!t2FadeAt;
   const current=frozen?{frozen,ready:document.documentElement.dataset.oddpot3d==='active',canvas:diner,width:diner.clientWidth,height:diner.clientHeight,dpr:devicePixelRatio||1,step:dialogue.dataset.nfStep,renderer:globalThis.__oddpotY2Renderer}:null;
-  if(!current||nf10DinerDrawRequired(nf10DinerFrame,current)){
+  if(dialogue&&dialogue.querySelector('#storybook-scene[data-lens="counter"]')){
+   // The close camera already drew the live room. Don't compile a second
+   // view and stall the first line, or overwrite the acting pose.
+   nf10DinerFrame=null;
+  }else if(!current||nf10DinerDrawRequired(nf10DinerFrame,current)){
    const ok=safeSceneFrame('diner',()=>drawDiner(diner,['forecast','menu','prep','upgrade','report'].includes(game.phase)?{...game,z2ed1FullRoom:true}:game,gameClock,restaurantSimTime(now)));
    nf10DinerFrame=ok&&current?{...current,ready:document.documentElement.dataset.oddpot3d==='active'}:null;
   }

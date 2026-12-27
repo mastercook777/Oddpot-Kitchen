@@ -117,7 +117,78 @@ let stage,loading=false,host,scene='',time=0,previousTime=0,lastDraw=0;
 function loadStage(){
  if(loading||new URLSearchParams(location.search).get('render')!=='3d')return;
  loading=true;
- import('./three_storybook.js?v=art39b').then(mod=>{stage=mod}).catch(()=>{});
+ import('./three_storybook.js?v=art40').then(mod=>{stage=mod}).catch(()=>{});
+}
+// A still photographed by the same camera as the first page is mounted in
+// the doorway. The snapshot never starts music, voice or the story clock.
+let threshold=null,arrival=null;
+const calmMotion=()=>globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+export function morningWindow(world,s){
+ if(!world||!s?.cb3Trial||s.phase!=='forecast'||calmMotion())return null;
+ if(!stage){loadStage();return null}
+ const w=world.clientWidth,h=world.clientHeight;
+ if(threshold&&threshold.w===w&&threshold.h===h)return threshold.canvas;
+ if(!w||!h)return null;
+ const canvas=document.createElement('canvas');
+ canvas.setAttribute('aria-hidden','true');
+ Object.assign(canvas.style,{position:'fixed',left:'0',top:'0',width:w+'px',height:h+'px',opacity:0,pointerEvents:'none'});
+ document.body.append(canvas);
+ try{
+  if(!stage.drawStorybook(canvas,s,'dawn',0)||!canvas.dataset.lens)return null;
+  threshold={canvas,w,h};
+  return canvas;
+ }finally{canvas.remove()}
+}
+export function morningRelease(){
+ threshold=null;
+ if(!host&&!arrival)stage?.disposeStorybook();
+}
+// During a page change the sheet is replaced synchronously. Retain the
+// photographed frame until the next animation tick can move the rig.
+export function carryFrame(canvas){
+ if(!canvas||canvas===host||!host?.dataset.ready||calmMotion())return;
+ try{
+  canvas.width=host.width;canvas.height=host.height;
+  canvas.getContext('2d').drawImage(host,0,0);
+  canvas.dataset.ready='1';
+ }catch{ /* The next frame can still compose or fall back to the illustration. */ }
+}
+function stopArrival(){
+ if(!arrival)return;
+ arrival.wrap.remove();
+ document.documentElement.style.removeProperty('--inn-ui');
+ arrival=null;
+ stage?.disposeStorybook();
+}
+export function leaveCounter(s){
+ if(!stage||!host?.isConnected||scene!=='open'||host.dataset.lens!=='counter'||calmMotion())return;
+ const wrap=document.createElement('div'),skip=document.createElement('button');
+ const rect=host.getBoundingClientRect();
+ wrap.className='inn-arrival';
+ document.documentElement.style.setProperty('--inn-ui','0');
+ Object.assign(wrap.style,{left:rect.left+'px',top:rect.top+'px',width:rect.width+'px',height:rect.height+'px'});
+ skip.type='button';skip.textContent='跳过';
+ skip.addEventListener('click',stopArrival);
+ wrap.append(host,skip);document.body.append(wrap);
+ arrival={wrap,rect,s,canvas:host,age:time,last:0,elapsed:0};
+ host=null;scene='';
+}
+function followCook(now,s,overlay){
+ const move=arrival,diner=document.querySelector('#diner-canvas');
+ if(!move)return false;
+ if(move.s!==s||overlay||!diner||calmMotion()){stopArrival();return false}
+ if(document.hidden)return true;
+ if(move.last)move.elapsed+=Math.min(100,Math.max(0,now-move.last));
+ move.last=now;
+ const p=Math.min(1,move.elapsed/2510);
+ if(p>=1){stopArrival();return false}
+ const r=diner.getBoundingClientRect(),q=Math.min(1,Math.max(0,(p-.45)/.38)),k=q*q*(3-2*q);
+ document.documentElement.style.setProperty('--inn-ui',String(Math.max(0,(p-.83)/.17)));
+ move.wrap.style.borderRadius=(k*18)+'px';
+ for(const dim of ['top','left','width','height'])move.wrap.style[dim]=(move.rect[dim]+k*(r[dim]-move.rect[dim]))+'px';
+ const ok=stage.drawStorybook(move.canvas,s,'open',move.age+move.elapsed/1000,false,-1,p);
+ if(!ok)stopArrival();
+ return ok;
 }
 function camera(now,s,shot,canvas){
  if(!canvas){
@@ -130,7 +201,7 @@ function camera(now,s,shot,canvas){
   host=canvas;scene=shot;time=0;lastDraw=0;
  }else time+=Math.min(.25,Math.max(0,(now-previousTime)/1000));
  previousTime=now;
- if(!stage||now-lastDraw<31)return;
+ if(!stage||(lastDraw&&now-lastDraw<31))return;
  lastDraw=now;
  const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches||false;
  if(reduced&&canvas.dataset.ready==='1'&&canvas.clientWidth===canvas._drawW&&canvas.clientHeight===canvas._drawH)return;
@@ -167,5 +238,7 @@ export function storyFrame(now,s,overlay){
  const blocked=!!overlay&&!shot||game?.phase==='service'&&(game.service?.paused||game.service?.breakAt);
  syncSound(game,shot,blocked);
  mix(game,shot,root?.dataset,blocked);
+ try{if(followCook(now,game,overlay))return}
+ catch(error){stopArrival();throw error}
  camera(now,game,shot,root?.querySelector('#storybook-scene'));
 }

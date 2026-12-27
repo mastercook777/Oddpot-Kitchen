@@ -186,6 +186,10 @@ function makeJournal(a,room,chef){
    for(let i=0;i<3;i++)b.ellipse(.183+(.069-.017*i)*k,-.006,-.104-.013*i,.014,.003,.018,leaf);
   }
   b.ellipse(.183,-.005,-.139,.024,.005,.033,'#cb6631');
+  // A dried drop of oil in the corner of the master's page.
+  b.ellipse(.294,-.005,.172,.026,.002,.032,'#cea05c');
+  b.ellipse(.294,-.007,.172,.021,.002,.026,'#edcb89');
+  b.ellipse(.254,-.005,.182,.007,.002,.009,'#d5a656');
   for(let i=0;i<3;i++)for(let j=0;j<4;j++){
    const x=.051+.054*j,z=.085-i*.052;
    b.taper([x,-.006,z],[x+.034+.013*sin(i+j),-.006,z+.003],.006,.004,'#89543a');
@@ -339,8 +343,14 @@ export function makeStorybook(T){
  const rim=new T.DirectionalLight('#ffe994',1.44);
  rim.position.set(.43,2.45,-3.982);
  scene.add(key,fill,rim);
+ let previous,from,cut,travel=0;
+ const mix=(a,b,u)=>a+(b-a)*u;
  function frame(w,h,x,y,z,width,yaw,pitch,focus=.279){
-  // Keep the tabletop and eyes above the text area at every phone width.
+  let pose=[x,y,z,Math.log(width),yaw,pitch,focus];
+  if(from&&travel<1)pose=pose.map((value,i)=>mix(from[i],value,travel));
+  previous=pose;
+  [x,y,z,width,yaw,pitch,focus]=pose;
+  width=Math.exp(width);
   camera.aspect=w/h;
   const visibleWidth=width*Math.max(1,camera.aspect/.511);
   const d=visibleWidth/(2*Math.tan(camera.fov*PI/360)*camera.aspect);
@@ -348,11 +358,25 @@ export function makeStorybook(T){
   camera.position.set(x+d*sin(yaw)*cos(pitch),y+d*sin(pitch),z+d*cos(yaw)*cos(pitch));
   camera.lookAt(x,y,z);camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
  }
- function play(state,page,elapsed,reduced,w,h,spokenAt=-1){
+ // Each page starts from the pose actually photographed, even when a reader
+ // advances mid-move. Night and the following morning have distinct time.
+ const bones=[chef.rig.head,chef.rig.body,...chef.rig.arms,...chef.rig.elbows];
+ let lastArms,startArms;
+ function play(state,page,elapsed,reduced,w,h,spokenAt=-1,continuous=false){
   const n=pages.indexOf(page);
   if(n<0||!Number.isFinite(elapsed)||!(w>0&&h>0))return false;
   if(page==='end'&&!(state?.crew?.helper?.hired&&state.crew.helper.ldId==='raccoon'))return false;
   const t=reduced?0:Math.max(0,elapsed),age=reduced?4:t;
+  if(page!==cut){
+   // Both choices at the door stay in the room, even when one branch
+   // omits a reaction. Only a different time of day resets the lens.
+   const last=pages.indexOf(cut);
+   const adjacent=last>=0&&n>last&&[4,13].every(boundary=>last>=boundary||n<boundary);
+   from=continuous&&!reduced&&adjacent?previous:null;
+   startArms=from&&n<4?lastArms:null;
+   cut=page;
+  }
+  travel=from?ramp(age,0,page==='book'?.88:page==='smile'?.94:.68):1;
   const night=n>=4&&n<=12,atDoor=n>=8&&n<=13;
   const small=n>=8;
   scene.background??=new T.Color();
@@ -380,7 +404,7 @@ export function makeStorybook(T){
   const ready=page==='give'||yes||end;
   // A cut further along the counter. They now stand to the right of the
   // trivet, leaving the space between their two wrists clear.
-  room.position.x=ready||ask?-.652:0;
+  room.position.x=ready||ask?-.652*(ask?travel:1):0;
   dais.visible=n>=14;
   const look=surprise?ramp(age,0,.498):1;
   const glance=listen?ramp(age,1.135,1.608):0;
@@ -453,12 +477,16 @@ export function makeStorybook(T){
     ladle.hand(0,[.11,.635+.146*dip,.226]);
    }
   }
-  journal(page,age);
+  journal(page,page==='book'&&from?Math.max(0,age-.36):age);
+  if(continuous&&n<4){
+   if(startArms)bones.forEach((bone,i)=>bone.quaternion.slerp(startArms[i],1-ramp(age,0,.439)));
+   lastArms=bones.map(bone=>bone.quaternion.clone());
+  }
   ladle.play(page,age);
   if(page==='book')frame(w,h,-.448,.618,.414,1.261-.139*move,-.176,.944,.296);
   else if(page==='dawn')frame(w,h,-.247,1.006,-.068,3.093-.691*move,-.18+.153*move,.352,.288);
   else if(page==='ink')frame(w,h,-.39,1.051,.197,1.897-.251*move,.335,.52,.284);
-  else if(smile||page==='open')frame(w,h,-.398,1.021,.024,1.729+.438*move,-.176+.13*move,.171);
+  else if(smile||page==='open')frame(w,h,-.398,1.021,.024,smile?1.729+.22*move:2.031+.424*move,smile?-.176+.13*move:-.046+.192*move,.171);
   else if(pot||voice||mistake)frame(w,h,-.245,1.012,.197,(pot?1.922:1.761)-.113*move,
    .135+.089*move,.235+.038*move);
   else if(came)frame(w,h,.198,.932,-.566+.444*move,2.427+.147*move,.273-.156*move,.233);
@@ -469,7 +497,75 @@ export function makeStorybook(T){
    (ask?.156:-.107)*(1-.565*move),point?.337:ready?.273:.21);
   return true;
  }
+ // The journal sits on the actual right service counter. Kett steps down
+ // behind it, rounds the open end and walks to the live actor's mark.
+ const tray=new T.Group(),lens=new T.PerspectiveCamera(32,1,.035,200);
+ const book=room.getObjectByName('blank-journal');
+ const base=.96,X=7.02,Y=1.011-.547*base,Z=4.896-.441*base;
+ const step=a.block(tray,a.oak[2],-.441,-Y/base/2,-.105,.73,Y/base,.50,.035);
+ step.name='counter-step';
+ function morning(canvas,out,{scene:innScene,renderer,frame:wide,player,sun,hemi}){
+  const w=canvas.clientWidth,h=canvas.clientHeight;
+  if(!w||!h||!previous)return false;
+  const u=ramp(out,0,1),turn=ramp(out,.04,.31),walk=ramp(out,.16,.94);
+  const [x,y,z,logWidth,yaw,pitch,focus]=previous;
+  const [tx,ty,tz]=wide.target,[cx,cy,cz]=wide.position;
+  const distance=Math.hypot(cx-tx,cy-ty,cz-tz),tilt=Math.asin((cy-ty)/distance);
+  const center=new T.Vector3(X+x*base,Y+y*base,Z+z*base);
+  const pull=ramp(out,.13,1);
+  center.lerp(new T.Vector3(tx,ty,tz),pull);
+  // Interpolate in angular size. Linear dolly distances would throw the
+  // actor into the distance in the first few frames on a tall phone.
+  const height=Math.exp(logWidth)*base/Math.min(.511,w/h);
+  const extent=distance*2*Math.tan(wide.fov*PI/360);
+  lens.fov=mix(32,wide.fov,u);
+  const d=height*Math.pow(extent/height,u)/(2*Math.tan(lens.fov*PI/360));
+  const az=yaw*(1-u),el=mix(pitch,tilt,ramp(out,0,.91));
+  lens.setViewOffset(w,h,0,h*(.5-focus)*(1-u),w,h);
+  lens.position.set(d*sin(az)*cos(el),d*sin(el),d*cos(az)*cos(el)).add(center);
+  lens.lookAt(center);lens.updateProjectionMatrix();lens.updateMatrixWorld(true);
+  const root=chef.root;
+  const dest=player?.position||new T.Vector3(5,0,5.88);
+  const heading=player?.rotation.y||0;
+  if(out>0){
+   const go=ramp(out,.13,.53),arc=ramp(out,.42,.71),cross=ramp(out,.67,.972);
+   const stride=sin(PI*walk),phase=walk*PI*8;
+   const angle=mix(.177,-1.48,turn)+1.48*ramp(out,.4,.59)+Math.atan2(dest.x-5.51,.12)*ramp(out,.62,.766);
+   const finish=ramp(out,.83,.992);
+   const delta=Math.atan2(sin(heading-angle),cos(heading-angle));
+   const px=mix(mix(6.595,5.51,go),dest.x,cross);
+   const pz=mix(4.408,dest.z,arc);
+   root.position.set((px-X)/base,(-Y*ramp(out,.24,.43)+.058*stride*Math.abs(sin(phase)))/base,(pz-Z)/base);
+   root.rotation.y=angle+delta*finish;
+   root.scale.setScalar(mix(1,.84/base,turn));
+   chef.rig.head.rotation.y*=1-turn;
+   for(const [i,leg] of chef.rig.legs.entries()){
+    const swing=sides[i]*stride*sin(phase);
+    leg.rotation.x=.64*swing;
+    leg.position.y+=.074*Math.max(0,-sides[i]*stride*cos(phase));
+    const arm=chef.rig.arms[i];
+    arm.rotation.set(mix(arm.rotation.x,-.15-.49*swing,turn),arm.rotation.y*(1-turn),mix(arm.rotation.z,sides[i]*.18,turn));
+    chef.rig.elbows[i].rotation.x*=1-turn;
+   }
+  }
+  tray.position.set(X,Y,Z);tray.scale.setScalar(base);
+  sun.intensity=mix(2.09,sun.intensity,u);
+  hemi.intensity=mix(1.78,hemi.intensity,u);
+  try{
+   tray.add(root,book);innScene.add(tray);
+   renderer.render(innScene,lens);
+   const image=renderer.domElement;
+   if(canvas.width!==image.width||canvas.height!==image.height){canvas.width=image.width;canvas.height=image.height}
+   canvas.getContext('2d').drawImage(image,0,0);
+   canvas.dataset.lens='counter';
+   return true;
+  }finally{
+   tray.removeFromParent();scene.add(root);room.add(book);
+   root.scale.setScalar(1);
+  }
+ }
  function dispose(){
+  scene.add(tray);
   const resources=new Set();
   scene.traverse(o=>{
    if(o.isLight)o.shadow?.dispose();
@@ -478,7 +574,7 @@ export function makeStorybook(T){
   });
   for(const obj of resources)obj.dispose();
  }
- return {scene,camera,play,dispose};
+ return {scene,camera,play,morning,dispose};
 }
 
 let stage,renderer;
@@ -489,14 +585,21 @@ export function disposeStorybook(){
  if(stage){stage.dispose();stage=null}
  if(r){r.dispose();r.forceContextLoss()}
 }
-export function drawStorybook(canvas,game,shot,elapsedSeconds,reduced=false,spokenAt=-1){
+export function drawStorybook(canvas,game,shot,elapsedSeconds,reduced=false,spokenAt=-1,out=0){
  if(!pages.includes(shot)||!visibleHost(canvas))return false;
  const w=canvas.clientWidth,h=canvas.clientHeight;
  try{
+  if(!recovery.canTry())return false;
+  const T=sharedThree.value;
+  if(!T){sharedThree.tryLoad();return false}
+  stage??=makeStorybook(T);
+  if(!stage.play(game,shot,elapsedSeconds,reduced,w,h,spokenAt,true))return false;
+  const room=globalThis.__oddpotY2Renderer;
+  if(pages.indexOf(shot)<4&&room?.morning?.(canvas,game,data=>stage.morning(canvas,out,data))){
+   canvas.dataset.cue=shot;recovery.success();return true;
+  }
+  if(out>0)return false;
   if(!renderer){
-   if(!recovery.canTry())return false;
-   const T=sharedThree.value;
-   if(!T){sharedThree.tryLoad();return false}
    renderer=new T.WebGLRenderer({antialias:true,alpha:false});
    renderer.outputColorSpace=T.SRGBColorSpace;
    renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
@@ -505,9 +608,8 @@ export function drawStorybook(canvas,game,shot,elapsedSeconds,reduced=false,spok
     e.preventDefault();
     if(renderer?.domElement===e.target){disposeStorybook();recovery.fail()}
    });
-   stage=makeStorybook(T);
   }
-  if(!stage.play(game,shot,elapsedSeconds,reduced,w,h,spokenAt))return false;
+  delete canvas.dataset.lens;
   const dpr=Math.min(1.65,globalThis.devicePixelRatio||1);
   const x=Math.round(w*dpr),y=Math.round(h*dpr);
   if(renderer.domElement.width!==x||renderer.domElement.height!==y)renderer.setSize(x,y,false);

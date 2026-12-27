@@ -109,6 +109,46 @@ export function bookAdvance(d,act){
 const bookEscape=value=>String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const bookArrow='<svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true"><path d="M6 4L13 10 6 16" stroke="currentColor" stroke-width="3" fill="none" stroke-linejoin="round" stroke-linecap="round"/></svg>';
 
+// A partial sentence has different balanced breaks (and a different centre)
+// every time it grows. Lay out the entire run once, including punctuation.
+// Keep the original full-size grid cell and the button's accessible label.
+const nfMask='oddpot-unread';
+const nfCanMask=!!(globalThis.CSS?.highlights&&globalThis.Highlight);
+let nfTail=null;
+export function nfLineMarkup(text,count){
+ const full=bookEscape(text);
+ // An older webview can still keep the same inline boxes for the whole page.
+ const run=nfCanMask||count>=text.length?full:Array.from(text).map((char,i)=>
+  '<span'+(i<count?'':' data-nf-unread')+'>'+bookEscape(char)+'</span>').join('');
+ return '<span class="nf-full-text" aria-hidden="true">'+full+'</span><span class="nf-text" aria-hidden="true">'+run+'</span>';
+}
+
+export function nfRevealThrough(node,count,chars){
+ if(nfCanMask){
+  if(!node||count>=chars.length){
+   if(nfTail){CSS.highlights.delete(nfMask);nfTail=null}
+   return;
+  }
+  // A native paint range doesn't fragment shaping, ligatures or line breaks.
+  // The reveal clock counts code points, DOM Range counts UTF-16 units.
+  const text=node.firstChild;
+  if(nfTail?.startContainer!==text){
+   nfTail=document.createRange();
+   nfTail.selectNodeContents(text);
+   CSS.highlights.set(nfMask,new Highlight(nfTail));
+  }
+  nfTail.setStart(text,chars.slice(0,count).join('').length);
+  return;
+ }
+ if(!node)return;
+ // Also handles a tap to finish or a frame that covers several letters.
+ for(let i=Math.min(count,node.childElementCount)-1;i>=0;i--){
+  const letter=node.children[i];
+  if(!letter.hasAttribute('data-nf-unread'))break;
+  letter.removeAttribute('data-nf-unread');
+ }
+}
+
 export function bookMarkup(d,page,shownText,complete){
  const {shot,line,title,face,action,caption}=page;
  const lesson=shot==='lesson',choice=shot==='voice',ending=shot==='end';
@@ -129,7 +169,7 @@ export function bookMarkup(d,page,shownText,complete){
   scene+'<div class="book-stage">'+art+partner+'</div>'+
   '<div class="nf-panel book-leaf"><div class="book-heading"><strong>'+bookEscape(speaker)+'</strong><span>'+title+'</span></div>'+
   '<button type="button" class="nf-words nf-passage" data-act="nf-next" aria-label="'+bookEscape(label)+'">'+
-  '<span class="book-copy"><span class="nf-full-text" aria-hidden="true">'+bookEscape(line.text)+'</span><span class="nf-text" aria-hidden="true">'+bookEscape(shownText)+'</span></span>'+next+'</button>'+choices+'</div>'+
+  '<span class="book-copy">'+nfLineMarkup(line.text,Array.from(shownText).length)+'</span>'+next+'</button>'+choices+'</div>'+
   (note?'<p class="book-caption'+(caption?'':' book-still')+'">'+note+'</p>':'')+
   (ending?'':'<button type="button" data-act="book-skip" class="book-skip" aria-label="略过这段对话">略过</button>')+'</section>';
 }

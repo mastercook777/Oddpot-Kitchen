@@ -251,7 +251,23 @@ function leave(){if(!entered&&!instance)return;entered=false;release();recovery.
 function fail(error){recovery.fail();release();console.warn('Oddpot 3D fallback',error);state('fallback');globalThis.__oddpotBuild?.sceneErrors&&(globalThis.__oddpotBuild.sceneErrors.diner=String(error));}
 export function enableY2(){
  state('idle');
- globalThis.__oddpotY2Renderer={leave,retry(){release();recovery.reset();sharedThree.reset();state('idle');},draw(canvas,s,t,w,h,actorsFn){
+ globalThis.__oddpotY2Renderer={leave,
+ // The title aperture and the first morning use the gameplay room. Nothing
+ // from this preview is sent to the simulation or the hotspot projector.
+ morning(canvas,s,shoot){
+  const lib=sharedThree.value;
+  if(labEnabled||!lib||!s?.cb3Trial||s.phase!=='forecast'||!y2Eligible(s)||!recovery.canTry())return false;
+  try{
+   if(!instance)instance=createDiner(lib);
+   if(!instance.framed()){
+    const backing=document.createElement('canvas');
+    document.createElement('div').append(backing);
+    instance.draw(backing,{...s,z2ed1FullRoom:true},0,canvas.clientWidth,canvas.clientHeight,[],true);
+   }
+   return instance.morning(shoot);
+  }catch(e){fail(e);return false}
+ },
+ retry(){release();recovery.reset();sharedThree.reset();state('idle');},draw(canvas,s,t,w,h,actorsFn){
   // Keep the preview independent of an ended service, even with a cached caller.
   if(['report','upgrade'].includes(s?.phase)&&s.service)s={...s,service:null};
   if(!y2Eligible(s)){leave();return false;}entered=true;
@@ -378,6 +394,14 @@ function createDiner(T){
  }
  // The existing action buttons point at these real display props.
  const lunch=group(countertop,2.45,1.02,wz(.408));box(lunch,0,.10,0,.58,.20,.37,wood,.035);box(lunch,0,.23,0,.62,.085,.41,top,.025);box(lunch,0,.16,0,.08,.26,.43,red,.015);
+ // The notebook stays where the chef left it when the close camera lifts.
+ const notebook=group(countertop,6.579,1.011,4.896);
+ notebook.rotation.y=-.086;
+ for(const k of [-1,1]){
+  box(notebook,k*.173,0,0,.36,.028,.48,red,.013);
+  box(notebook,k*.168,.034,0,.335,.053,.452,cream,.009);
+ }
+ box(notebook,-.036,.063,0,.032,.005,.41,red);
  const roster=group(countertop,7.55,1.0,wz(.408));box(roster,0,.17,0,.47,.34,.13,dark,.025);box(roster,0,.17,.076,.40,.27,.025,cream,.015);for(let i=0;i<3;i++)box(roster,0,.24-i*.075,.095,.27,.018,.015,wood);
  const pass=group(countertop,wx(.33),0,wz(.397));box(pass,0,1.01,0,1.13,.10,.42,teal,.025);const passPlates=[-1,0,1].map(i=>{const p=plate(pass,i*.37,1.10,0);p.scale.setScalar(1.15);return p;});
  const guideMark=group(scene);const markerMat=new T.MeshBasicMaterial({color:'#ffdf8b',transparent:true,opacity:.85,depthTest:true,depthWrite:false,side:T.DoubleSide});for(let i=0;i<4;i++){const ring=new T.RingGeometry(.36,.44,12,1,i*Math.PI/2+.15,Math.PI/2-.30);ring.rotateX(-Math.PI/2);mesh(guideMark,ring,markerMat,0,.04,0).castShadow=false;}const inner=new T.RingGeometry(.26,.28,32);inner.rotateX(-Math.PI/2);mesh(guideMark,inner,markerMat,0,.045,0).castShadow=false;const arrow=mesh(guideMark,new T.OctahedronGeometry(.18),markerMat,0,.55,0);arrow.scale.y=1.4;arrow.castShadow=false;
@@ -599,7 +623,25 @@ function createDiner(T){
  function project(x,z,y,w,h){tmp.set(wx(x),y,wz(z)).project(camera);return {x:(tmp.x+1)*w/2,y:(1-tmp.y)*h/2};}
  function label(c,p,txt,w,h,thought=false,palette=null){if(!txt)return;c.font='bold 11px system-ui';const width=Math.min(w-12,c.measureText(txt).width+12),x=clamp(p.x-width/2,6,w-width-6),y=clamp(p.y-16,5,h-23);c.save();c.fillStyle=palette?.fill||(thought?'#f2e5c9ee':'#2d3029e8');c.strokeStyle=palette?.stroke||'transparent';c.lineWidth=1;if(thought){const tx=clamp(p.x,x+6,x+width-6);c.beginPath();c.moveTo(tx-4,y+18);c.lineTo(tx+4,y+18);c.lineTo(tx,y+24);c.closePath();c.fill();if(palette)c.stroke();}c.beginPath();c.roundRect(x,y,width,19,5);c.fill();if(palette)c.stroke();c.fillStyle=palette?.ink||(thought?'#43372a':'#fff0ce');c.textAlign='center';c.textBaseline='middle';c.fillText(txt,x+width/2,y+9.5,width-8);c.restore();}
  const cameraLab=makeCameraLab();
- return {element,draw(canvas,s,t,w,h,actors){
+ let roomFrame;
+ return {element,framed:()=>!!roomFrame,
+ morning(shoot){
+  if(!roomFrame||disposed||!camera.isPerspectiveCamera)return false;
+  const player=byId.get('home-chef')?.root;
+  // The same lighting, props and renderer, with the acting rig temporarily
+  // taking the home actor's place. Never leave a displaced or hidden actor.
+  const visible=player?.visible,key=sun.intensity,fill=hemi.intensity,stored=notebook.visible;
+  try{
+   if(player)player.visible=false;
+   notebook.visible=false;
+   return shoot({scene,renderer,frame:roomFrame,player,sun,hemi});
+  }finally{
+   if(player)player.visible=visible;
+   notebook.visible=stored;
+   sun.intensity=key;hemi.intensity=fill;
+  }
+ },
+ draw(canvas,s,t,w,h,actors,preview=false){
   const parent=canvas.parentElement;if(!parent)return;if(element.parentElement!==parent)parent.insertBefore(element,canvas);
   const dpr=Math.min(devicePixelRatio||1,1.5),rw=Math.round(w*dpr),rh=Math.round(h*dpr);
   const layout=y2Layout(s),sceneFirst=s.cb3Trial&&s.z2ed1FullRoom&&['forecast','menu','prep'].includes(s.phase),baseFrame=y2CameraFrame(sceneFirst?'scene-first':s.z2ed1FullRoom?'forecast':s.phase,w,h,layout,s.growthCameraZ2d2),frame=labEnabled?y2CameraExperiment(baseFrame,labChoice):s.cb3Trial?y2Art12Camera(baseFrame,layout):baseFrame,viewKey=frame.view+':'+frame.target.join(',')+':'+(s.phase==='upgrade'?layout.tables.length:0)+':'+(frame.cameraProfile||'a');
@@ -617,6 +659,7 @@ function createDiner(T){
   const lowPass=art12&&v&&s.phase==='service'&&s.activeWorld!=='cloud';
   cabinets.scale.y=lowPass?.69:1;
   countertop.position.y=.86*(cabinets.scale.y-1);
+  notebook.visible=art12&&s.phase==='forecast'&&s.day===1;
   lunch.position.x=lowPass?1.17:2.45;
   roster.position.x=lowPass?8.81:7.55;
   pass.position.set(wx(layout.floor.passFurniture.x),0,wz(layout.floor.passFurniture.y));
@@ -732,10 +775,12 @@ function createDiner(T){
    }else{for(const [i,l] of diningFill.entries()){l.position.set(5,2.95,wz(i===0?.52:.74));l.color.set('#ffe0ba');l.decay=1.8;}scene.background.set('#343b36');fireflies.visible=false;sun.position.set(-3,10,4);sun.shadow.normalBias=.03;sun.shadow.bias=0;sun.shadow.radius=1;hemi.groundColor.set('#76634d');}
    element.dataset.art13Night=art12&&evening?'1':'0';element.dataset.art13Fireflies=fireflies.visible?'16':'0';
   element.dataset.art12LockedStorage=art12&&stoves[2].reserve.visible?'1':'0';element.dataset.art12RugCount=art12?String(tables.filter(q=>q.rug.visible).length):'0';
+  roomFrame=frame;
   camera.updateMatrixWorld(true);
   const inFrame=(x,y,z)=>{const q=tmp.set(x,y,z).project(camera);return Math.abs(q.x)<.98&&Math.abs(q.y)<.98&&Math.abs(q.z)<1;};
   if(art12){element.dataset.art13aVisibleGrass=String(blades.filter(([x,z,y])=>inFrame(x,y,z)).length);let visible=0;if(fireflies.visible)for(let i=0;i<fireflyPositions.length;i+=3){const [x,y,z]=fireflyPositions.slice(i,i+3),seed=x*1.7+z*.9,m=fireflyMat.uniforms.motion.value;if(inFrame(x+m*.17*Math.sin(t*.65+seed),y+m*.11*Math.sin(t*.9+seed),z+m*.15*Math.cos(t*.53+seed)))visible++;}element.dataset.art13aVisibleFireflies=String(visible);}else{element.dataset.art13aVisibleGrass='0';element.dataset.art13aVisibleFireflies='0';}
   air.finish(rh,calm?0:t);
+  if(preview)return;
   renderer.render(scene,camera);element.dataset.nf11DrawCalls=String(renderer.info.render.calls);element.dataset.nf11Triangles=String(renderer.info.render.triangles);
   const c=canvas.getContext('2d');c.clearRect(0,0,w,h);
   if(!v){const section=parent.closest('.v016-scene');if(section){
@@ -754,7 +799,7 @@ function createDiner(T){
   let statusMarks=0,worldTextLabels=0;
   for(const a of actors){const p=points.get(a.id);if(!p)continue;
    if(v){const mark=a.order?hearthGuestMark(s,z2aOrderMark(a.order,t)):null;if(mark&&!speaking.has(a.id)){z2aDrawMark(c,p.x,p.y-12,mark,w,h);statusMarks++;}}
-   else {const cue=home?.actor===a.id&&a.id!==nfMarker?home.text:null;if(cue){label(c,p,cue,w,h,home.kind==='thought',ldHomeSpeechPalette(s));worldTextLabels++;}}
+   else {const cue=home?.actor===a.id&&a.id!==nfMarker?home.text:null;if(cue){label(c,a.id==='home-chef'?{...p,y:p.y-19}:p,cue,w,h,home.kind==='thought',ldHomeSpeechPalette(s));worldTextLabels++;}}
   }
   for(const p of layout.stoves){const job=v?.stations?.[p.id];if(job){const at=project(p.x,p.z,1.6,w,h);if(!dialogue.some(q=>at.x>q.x-18&&at.x<q.x+q.width+18&&at.y>q.y-15&&at.y<q.y+q.height+15)){const waiting=art12&&guide?.station===p.id&&!guide.near&&!guide.helper&&!guide.relief;label(c,at,(waiting?'等你 · ':'')+Math.ceil(job.left)+'s',w,h);worldTextLabels++;}}}
   let speechArea=dialogue.reduce((n,p)=>n+p.width*p.height,0);
