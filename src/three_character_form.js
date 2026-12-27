@@ -219,6 +219,9 @@ const shapes={
  hurt:[1.38,.26,-.24,.39,.36,1.09,.025,.026],
  blink:[1.08,.15,-.09,0,0,1,.008,-.016]
 };
+// Width relative to the local lip line, then half the aperture in model units.
+// The skin projection below supplies depth for both corners and both lips.
+const visemes={m:[.84,.005],i:[1.03,.012],e:[.93,.019],a:[.88,.029],o:[.62,.025],u:[.51,.018]};
 export function makeExpression(T,root,eyes,mouth,withBrow=false){
  if(!T.BufferGeometry)return ()=>{};
  for(const e of eyes){
@@ -227,14 +230,24 @@ export function makeExpression(T,root,eyes,mouth,withBrow=false){
   if(e.brow)e.restBrow=e.brow.rotation.z;
  }
  const lips=mouth&&expressionSurface(T,mouth.mesh);
- let last;
- return (mood='neutral',blink=false)=>{
+ let last,lastLip;
+ return (mood='neutral',blink=false,viseme='')=>{
   const key=shapes[mood]?mood:'neutral';
   root.userData.emotion=key;
   const displayed=blink&&key==='neutral'?'blink':key;
+  if(last===displayed&&lastLip===viseme)return;
+  lastLip=viseme;
+  const [w,h,arc,tilt,brow,lw,lh,curl]=shapes[displayed];
+  if(lips){
+   const speaking=Object.hasOwn(visemes,viseme);
+   const [width,open]=speaking?visemes[viseme]:[lw,lh];
+   const curve=speaking?curl*.48:curl;
+   // Keep the upper edge steady while the lower lip takes most of the motion.
+   const drop=speaking?(open-.011)*.60:0;
+   lips([mouth.width*width,open,.006,mouth.y-curve*.46-drop,curve,0,mouth.z]);
+  }
   if(last===displayed)return;
   last=displayed;
-  const [w,h,arc,tilt,brow,lw,lh,curl]=shapes[displayed];
   const warm=key==='joy'||key==='taste';
   for(const e of eyes){
    const k=e.k;
@@ -248,7 +261,6 @@ export function makeExpression(T,root,eyes,mouth,withBrow=false){
    if(e.blush)e.blush.scale.x=e.width*(warm?1.3:key==='sad'?.68:1);
    if(e.brow)e.brow.rotation.z=e.restBrow+k*brow;
   }
-  if(lips)lips([mouth.width*lw,lh,.006,mouth.y-curl*.46,curl,0,mouth.z]);
  };
 }
 

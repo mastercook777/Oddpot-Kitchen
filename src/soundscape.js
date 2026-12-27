@@ -311,7 +311,7 @@ function makeKitchenStudio(ctx){
   const output=ctx.createGain();
   output.connect(master);
   output.gain.value=deviceMix[kind]/100;
-  buses[kind]={ctx,output};
+  buses[kind]={ctx,output,enabled:()=>!deviceMix.mute&&deviceMix[kind]>0};
  }
  master.gain.value=deviceMix.mute?0:1;
  function ramp(node,level,seconds=.012){

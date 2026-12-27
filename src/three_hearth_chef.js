@@ -1,4 +1,4 @@
-import {makeBodyTurn,makeFootwork,profile,makeExpression,chefEmotion} from './three_character_form.js?v=art31';
+import {makeBodyTurn,makeFootwork,profile,makeExpression,chefEmotion} from './three_character_form.js?v=art39b';
 
 // Only rigid pieces sharing a joint are painted into the same vertex buffer.
 // Eyes, eyelights, cap, fabric ties and all six arm pivots remain independent.
@@ -343,7 +343,7 @@ export function makeHearthChef(T,rounded){
    (.043+.012*pace)*weight*wave-.061*lead+(working&&!s.calm?Math.sin(t*5)*.04:0));
   const blink=idle&&Math.abs(((t+1.2)%4.3)-2.15)<.062;
   const mood=chefEmotion(s);
-  expression(mood,blink);
+  expression(mood,blink,s.viseme);
   head.rotation.set(working?.12:-.071+wave*(.021*Math.sin(phase*2-.9)-.032*pace)+(idle?.018*Math.sin(t*1.7):0),
    lead*.58+.056*pace*step*wave+(idle?.12*(1-walk)*Math.sin(t*.88):0),-.035*wave*weight+.045*lead);
   if(s.field&&!s.calm){

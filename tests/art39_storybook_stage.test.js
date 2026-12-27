@@ -135,3 +135,30 @@ test('ART39 | every shot composes in the upper part of tall, short, and compact 
   }
  });
 });
+
+test('ART39B | the selected recording articulates only the cook, follows audio time, and releases on silence',()=>{
+ check((stage,get)=>{
+  const mouth=get('chef-smile'),attr=mouth.geometry.attributes.position;
+  const draw=(shot,at,calm=false)=>{
+   assert.ok(stage.play(empty,shot,1.45,calm,390,844,at));
+   assert.equal(mouth.geometry.attributes.position,attr);
+   assert.ok(attr.array.every(Number.isFinite));
+   return attr.array.slice();
+  };
+  for(const [shot,open,rest] of [['dawn',1.67,1.1],['pot',1.34,2.62],['mistake',1.4,.3],['give',1.11,1.95]]){
+   const base=draw(shot,-1);
+   assert.notDeepEqual(draw(shot,open),base);
+   assert.deepEqual(draw(shot,rest),base);
+   assert.deepEqual(draw(shot,open,true),draw(shot,-1,true));
+   assert.notDeepEqual(draw(shot,open),base);
+   assert.deepEqual(draw(shot,-1),base);
+  }
+  const wide=draw('give',1.12),round=draw('give',1.38),closed=draw('give',6.11);
+  const values=(xyz,axis)=>xyz.filter((_,i)=>i%3===axis);
+  const span=(xyz,axis)=>Math.max(...values(xyz,axis))-Math.min(...values(xyz,axis));
+  assert.ok(span(wide,0)>span(round,0));
+  assert.ok(span(closed,1)<span(wide,1)*.5);
+  assert.deepEqual(draw('give',1.12),wide);
+  for(const shot of ['turn','hear','hello','yes'])assert.deepEqual(draw(shot,1.12),draw(shot,-1));
+ });
+});

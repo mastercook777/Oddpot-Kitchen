@@ -1,6 +1,6 @@
 // ART39. The counter, door and stove remain in the same places across the
 // cuts. This stage owns no gameplay actors, time, orders, or transactions.
-import {atelier,makeCook,ramp,sides,turn} from './three_finale_props.js?v=cb3-art37';
+import {atelier,makeCook,ramp,sides,turn} from './three_finale_props.js?v=cb3-art39b';
 import {makeLivingCrew} from './three_ld01_crew.js?v=nf05a-hl8';
 import {applyArm} from './three_y3d_pose.js?v=y5c3-hl8';
 import {sharedThree,visibleHost,createRecovery} from './three_y6a_recovery.js?v=art21-r170';
@@ -10,6 +10,31 @@ const {sin,cos,PI}=Math;
 const cherry='#9e4127',honey='#ffbd5d',cream='#ffecbd',leaf='#427862',spruce='#20524a',ink='#52272a';
 const pages=['dawn','book','smile','open','ink','pot','voice','mistake','turn','hello','hear','invite','name','return','question','skill','request','give','yes','end'];
 const bump=(t,start,stop)=>sin(PI*ramp(t,start,stop));
+
+// Kett R05-01. Milliseconds from each decoded cue, including its gesture.
+// Hold a mouth drawing until the next mark. A dropped frame simply goes to
+// the current syllable. No animation is synthesized from the music or level.
+const phrasing={
+ // 师傅 / 今天我要一个人开门了
+ dawn:[[440,'i'],[640,'u'],[905,''],[1250,'i'],[1410,'e'],[1550,'o'],[1660,'a'],
+  [1800,'i'],[1910,'e'],[2020,'i'],[2150,'a'],[2290,'m'],[2360,'e'],[2520,'a'],[2750,'i'],[2840,'']],
+ // 你要是会自己看火 / 就好啦
+ pot:[[470,'i'],[610,'a'],[770,'i'],[880,'u'],[1000,'i'],[1220,'e'],[1320,'a'],
+  [1480,'o'],[1610,'i'],[1680,'u'],[1840,'a'],[1980,'o'],[2100,'a'],[2300,'e'],[2390,'']],
+ // 你 / 早 / 说啊
+ mistake:[[600,'i'],[805,'m'],[880,'a'],[1020,'o'],[1180,'u'],[1310,'a'],[1560,'e'],[1680,'']],
+ // 阿火 / 这回我问的是你 / 以后 / 能帮我看火吗
+ give:[[1040,'a'],[1250,'i'],[1290,'o'],[1540,''],[2210,'e'],[2400,'u'],[2550,'o'],
+  [2740,'u'],[2880,'e'],[3120,'i'],[3400,'e'],[3510,'i'],[3680,''],
+  [4320,'i'],[4540,'o'],[4780,'u'],[4930,''],[5280,'e'],[5420,'m'],[5470,'a'],
+  [5640,'o'],[5750,'a'],[5930,'o'],[6090,'m'],[6150,'a'],[6320,'e'],[6400,'']]
+};
+function speakingShape(page,seconds){
+ if(!(seconds>=0))return '';
+ const marks=phrasing[page];
+ if(marks)for(let i=marks.length-1;i>=0;i--)if(seconds*1000>=marks[i][0])return marks[i][1];
+ return '';
+}
 
 function buildInn(a,room){
  const {T,oak,block,join,relief,ball,hoop,shine,contact}=a;
@@ -323,7 +348,7 @@ export function makeStorybook(T){
   camera.position.set(x+d*sin(yaw)*cos(pitch),y+d*sin(pitch),z+d*cos(yaw)*cos(pitch));
   camera.lookAt(x,y,z);camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
  }
- function play(state,page,elapsed,reduced,w,h){
+ function play(state,page,elapsed,reduced,w,h,spokenAt=-1){
   const n=pages.indexOf(page);
   if(n<0||!Number.isFinite(elapsed)||!(w>0&&h>0))return false;
   if(page==='end'&&!(state?.crew?.helper?.hired&&state.crew.helper.ldId==='raccoon'))return false;
@@ -377,6 +402,7 @@ export function makeStorybook(T){
    nod:.036+.136*dip,tilt:.056+.145*dip,lean:.024+.037*dip,
    mood:point&&glance>.21||yes||end?'joy':ask?'neutral':ready?'eager':'focus',reach:.404};
   c.nod+=drift;
+  if(!reduced)c.viseme=speakingShape(page,spokenAt);
   chef.pose(t,reduced,c);
   if(wait){
    const k=ramp(age,.014,.514);
@@ -463,7 +489,7 @@ export function disposeStorybook(){
  if(stage){stage.dispose();stage=null}
  if(r){r.dispose();r.forceContextLoss()}
 }
-export function drawStorybook(canvas,game,shot,elapsedSeconds,reduced=false){
+export function drawStorybook(canvas,game,shot,elapsedSeconds,reduced=false,spokenAt=-1){
  if(!pages.includes(shot)||!visibleHost(canvas))return false;
  const w=canvas.clientWidth,h=canvas.clientHeight;
  try{
@@ -481,7 +507,7 @@ export function drawStorybook(canvas,game,shot,elapsedSeconds,reduced=false){
    });
    stage=makeStorybook(T);
   }
-  if(!stage.play(game,shot,elapsedSeconds,reduced,w,h))return false;
+  if(!stage.play(game,shot,elapsedSeconds,reduced,w,h,spokenAt))return false;
   const dpr=Math.min(1.65,globalThis.devicePixelRatio||1);
   const x=Math.round(w*dpr),y=Math.round(h*dpr);
   if(renderer.domElement.width!==x||renderer.domElement.height!==y)renderer.setSize(x,y,false);

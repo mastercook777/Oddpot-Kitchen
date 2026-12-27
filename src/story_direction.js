@@ -1,17 +1,24 @@
 // ART39. Presentation has its own clock. It never advances the simulation,
 // writes a save, or waits for a download before showing an action.
-import {wakeSound,syncSound,playFoley,soundBus} from './soundscape.js?v=art39a';
+import {wakeSound,syncSound,playFoley,soundBus} from './soundscape.js?v=art39b';
 
 const clips={
  alone:new URL('../assets/audio/kitchen-alone.mp3',import.meta.url).href,
  together:new URL('../assets/audio/kitchen-together.mp3',import.meta.url).href,
  forest:new URL('../assets/audio/forest.mp3',import.meta.url).href,
  supper:new URL('../assets/audio/supper.mp3',import.meta.url).href,
- // Attach only a reviewed clip and its matching cue sheet here.
- kett:null
+ // Exact dry take selected in R05. Ambience and foley remain live.
+ kett:new URL('../assets/audio/kett-day1.mp3',import.meta.url).href,
+ asides:new URL('../assets/audio/kett-asides.mp3',import.meta.url).href
 };
-const lines={};
-const asides={'departure:0':'musing','service:0':'breath','prep:1':'laugh'};
+// [offset, duration] in the original MP3, including the lead-in for each gesture.
+const lines={give:[0,6.99],mistake:[6.99,2.386],pot:[9.376,3.062],dawn:[12.438,3.477]};
+// One reaction on the original lesson cursor, never on repeated kitchen actions.
+const reactions={
+ 'hearth.day1.departure:0':[0,1.2],
+ 'hearth.day1.prep:1':[1.35,1.2],
+ 'hearth.day1.service:0':[2.7,.82]
+};
 const buffers=new Map();
 function bufferFor(ctx,name){
  if(!buffers.has(name)){
@@ -43,7 +50,11 @@ function levelScore(){
 function startClip(bus,name,line=''){
  const {ctx,output}=bus,track={ctx,name,level:.46};
  bufferFor(ctx,name).then(buffer=>{
-  if((line?speech:score)!==track||!buffer)return;
+  if((line?speech:score)!==track)return;
+  if(!buffer||(line&&bus.enabled?.()===false)){
+   if(line)speech=null;
+   return;
+  }
   const src=track.source=ctx.createBufferSource(),gate=track.gate=ctx.createGain();
   src.buffer=buffer;src.loop=!line;gate.gain.value=0;
   src.connect(gate).connect(output);
@@ -55,8 +66,10 @@ function startClip(bus,name,line=''){
    track.started=true;
    fade(track,1,.012);
    levelScore();
-   const [offset,seconds]=lines[line];
-   src.start(ctx.currentTime+.045,offset,seconds);
+   const [offset,seconds]=(name==='asides'?reactions:lines)[line];
+   track.at=ctx.currentTime+.045;
+   track.line=line;
+   src.start(track.at,offset,seconds);
   }else{
    fade(track,track.level*(speech?.started ? .44 : 1),.62);
    src.start();
@@ -74,15 +87,19 @@ function musicAt(s,shot){
 }
 function mix(s,shot,page,blocked){
  const music=soundBus('music');
- if(!music||music.ctx.state!=='running')return;
+ if(!music)return;
+ const voice=soundBus('voice'),audible=voice&&voice.enabled?.()!==false;
+ if(speech&&!audible){end(speech,.025);speech=null;levelScore()}
+ if(music.ctx.state!=='running')return;
  const key=page?[shot,page.nfStory,page.nfStep,page.bookNoMeet].join(':'):'';
  if(key!==previousPage||s!==previousGame){
   end(speech,.025);speech=null;
   previousPage=key;previousGame=s;
-  if(clips.kett&&page&&!page.bookNoMeet){
-   const aside=asides[page.nfStory?.split('.').pop()+':'+page.nfStep];
-   const cue=shot==='lesson'?aside:shot;
-   if(Object.hasOwn(lines,cue))speech=startClip(soundBus('voice'),'kett',cue);
+  if(audible&&clips.kett&&page&&!page.bookNoMeet){
+   if(shot==='lesson'){
+    const id=page.nfStory+':'+page.nfStep;
+    if(Object.hasOwn(reactions,id))speech=startClip(voice,'asides',id);
+   }else if(Object.hasOwn(lines,shot))speech=startClip(voice,'kett',shot);
   }
  }
  const name=musicAt(s,shot);
@@ -100,7 +117,7 @@ let stage,loading=false,host,scene='',time=0,previousTime=0,lastDraw=0;
 function loadStage(){
  if(loading||new URLSearchParams(location.search).get('render')!=='3d')return;
  loading=true;
- import('./three_storybook.js?v=art39').then(mod=>{stage=mod}).catch(()=>{});
+ import('./three_storybook.js?v=art39b').then(mod=>{stage=mod}).catch(()=>{});
 }
 function camera(now,s,shot,canvas){
  if(!canvas){
@@ -117,7 +134,11 @@ function camera(now,s,shot,canvas){
  lastDraw=now;
  const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches||false;
  if(reduced&&canvas.dataset.ready==='1'&&canvas.clientWidth===canvas._drawW&&canvas.clientHeight===canvas._drawH)return;
- if(stage.drawStorybook(canvas,s,shot,time,reduced)){
+ // Use the hardware clock, including decode latency and suspension. Never
+ // drive speech from the camera clock or from the typewriter reveal.
+ const speaking=!reduced&&speech?.line===shot&&speech.ctx.state==='running';
+ const spokenAt=speaking?speech.ctx.currentTime-speech.at:-1;
+ if(stage.drawStorybook(canvas,s,shot,time,reduced,spokenAt)){
   canvas._drawW=canvas.clientWidth;canvas._drawH=canvas.clientHeight;
   if(!canvas.dataset.ready)canvas.dataset.ready='1';
  }
@@ -133,7 +154,7 @@ export function storyAction(button){
  if(['new','continue'].includes(act)){
   loadStage();
   const bus=soundBus('voice');
-  if(bus&&clips.kett)bufferFor(bus.ctx,'kett');
+  if(bus&&clips.kett&&bus.enabled?.()!==false)bufferFor(bus.ctx,'kett');
  }
  if(act==='nf-next'&&button.closest('[data-nf-revealed="0"],[data-book-shot="voice"]'))return;
  if(act.startsWith('book-')||act==='nf-next')playFoley('page');
@@ -144,7 +165,7 @@ export function storyFrame(now,s,overlay){
  const root=game&&overlay==='ld-life'?document.querySelector('.storybook[data-book-shot]'):null;
  const shot=root?.dataset.bookShot||'';
  const blocked=!!overlay&&!shot||game?.phase==='service'&&(game.service?.paused||game.service?.breakAt);
- camera(now,game,shot,root?.querySelector('#storybook-scene'));
  syncSound(game,shot,blocked);
  mix(game,shot,root?.dataset,blocked);
+ camera(now,game,shot,root?.querySelector('#storybook-scene'));
 }

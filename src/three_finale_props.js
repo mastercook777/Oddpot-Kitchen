@@ -1,7 +1,7 @@
-import {bakeJoint} from './three_hearth_chef.js?v=art31';
+import {bakeJoint} from './three_hearth_chef.js?v=art39b';
 // ART36 / The table across the mountains. Model space, +Z towards the guest.
 // The same cook, apron seams and recipe geometry as the walkable restaurant.
-import {makeChefY2} from './three_y2b_chef.js?v=z2c12-nf04d4-hl8';
+import {makeChefY2} from './three_y2b_chef.js?v=art39b';
 import {makeDishFactory} from './three_y6_dishes.js?v=y6';
 import {RECIPES} from './data.js?v=0.15.0-alpha.11';
 import {roundedFactory} from './three_y1_models.js?v=y1';
@@ -82,8 +82,8 @@ export function makeCook(a,parent){
  parent.add(c.root);c.root.name='Kett';
  const {arms,elbows,head,grips,body}=c.rig;
  // Tilt the torso from the waist and let its turn carry both wrists.
- function pose(t,calm,{x,z,yaw,lean=0,tilt=0,look=0,nod=0,reach=0,mood='neutral',carry=false}){
-  c.update(t,{targetYaw:yaw,emotion:mood,calm,carrying:carry});
+ function pose(t,calm,{x,z,yaw,lean=0,tilt=0,look=0,nod=0,reach=0,mood='neutral',carry=false,viseme=''}){
+  c.update(t,{targetYaw:yaw,emotion:mood,calm,carrying:carry,viseme});
   c.root.position.set(x,0,z);c.root.rotation.y=yaw;
   body.rotation.x=lean;body.position.z=.34*lean;
   head.rotation.x=nod;head.rotation.y=look;head.rotation.z=tilt;

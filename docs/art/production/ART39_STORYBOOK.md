@@ -1,6 +1,8 @@
 # ART39 · 明早见 · 演出与声音记录
 
-**ART39A 变更**　主厨试录已被制作人否决，当前版本没有角色人声。下方试音选择、混音和原始剪辑只描述 v16 历史候选。四段配乐和操作音继续使用。详见[选角退回与试演](../../CB3_ART39_STORYBOOK.md)。
+**ART39B 现状**　主厨采用第五轮 01，四句配音和三段日常短声。补录和母带见下文「ART39B · 制作人选定主厨」。
+
+**ART39A 历史**　主厨试录已被制作人否决，当前版本没有角色人声。下方试音选择、混音和原始剪辑只描述 v16 历史候选。四段配乐和操作音继续使用。详见[选角退回与试演](../../CB3_ART39_STORYBOOK.md)。
 
 2026-12-27。本机 ART38 的首日样板，沿用原私测站。以下为试用资产，尚未由制作人确认母版。未同步 GitHub 或中转 Drive。剧情和兼容性见[样板规格](../../CB3_ART39_STORYBOOK.md)。
 
@@ -63,7 +65,9 @@ Skyfront 的选角脚本 `tools/voice-lab/generate-r06.py` 从文字设计原创
 工作目录为 `.playtest/art39-kett/`。六条原创定调音选三条做同句与跨句复录，每条先在 VoiceDesign 做开门句，再用 Base 读取对应的原始 WAV 和原文，逐句录制。第二次加载 Base 单独补录打烊句。保留所有原始版本。每条 WAV 的 JSON 记录台词、模型、参考或导演指示、种子和散列。发布前需另做对白压乐、翻页打断与口型验收。
 
 | 试听页 | 原始参考 | 种子 | 参考 SHA256 前 12 位 | 打烊句 | 初听 |
-| --- | --- | ---: | --- | --- | --- |
+| --- | --- | ---: | --- |
+| assets/audio/kett-day1.mp3 | 255788 | af6c9fae0480d13ba309e4d3d5f30956eb4ad205f7d7d3e8db9563c31919ec8c |
+| assets/audio/kett-asides.mp3 | 48716 | 49e26c80f25f71125ae23b153367593fbabacaeb873f90701629adcb6a69d62e | --- | --- |
 | A | D-dawn.wav | 129 | af91cdb10f4f | D-wish | 少年感明显，开张前吸气稍重 |
 | B | B-dawn.wav | 285 | 8f880f9361df | B-rest | 招呼自然，递勺时能放轻，导演首选 |
 | C | F-dawn.wav | 871 | fb2ecfbebd9e | F-wish | 轻声自语好，开张时稍显拘谨 |
@@ -112,6 +116,20 @@ Skyfront 的选角脚本 `tools/voice-lab/generate-r06.py` 从文字设计原创
 [递勺试听](https://oddpot-hearthlight.prettyfinch1.chatgpt.site/kett-reply/) 首句即长句，可点“只听这句”对比，或连听四句。母带、编号、种子和文件散列在本机 `.playtest/art39-kett/reply/`，依 `index-private.json` 和同名 JSON 核对。生成脚本 `long.py`，原始素材经 `rate.py taro:taro5:95 fennel:fennel9:109` 与 `mix.py taro5 fennel9` 导出。每次混音核对原始参考与输出，重算重采样结果，验证格式、峰值和时长。离线版为 `Kett-Reply.html`。
 
 四段成品均已回听。小馆混音与干声整段响度为 −19.3 到 −19.2 LUFS。Chrome 本地同包目录 320、390、1280 宽及 375 宽离线版通过 `check.mjs`，覆盖场景顺序、换人、暂停、保留播放位置、揭晓、隐藏与存档隔离。390 宽与离线版均逐组完整播放单句，停在接话前。未做手机真机验证，角色未定声。原站私有 v21 已发布，Sites 版本与部署回执对应源提交 `1cdbeab514e52f3fad79b97a6f6e845990d825fd`，包 SHA256 为 `eab55b93410c450932330a270b763f1c1bcdf01ea9f4db31d91db74f1ddbce5f`。原 280 个文件保持逐字节一致，仅新增 `kett-reply/` 下一个 HTML 和四条 MP3。游戏仍为 ART39A 字幕版，未同步 GitHub。
+
+### ART39B · 制作人选定主厨
+
+2026-12-27，制作人确认“01 就是 01 就是这个味道！”指第五轮递勺对听 01。后续主厨中文以此为定调音。试听 02 与前四轮都不进游戏。声线获选与新台词、镜头和实际混音审听分开记录。
+
+| 环节 | 保留方式 |
+| --- | --- |
+| 定调 | 本机 `.playtest/art39-kett/selected/Kett-zh-CN-r05-01/` 内的 `taro-give.wav`。原文“阿火，这回我问的是你。以后，能帮我看火吗？”原始 24 kHz 单声道，5.12 秒，VoiceDesign 种子 2942，SHA256 `3414f25f0b570dd1dff64ba4b2fa077ade1535c27bdeb6cd04ffe2130054dadf`。|
+| 补录 | 仅用未加工的参考和逐字稿。按 `approved.json` 与对应 JSON 核对模型和权重。Qwen3-TTS Base 在本地逐句录，`x_vector_only_mode=False`，记录每句台词、采样参数、种子、原始 SHA。不同环境需逐句回听核定。|
+| 后期 | 使用 `rate.py` 的 100:95 重采样比例，95% 速率仅施加一次，不拿降过调的音频再作模型输入。与“阿火”后的长停顿、“以后”的轻声及“师傅”的童声对听。|
+| 主线 | `assets/audio/kett-day1.mp3` 与 v21 站点 `kett-reply/01-dry.mp3` 字节相同。含原有留白，现场声由场景播放。整句未切掉头尾，四镜随实际音频时钟落口型。打断即退回当前表情，静音、低动态、2D 不做口型。|
+| 日常 | 以同一参考在本机补录，`.playtest/art39b/asides/cut.py start laugh inhale` 输出独立 4 秒单声道合集。只取思考、轻笑与吸气，舍弃带读的后半句。为首日整装第 1 页、备餐第 2 页、开店第 1 页各配一次。65 ms 文件留白另加 Web Audio 45 ms 起播调度。按当前页播放，离开截断，不重复播给每笔订单。|
+
+本机私有备份 `.playtest/art39-kett/selected/Kett-zh-CN-r05-01.zip` 的 SHA256 为 `8b288267e2c1c7ca9cf1d20e91bf86ddfe2fc186feb79001b1b31f440ff3ee71`。已逐一校验 39 项录音、底轨、脚本和记录，不含模型权重。站点仅加入两份游戏 MP3，保留原有试听目录。阿火沿用手绘、文字、动作与敲门声，本次未为他生成语音。
 
 ## 文件指纹
 
