@@ -93,6 +93,16 @@ Skyfront 的选角脚本 `tools/voice-lab/generate-r06.py` 从文字设计原创
 
 母带、方向、参考与编号对应留本机 `.playtest/art39-kett/blind/`。接续时按 `index-private.json` 的 id 核对 cues 文件、散列和每段 JSON 中的 reference，勿按脚本中角色定义先后推断。用 `mix.py` 按该清单顺序导出，`build.mjs` 生成网页和 `Kett-Blind.html` 离线版。回听六段导出，`check.mjs` 使用本地打包目录通过 Chrome 320、390、1280 宽与 375 宽离线版。覆盖定位、连听、暂停、继续、切换、揭晓和隐藏，未写浏览器存档。未做手机真机验证。 原站 v19 部署成功，仅所有者可见，Sites 源提交 `f9f8aa492fdba47a51fa8d9195fd234300cfa482`，包 SHA256 为 `92f64bf85bf7d5424a28c457ed9a67b2a98b716c541f854be63eac7dff01fc3b`。与 v18 逐字节对照，原 266 个文件均未动，新增独立目录下一个 HTML 和六条音频，另有原部署清单。版本和部署按 Sites 回执核验，未同步 GitHub。
 
+### 主厨第四轮 · 小男生补试
+
+试的是机灵、好强又怕自己撑不住的小厨师，也包括女声反串男童的表演方向。均为本地 Qwen3-TTS 原创合成，未使用演员或动画录音。SLG 的 VoiceDesign 做了 14 条开门句，选 4 条以各自的原始录音和逐字稿为参考，用 Skyfront 的 Base 各补录打烊、接话、递勺。回听后保留 3 组。表演方向只在揭晓后显示，尚未定角，游戏仍为原 ART39A 字幕版。
+
+[手机补试](https://oddpot-hearthlight.prettyfinch1.chatgpt.site/kett-boy/) 可以按编号连听四句，也可选“只听这句”逐句对比。建议先听“接话”里的条件反射，再听“递勺”放轻声音后像不像同一个孩子。夜访沿用游戏中两下敲门声，0.55 秒起对白。各句干声调至 −18.5 LUFS，未变速、移调。三组各有干声与小馆混音，六段均已回听，整段为 −19.4 至 −19.1 LUFS，13.5–15.3 秒，48 kHz 双声道 128 kbps MP3。
+
+制作文件留在本机 `.playtest/art39-kett/boy/`。用 `index-private.json` 核对参考和编号，`lines.py` 保存补录配置，各录音同名 JSON 保存实际种子、模型来源和散列。按清单顺序运行 `mix.py`、`build.mjs`、`stage.mjs`，离线文件为 `Kett-Boy.html`。
+
+本地同包目录的 `check.mjs` 通过 Chrome 320、390、1280 宽和 375 宽离线版，覆盖定位、播放切换、暂停续听、揭晓和隐藏。390 宽与离线版另验单句模式三组连换，未写入游戏存档。尚待手机真机试听与选角。原私有站 v20 发布成功，仅所有者可见。Sites 版本与部署回执对应源提交 `335348a58020de480edaa941366f13ff93a3b242`，包 SHA256 为 `824ebdac0d48cde7cecbdac3dacb6aef9f68d5db86eb03cfa98325fa149041c1`。原 273 个文件逐字节保持不变，两处旧试听入口保留，新增 `kett-boy/` 下一个 HTML 和六条 MP3。未同步 GitHub。
+
 ## 文件指纹
 
 | 文件 | 字节 | SHA256 |
