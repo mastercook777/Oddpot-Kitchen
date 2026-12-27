@@ -85,7 +85,7 @@ export function finalPage(s,page){
    case 'legacy':return speak('重温终章','古渡的路变了','你还留着旧版重温的进度。从古渡重新出发会替换这次重温，小馆存档不变。',small('back','接着旧路走')+next('fresh','走新迷宫'));
    case 'desk':return speak(s.encore35?'重温终章　·　独立进度':'评鉴师','食谱上的旧印','看，这张拓片取自森林深处的石门。印记右边缺的那一角，是不是也跟你师傅画的一样？',next('inspect','翻开师傅的食谱'),skip('chart','略过'));
    case 'ink':return speak('主厨','连缺口都一样。','这两条线我一直当成了装饰，原来是河道。沿着古渡往上走，就能到那扇门。',next('chart','记下古渡的位置'));
-   case 'chart':return speak(s.encore35?'重温终章　·　挑选厨具':'公会调查许可　·　晨露森林','林间古渡',s.encore35?'公会可借出烤叉。只在这次重温生效，小馆的账本和装备不变。':'公会备了一份野炊的行粮。石门之后还没有人进去过，记得带好厨具。',small(s.encore35?'quit':'later',s.encore35?'返回':'稍后')+next('pack',s.encore35?'出发':'出门整装'),s.encore35?kitChoice(s):'');
+   case 'chart':return speak(s.encore35?'重温终章　·　挑选厨具':'探索地图　·　新地点',s.encore35?'林间古渡':'森林遗迹',s.encore35?'公会可借出烤叉。只在这次重温生效，小馆的账本和装备不变。':'古渡的位置记好了。出门整装时，点地图中间的「森林遗迹」就能找到它。小馆还忙的话，改天去也行。',small(s.encore35?'quit':'later',s.encore35?'返回':'留在小馆')+next('pack',s.encore35?'出发':'查看遗迹'),s.encore35?kitChoice(s):'');
    case 'hammer':return speak('主厨','日火锤','一敲，连地板也在震！现在使出厨具技就能震晕守卫。回廊里的冰墙也能砸开了。',next('back','扣在厨具上'));
    case 'ladle':return speak('主厨','月泉阀','原来水压这么大！把阀接到厨具上，就能用招式冲散飞弹、减缓守卫的动作，还能扑灭地火。',next('back','接好阀门'));
    case 'twin':return speak('主厨','压力表快到红线了。','先去右边的冷却台放水。趁守卫还湿着，赶去左侧的日能台加热，蒸汽能把它们掀翻。',next('back','去调压'));
@@ -107,7 +107,7 @@ export function finalPage(s,page){
    case 'leave':return speak('行程暂停',s.encore35?'结束这次重温？':'要先回小馆吗？',s.encore35?'结束后，下一次重温会从头开始。原店进度不变。':'带着现有收获回店。下次调查会从入口重新开始，星章保留。',small('back','留下')+next('quit',s.encore35?'结束重温':'带收获回店'));
    case 'note':return speak('行李库房　·　遗失的工具','破甲齿轮','架子上排着一只只落满灰的行囊。最小的那只里，躺着一枚锋利的齿轮。陶兽露出破绽时，追击能多打一下。',back);
    case 'note2':return speak('雾中温室　·　备用零件','护身轮','叶子底下有只黄铜小轮，还在跟着水流转。装好后，能挡下陶兽的一次攻击。',back);
-   case 'atlas':return speak('晨露森林　·　旧址调查','地图只画到了古渡','穿过石门之后，沿途的门和机关会记在小地图上。点它能暂停查看走过的路。',next('back','回到整装'));
+   case 'atlas':return speak('森林遗迹　·　出发线索','地图只画到了古渡','沿古渡去找食谱上的印记。石门后，点小地图能暂停看路。中途回店可带回收获，下次从头探索。',next('back','回到整装'));
    default:return speak('重温终章','回到小馆','厨房里的一切还停在出发那一刻。',next('quit','结束重温'));
   }
  };
@@ -146,7 +146,7 @@ export function journeyFork(f,encore=false){
  <button data-act="fin-leave" class="fin-abort" type="button">${encore?'退出重温':'先回小馆'}</button></div></div></div>`,''];
 }
 export function journeyPin(active){
- return `<button class="c1-pin" type="button" data-route="ruins" aria-pressed="${active}">${z2a2Icon('route')}<span>森林旧址<small>${active?'已选 · 看路线':'终章 · 林间古渡'}</small></span></button>`;
+ return `<button class="z2c2-region station-tab${active?' current':''}" type="button" data-region="ruins" aria-pressed="${active}"><span class="station-mark" aria-hidden="true">${z2a2Icon('star')}</span>森林遗迹</button>`;
 }
 export function journeyDock(f,finished){
  const r=f.ruin;

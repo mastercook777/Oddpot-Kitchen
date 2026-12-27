@@ -38,16 +38,6 @@
 .c1-fire i{flex:1;height:16px;background:#092f28;border-radius:6px;box-shadow:inset 0 0 0 1px #ffefbf55}
 .c1-fire .lit{background:linear-gradient(#ffe570,#fa862d);box-shadow:0 0 10px #ff983a99}
 .c1-fire .goal{outline:2px solid #fff8c6;outline-offset:2px}
-#app .z2c2-map button.c1-pin {
- position:absolute!important;right:4%!important;top:47%!important;z-index:12;transform:translateY(-50%)!important;
- display:flex!important;align-items:center;gap:7px;pointer-events:auto!important;min-height:52px!important;
- padding:4px 11px 4px 4px!important;border-radius:30px 15px 15px 30px!important;
- border:2px solid #fbe6ba!important;box-shadow:0 3px 6px #2d1a0b66!important;
- color:#fff3cd!important;background:#18463fee!important;font-weight:800;font-size:14px!important
-}
-#app .c1-pin img{height:40px;width:40px;border-radius:50%;object-fit:cover;border:1px solid #ffebb3}
-#app .c1-pin small{display:block!important;font-size:11px!important;color:inherit!important}
-#app .z2c2-map button.c1-pin[aria-pressed=true]{background:#ffd278!important;color:#552c19!important}
 #c1-guide {
  position:absolute;bottom:calc(100% + 7px);left:50%;transform:translateX(-50%);white-space:nowrap;
  background:#11362ff2;color:#fff5ce;border:1px solid #ffe29e;border-radius:13px;

@@ -121,7 +121,7 @@ export function nfWanweiPages(s){
  if(s.nfStory.completed.includes('hearth.wanwei.emblem'))pages.push({title:'页角的旧徽记',source:'实物抄录 · 含义待考',text:'旧食谱残页的纹样与评鉴师见过的公会旧印相似。师傅似乎在研究不同地方的食材与做法是否有关联。评鉴师认为值得比对档案，但目前尚无证据说明徽记的来历，也不能确定师傅的去向。'});
  if(s.nfStory.completed.includes('hearth.wanwei.archive'))pages.push({title:'公会旧档抄本',source:'档案目录 · 待实地核实',text:'评鉴师在旧档案中找到与残页相似的印记，以及镇外一处旧设施的记载。原文残缺，无法确定设施用途。通过三星万味会宴后，公会才会为正式调查提供支持。'});
  if(s.chapterOne?.stage==='complete')pages.push({title:'炊烟的另一端',source:'第 '+s.chapterOne.day+' 天 · 亲眼所见',text:'我穿过石门，看见了云海上有人居住的岛。原来食谱上那些遥远的地方，真的可以走到。师傅是不是也走过这条路？'});
- else if(s.nfStory.completed.includes('hearth.wanwei.investigation'))pages.push({title:'镇外旧址调查线索',source:'公会认可 · 尚未调查',text:'小馆已通过三星评鉴，公会认可主厨的经营能力，愿意协助调查镇外旧址。旧址用途和师傅是否曾到访仍待实地核实。从晨露森林的古渡出发，比对外门和食谱上的徽记。里面的路得自己探。'});
+ else if(s.nfStory.completed.includes('hearth.wanwei.investigation'))pages.push({title:'镇外旧址调查线索',source:'公会认可 · 尚未调查',text:'小馆已通过三星评鉴，公会认可主厨的经营能力，愿意协助调查镇外旧址。旧址用途和师傅是否曾到访仍待实地核实。出门整装时选择「森林遗迹」，从古渡出发，比对外门和食谱上的徽记。里面的路得自己探。'});
  return pages;
 }
 const nfAppraiserLine=text=>({speaker:'评鉴师',sprite:'appraiser',actorId:'hearth_appraiser',text});
@@ -190,7 +190,7 @@ const NF03_EVENTS=Object.freeze([
  nfKett('师傅的笔记就停在这一页。让我去看看吧。')
  ]},
  nfLesson('departure',s=>s.phase==='field'&&!s.field,s=>s.chapterOne?.stage==='survey'?[
-  '我在晨露森林标出了古渡。带上行粮，选件趁手的厨具。准备好了就出发。']:[
+  '选「森林遗迹」就能去古渡。想先备菜，也可以去别处找食材。']:[
   '今天先去晨露森林。采集路线比较安稳，狩猎路线则有机会找到更多肉类。先从这两条里选一条吧！',
   '还得挑一件顺手的厨具当武器。选好路线和装备，再按正式出发。']),
  nfLesson('field',s=>s.phase==='field'&&!!s.field?.action&&!s.field.settled&&s.field.segmentIndex===1,s=>s.field.ruin?[
