@@ -1,8 +1,8 @@
 // ART34 • glazed stone, hammered copper and the sleeping kiln guardian.
 // Static cuts are merged by material. Nothing here advances combat or alters a room.
 import {carving,workshopRandom} from './three_artisan.js?v=hl8';
-import {paintCourtPaving,fluePath,kilnSignal} from './field_hearth_ruin.js?v=art35';
-import {makeRuinStage} from './three_ruin_stages.js?v=art35';
+import {paintCourtPaving,fluePath,kilnSignal} from './field_hearth_ruin.js?v=cb3-art37';
+import {makeRuinStage} from './three_ruin_stages.js?v=cb3-art37';
 const tau=2*Math.PI,sides=[-1,1];
 const brass='#d59145',gold='#f2b954',copper='#9d4d28',umber='#603226',ink='#24292b',jade='#488681',cream='#f9daa0';
 function group(T,parent,x=0,y=0,z=0){
@@ -242,6 +242,35 @@ function fire(T,parent,x,y,z,name,moon=false){
  }
  const o=close(T,b,parent,name,'light');o.position.set(x,y,z);return o;
 }
+// Flush regulators replace solid pots in the walkable combat arena.
+function stationPad(T,parent,b,point,sz,light){
+ const x=point.x,z=point.y*sz,hot=point.kind==='sun',lit=hot?'#ffca6a':'#77fff0';
+ const rim=carving(T),glyph=carving(T),aura=carving(T);
+ b.turn(x,0,z,[[0,.627,ink],[.019,.623,brass],[.026,.552,ink],[.025,0,hot?'#793720':'#15474e']],20);
+ for(let j=0;j<8;j++){
+  const a=j*tau/8;
+  bow(rim,t=>[x+.539*Math.cos(a+.68*t),.039,z+.541*Math.sin(a+.68*t)],.017,gold,6);
+  bow(aura,t=>[x+.834*Math.cos(a+.662*t),.043,z+.831*sz*Math.sin(a+.662*t)],.04,lit,7);
+  b.ellipse(x+.588*Math.cos(a),.042,z+.588*Math.sin(a),.046,.027,.043,brass,5);
+  if(hot)pipe(glyph,[[x+.258*Math.cos(a),.049,z+.258*Math.sin(a)],[x+.428*Math.cos(a),.048,z+.428*Math.sin(a)]],.042,lit,5);
+ }
+ if(hot)glyph.ellipse(x,.044,z,.209,.028,.213,lit,12);
+ else{
+  bow(glyph,t=>[x-.287*Math.cos(t*4.512-1.45),.043,z+.287*Math.sin(t*4.512-1.45)],.064,lit,15);
+  glyph.ellipse(x+.17,.044,z-.07,.084,.037,.081,lit,6);
+ }
+ close(T,rim,parent,point.kind+'-panel-ring');
+ const emblem=close(T,glyph,parent,point.kind+'-emblem','light');
+ const halo=close(T,aura,parent,point.kind+'-call','light');
+ const pin=light(x,.112,z+.068,hot?'#ffad36':'#53ffff',2.34);
+ return(s,t)=>{
+  halo.visible=pin.visible=s.active||s.lit;
+  halo.material.color.setScalar(.827+.136*Math.sin(t*5));
+  pin.material.opacity=s.lit?.47:.291+.093*Math.sin(t*4.79);
+  emblem.material.color.setScalar(s.active||s.lit?1:.712);
+ };
+}
+
 function buildStove(T,parent,b,stove,gate,sz,light,ritual){
  const sun=stove.kind==='sun',tint=sun?'#d78734':'#418f9a',bright=sun?'#ffda66':'#91fbff';
  const {x,y}=stove,z=y*sz;
@@ -313,7 +342,7 @@ export function makeRuinCourt(T,parent,f,sine){
  const resources=[texture],light=lanterns(T,parent,resources);
  const stage=ritual?makeRuinStage(T,parent,f,sz,b,{close,light,group,pipe,bow,fire}):null;
  const door=ritual?null:reliefGate(T,parent,b,room,gate,sz,light);
- const stoves=braziers.map(s=>buildStove(T,parent,b,s,gate,sz,light,ritual));
+ const stoves=braziers.map(s=>f.maze?.id==='boss'?stationPad(T,parent,b,s,sz,light):buildStove(T,parent,b,s,gate,sz,light,ritual));
  close(T,b,parent,'masonry-and-copperwork','stone');
  parent.traverse(o=>{if(o.isMesh)resources.push(o.geometry,o.material);if(o.isInstancedMesh)resources.push(o);});
  return {resources,update(t,state,reduced){

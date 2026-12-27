@@ -4,7 +4,7 @@ import * as T from '../vendor/three-r170.module.min.js';
 import {ruinRoomMap} from '../src/hearth_ruin.js';
 import {makeRuinCourt} from '../src/three_hearth_ruin.js';
 // Match the import URL used by three_hearth_ruin so both paths share its cache.
-import {drawCourt2D,paintCourtPaving} from '../src/field_hearth_ruin.js?v=art35';
+import {drawCourt2D,paintCourtPaving} from '../src/field_hearth_ruin.js?v=cb3-art37';
 import {drawFieldActorIndicators} from '../src/field_effects_v011e2.js';
 
 function recordingCanvas(){

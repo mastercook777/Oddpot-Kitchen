@@ -20,7 +20,7 @@ export function fieldTelegraphs3D(f){
   const t=direction(a,b),h=width/2,points=[...Array.from({length:13},(_,i)=>polar(b,h,t-Math.PI/2+i*Math.PI/12)),...Array.from({length:13},(_,i)=>polar(a,h,t+Math.PI/2+i*Math.PI/12))];out.push({kind,p:a,end:b,width,q,color,points});
  };
  for(const e of f.enemies||[]){
-  if(e.hp<=0||e.ruinBoss)continue; // Its world-space warnings are shared with the 2D fallback.
+  if(e.hp<=0||e.ruinBoss||e.sentry)continue; // Its world-space warnings are shared with the 2D fallback.
   const origin=e.attackOrigin||e,aim=e.aim||f.pos,a=valid(origin)&&valid(aim)?direction(origin,aim):0,q=meleeWindupProgress(e),p=meleeProfile(e.kind);
   if(e.ecologyRush&&e.ecologyAttack?.heading)lane({x:e.x,y:e.y},e.ecologyRush.end,.96,1,'#ff743e','charge');
   if(e.warning>0){
@@ -101,7 +101,7 @@ export function fieldFx3D(f){
   else if(type==='WOK'||type==='POT')add('wave',o.x,o.y,{r:type==='WOK'? .3+(1-q)*1.55:.22+(1-q)*.45,alpha:q,h:.12,color:type==='WOK'?'#ffe0a0':'#d0efd0'});
  }
  if(f.steamMist?.ttl>0){const m=f.steamMist;add('mist',m.x,m.y,{r:m.radius,alpha:Math.min(.75,m.ttl),h:.12,color:'#c2e6d8'});}
- for(const z of f.projectiles||[])add('orb',z.x,z.y,{alpha:1,h:.28,color:z.source==='spore'?'#c7a4f1':z.salvoRadius?'#ff722d':'#ff9d4c',r:z.salvoRadius?.17:.12,dx:z.vx||0,dy:z.vy||0});
+ for(const z of f.projectiles||[])add('orb',z.x,z.y,{alpha:1,h:.28,color:z.jetColor?z.jetColor:z.source==='spore'?'#c7a4f1':z.salvoRadius?'#ff722d':'#ff9d4c',r:z.salvoRadius?.17:.12,dx:z.vx||0,dy:z.vy||0});
  for(const z of f.playerProjectiles||[]){const q=clamp(z.time/z.duration);add('orb',z.x,z.y,{alpha:1,h:.30+Math.sin(q*Math.PI)*.48,color:z.empowered?'#d8f5ac':'#eab577',r:z.empowered?.22:.16,dx:(z.targetX-z.fromX)||0,dy:(z.targetY-z.fromY)||0});}
  for(const enemy of f.enemies||[]){
   if(enemy.hp>0&&enemy.warning>0&&enemy.ecologyAttack?.kind==='bloom'){

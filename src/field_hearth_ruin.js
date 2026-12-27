@@ -562,7 +562,8 @@ function caveBlock(c,o){
  c.restore();
 }
 function drawStage2D(c,f,t){
- const r=f.ruin,{room,gate}=r;
+ const r=f.ruin,{room}=r,terminus=f.maze?.id==='boss';
+ const gate=terminus?{...r.gate,y:1.5,open:false}:r.gate;
  c.save();c.fillStyle=['','#406934','#233455','#251f35'][room];c.fillRect(-9,-9,f.worldW+18,f.worldH+18);
  c.drawImage(paintCourtPaving(f),0,0,f.worldW,f.worldH);
  for(const o of r.terrain){
@@ -599,10 +600,20 @@ function drawStage2D(c,f,t){
   ring(c,0,-.966,.964,'#c07d42',.071,Math.PI,tau);
  }else{
   stroke(c,[[-1.509,-1.919],[-1.104,-1.745],[1.104,-1.745],[1.509,-1.919]],'#eeac50',.214);
-  crock(c,0,-1.731,.934,'#a34f29');flame(c,0,-2.144,1.014);
+  if(terminus)paintValve(c,{x:0,y:-.111,open:r.defeated},t,true);
+  else{crock(c,0,-1.731,.934,'#a34f29');flame(c,0,-2.144,1.014)}
  }
  c.restore();
- for(const b of r.braziers)paintStove(c,b,t,true);
+ for(const b of r.braziers){
+  if(!terminus){paintStove(c,b,t,true);continue;}
+  const heat=b.kind==='sun',tint=heat?gold:iceTone;
+  ellipse(c,b.x,b.y,.62,.62,'#33252d');
+  ring(c,b.x,b.y,.576,tint,.054,0,tau);
+  if(heat)ellipse(c,b.x,b.y,.245,.245,tint);
+  else ring(c,b.x,b.y,.234,tint,.134,.888,5.274);
+  for(let i=0;i<8;i++)ellipse(c,b.x+.413*Math.cos(i*tau/8),b.y+.413*Math.sin(i*tau/8),.048,.048,tint);
+  if(b.active)ring(c,b.x,b.y,.774,tint,.057,0,tau);
+ }
  c.restore();
 }
 

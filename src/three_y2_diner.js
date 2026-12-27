@@ -10,12 +10,12 @@ import {createRecovery,sharedThree,visibleHost} from './three_y6a_recovery.js?v=
 // Y2a read-only 3D renderer. Original game remains the only simulation.
 import {dinerFloor,dinerQueueGuests,dinerGuide,drawHearthPath,hearthTableAnchor,hearthGuestMark,ldWeatherId,ldRainNightFill} from './restaurant_scene_v075.js?v=cb3-art13-hl8';
 import {RECIPES,CUSTOMERS} from './data.js';
-import {homeKitchenChatter,ldHomeSpeechPalette,nfSyncCrewMarker} from './home_kitchen_v013j.js?v=nf11';
+import {homeKitchenChatter,ldHomeSpeechPalette,nfSyncCrewMarker} from './home_kitchen_v013j.js?v=cb3-art37';
 import {roundedFactory} from './three_y1_models.js?v=y1';
 import {makeChefY2} from './three_y2b_chef.js?v=z2c12-nf04d4-hl8';
 import {ldCrewSpecies,makeLivingCrew} from './three_ld01_crew.js?v=nf05a-hl8';
 import {dinerAction,createServiceRig} from './three_y4a_service.js?v=y6-ld01c-nf09-hl8';
-import {DINER_TIMING,ldRestaurantGrowth} from './engine.js?v=cb3-art36';
+import {DINER_TIMING,ldRestaurantGrowth} from './engine.js?v=cb3-art37';
 import {mealLife} from './three_y6_life.js?v=y6';
 import {makeGuestFactory,reviewEmotion} from './three_y6_guests.js?v=hl8';
 import {makeHearthGarden,makeServiceAir} from './three_hearth_diner.js?v=hl8';

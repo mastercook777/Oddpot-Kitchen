@@ -259,3 +259,64 @@
  padding:6px 12px;max-width:65%;background:#163d32ec;border:1px solid #f6cf81;border-radius:13px;
  font-size:13px;line-height:1.4;color:#fff1c7;font-weight:800;box-shadow:0 2px 5px #091c1533
 }
+
+@layer kiln {
+/* A speaking character sits just above the paper edge. Keep the central
+   third free for the actors' hands, the hot pan and the control lever. */
+#app .fin-screen .gate-actor{
+ position:relative;z-index:0;flex:none;margin:0 0 -13px -4px;align-self:flex-start;
+ width:min(31%,15.2vh,155px);height:0;pointer-events:none
+}
+#app .fin-screen .gate-actor[data-side=right]{align-self:flex-end;margin-right:-3px;width:min(33%,18.5vh,160px)}
+#app .fin-screen .gate-actor img{
+ width:100%!important;height:auto!important;max-width:none!important;position:absolute;left:0;bottom:0;
+ filter:drop-shadow(0 3px 5px #2017074d);object-fit:contain;object-position:center bottom
+}
+#app .fin-screen .fin-body article{z-index:1}
+#app .fin-screen .fin-body:has(.gate-actor)>article>small{
+ color:#fff2be!important;letter-spacing:.04em!important;padding:3px 10px!important;
+ background:#24655b;border-radius:14px;display:inline-block!important;font-size:14px!important
+}
+#app .fin-screen .gate-kit{display:flex;gap:7px;margin:14px 0 2px}
+#app .fin-screen .gate-kit button.fin-key{
+ flex-direction:column!important;gap:3px;box-shadow:0 2px #a17945!important;
+ border-radius:16px!important;padding:6px!important;font-size:15px!important
+}
+#app .gate-kit button .z2a2-icon,#app .gate-kit button svg{width:34px!important;height:34px!important}
+#app .fin-screen .gate-kit button.fin-key[aria-pressed=false]{background:#f4dbac!important;color:#5f4128!important;border-color:#d5ac72!important}
+#app .fin-screen .gate-kit button.fin-key[aria-pressed=true]{border-color:#edbd50!important}
+#app .gate-memo{margin:8px 0 2px;display:flex;align-items:center;gap:6px;font-size:14px;color:#266355;font-weight:bold}
+#app .gate-memo>*{width:24px;height:24px}
+#app .fin-screen[data-final=vista] .fin-body{background:linear-gradient(transparent 83%,#183e4780)!important}
+#app .fin-screen[data-final=vista] .fin-body article{
+ display:flex;justify-content:center;background:none!important;box-shadow:none!important;border:none!important
+}
+#app .fin-screen[data-final=vista] article :is(h2,small){position:absolute;clip-path:inset(50%)}
+#app .fin-screen[data-final=vista] button.fin-key{background:#174b47df!important;border-color:#fff6d7!important;font-weight:600!important;padding:8px 20px!important}
+@media(prefers-reduced-motion:no-preference){
+ #app .fin-screen .gate-actor img{animation:gateEnter .24s ease-out both}
+ #app .fin-screen[data-final=vista] article .fin-keys{animation:gateEnter .65s 2.75s both}
+ @keyframes gateEnter{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:none}}
+}
+@media(max-height:610px){
+ #app .fin-screen .fin-body:has(.gate-actor)>article{padding:10px 13px!important}
+ #app .fin-screen .fin-body:has(.gate-actor) h2{font-size:18px!important;margin:4px 0!important}
+ #app .fin-screen .fin-body:has(.gate-actor) p{font-size:15px!important;line-height:1.37!important}
+}
+@media(max-height:420px){#app .gate-actor{display:none}}
+
+#app .game-shell:has(.fin-story) :is(.game-toast,.ingame-notice,.nf-day1-cue,.nf-day1-hint,.nf04d4-prompt,.ld-actor-bubble,[data-ui2-speech]){display:none!important}
+#app .fin-screen .gate-kit button.fin-key[aria-pressed=true]::after{content:'✓';position:absolute;right:6px;top:5px;color:#ffdd78}
+#app .fin-screen .gate-kit button.fin-key{position:relative}
+}
+
+@layer kiln{
+ #app .fin-screen.pier-flat #fin-fallback{background:#60afcf url('../assets/brand/cloud-pier.webp') center 36% / cover no-repeat}
+ #app .fin-screen.pier-flat .gate-actor{display:none!important}
+ #app .fin-screen:not(.pier-flat) .pier-pair{display:none}
+ #app .fin-screen.pier-flat .pier-pair{position:relative;height:0;flex:none;width:100%;margin-bottom:-10px;pointer-events:none}
+ #app .pier-pair>img{width:min(56%,29vh,238px)!important;height:auto!important;position:absolute;bottom:0;left:-4%;filter:drop-shadow(0 4px 6px #40270446)}
+ #app .pier-pair>img+img{left:auto;right:-6%;width:min(58%,30vh,245px)!important}
+ #app .pier-pair>span{position:absolute;left:50%;transform:translateX(-50%);bottom:0;width:min(26%,16vh,122px);filter:drop-shadow(0 2px 4px #502f24a3)}
+ #app .pier-pair>span :is(img,.z2a2-icon,svg){display:block;width:100%!important;height:auto!important;aspect-ratio:1;object-fit:contain}
+}

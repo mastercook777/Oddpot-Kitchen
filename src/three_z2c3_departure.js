@@ -5,7 +5,7 @@ import {planeWood} from './three_artisan.js?v=hl8';
 import {makeChefY2} from './three_y2b_chef.js?v=z2c12-nf04d4-hl8';
 import {makeLivingCrew} from './three_ld01_crew.js?v=nf04d2-hl8';
 import {applyArm} from './three_y3d_pose.js?v=y5c3-hl8';
-import {nfBoarThrustPose,nfBoarGait} from './field_v04.js?v=cb3-art36';
+import {nfBoarThrustPose,nfBoarGait} from './field_v04.js?v=cb3-art37';
 import {previewCadence,previewAtlas,ecologyIdle} from './three_z2c5_preview_motion.js?v=z2c5';
 import {createWeaponRig} from './three_y3b_weapon_pose.js?v=z2c4-nf04d4-hl8';
 import {createFieldEnemyModel} from './three_y3_enemy_models.js?v=art23-hl8';
@@ -87,12 +87,44 @@ function makeDiorama(T){
   const shadowTex=new T.DataTexture(shadowPixels,32,32,T.RGBAFormat);shadowTex.needsUpdate=true;
   const contact=new T.MeshBasicMaterial({map:shadowTex,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1});
   mats.add(contact);
+  // The expedition map reveals the exterior only. This is an old, sealed
+  // arch, with the incomplete guild emblem from the expedition dialogue.
+  const arch=group(root,5,0,4.84);arch.visible=false;
+  if(r==='forest'){
+   const stone=mat('#968464'),light=mat('#cdad79'),patina=mat('#397469'),brass=mat('#e6a13b'),dark=mat('#28423b'),cap=mat('#7a4831'),leaf=mat('#608f40'),bud=mat('#ffbe52');
+   for(let k=-1;k<=1;k+=2){
+    const x=k*1.49;
+    for(let h=0;h<4;h++)box(arch,h===3?light:stone,x,.26+h*.53,0,h===0?1.03:.78,.53,.87);
+    box(arch,patina,x,1.67,.05,.96,.19,1.04);
+    box(arch,brass,x,1.52,.07,.86,.12,.97);
+    box(arch,dark,k*.542,1.10,0,1.078,2.18,.24);
+    for(let i=0;i<4;i++)box(arch,patina,k*(.2+i*.23),1.03,.16,.18,2.04,.13);
+    for(let h of [.46,1.62])box(arch,brass,k*.73,h,.29,.73,.11,.065);
+    for(let i=0;i<4;i++)box(arch,stone,k*1.87,.15,.1+i*.99,.48,.34,.93);
+    for(let i=0;i<13;i++){
+     const xx=k*(1.68+.38*Math.sin(i*4.3)),z=.45+.29*Math.cos(i);
+     ell(arch,i%4?leaf:patina,xx,2.58-i*.165,z,.22,.2,.26);
+     if(i%3===0)ell(arch,bud,xx,2.67-i*.165,z+.21,.079,.08,.079);
+    }
+   }
+   for(let i=0;i<11;i++){
+    let a=(i-5)*.254;
+    box(arch,i%2?light:stone,1.55*Math.sin(a),1.75+1.3*Math.cos(a),.02,.52,.60,.89).rotation.z=-a;
+   }
+   for(let i=0;i<5;i++)box(arch,i%2?light:stone,0,.061,1.03+i*.57,2.9-i*.123,.125,.535);
+   for(const [r,z,m] of [[.54,.26,cap],[.48,.32,brass],[.4,.39,dark]])cyl(arch,m,0,1.37,z,r,r,.129,30).rotation.x=Math.PI/2;
+   for(const d of [0,1,2,3]){
+    let a=d*Math.PI/2+.42;
+    ell(arch,brass,.158*Math.sin(a),1.37+.158*Math.cos(a),.49,.08,.159,.055).rotation.z=-a;
+   }
+   for(let i=0;i<10;i++)ell(arch,leaf,Math.sin(i*1.8)*1.58,2.98+.39*Math.cos(i*.35),-.23,.5,.28,.32);
+  }
   const homes=r==='forest'?[[2.3,4.15],[7.65,5.05],[4.55,5.25]]:[[2.35,4.25],[7.25,4.85],[5.05,5.35]],critters=ecology.enemies.map((kind,i)=>{const model=createFieldEnemyModel(T,actors,{kind},{group,ball:ell,cyl,box,branch},enemyMats);model.scale.setScalar(kind==='boar'?1.5:1.85);model.traverse(o=>{if(o.isMesh)o.castShadow=false;});const shadow=mesh(root,new T.PlaneGeometry(kind==='boar'?2.2:1.55,kind==='boar'?2.0:1.55),contact,0,.021,0);shadow.rotation.x=-Math.PI/2;shadow.castShadow=false;shadow.receiveShadow=false;return {kind,model,shadow,x:homes[i%3][0],z:homes[i%3][1]};});
   for(let i=0;i<14;i++){const a=i*2.399,x=(i%2?7.9:2.1)+Math.sin(a)*1.1,z=3.3+Math.cos(a)*.95;if(spring)artRock(x,.17,z,.24,.20,.30,i);else {cyl(root,woodLight,x,.08,z,.035,.045,.16,8);ell(root,i%3?red:cream,x,.19,z,.13,.07,.12);}}
 
   const trail=cloud?null:makeHearthTrailhead(T,root,spring);
   const camera=new T.OrthographicCamera(-6,6,5,-5,.1,70);camera.position.set(5,14,17);camera.lookAt(5,0,5.55);
-  return {scene,root,camera,sun,landscape,critters,ecology,weatherFx,motion:()=>[windCrowns[0]?.rotation.z??0,windGrass[0]?.rotation.z??0,ripples[0]?.position.x??0],update(t,weather){const wet=weather==='rain',fog=weather==='mist';sun.intensity=wet?1.25:fog?1.75:3.1;sun.color.set(wet?'#b3cfe0':fog?'#d9e3c8':'#ffe0ac');scene.background.copy(sky);if(wet)scene.background.lerp(new T.Color('#71899a'),.6);scene.fog.color.copy(scene.background);scene.fog.near=fog?12:20;scene.fog.far=fog?30:37;weatherFx.update(weather,t,{x:0,z:0,w:10,d:10},{reduced:globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches||false,density:.85,maxDrops:140});const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches||false,clock=reduced?0:t;landscape.update(clock);trail?.animate(clock,reduced);
+  return {scene,root,camera,sun,landscape,critters,ecology,weatherFx,arch,actors,motion:()=>[windCrowns[0]?.rotation.z??0,windGrass[0]?.rotation.z??0,ripples[0]?.position.x??0],update(t,weather){const wet=weather==='rain',fog=weather==='mist';sun.intensity=wet?1.25:fog?1.75:3.1;sun.color.set(wet?'#b3cfe0':fog?'#d9e3c8':'#ffe0ac');scene.background.copy(sky);if(wet)scene.background.lerp(new T.Color('#71899a'),.6);scene.fog.color.copy(scene.background);scene.fog.near=fog?12:20;scene.fog.far=fog?30:37;weatherFx.update(weather,t,{x:0,z:0,w:10,d:10},{reduced:globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches||false,density:.85,maxDrops:140});const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches||false,clock=reduced?0:t;landscape.update(clock);trail?.animate(clock,reduced);
    for(const [i,o] of windCrowns.entries()){o.rotation.z=reduced?0:Math.sin(clock*.85+i*.7)*.021;o.rotation.x=reduced?0:Math.cos(clock*.66+i*.55)*.012;}
    for(const [i,o] of windGrass.entries())o.rotation.z=reduced?0:Math.sin(clock*1.6+i*.8)*.14;
    if(streamCurve)for(const [i,o] of ripples.entries()){const u=((i/9+clock*.026)%1+1)%1,p=streamCurve.getPoint(u),dir=streamCurve.getTangent(u);o.position.set(p.x,.145,p.z+(i%3-1)*.085);o.rotation.set(-Math.PI/2,0,Math.atan2(-dir.z,dir.x));o.visible=Math.abs(p.x-5)>.75;}
@@ -325,9 +357,11 @@ function makeDiorama(T){
    }
    const atlas=previewAtlas(a.clientWidth,a.clientHeight,1,1,quality),rect=atlas.land;
    if(rect.w!==atlasW||rect.h!==atlasH){atlasW=rect.w;atlasH=rect.h;renderer.setSize(atlasW,atlasH,false);atlasResizes++;}
+   const hiddenRoute=a.dataset.hlRoute==='ruins'&&next==='forest';
+   if(land.arch.visible!==hiddenRoute){land.arch.visible=hiddenRoute;land.actors.visible=!hiddenRoute;for(const v of land.critters)v.shadow.visible=!hiddenRoute;land.sun.shadow.needsUpdate=true;}
    land.update(t,weather);const actors=bench.scenePose(land,selected,level,t,party,a.dataset.hlRoute||'');
    const calls=paint(mapCanvas,land.scene,land.camera,{...rect,x:0,y:0},5.55,4.4,null,a.clientWidth/Math.max(1,a.clientHeight));
-   mapCanvas.dataset.region=region;mapCanvas.dataset.drawCalls=String(calls);mapCanvas.dataset.landscape='y5d';mapCanvas.dataset.enemies=land.ecology.enemies.join(',');
+   mapCanvas.dataset.region=region;mapCanvas.dataset.drawCalls=String(calls);mapCanvas.dataset.landscape='y5d';mapCanvas.dataset.enemies=hiddenRoute?'':land.ecology.enemies.join(',');
    mapCanvas.dataset.ldWeather=weather||'';mapCanvas.dataset.ldWeatherFx=land.weatherFx.lines.visible?'rain':land.weatherFx.mist.visible?'mist':land.weatherFx.leaves.visible?'breeze':'clear';mapCanvas.dataset.ldSplashCount=String(land.weatherFx.splashes.count);mapCanvas.dataset.ldWeatherParticles=String(weather==='rain'?land.weatherFx.lines.geometry.drawRange.count:weather==='mist'?land.weatherFx.mist.count:weather==='breeze'?land.weatherFx.leaves.count:0);mapCanvas.dataset.ldRainSample=land.weatherFx.lines.visible?Array.from(land.weatherFx.lines.geometry.attributes.position.array.slice(0,6),x=>x.toFixed(3)).join(','):'';
    mapCanvas.dataset.frames=String((Number(mapCanvas.dataset.frames)||0)+1);mapCanvas.dataset.targetFps=String(target);mapCanvas.dataset.atlasResizes=String(atlasResizes);
    mapCanvas.dataset.selected=selected;mapCanvas.dataset.level=String(level);mapCanvas.dataset.upgradeParts=String(bench.rig.masteryParts());mapCanvas.dataset.models=a.dataset.nf04d2WeaponCount||'1';mapCanvas.dataset.companion=party;mapCanvas.dataset.partyActors=String(actors);mapCanvas.dataset.nf04d4Projection=JSON.stringify(land.camera.projectionMatrix.elements);const project=o=>{const p=o.getWorldPosition(new T.Vector3()).project(land.camera);return [p.x,p.y];};mapCanvas.dataset.nf04d4Anchors=JSON.stringify([project(bench.hero.root)]);mapCanvas.dataset.nf04d4Actors=JSON.stringify(bench.scenePartyRoots().map(project));mapCanvas.dataset.nf04d5Idle=JSON.stringify(bench.sceneIdle());mapCanvas.dataset.nf04d6Motion=JSON.stringify(land.motion());mapCanvas.dataset.nf04d6Facing=JSON.stringify(bench.scenePartyRoots().map(o=>o.rotation.y));const partyPoints=bench.scenePartyRoots().map(o=>o.getWorldPosition(new T.Vector3()));const enemyPoints=land.critters.map(v=>v.model.getWorldPosition(new T.Vector3()));mapCanvas.dataset.nf04d5Clearance=JSON.stringify({party:partyPoints.length>1?Math.hypot(partyPoints[0].x-partyPoints[1].x,partyPoints[0].z-partyPoints[1].z):null,enemy:Math.min(...partyPoints.flatMap(p=>enemyPoints.map(e=>Math.hypot(p.x-e.x,p.z-e.z))))});mapCanvas.dataset.companionGripError=party==='boar'?String(bench.gripError()):'';a.dataset.z2c3Active='1';return;

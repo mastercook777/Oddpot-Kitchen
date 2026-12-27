@@ -186,3 +186,7 @@ GitHub 运行资源提交已逐批回读。P5 [8d2475d3](https://github.com/mast
 ### HL1 · 炉火旅记（候选）
 - hearth-valley，原创 ImageGen 输出 1672×941 PNG。生成任务 exec-6fe6ae5b-dd40-402a-bb50-87ca2d25a431，林下橡果灯、蘑菇、谷地溪桥、风车与蓝铃花，留出中间竖屏。母版 SHA256 9C5DBB758D17A3FDB4050C1AD975DACD365CC37A964E05B23FCB2E013D749784。运行版为原尺寸 WebP，assets/brand/hearth-valley.webp，405960 字节，SHA256 C7987459420015776079146C80BC2A6832A6C69EF1A1B2192EA7EFAADC056898。仅 CB3 宽屏框景使用，夜晚由 CSS 调光。母版在本机，未做 Drive 中转。无第三方原画引入，未作独立许可审核，待玩家验收。
 - 3D 新增场景资产为代码生成，见 src/three_hearth_trailhead.js、three_hearth_diner.js、three_hearth_cover.js 及相应场景模块。无新增外部模型和骨骼。时段、指南针、路线及铜勺茶杯图标为内联 SVG。沿用旧 Logo、角色和已批准料理原文件。桌面与小屏浏览器已核验，真机与长时资源开销未测。
+
+## ART37 · 驿站与云港
+
+- 新增主厨两张与麦粒三张透明表情、七类遗迹守卫、驿站与云港实时场景。运行图、来源、原始提示词、文件指纹与机位检查见 [终章美术记录](ART37_CLOUDGATE.md)。原站私测候选，真机、画风和节奏待玩家验收。

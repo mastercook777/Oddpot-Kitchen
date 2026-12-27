@@ -3,18 +3,19 @@ import {z2a2LiveSpeech,z2a2DrawSpeech} from './diner_speech_z2a2.js?v=hl8';
 import {z2aOrderMark,z2aDrawMark} from './scene_hud_z2a.js?v=z2a3';
 import {a21AtlasReady,a21Sprite,a21Tile} from './hearth_assets_v016a21.js?v=0.16-a21';
 import {fieldHitPose,fieldAttackPose} from './field_hit_response_v011h.js?v=0.12.0-alpha.1';
-import {drawFieldHitEffects,drawHearthCover} from './field_effects_v011e2.js?v=art35';
+import {drawFieldHitEffects,drawHearthCover} from './field_effects_v011e2.js?v=cb3-art37';
 import {drawLandmarkZone} from './field_landmark.js?v=hl8';
 import {drawEcologyWarning} from './field_ecology_v011b2.js?v=hl8';
 import {drawPixelMiniBoss,drawMiniBossWarning,drawBossZones} from './field_bosses_v011g.js?v=hl8';
-import {drawMazeHints} from './field_maze.js?v=art36';
-import {drawCourt2D,drawGuardian2D,drawKilnWarnings} from './field_hearth_ruin.js?v=art35';
-import {drawFireScript,drawHearthBeast2D} from './guardian_fx.js?v=art35';
+import {paintSentry,paintSentrySignals} from './field_sentries.js?v=cb3-art37';
+import {drawMazeHints} from './field_maze.js?v=cb3-art37';
+import {drawCourt2D,drawGuardian2D,drawKilnWarnings} from './field_hearth_ruin.js?v=cb3-art37';
+import {drawFireScript,drawHearthBeast2D} from './guardian_fx.js?v=cb3-art37';
 import {isHybridFieldArt,drawHybridFieldGround,drawHybridFieldObstacle,drawHybridFieldHazard,drawHybridFieldAtmosphere} from './field_hybrid_biomes_v011f.js?v=0.12.0-alpha.1';
-import {drawFieldImpact,drawFieldProjectile,drawFieldSwipe,drawFieldSkillWave,drawFieldBurst,drawFieldCollection,drawFieldDeath,drawFieldActorIndicators,drawFieldNodeMarkers} from './field_effects_v011e2.js?v=art35';
-import {nfBoarThrustPose,nfBoarGait,fieldPotTarget} from './field_v04.js?v=cb3-art36';
+import {drawFieldImpact,drawFieldProjectile,drawFieldSwipe,drawFieldSkillWave,drawFieldBurst,drawFieldCollection,drawFieldDeath,drawFieldActorIndicators,drawFieldNodeMarkers} from './field_effects_v011e2.js?v=cb3-art37';
+import {nfBoarThrustPose,nfBoarGait,fieldPotTarget} from './field_v04.js?v=cb3-art37';
 import {fieldWokPose,fieldPotPose} from './field_pose_v083.js?v=0.8.5';
-import {drawPixelWok,drawPixelPot,drawPixelFork,drawForkThrustFx,drawForkFlameFx} from './field_cookware_v014c.js?v=y5c2';
+import {drawPixelWok,drawPixelPot,drawPixelFork,drawForkThrustFx,drawForkFlameFx} from './field_cookware_v014c.js?v=cb3-art37';
 import {drawPixelSteamBasket,drawSteamMistField,drawSteamPulse} from './field_steam_visuals_v015e.js?v=0.15.0-alpha.7';
 import {drawCloudPortProps,drawCloudCrystalTable,drawCloudSteamerStation} from './cloud_diner_assets_v015e.js?v=0.15.0-alpha.7';
 import {hazardPhase,fieldTilePath,hearthMeleePivot} from './field_rules_v011a.js?v=hl8';
@@ -24,8 +25,8 @@ import {isHerbPixelSlice,drawHerbPixelGround,drawHerbPixelObstacle,drawHerbPixel
 import {isHybridMeadow,drawHybridMeadowGround,drawHybridMeadowObstacle,drawHybridMeadowHazard} from './field_hybrid_meadow_v011e.js?v=0.12.0-alpha.1';
 import {meleeProfile,meleeWindupProgress} from './field_combat_feedback_v084.js?v=0.8.4';
 import {pixelActor,pixelEnemy,pixelImpact} from './pixels_v041.js?v=ld01a2';
-import {ldCrewId} from './engine.js?v=cb3-art36';
-import {nf09BoarResident,nf09AppraiserActor,homeKitchenActors,homeKitchenChatter,ldHomeSpeechPalette,nfSyncCrewMarker} from './home_kitchen_v013j.js?v=nf11';
+import {ldCrewId} from './engine.js?v=cb3-art37';
+import {nf09BoarResident,nf09AppraiserActor,homeKitchenActors,homeKitchenChatter,ldHomeSpeechPalette,nfSyncCrewMarker} from './home_kitchen_v013j.js?v=cb3-art37';
 // Lightweight procedural game graphics: original Canvas shapes, no art pack.
 import {ING,RECIPES,CUSTOMERS} from './data.js?v=0.14.0-alpha.5';
 import {heroZone,waiterDeliveryPose,HERO_PASS} from './walkable_restaurant_v07.js?v=y4d-ld02d';
@@ -319,7 +320,7 @@ export function drawField(canvas,s,clock){const size=setCanvas(canvas);if(!size|
    }else if(!drawArt20Ingredient(c,n.id,n.x-.38,n.y-.49+Math.sin(clock*3+n.x)*.028,.76)){c.save();c.translate(n.x,n.y);c.scale(1/sc,1/sc);plant(c,{...n,x:0,y:0},clock);c.restore();}
   }
   if(!three&&!f.ruin)drawHybridFieldAtmosphere(c,f,clock);
-  if(!three)for(const p of f.projectiles||[]){if(smoothFx)drawFieldProjectile(c,p);else if(herbPixelArt)drawHerbPixelProjectile(c,p);else {circle(c,p.x,p.y,.12,'#ef9c4e');circle(c,p.x,p.y,.05,'#ffe5a3')}}
+  if(!three)for(const p of f.projectiles||[]){if(smoothFx||p.station)drawFieldProjectile(c,p);else if(herbPixelArt)drawHerbPixelProjectile(c,p);else {circle(c,p.x,p.y,.12,'#ef9c4e');circle(c,p.x,p.y,.05,'#ffe5a3')}}
  if(!three)for(const p of f.playerProjectiles||[]){
   const arc=Math.sin(Math.PI*Math.min(1,p.time/p.duration))*.37;
   if(smoothFx){drawFieldProjectile(c,p,'player');continue;}
@@ -332,6 +333,7 @@ export function drawField(canvas,s,clock){const size=setCanvas(canvas);if(!size|
  for(const e of f.enemies||[])drawEcologyWarning(c,e,f);
  for(const e of f.enemies||[])if(e.isBoss)drawMiniBossWarning(c,e);
  drawBossZones(c,f);}
+ if(!three&&f.ruin?.mazeId)paintSentrySignals(c,f,project,stillCourt);
  const ritual=f.ruin?.version===35;
  if(ritual)drawFireScript(c,f,project,stillCourt,three);
  else if(f.ruin)drawKilnWarnings(c,f,project,stillCourt);
@@ -353,13 +355,14 @@ export function drawField(canvas,s,clock){const size=setCanvas(canvas);if(!size|
  }
  for(const e of f.enemies||[]){
   if(e.hp<=0&&!(e.deathFx>0)&&!(ritual&&e.ruinBoss&&f.ruin.defeated))continue;
-  if(three&&ritual){drawFieldActorIndicators(c,anchored(e),sc,true);continue;}
+  if(three&&ritual){drawFieldActorIndicators(c,e.sentry?{...anchored(e),indicatorHeight:e.isBoss?1.26:e.sentry==='scarab'?.81:1.02}:anchored(e),sc,true);continue;}
   if(three){drawFieldActorIndicators(c,anchored(e),sc);continue;}
   const pose=fieldHitPose(e),actor=e.hitResponse?{...e,hurtFx:0}:e;
   c.save();c.translate(e.x+pose.x/sc,e.y+pose.y/sc);c.scale(pose.sx,pose.sy);c.translate(-e.x,-e.y);
   if(e.hitResponse&&e.hitResponse.ttl/e.hitResponse.total>.68)c.filter='brightness(1.7)';
-  if(e.ruinBoss&&ritual)drawHearthBeast2D(c,actor,stillCourt?0:clock);
+  if(e.ruinBoss&&ritual)drawHearthBeast2D(c,actor,stillCourt?0:clock,!!f.maze);
   else if(e.ruinBoss)drawGuardian2D(c,actor,stillCourt?0:clock);
+  else if(e.sentry)paintSentry(c,actor,stillCourt?0:clock);
   else if(e.isBoss)drawPixelMiniBoss(c,actor,clock,sc);
   else if(f.ruin||fieldSpriteArt)drawHerbPixelEnemy(c,actor,e.hitResponse?0:clock,sc,pixelEnemy,!smoothFx);
   else {c.save();c.translate(e.x,e.y);c.scale(1/sc,1/sc);monster(c,{...actor,x:0,y:0},clock);c.restore();}

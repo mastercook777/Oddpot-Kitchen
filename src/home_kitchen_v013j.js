@@ -148,7 +148,7 @@ export function ldMorningThought(s,time,actors=ldHomeActors(s,time,false)){
  return {actor:'home-chef',text,kind:'thought'};
 }
 export function homeKitchenChatter(s,time,reducedMotion=false){
- if(reducedMotion||s?.nfDialogue||s?.nfVisit)return null;
+ if(reducedMotion||s?.nfDialogue||s?.nfVisit||s?.finale35?.page)return null;
  if(s.cb3Trial&&s.activeWorld!=='cloud'){
   // Bubbles derive from visible activity, never from an unrelated clock.
   const actors=ldHomeActors(s,time,false),partner=actors.find(a=>a.kind.startsWith('helper')&&a.activity==='chat');

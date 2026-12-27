@@ -1,13 +1,15 @@
 // One tiny performance stage for the end of the expedition. Only the app
 // advances the story. This renderer reads snapshots, including a resumed page.
 import {sharedThree,visibleHost,createRecovery} from './three_y6a_recovery.js?v=art21-r170';
-import {makeHearthBeast} from './three_guardian.js?v=art35';
-import {makeRuinGuardian} from './three_hearth_ruin.js?v=art35';
-import {atelier,makeCook,makeBaker,makeLoaf,serving,sides,turn,ramp,sat} from './three_finale_props.js?v=cb3-art36';
+import {makeHearthBeast} from './three_guardian.js?v=cb3-art37';
+import {makeRuinGuardian} from './three_hearth_ruin.js?v=cb3-art37';
+import {atelier,makeCook,makeBaker,makeLoaf,serving,sides,turn,ramp,sat} from './three_finale_props.js?v=cb3-art37';
+import {cloudCamp,resetTravellersGate,openJournal} from './three_finale_camp.js?v=cb3-art37';
 import {makeOrganicCanopy} from './three_y5d_landscape.js?v=hl8';
 
 const brass='#cf802e',gold='#ffd476',tile='#cb552c',ink='#432737',cream='#ffe9b4',teal='#22665d';
 const places={rest:'hall',answer:'hall',pick:'hall',fire:'hall',steam:'hall',sky:'sky',gift:'sky',crumb:'sky',home:'inn',memory:'inn'};
+const crossing={...places,vista:'sky',quip:'sky',wash:'sky',pick:'sky',fire:'sky',steam:'sky'};
 const lights={
  hall:['#3f2736','#ffdea7',1.53,'#fdecce','#9c4d47',1.38,'#63cfde'],
  sky:['#9be4ef','#fff4ce',2.08,'#fff2da','#dc9c88',1.85,'#ffd083'],
@@ -26,37 +28,42 @@ export function makeFinaleTheatre(T){
  let current='',lastCue='',epoch=0,first=0;
  const stages={},target=new T.Vector3();
  function play(state,page,w,h,now,reduced){
-  const place=places[page],j=state?.finale35;
+  const j=state?.finale35,chapter=state?.chapterOne;
+  const modern=j?.edition===37||chapter?.edition===37;
+  const place=(modern?crossing:places)[page];
+  const keyName=(modern?'crossing-':'legacy-')+place;
   if(!place)return false;
-  if(current!==place){
+  if(current!==keyName){
    if(current)stages[current].root.visible=false;
-   if(!stages[place]){
+   if(!stages[keyName]){
     const root=a.join(scene);root.name='story-'+place;
-    const animator={hall:kiln,sky:cloudPier,inn:table}[place](a,root,cook,spoon);
-    stages[place]={root,animator};
+    const animator={hall:kiln,sky:modern?cloudCamp:cloudPier,inn:table}[place](a,root,cook,spoon,modern);
+    stages[keyName]={root,animator};
    }
-   stages[place].root.visible=true;
-   current=place;
+   stages[keyName].root.visible=true;
+   current=keyName;
    const [bg,key,intensity,ambient,ground,bounce,edge]=lights[place];
    scene.background=new T.Color(bg);
-   scene.fog=place==='sky'?new T.FogExp2('#ffecc7',.034):null;
+   scene.fog=place==='sky'?new T.FogExp2(modern?'#d3ebf3':'#ffecc7',modern?.026:.034):null;
    sun.color.set(key);sun.intensity=intensity;
    fill.intensity=bounce;fill.color.set(ambient);fill.groundColor.set(ground);
    rim.color.set(edge);
    first=now;
   }
-  const cue=[page,j?.beat,j?.miss,j?.dish].join('-');
+  const weapon=j?.weapon||chapter?.weapon||'WOK';
+  const cue=[page,j?.beat,j?.miss,j?.dish,weapon].join('-');
   if(cue!==lastCue){epoch=now;lastCue=cue}
   const beat=j?.beat||0;
   const id=j?.dish||state?.chapterOne?.dish35||'chicken_stew';
   const t=reduced?0:(now-first)*.001,age=reduced?12:(now-epoch)*.001;
-  spoon.visible=false;cook.root.visible=true;
-  const frame=stages[place].animator({page,t,age,beat,id,reduced,found:state?.chapterOne?.notes?.length===2});
+  spoon.visible=false;cook.root.visible=true;cook.unarm();
+  const frame=stages[keyName].animator({page,t,age,beat,id,reduced,weapon,miss:j?.miss||0,
+   level:state?.field?.weapon?.level||1,found:chapter?.notes?.length===2});
   const {x=0,y=.93,z=0,width=3.26,pan=0,focus=.36,pitch=.32}=frame;
   // Off-axis composition leaves a quiet foreground for the actual controls.
   camera.aspect=w/h;
   const d=width/(2*Math.tan(camera.fov*Math.PI/360)*camera.aspect);
-  const reserve=sat((1.84-h/w)*5)*(place==='inn'?.008:.032);
+  const reserve=page==='vista'?0:sat((1.84-h/w)*5)*(place==='inn'?.008:.032);
   camera.setViewOffset(w,h,0,h*(.5-focus+reserve),w,h);
   camera.position.set(x+Math.sin(pan)*Math.cos(pitch)*d,y+Math.sin(pitch)*d,z+Math.cos(pan)*Math.cos(pitch)*d);
   camera.lookAt(target.set(x,y,z));camera.updateProjectionMatrix();
@@ -87,7 +94,7 @@ export function enableFinale(){
   if(r){r.domElement.remove();r.dispose();r.forceContextLoss()}
  }
  function draw(host,state,page,now){
-  if(!host||!places[page]){leave();return false}
+  if(!host||!crossing[page]){leave();return false}
   if(!visibleHost(host))return false;
   try{
    if(!renderer){
@@ -182,7 +189,7 @@ function millIsle(a,p,x,y,z,s){
  return t=>{blades.rotation.z=.51+.56*t;island.position.y=y+.045*Math.sin(t*.81+x)};
 }
 
-function kiln(a,root,cook,spoon){
+function kiln(a,root,cook,spoon,modern){
  const {T,join,hoop,block,relief,shine,ball,mat}=a;
  const stone='#805247',deep='#523a43',clay='#aa6745',jade='#237873';
  const floor=a.relief(root,'hearth-dais',b=>{
@@ -267,6 +274,8 @@ function kiln(a,root,cook,spoon){
  const disk=hoop(emblem,brass,0,0,0,.32,.043);disk.rotation.x=0;
  ball(emblem,'#a45a26',0,0,0,.279,.279,.104);
  ball(emblem,'#f9ac4e',0,0,.063,.227,.227,.087);
+ if(modern)return resetTravellersGate(a,root,cook,{gate,doors,emblem,shineDoor,vista,vapor,tower,
+  beast:parent=>makeHearthBeast(T,parent,makeRuinGuardian)});
  const stove=join(root,.285,.034,.26);
  relief(stove,'iron-trivet',b=>{
   b.turn(0,0,0,[[0,.372,deep],[.05,.393,clay],[.089,.378,brass],[.134,.339,deep],[.31,.311,stone],
@@ -502,7 +511,7 @@ function cloudPier(a,root,cook){
  };
 }
 
-function table(a,root,cook){
+function table(a,root,cook,spoon,modern){
  const {T,join,block,relief,contact,shine,oak}=a;
  const ivory='#efc887';
  for(let i=0;i<12;i++)block(root,oak[i%3?0:2],0,-.09,-1.54+i*.412,7,.166,.409);
@@ -525,8 +534,8 @@ function table(a,root,cook){
   crown.scale.setScalar(1.127);
  }
  const light=shine(root,'#ffc551',.452,1.683,-1.245,1.343,1.624,.54);
- const pendant=join(root,.786,2.44,-1.268);
- relief(pendant,'the-two-etchings',b=>{
+ const pendant=modern?null:join(root,.786,2.44,-1.268);
+ if(pendant)relief(pendant,'the-two-etchings',b=>{
   b.taper([0,0,0],[0,-.59,0],.013,.013,'#722219');
   for(let i=0;i<12;i++){
    const ang=turn*i/12;
@@ -563,6 +572,7 @@ function table(a,root,cook){
  }
  block(work,oak[1],.839,.139,-.718,.531,.126,.113);
  block(work,oak[2],.839,-.193,-.718,.525,.098,.497);
+ if(modern)return openJournal(a,root,cook,{work,light,island});
  const crust=makeLoaf(a,work,-1);
  crust.position.set(.016,.196,.059);crust.rotation.y=-.63;crust.scale.setScalar(.93);
  relief(work,'the-extra-place',b=>{

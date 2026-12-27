@@ -1,4 +1,4 @@
-import {nfStoryJoinCrew,nfProgressive,nfPrepRecommendation,nfFieldCompanionAvailable,nfBoarEscort,nfBoarJoin,ldCrewProfile,resolveLDLife,REGULAR_GUESTS,LD_CREW,nfMarketNextEncounter,nfMarketMeet,NF04D_MARKET_ORDER,firstStarAvailable,totalBusinessDay} from './engine.js?v=cb3-art36';
+import {nfStoryJoinCrew,nfProgressive,nfPrepRecommendation,nfFieldCompanionAvailable,nfBoarEscort,nfBoarJoin,ldCrewProfile,resolveLDLife,REGULAR_GUESTS,LD_CREW,nfMarketNextEncounter,nfMarketMeet,NF04D_MARKET_ORDER,firstStarAvailable,totalBusinessDay} from './engine.js?v=cb3-art37';
 // Narrative presentation is not an alternative transaction engine.
 // All eight scenes are grounded in the already available Living Days offer.
 const NF01_VOICES=Object.freeze({
@@ -120,8 +120,8 @@ export function nfWanweiPages(s){
  if(s.nfStory.completed.includes('hearth.wanwei.oldfriend'))pages.push({title:'评鉴师的旧识',source:'口述线索 · 未验证',text:'边境公会的评鉴师认识师傅，曾与他交流古食谱。他认可师傅的厨艺，但没有找到足以证实其历史想法的证据，也不知道师傅去了哪里。'});
  if(s.nfStory.completed.includes('hearth.wanwei.emblem'))pages.push({title:'页角的旧徽记',source:'实物抄录 · 含义待考',text:'旧食谱残页的纹样与评鉴师见过的公会旧印相似。师傅似乎在研究不同地方的食材与做法是否有关联。评鉴师认为值得比对档案，但目前尚无证据说明徽记的来历，也不能确定师傅的去向。'});
  if(s.nfStory.completed.includes('hearth.wanwei.archive'))pages.push({title:'公会旧档抄本',source:'档案目录 · 待实地核实',text:'评鉴师在旧档案中找到与残页相似的印记，以及镇外一处旧设施的记载。原文残缺，无法确定设施用途。通过三星万味会宴后，公会才会为正式调查提供支持。'});
- if(s.chapterOne?.stage==='complete')pages.push({title:'炊烟的另一端',source:'第 '+s.chapterOne.day+' 天 · 亲眼所见',text:'日月两灶合火，通道稳定了。我穿过石门，看见了云海上有人居住的岛。师傅是不是也走过这条路？等找到他，一定要问问。'});
- else if(s.nfStory.completed.includes('hearth.wanwei.investigation'))pages.push({title:'镇外旧址调查线索',source:'公会认可 · 尚未调查',text:'小馆已通过三星评鉴，公会认可主厨的经营能力，愿意协助调查镇外旧址。旧址用途和师傅是否曾到访仍待实地核实。在晨露森林选择回声炉庭，点亮日月两灶，追查守火陶兽。星章本身不是开启装置的钥匙。'});
+ if(s.chapterOne?.stage==='complete')pages.push({title:'炊烟的另一端',source:'第 '+s.chapterOne.day+' 天 · 亲眼所见',text:'我穿过石门，看见了云海上有人居住的岛。原来食谱上那些遥远的地方，真的可以走到。师傅是不是也走过这条路？'});
+ else if(s.nfStory.completed.includes('hearth.wanwei.investigation'))pages.push({title:'镇外旧址调查线索',source:'公会认可 · 尚未调查',text:'小馆已通过三星评鉴，公会认可主厨的经营能力，愿意协助调查镇外旧址。旧址用途和师傅是否曾到访仍待实地核实。从晨露森林的古渡出发，比对外门和食谱上的徽记。里面的路得自己探。'});
  return pages;
 }
 const nfAppraiserLine=text=>({speaker:'评鉴师',sprite:'appraiser',actorId:'hearth_appraiser',text});
@@ -184,18 +184,18 @@ const NF03_EVENTS=Object.freeze([
  nfKett('好！先把小馆经营好，再去弄清楚旧址的秘密。我把抄本收进手记。')
  ]},
  {id:'hearth.wanwei.investigation',priority:64,eligible:s=>nfWanweiEnabled(s)&&s.phase==='forecast'&&(s.chapterProgress?.stars||0)>=3&&s.nfStory.completed.includes('hearth.wanwei.archive'),instance:()=> 'hearth.wanwei.investigation',lines:()=>[
- nfAppraiserLine('小馆已经拿到了三星。公会认可你的经营成果，也愿意支持你调查那处旧址。'),
- nfKett('总算能循着师傅的线索继续找了！那里会不会有他留下的东西？'),
- nfAppraiserLine('还不能确定。公会的人已经在晨露森林找到了回声炉庭。那里的陶兽还在守火，你要当心。星章是信誉，不是打开什么机关的钥匙。'),
- nfKett('明白。小馆是我回来的地方，下一步就是弄清镇外旧址究竟是什么。')
+ nfAppraiserLine('我第一次来，是想尝尝老朋友的手艺传得怎么样了。现在嘛……下次来，得先订个位子了。'),
+ nfKett('靠窗那桌给您留着！对了，师傅食谱上的图案，您查到了吗？'),
+ nfAppraiserLine('找到了。公会清开了晨露森林的古渡。尽头有道封了好几代的石门，上头就是这个印记。我们只走到了门外。'),
+ nfKett('师傅的笔记就停在这一页。让我去看看吧。')
  ]},
  nfLesson('departure',s=>s.phase==='field'&&!s.field,s=>s.chapterOne?.stage==='survey'?[
-  '回声炉庭就在晨露森林。我把它标在地图上了。先挑一件顺手的厨具，再按正式出发。想先练练手也可以选采集路线。']:[
+  '我在晨露森林标出了古渡。带上行粮，选件趁手的厨具。准备好了就出发。']:[
   '今天先去晨露森林。采集路线比较安稳，狩猎路线则有机会找到更多肉类。先从这两条里选一条吧！',
   '还得挑一件顺手的厨具当武器。选好路线和装备，再按正式出发。']),
  nfLesson('field',s=>s.phase==='field'&&!!s.field?.action&&!s.field.settled&&s.field.segmentIndex===1,s=>s.field.ruin?[
-  '日月两灶……和师傅食谱上的一样！靠近就能点亮。日灶能震晕守卫，月灶能给我回一颗心。',
-  '拖动摇杆就能走路，靠近怪物会自动攻击。右下角的厨具招式也能帮忙。点亮两口灶后，往上方的石门走。']:[
+  '草里埋着两条铜轨，一直伸到河对岸。去西岸看看，那里还亮着灯。',
+  '拖动摇杆就能走路，靠近怪物会自动攻击。右下角的厨具招式也能帮忙。过桥后，往上方的石门走。']:[
   s.field.hearthStep?.cadence?'师傅说过，在野外得看脚下！避开扑啄和孢雾，趁它们冒金星时再出手。':'呼……好久没来林子里了！师傅不只教我做菜，还教过我怎么带着厨具在野外保护自己。',
   '拖动摇杆就能走路，靠近食材停留一小会，等它装进背包。遇到怪物会自动攻击。右下角的厨具技能快亮时，提前按一下就能接着出招！',
   s.field.hearthStep?.borrowRush?'牛角一低就往旁边闪，让它撞上倒木或孢怪。冒金星时追上去，第一下打得重！跟红针找目标，想回店随时都能走。':s.field.hearthStep?'跟着红针，借倒木挡飞弹。擦身躲过一击，厨具就能快一秒回气！':'拿到想要的食材就能回店，也可以继续深入。可别把背包塞满才想起回家！']),

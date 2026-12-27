@@ -1,8 +1,8 @@
-// ART36. The masonry, mechanisms and landmarks use the same grid as motion.
+// ART37. The masonry, mechanisms and landmarks use the same grid as motion.
 // Dynamic fixtures keep their pivots. Only structural changes replace the room.
 import {carving,workshopRandom} from './three_artisan.js?v=hl8';
 import {makeOrganicCanopy,makeArtRock,makeArtShrub} from './three_y5d_landscape.js?v=hl8';
-import {paintMaze2D} from './field_maze.js?v=art36';
+import {paintMaze2D} from './field_maze.js?v=cb3-art37';
 
 const tau=Math.PI*2,sides=[-1,1];
 const brass='#d89640',gold='#ffe683',dark='#362836',ash='#505155',wood='#79442a',red='#ba4727',teal='#26736b',mint='#82f8e5';
@@ -159,7 +159,8 @@ function masonry(T,root,f,b,stone,random){
   if(towers){
    stone(x,high-.056,z,1.012,.108,1.013,p[3]);
    lamp(b,x,high+.2,z,.241,frost?mint:gold);
-  }else if(!edge&&r>.71){
+  }else if(!edge&&r>.71&&!(id==='gallery'&&i>=11&&i<=15&&j>=8||id==='vault'||
+     id==='mill'&&(j===7||j===18||i===16)||id==='heart'&&j>=10&&j<=12)){
    if(burn||id==='mill'||id==='vault'){
     if(r>.85)pot(b,x,high+.224,z,.35,red);
     else{
@@ -184,7 +185,7 @@ function masonry(T,root,f,b,stone,random){
 function river(T,root,f,b,stone,random){
  const d=carving(T);
  let count=0;
- for(const o of f.ruin.terrain)if(o.kind==='water'){
+ for(const o of f.ruin.terrain)if(o.kind==='water'&&!f.ruin.props.some(p=>p.kind==='bridge'&&p.x===o.x+.5&&p.y===o.y+.5)){
   const x=o.x+.302+random()*.215,y=o.y+.146+random()*.671;
   for(let j=0;j<2;j++){
    const offset=j*.163;
@@ -214,6 +215,7 @@ function fires(T,root,f,b,stone,random){
     thermal.taper([u,.038,v],[u+s*.316,s,v+.029],.056,0,'#ff973d',5);
     if(random()>.46)thermal.taper([u-.21,.043,v-.177],[u-.207,s*.698,v-.116],.041,0,'#ffbf47',5);
    }
+   if(f.ruin.props.some(o=>o.kind==='bridge'&&o.x===x&&o.y===z))continue;
    for(const s of sides)if(!f.ruin.terrain.some(v=>v.kind==='lava'&&v.x===i&&v.y===j+s)){
     stone(x,.075,z+.418*s,.915,.172,.172,'#662f26');
     stone(x,.167,z+.414*s,.816,.052,.115,'#f88c32');
@@ -241,10 +243,10 @@ function bridges(T,root,f,stone){
  const isCanal=['pond','cistern','garden','hub','gallery'].includes(f.ruin.mazeId);
  for(const o of f.ruin.props)if(o.kind==='bridge'){
   const {x,y}=o;
-  for(let j=-1;j<=1;j++)stone(x,.087,y+j*.33,.991,.146,.324,isCanal?j?'#9ac1ae':'#629a93':j?'#d7994f':'#c07a37');
+  for(let j=-1;j<=1;j++)stone(x,.012,y+j*.33,.991,.042,.324,isCanal?j?'#9ac1ae':'#629a93':j?'#d7994f':'#c07a37');
   for(const s of sides)if(!f.ruin.props.some(v=>v.kind==='bridge'&&v.x===x+s&&v.y===y)){
-   stone(x+s*.394,.174,y,.144,.179,1,'#734525');
-   stone(x+s*.394,.263,y,.114,.057,.197,brass);
+   stone(x+s*.428,.025,y,.116,.068,1,'#734525');
+   stone(x+s*.428,.057,y,.093,.029,.197,brass);
   }
  }
 }
@@ -254,9 +256,9 @@ function bridges(T,root,f,stone){
 // A dropped grate and a large brass padlock identify a closed route.
 function arch(T,root,d,b,stone){
  const [dx,dy]=dirs[d.dir],theme=palettes[d.to]||palettes.heart;
- const x=d.x+dx*.404,z=d.y+(dy<0?-.54:dy>0?.236:-.064),sign=theme[3];
+ const x=d.x+dx,z=d.y+dy,sign=theme[3];
  const g=frame(T,root,'way-'+d.to,x,0,z),m=carving(T),door=carving(T),stream=carving(T);
- g.rotation.y=-dx*.574;
+ g.rotation.y=-dx*1.31;
  for(const s of sides){
   m.turn(s*.821,0,0,[[0,.237,theme[0]],[.229,.218,theme[1]],[.28,.242,theme[2]],[.352,.172,brass],
    [1.427,.135,wood],[1.481,.17,brass],[1.57,.177,theme[1]],[1.621,0,theme[2]]],8);
@@ -282,8 +284,8 @@ function arch(T,root,d,b,stone){
  beam(door,[0,.841,.336],[0,.685,.341],.042,dark);
  const gate=close(door,g,'portcullis',false,true),lit=close(stream,g,'lit-lamps',true);
  close(m,g,'coloured-arch',false,true);
- stone(x,.034,z,1.785,.072,.872,theme[0],-dx*.574);
- stone(x,.061,z,1.573,.067,.791,theme[2],-dx*.574);
+ stone(x,.034,z,1.785,.072,.872,theme[0],-dx*1.31);
+ stone(x,.061,z,1.573,.067,.791,theme[2],-dx*1.31);
  const arrows=carving(T);
  for(let j=0;j<2;j++){
   const xx=d.x-(.788+j*.38)*dx,zz=d.y-(.788+j*.38)*dy;
@@ -295,8 +297,9 @@ function arch(T,root,d,b,stone){
   gate.visible=!open;go.visible=lit.visible=!!open;
   go.position.y=.014*Math.cos(t*4.12);
   // Fold down the lintel when the player walks behind it.
-  const hide=state.pos&&Math.abs(state.pos.x-x)<.988&&state.pos.y-z<.13&&state.pos.y-z>-1.262;
-  g.scale.y=hide?.288:1;
+  const dz=z-state.pos?.y;
+  const edge=state.pos?Math.max(Math.abs(state.pos.x-x)-1.31,-dz-.121,dz-1.827):1;
+  g.scale.y=.32+.68*Math.min(1,Math.max(0,edge/.498));
  };
 }
 function icon(b,type,x,y,z,r,chroma){
@@ -314,15 +317,14 @@ function icon(b,type,x,y,z,r,chroma){
   beam(b,p(-.678,-.791),p(.412,.63),.134*r,wood);
   beam(b,p(-.212,.933),p(.873,.089),.352*r,ash,7);
   for(const s of sides)b.ellipse(x+r*(s<0?-.177:.827),y+(s<0?.511:.076)*r,z-(s<0?.678:.067)*r,.183*r,.206*r,.291*r,brass,7);
- }else if(type==='ladle'){
-  beam(b,p(-.432,-.451),p(.634,.866),.102*r,wood);
-  b.turn(...p(-.379,-.479),[[0,.21*r,teal],[.226*r,.527*r,teal],[.254*r,.53*r,brass],[.259*r,0,mint]],9);
- }else if(type==='note'){
-  b.turn(x,y,z,[[0,.935*r,wood],[.036,.904*r,brass],[.057,.746*r,gold],[.063,0,red]],12);
-  for(let j=0;j<6;j++){
-   const a=tau*j/6;
-   beam(b,[x,y+.068,z],[x+.618*r*Math.cos(a),y+.071,z+.618*r*Math.sin(a)],.091*r,gold,5);
+ }else if(type==='ladle'||type==='note'){
+  wire(b,a=>p(.77*Math.cos(a*tau),.77*Math.sin(a*tau)),.128*r,brass,16);
+  for(let i=0;i<8;i++){
+   const a=i*tau/8;
+   const edge=type==='note'?1.032:.76;
+   beam(b,p(.15*Math.cos(a),.15*Math.sin(a)),p(edge*Math.cos(a),edge*Math.sin(a)),r*(type==='note'?.13:.086),i%2?brass:gold);
   }
+  b.ellipse(x,y+.07,z+.07,.329*r,.31*r,.31*r,type==='note'?gold:mint);
  }
 }
 
@@ -331,9 +333,10 @@ function icon(b,type,x,y,z,r,chroma){
 // turntables. A continuous ribbon of lit aqua indicates the real wet path.
 function elbow(T,root,o,b){
  const {x,y,links}=o,hub=frame(T,root,'socket-'+o.id,x,.061,y);
+ hub.scale.y=.15;hub.position.y=.008;
  const copper=carving(T),liquid=carving(T),wheel=carving(T);
- if(o.active)b.turn(x,0,y,[[.012,.456,ash],[.042,.448,wood],[.078,.406,'#983423'],[.078,0,'#872c1f']],12);
- else b.turn(x,0,y,[[.008,.309,nightStone],[.064,.313,teal],[.082,0,teal]],10);
+ if(o.active)b.turn(x,0,y,[[.002,.456,ash],[.008,.448,wood],[.012,.406,'#983423'],[.012,0,'#872c1f']],12);
+ else b.turn(x,0,y,[[.002,.309,nightStone],[.008,.313,teal],[.011,0,teal]],10);
  hoop(wheel,0,.066,0,.435,.044,brass,16);
  for(let k=0;k<4;k++)gem(wheel,.419*Math.sin(k*tau/4),.061,.419*Math.cos(k*tau/4),.042,gold);
  for(const s of sides)for(const k of sides){
@@ -389,17 +392,22 @@ function wagon(T,root,o){
   if(k%3===1)gem(b,x,.802+k*.018,z,.048,'#ff6526');
  }
  close(b,u,'wagon-iron',false,true);
- return (t,a,reduced,dt)=>{
+ return (t,a,reduced,dt,field)=>{
   if(!a)return;
   const dx=a.x-u.position.x,dz=a.y-u.position.z,d=Math.hypot(dx,dz);
-  const k=reduced||d<.014?1:Math.min(1,dt*15/d);
+  // The return lever can bring the wagon back from around a corner. Never
+  // interpolate that diagonal through masonry or a fight in the loading lane.
+  const crosses=p=>p&&p.x>=Math.min(a.x,u.position.x)-.776&&p.x<=Math.max(a.x,u.position.x)+.776&&
+   p.y>=Math.min(a.y,u.position.z)-.776&&p.y<=Math.max(a.y,u.position.z)+.776;
+  const snap=d>.014&&(Math.abs(dx*dz)>.01||crosses(field.pos)||crosses(field.companion)||field.enemies.some(p=>p.hp>0&&crosses(p)));
+  const k=reduced||snap||d<.014?1:Math.min(1,dt*15/d);
   u.position.x+=dx*k;u.position.z+=dz*k;
   u.position.y=k===1?0:Math.abs(Math.sin(t*24))*.065;
   u.rotation.z=k===1?0:.054*Math.sin(t*25);
  };
 }
 function fixture(T,root,o,b,stone){
- const {x,y,kind,id}=o;
+ const {x,y}=o.body||o,{kind,id}=o;
  if(kind==='pipe')return elbow(T,root,o,b);
  if(kind==='cart')return wagon(T,root,o);
  const cold=['well','moon','valve','ladle'].includes(kind);
@@ -418,6 +426,15 @@ function fixture(T,root,o,b,stone){
   for(let j=0;j<3;j++)gem(q,-.125+.125*j,.39+.042*Math.sin(3*j),.121,.043,mint);
   gem(q,0,1.247,-.244,.105,mint);
   leafspray(b,x-.314,.041,y+.21,.405,1,'#80c342','#fff8bf');
+ }else if(kind==='moon'&&root.name==='maze-cistern'){
+  b.turn(x,0,y,[[0,.478,teal],[.018,.495,brass],[.024,.434,teal],[.027,0,nightStone]],12);
+  icon(q,'moon',0,.18,0,.36,edge);
+  q.taper([0,.091,0],[0,.23,0],.02,.033,edge,6);
+  hoop(q,0,.071,0,.59,.035,mint,20);
+  q.turn(0,.12,0,[[0,.43,teal],[.05,0,teal]],12);
+  q.ellipse(.201,.24,.061,.075,.077,.06,gold);
+  hoop(flame,0,.098,0,.531,.037,mint,18);
+  u.scale.y=.092;
  }else if(kind==='sun'||kind==='moon'){
   b.turn(x,0,y,[[0,.399,ash],[.149,.419,wood],[.227,.347,brass],[.366,.292,base],
    [.491,.393,base],[.537,.411,brass],[.579,.369,gold],[.576,0,nightStone]],12);
@@ -438,10 +455,11 @@ function fixture(T,root,o,b,stone){
   hoop(q,0,.055,0,.551,.032,edge,18);
  }else if(kind==='plate'){
   for(const s of sides){
-   stone(x+.418*s,.066,y,.116,.101,.96,brass);
-   stone(x,.066,y+.421*s,.96,.104,.104,brass);
+   stone(x+.418*s,.018,y,.116,.021,.96,brass);
+   stone(x,.018,y+.421*s,.96,.021,.104,brass);
   }
-  stone(x,.06,y,.796,.068,.792,'#9e4f23');
+  stone(x,.012,y,.796,.023,.792,'#9e4f23');
+  u.scale.y=.266;
   for(const j of sides){
    beam(q,[j*.18,.12,.175],[j*.256,.122,-.166],.036,gold);
    q.ellipse(.158*j,.121,.237,.052,.038,.045,gold);
@@ -456,14 +474,15 @@ function fixture(T,root,o,b,stone){
   wire(b,t=>[x+.456*Math.cos(5.17*t),.036,y+.454*Math.sin(5.17*t)],.034,gold);
   b.taper([x+.047,.036,y-.474],[x+.361,.036,y-.394],.141,.003,gold,6);
  }else if(kind==='bell'){
-  q.turn(0,.337,0,[[0,.461,brass],[.131,.486,gold],[.251,.383,'#dc8026'],[.701,.32,brass],[.816,.164,gold],[.871,0,brass]],16);
-  q.ellipse(0,.292,0,.135,.145,.147,gold,10);
+  // Central wheel releases the two pressure banks together.
+  b.turn(x,0,y,[[0,.436,dark],[.162,.44,brass],[.272,.336,teal],[.7,.329,teal],[.75,.36,gold],[.8,0,wood]],8);
   for(const s of sides){
-   stone(x+s*.676,.661,y,.16,1.342,.197,wood);
-   stone(x+s*.672,1.174,y,.211,.112,.219,brass);
+   b.ellipse(x+.21*s,.979,y-.105,.188,.172,.108,brass);
+   b.ellipse(x+.21*s,1.00,y-.064,.135,.132,.113,s>0?teal:red);
   }
-  stone(x,1.368,y,1.861,.137,.221,wood);
-  beam(b,[x,1.186,y],[x,1.397,y],.056,brass);
+  beam(b,[x,.641,y],[x,.656,y+.263],.126,dark);
+  gear(q,0,0,0,.35,brass,red);
+  gem(q,0,.308,.049,.063,gold);
  }else if(kind==='valve'){
   stone(x,.174,y,.706,.302,.366,wood);
   b.taper([x,.117,y-.11],[x,.757,y-.11],.189,.114,teal,7);
@@ -479,7 +498,9 @@ function fixture(T,root,o,b,stone){
    piece.visible=!a.lit;heat.visible=!!a.lit;heat.scale.y=.989+.071*Math.sin(6*t);
    heat.rotation.y=t*.863;
   }else if(kind==='plate')piece.visible=!a.lit;
-  else if(kind==='bell')piece.rotation.z=a.lit?.121*Math.sin(3*t):0;
+  else if(kind==='bell'){
+   piece.position.set(0,.65,.305);piece.rotation.z=a.lit?-t*1.16:0;
+  }
   else if(kind==='switch'||kind==='reset'){piece.position.y=.323;piece.rotation.x=a.lit?-.69:.621}
   else if(kind==='valve'){piece.position.y=.736;piece.rotation.z=a.lit||a.active&&id==='source'?-t*.879:0}
   else if(kind==='well'||reward||kind==='seal'){
@@ -492,7 +513,305 @@ function fixture(T,root,o,b,stone){
 // Chamber-specific skyline and identifying monuments occupy real walls or pools.
 // Monuments are built over actual blocked footprints. Their moving pieces
 // have separate pivots so they can be paused without freezing play.
+
+// A pair of bronze wings appears on the old dispatch clocks, arch keystones
+// and the maintenance lifts. The signal arms move only when supply returns.
+function stationClock(b,x,h,z,s=1){
+ const ivory='#ffe1a0',jade='#225851';
+ for(const side of sides){
+  for(let j=0;j<3;j++){
+   const pad=(1.33-.155*j)*s;
+   const line=(a)=>[x+side*a*s,h+(.26*a-.089-.206*j)*s,z];
+   b.taper(line(.45),line(pad/s),.103*s,.076*s,brass,7);
+   b.taper(line(pad/s),line(pad/s+.121),.076*s,0,ivory,6);
+  }
+ }
+ b.ellipse(x,h,z,.697*s,.697*s,.138*s,brass,20);
+ b.ellipse(x,h,z+.055*s,.619*s,.619*s,.126*s,jade,20);
+ b.ellipse(x,h,z+.132*s,.516*s,.516*s,.085*s,ivory,20);
+ for(let j=0;j<12;j++){
+  const v=j*tau/12;
+  b.ellipse(x+.422*s*Math.sin(v),h+.422*s*Math.cos(v),z+.203*s,.031*s,.031*s,.025*s,wood,5);
+ }
+ beam(b,[x,h,z+.216*s],[x+s*.233,h+.249*s,z+.215*s],.031*s,dark);
+ beam(b,[x,h,z+.216*s],[x-s*.188,h+.087*s,z+.215*s],.046*s,dark);
+ b.ellipse(x,h,z+.256*s,.072*s,.072*s,.051*s,red,7);
+}
+
+// Fade only the overhead parts in the narrow strip where a traveller would
+// disappear under the clock. The columns remain solid, even in cutaway.
+function cutaway(g,pos,x,z,width,depth){
+ if(!pos)return;
+ const dz=z-pos.y,edge=Math.max(Math.abs(pos.x-x)-width,-dz-.175,dz-depth);
+ const opacity=Math.max(0,Math.min(1,edge/.442));
+ if(g.userData.occlusion===opacity)return;
+ g.userData.occlusion=opacity;
+ g.visible=opacity>0;
+ if(g.visible)g.traverse(o=>{
+  if(!o.isMesh)return;
+  o.material.transparent=opacity<1;
+  o.material.opacity=opacity;
+ });
+}
+
+// Broken stone portal over the original road. Only the two load-bearing
+// piers touch the floor and both have matching blocked tiles.
+function fordArch(T,root,b,stone){
+ const g=frame(T,root,'viaduct',10.5,0,18.5),a=carving(T);
+ const crown=batch(T,g,'voussoirs',blockGeometry(T));
+ const sand='#cdad77',honey='#efc482',moss='#748a39';
+ for(const s of sides){
+  const x=3*s;
+  for(let j=0;j<4;j++){
+   const q=.98-j*.033;
+   if(j===0)stone(10.5+x,.976,18.5,q,.41,.937,'#ae915c');
+   else crown(x,.976+.428*j,0,q,.41,.937,j===1?sand:j===2?'#bba064':'#ae915c');
+  }
+  crown(x,1.08,0,.998,.132,.99,teal);
+  crown(x,1.993,0,1.009,.092,1.033,brass);
+  crown(x,2.44,0,1.104,.297,1.159,honey);
+  const archPoint=t=>[s*2.91*Math.cos(1.571*t),2.33+1.558*Math.sin(1.571*t),0];
+  for(let i=0;i<10;i++){
+   const [u,h]=archPoint(i*.1),[v,k]=archPoint(i*.1+.102);
+   crown((u+v)/2,(k+h)/2,0,Math.hypot(v-u,k-h),.684,.864,i%3===0?sand:honey,0,0,Math.atan2(k-h,v-u));
+   beam(a,[u,h-.224,.454],[v,k-.224,.454],.057,i%3?teal:brass);
+   beam(a,[u,h+.19,.45],[v,k+.19,.45],.079,moss);
+   if(i===4||i===8||i===1){
+    const drop=(i===4?.58:.38);
+    wire(a,t=>[u+.06*Math.sin(t*5),h+.25-t*drop,.455+.083*Math.cos(t*4)],.034,'#39713c',6);
+    for(let j=0;j<5;j++)a.blade(u,h+.32-j*drop/4,.561,j%2?.113:3.042,.237,-.171,.092,'#346538',moss);
+   }
+   for(let j=0;j<2;j++)leafspray(a,u+.076*j,h+.291,.32-j*.62,.646,i*.587,i%2?'#a6c958':'#91af33',i%3===j?'#ffdf7f':null);
+  }
+  lamp(a,s*2.493,1.836,.035,.346);
+  beam(a,[s*2.493,2.324,.035],[s*2.493,2.86,.035],.036,brass);
+  wire(a,v=>[x+.347*Math.cos(3.6*v),1+v*1.679,.453+.043*Math.sin(4*v)],.057,'#596423');
+  for(let j=0;j<6;j++)a.blade(x+.347*Math.cos(j*.619),1+j*.28,.487,j%2?.111:2.987,.361,-.184,.157,'#4a7737','#9eb840');
+ }
+ stationClock(a,0,3.878,.496,.909);
+ close(a,g,'old-departure-clock',false,true);crown.finish();
+ // Cut away the span as the chef steps underneath. Feet and piers are fixed.
+ return (t,f)=>cutaway(g,f.pos,10.5,18.5,3.61,2.91);
+}
+function movingCoach(T,root,baseY,xLo,xHi,startY,z,direction=1){
+ const cab=frame(T,root,'funicular-coach',xLo,baseY,z),a=carving(T);
+ const blocks=batch(T,cab,'coach-window-frame',blockGeometry(T));
+ blocks(0,.291,0,1.474,.522,.846,teal);
+ blocks(0,.506,0,1.493,.089,.876,brass);
+ blocks(0,.727,0,1.361,.42,.76,'#442e29');
+ blocks(0,.129,0,1.521,.147,.902,wood);
+ for(const s of sides){
+  blocks(.748*s,.594,0,.119,.154,.948,brass);
+  blocks(0,1.023,.259*s,1.692,.14,.626,'#c34623',0,s*.326);
+  for(const dx of [-.446,0,.446]){
+   blocks(dx,.733,.382*s,.368,.314,.036,'#ffc857');
+   blocks(dx,.794,.408*s,.331,.132,.032,'#fff5ac');
+  }
+  for(const dx of [-.494,.494]){
+   a.ellipse(dx,.071,.365*s,.172,.165,.083,dark,9);
+   a.ellipse(dx,.071,.431*s,.09,.089,.056,brass,8);
+  }
+  a.ellipse(.73*s,.354,0,.058,.143,.142,gold,10);
+ }
+ for(let i=-3;i<=3;i++)for(const s of sides){
+  blocks(i*.231,1.074,.259*s,.029,.067,.624,'#84332b',0,s*.326);
+ }
+ blocks(0,1.154,0,1.676,.101,.109,brass);
+ a.turn(-.461,1.109,0,[[0,.15,dark],[.089,.145,teal],[.133,.086,brass],[.19,.116,dark],[.231,.126,brass],[.26,0,wood]],8);
+ stationClock(a,0,.314,.437,.211);
+ blocks.finish();
+ close(a,cab,'coach-lamps',false,true);
+ return (t,f)=>{
+  const moving=f.maze.flags.sun||f.maze.flags.coal;
+  const pos=moving?.5+.486*Math.sin(t*.84*direction):startY;
+  cab.position.x=xLo+(xHi-xLo)*pos;
+  cab.position.y=baseY+(moving?.012*Math.sin(t*8):0);
+  cab.rotation.z=moving?.014*Math.cos(t*4):0;
+ };
+}
+function oldLine(T,root,b,stone,xLo,xHi,z,height){
+ for(const s of sides){
+  beam(b,[xLo,height,z+s*.341],[xHi,height,z+s*.341],.056,brass,7);
+  stone((xLo+xHi)*.5,height-.156,z+s*.334,xHi-xLo,.129,.161,teal);
+ }
+ for(let u=xLo+.1;u<xHi;u+=.494){
+  stone(u,height-.131,z,.16,.157,.933,wood);
+  if((u-xLo)%.988<.48&&height>1)beam(b,[u,.1,z],[u,height-.139,z],.083,teal);
+ }
+}
+
+
+// The far bank rises above the service tunnels. Recessed railway arches
+// continue outside the board, where the old single-colour lip was visible.
+function viaductWall(T,root,b,stone,f){
+ const id=f.ruin.mazeId,p=palettes[id],top=-.91;
+ const vine=['garden','pond','hub','entry'].includes(id);
+ const width=f.worldW,x0=width/2;
+ const platform=f.ruin.doors.some(d=>d.dir==='n');
+ for(let j=-5;j<=5;j++){
+  if(!j&&platform)continue;
+  const x=x0+j*2.644;
+  stone(x,.832,top,2.641,2.011,.871,p[0]);
+  stone(x,1.753,top,2.706,.133,1.026,p[2]);
+  stone(x,.756,top+.43,1.991,1.322,.139,dark);
+  const tone=vine?'#194c3e':id==='cistern'?'#1f315c':'#442633';
+  b.ellipse(x,1.137,top+.486,.997,.522,.176,tone,10);
+  for(const s of sides){
+   const u=x+1.146*s;
+   b.turn(u,0,top+.494,[[0,.206,dark],[.72,.226,p[1]],[.797,.238,brass],[.883,.208,p[2]],[1.674,.196,p[1]],[1.746,.211,p[2]],[1.781,0,p[0]]],7);
+   for(let i=0;i<4;i++){
+    const v=i*1.571/4,a=t=>[x+s*1.024*Math.cos(t),1.024+.599*Math.sin(t),top+.594];
+    b.taper(a(v),a(v+.398),.097,.091,i%2?p[2]:p[1],6);
+   }
+   if(vine){
+    leafspray(b,u,1.831,top+.418,.689,j*.618,'#a5bf51',s===1?'#ec8257':null);
+    wire(b,t=>[u+.102*Math.sin(5*t),1.84-.992*t,top+.844],.035,'#43803b',5);
+   }else if(j%2)lamp(b,u,1.836,top+.281,.272,gold);
+  }
+  for(let k=-2;k<=2;k++)stone(x+k*.364,.736,top+.638,.052,1.453,.055,j%2?teal:wood);
+  if(j%2===0)stationClock(b,x,1.681,top+.812,.363);
+ }
+}
+
+// Condensers in the cold circuit, matching piston-cylinders in the hot line.
+// Cylinders share a manifold but switch independently with each tool.
+function enginePair(T,root,f,b,stone,ticks,x,z,wide,side){
+ const warm=side==='sun',glass=warm?'#ce4d24':'#1a938c',shine=warm?'#ff9f34':'#60fff2';
+ const joint=carving(T),shell=carving(T);
+ for(const s of sides){
+  const u=wide*s+x;
+  b.turn(u,0,z,[[0,.512,dark],[.264,.539,wood],[.339,.568,brass],[.436,.484,teal],
+   [.614,.537,brass],[.713,.452,dark],[1.57,.422,glass],[1.649,.545,brass],[1.89,.44,teal],
+   [1.907,.455,brass],[2.112,.182,wood],[2.222,.204,brass],[2.225,0,dark]],12);
+  for(let i=0;i<5;i++){
+   const v=tau*i/5;
+   beam(b,[u+.463*Math.cos(v),.606,z+.463*Math.sin(v)],[u+.463*Math.cos(v),1.643,z+.463*Math.sin(v)],.045,wood);
+  }
+  for(let j=0;j<3;j++)hoop(shell,u,1.018+.211*j,z,.449,.052,shine,12);
+  beam(b,[u,1.476,z],[x+s*.761,1.476,z],.117,glass,8);
+  beam(b,[u,.597,z],[x+s*.671,.597,z],.097,brass,8);
+  wire(b,t=>[u-.229*s*t,2.131+.33*Math.sin(t*3.14),z-.033*t],.069,brass,8);
+  b.ellipse(u,.454,z+.543,.124,.124,.073,dark);
+  gem(shell,u,.454,z+.631,.081,shine);
+ }
+ const stroke=close(shell,root,'pressure-lamps-'+side,true);
+ stone(x,.362,z,1.41,.613,.923,teal);
+ stone(x,.111,z,1.8,.184,1.001,wood);
+ stone(x,.605,z,1.611,.12,.998,brass);
+ const gearBox=frame(T,root,'steam-drive-'+side,x,1.117,z+.291);
+ gear(joint,0,0,0,.769,warm?brass:'#7fc5b6',glass);
+ const rotor=close(joint,gearBox,'copper-reduction-wheel',false,true);
+ b.ellipse(x,1.133,z,.524,.524,.183,glass);
+ stationClock(b,x,.429,z+.472,.362);
+ ticks.push((t,state)=>{
+  const on=!!state.maze.flags[side];
+  rotor.rotation.z=on?(warm?1:-1)*t*.886:.114;
+  stroke.material.color.setScalar(on?.832+.151*Math.sin(t*5):.217);
+  stroke.material.emissiveIntensity=on?.18:.021;
+ });
+}
+function travellerTrunk(b,stone,x,z,h,shade,size=1){
+ const block=(u,v,q,w,y,d,c)=>stone(x+size*u,h+size*v,z+size*q,size*w,size*y,size*d,c);
+ block(0,.226,0,1.116,.452,.661,shade);
+ block(0,.463,0,1.116,.09,.657,wood);
+ block(0,.532,0,1.127,.104,.676,shade);
+ for(const side of sides){
+  block(side*.342,.311,0,.087,.611,.723,'#79412e');
+  block(side*.342,.446,.362,.136,.113,.042,brass);
+ }
+ wire(b,t=>[x-.181*size*Math.cos(t*3.142),h+size*(.578+.128*Math.sin(t*3.142)),z],size*.035,brass,8);
+ block(0,.448,.345,.164,.136,.063,brass);
+}
+
+
+// The interlock has a pair of hydraulic pressure gauges, each fed by its
+// own intake. Lamps on the arch follow the actual locks, never the clock.
+function interlock(T,root,b,ticks,mode,x,y,z){
+ const gate=mode==='gate',wide=gate?.687:3.714;
+ for(const s of sides){
+  const u=x+s*wide,shade=s<0?'#b7362a':'#177582';
+  const key=gate?(s<0?'thaw':'cool'):'rang';
+  const tint=s>0?mint:'#ffae57';
+  const pivot=frame(T,root,'interlock-'+s,u,y+1.136,z);
+  b.turn(u,y,z,[[0,.544,dark],[.224,.518,wood],[.31,.555,brass],[.396,.482,shade],[.65,.472,shade],[.71,.496,brass],[.753,.443,teal],[1.252,.399,dark],[1.353,0,brass]],12);
+  b.ellipse(u,y+1.131,z,.643,.644,.354,shade,13);
+  b.ellipse(u,y+1.131,z+.055,.628,.626,.402,brass,14);
+  b.ellipse(u,y+1.131,z+.127,.538,.548,.403,teal,14);
+  b.ellipse(u,y+1.131,z+.154,.489,.485,.413,'#fff4bb',14);
+  for(let k=0;k<9;k++){
+   const a=k*2.96/8+.081;
+   const point=r=>[u+Math.cos(a)*r,y+1.131+Math.sin(a)*r,z+.531-.082*r];
+   beam(b,point(.336),point(.457),.032,k<3?'#2d9263':'#814128',5);
+  }
+  const needle=carving(T);
+  needle.taper([0,0,.601],[0,.417,.529],.077,.018,red,5);
+  needle.ellipse(0,0,.595,.091,.091,.037,dark,9);
+  const meter=close(needle,pivot,'dial-hand',false,true);
+  const bulbs=carving(T);bulbs.ellipse(0,-.724,.431,.127,.121,.121,tint,9);
+  const alive=close(bulbs,pivot,'route-light',true);
+  for(const sign of sides){
+   const dx=sign*.286;
+   b.turn(u+dx,y+1.461,z-.022,[[0,.109,wood],[.345,.089,brass],[.386,.117,teal],[.431,.143,brass],[.453,0,dark]],8);
+  }
+  const tx=u+s*(gate?.666:1.089);
+  wire(b,t=>[u+(tx-u)*t,y+.425+.3*Math.sin(t*3.141),z-.231],.097,brass,8);
+  beam(b,[tx,y+.456,z-.231],[tx,y,z-.231],.124,teal);
+  if(!gate){
+   for(let j=0;j<3;j++)hoop(b,tx,y+.116+j*.132,z-.231,.147,.031,brass,9);
+   for(let j=0;j<2;j++){
+    const y0=y+.719+.49*j;
+    beam(b,[u+s*.207,y0,z],[u+s*.837,y0,z],.071,teal);
+    gem(b,u+s*.822,y0,z,.113,tint);
+   }
+  }
+  ticks.push((t,state)=>{
+   const live=!!state.maze.flags[key];
+   meter.rotation.z=live?-.92+.19*Math.sin(t*4*s):.98+.061*Math.sin(t*4*s);
+   alive.material.emissiveIntensity=live?.592+.187*Math.cos(t*5):.006;
+   alive.material.color.setScalar(live?1:.24);
+  });
+ }
+ if(gate){
+  wire(b,t=>[x-1.631+3.262*t,y+1.578+.654*Math.sin(t*3.142),z-.151],.102,brass,16);
+  stationClock(b,x,y+2.124,z+.172,.721);
+ }
+}
+
+// A freshwater plant has rooted in the abandoned observatory glass. Its
+// pollen lifts with restored water pressure. The entire case is over water.
+function conservatory(T,root,b,ticks,x,z,green){
+ const m=carving(T),c=carving(T),pollen=carving(T);
+ b.turn(x,0,z,[[0,.809,wood],[.149,.846,teal],[.211,.854,brass],[.38,.741,teal],[.396,0,'#377245']],12);
+ for(let i=0;i<6;i++){
+  const v=tau*i/6;
+  wire(b,t=>[x+.836*Math.cos(v)*Math.cos(1.564*t),.216+1.662*Math.sin(1.564*t),z+.836*Math.sin(v)*Math.cos(1.564*t)],.031,brass,8);
+  b.blade(x,.396,z,v,.708,.38,.252,'#427639','#8bc642');
+  for(let j=0;j<2;j++){
+   const a=v+.33*j,shade=green?(j?'#fcad8b':'#f06063'):(j?'#ecbbfe':'#9385ed');
+   m.blade(0,0,0,a,j?.349:.546,j?.469:.24,.226,shade,j?'#ffe4b3':'#ffc999');
+  }
+  gem(pollen,.481*Math.cos(v),i*.113,.481*Math.sin(v),.041,'#fffbd3');
+ }
+ b.taper([x,.394,z],[x,.933,z],.081,.064,'#5e9c4c',6);
+ m.ellipse(0,.276,0,.237,.219,.229,gold,9);
+ const flower=close(m,root,'water-lily',true),spark=close(pollen,root,'pollen',true);
+ flower.position.set(x,.882,z);
+ c.ellipse(x,.291,z,.843,1.633,.845,'#59dfca',14);
+ const glass=close(c,root,'weathered-glass');
+ glass.material.transparent=true;glass.material.opacity=.144;glass.material.depthWrite=false;
+ for(const h of [.278,.897])hoop(b,x,h,z,h>.5?.778:.844,.045,'#4c8171',16);
+ b.turn(x,1.849,z,[[0,.242,teal],[.083,.217,brass],[.126,.127,teal],[.254,.072,brass],[.324,0,teal]],9);
+ ticks.push((t,f)=>{
+  const awake=green?f.maze.rooms.garden?.solved:f.maze.flags.flow;
+  flower.rotation.y=awake?t*.473:0;
+  flower.material.emissiveIntensity=awake?.221:.042;
+  spark.visible=!!awake;spark.position.set(x,.766+.112*Math.sin(t*3.5),z);
+  spark.rotation.y=-t*1.36;
+ });
+}
+
 function landmark(T,root,f,b,stone){
+ viaductWall(T,root,b,stone,f);
  const id=f.ruin.mazeId,clockwork=[],banner=carving(T);
  const palette=palettes[id],rand=workshopRandom(7102);
  function wheel(x,h,z,r,paddle=false){
@@ -566,9 +885,10 @@ function landmark(T,root,f,b,stone){
  }
  if(id==='entry'){
   // Abandoned ferry winch, a mooring at the spawn, and waystones of the
-  // same copper casting carry the eye from the broken road to the sun stove.
-  wheel(9.654,.89,11.347,.893,true);
-  for(const z of [10.16,11.64])for(const x of [12.16,14.84]){
+  // same copper casting carry the eye from the broken road to the starter.
+  clockwork.push(fordArch(T,root,b,stone));
+  wheel(9.654,.89,11.229,.893,true);
+  for(const z of [10.16,11.64])for(const x of [11.78,15.22]){
    b.turn(x,0,z,[[0,.133,dark],[.472,.146,wood],[.549,.152,brass],[.592,0,wood]],7);
    for(let j=0;j<2;j++)hoop(b,x,.27+.073*j,z,.136,.026,'#bf9356',8);
   }
@@ -581,10 +901,10 @@ function landmark(T,root,f,b,stone){
    }
    if(i===2||i===3)lamp(b,x,.54,22.08,.257);
   }
-  flag(13.271,18.391,2.21,red);
+  flag(13.67,19.517,2.21,red);
   flag(7.62,13.85,1.82,'#35705d',true);
-  for(const [x,z] of [[14.317,18.713],[7.82,12.552],[5.891,5.74],[18.31,7.196],[3.68,16.38]])moonPalm(x,z,.461,'#ffbd3f');
-  for(const [x,z] of [[3.113,17.344],[13.198,19.894],[7.287,14.331],[7.665,12.048],[11.52,21.888],[9.249,21.864],[3.897,14.815],[4.271,8.859]]){
+  for(const [x,z] of [[14.317,18.713],[7.82,12.552],[6.421,5.74],[18.31,7.196],[3.68,16.38]])moonPalm(x,z,.461,'#ffbd3f');
+  for(const [x,z] of [[3.113,17.344],[13.198,19.894],[7.287,14.331],[7.665,12.048],[11.52,22.334],[9.249,22.356],[3.716,15.327],[4.271,8.859]]){
    mushroom(x,z,0,.407,red);
    mushroom(x+.184,z+.258,0,.236,'#bd6529');
    leafspray(b,x-.176,.018,z+.114,.446,1,'#99c648','#fffeac');
@@ -594,51 +914,54 @@ function landmark(T,root,f,b,stone){
   const seam=[[4.5,13.5],[4.5,12.415],[6.56,12.415],[6.56,11.878],[9.65,11.878],[9.65,11.41]];
   for(let j=1;j<seam.length;j++){
    const [x,y]=seam[j],[a,v]=seam[j-1];
-   beam(b,[a,.071,v],[x,.071,y],.069,'#a45c26',8);
-   b.ellipse(x,.074,y,.113,.11,.113,brass,8);
+   beam(b,[a,-.044,v],[x,-.044,y],.069,'#a45c26',8);
+   b.ellipse(x,.008,y,.113,.023,.113,brass,8);
   }
  }else if(id==='hub'){
-  // The old double kettle floats over the channel, never inside the path.
-  const x=11.5,z=14.19;
-  b.turn(x,0,z,[[0,.952,teal],[.171,1.012,wood],[.233,.964,brass],[.406,.784,teal],[.551,.805,brass],[.578,0,teal]],14);
-  b.turn(x,.524,z,[[0,.621,dark],[.178,.816,'#237360'],[.541,.923,teal],[.805,.751,teal],[.858,.857,brass],
-   [.941,.854,gold],[.962,.832,wood],[1.119,.516,teal],[1.184,0,brass]],16);
-  b.ellipse(x,1.786,z,.184,.165,.184,brass);
+  // A tram stands still on the overgrown line until the west feeder starts.
+  // Water below the viaduct prevents anyone walking through the undercarriage.
+  const x=11.5,z=14.16;
+  oldLine(T,root,b,stone,9.24,13.76,z,.469);
+  clockwork.push(movingCoach(T,root,.501,10.58,12.42,.53,z));
   for(const s of sides){
-   wire(b,t=>[x+s*(.764+.604*Math.sin(Math.PI*t)),1.103+.32*Math.cos(t*Math.PI),z],.103,brass,11);
-   const u=x+s*.46;
-   b.ellipse(u,1.116,z+.723,.109,.13,.087,dark);b.ellipse(u-.017,1.161,z+.808,.038,.046,.027,gold);
    const a=x+s*5.376;
    brazier(a,7.741,1.05,.516,s>0);
    flag(a,12.607,2.174,s<0?red:teal,s>0);
-   for(let j=0;j<4;j++)leafspray(b,x+s*(j<2?2.096:.703),.055,13.243+j*.362,.416,j,'#83b445','#fff3d1');
+   for(let j=0;j<4;j++)leafspray(b,x+s*(j<2?2.094:.713),.054,13.126+j*.497,.339,j,'#83b445','#fff3d1');
+   const u=x+s*1.958;
+   b.turn(u,0,13.322,[[0,.291,ash],[.341,.27,teal],[.499,.342,brass],[2.45,.168,teal],[2.54,.312,brass],[2.661,.282,dark],[2.741,0,brass]],10);
+   lamp(b,u,2.641,13.322,.31,s<0?gold:mint);
+   for(let j=0;j<4;j++)leafspray(b,u,.193+j*.532,13.394,.397,j*2,'#6c923c','#f9b369');
   }
-  const sunOrb=carving(T);
-  wire(sunOrb,t=>[1.697*Math.cos(t*tau),.403*Math.sin(t*tau),.85*Math.sin(t*tau)],.028,brass,32);
-  gem(sunOrb,-1.695,0,0,.203,gold);gem(sunOrb,1.695,0,0,.203,mint);
-  const crown=close(sunOrb,root,'solar-and-lunar-orbit',true);
-  crown.position.set(x,1.176,z);
-  clockwork.push(t=>crown.rotation.y=t*.23);
+  const sign=carving(T);
+  for(let j=0;j<3;j++)wire(sign,v=>[9.518+v*3.964,2.506+.626*Math.sin(v*Math.PI),13.268+j*.182],.118,j===0?wood:j===1?teal:brass,18);
+  stationClock(sign,x,2.814,13.676,.874);
+  const canopy=close(sign,root,'winged-railway-clock',false,true);
+  clockwork.push((t,state)=>cutaway(canopy,state.pos,11.5,13.49,2.16,2.617));
  }else if(id==='mill'){
+  oldLine(T,root,b,stone,1.018,9.932,6.025,.709);
+  clockwork.push(movingCoach(T,root,.745,1.87,9.06,.8,6.025));
   machine(7.494,7.427,.92);machine(10.577,18.379,.772);
-  machine(16.474,13.338,.812);
+  wheel(16.497,1.4,13.338,.391);
   flag(4.42,12.41,2.28,'#b52c25');
   for(const [x,z] of [[12.333,12.741],[4.348,10.55],[16.31,16.36],[8.018,18.425]]){
    const y=.872;pot(b,x,y,z,.418,'#602d22');
    for(let k=0;k<4;k++)b.ellipse(x+.172*Math.cos(k*2.42),y+.656,z+.175*Math.sin(k*2.42),.138,.127,.128,ash,5);
   }
  }else if(id==='forge'){
+  enginePair(T,root,f,b,stone,clockwork,12.5,5.97,1.338,'sun');
   for(const s of sides){
    const x=12.5+s*2.53;
-   brazier(x,5.86,.11,.742);
+   brazier(x,5.86,.11,.505);
    const u=12.5+s*6.675;
    machine(u,7.62,.882);flag(u,14.38,2.64,red);
    for(let j=0;j<4;j++)tallRock(b,u+.276*Math.cos(j*2.4),.925,13.469+.321*Math.sin(j*2.4),.542+.49*rand(),'#bc4130','#ffb64c');
   }
  }else if(id==='pond'||id==='garden'){
   const greenhouse=id==='garden';
-  wheel(greenhouse?16.696:16.651,.977,12.58,.85,true);
-  for(const [x,z] of greenhouse?[[13.5,5.86],[5.27,13.41],[3.97,6.4],[19.61,13.88],[7.338,6.22],[11.47,15.46]]:[[9.46,8.36],[5.46,8.35],[9.18,15.69],[13.539,15.41],[16.87,9.654],[4.861,18.811]]){
+  conservatory(T,root,b,clockwork,greenhouse?11.53:7.46,greenhouse?15.991:18.988,greenhouse);
+  wheel(17,.977,12.714,.813,true);
+  for(const [x,z] of greenhouse?[[13.5,5.86],[5.27,13.41],[3.97,6.4],[19.61,13.88],[7.338,6.22],[13.71,15.868]]:[[9.46,8.36],[5.46,8.35],[9.18,15.69],[13.539,15.41],[16.87,9.654],[4.861,18.811]]){
    const wall=f.ruin.terrain.find(o=>o.x===Math.floor(x)&&o.y===Math.floor(z));
    const y=!wall||wall.kind==='water'?.056:wall.kind==='wall'?.874:.625;
    if(greenhouse){
@@ -656,6 +979,7 @@ function landmark(T,root,f,b,stone){
    b.ellipse(u,1.332,z+.176,.093,.147,.093,j%2?'#ec7c46':'#ffd56d');
   }
  }else if(id==='cistern'){
+  enginePair(T,root,f,b,stone,clockwork,6.5,7.028,1.414,'moon');
   for(const [x,z] of [[7.665,11.669],[16.957,15.12],[14.372,11.241],[5.661,13.343],[19.565,13.63],[21.53,7.232]]){
    const cell=f.ruin.terrain.find(o=>o.x===Math.floor(x)&&o.y===Math.floor(z));
    const y=cell?.kind==='water'?.035:.9;
@@ -666,29 +990,30 @@ function landmark(T,root,f,b,stone){
   const pipe=[[9.52,15.523],[8.461,15.523],[8.461,14.54],[7.646,14.54],[7.646,7.514],[13.467,7.514],[13.467,9.494]];
   for(let i=1;i<pipe.length;i++){
    const [x,z]=pipe[i],[a,u]=pipe[i-1];
-   beam(b,[a,.076,u],[x,.076,z],.082,teal,8);
-   b.ellipse(x,.101,z,.121,.124,.123,brass);
+   // Recess the water line. Its brass fittings never protrude through a raised bridge.
+   beam(b,[a,-.053,u],[x,-.053,z],.082,teal,8);
+   b.ellipse(x,.007,z,.121,.029,.123,brass);
   }
  }else if(id==='gallery'){
   // A pair of opposed spillways frames the latch on the way back.
   for(const s of sides){
    const x=13.501+1.823*s;
-   brazier(x,14.94,.052,.58,s<0);
-   flag(x-.284*s,8.76,2.39,s<0?teal:red,s>0);
+   brazier(x,16.354,.052,.453,s<0);
+   flag(x+.114*s,8.359,2.39,s<0?teal:red,s>0);
    for(let j=0;j<3;j++){
     const v=13.51+s*6.429;
     pot(b,v,1,13.97+j,.32,j%2?teal:'#ad4729');
    }
   }
-  wheel(13.499,1.387,9.548,.512,true);
-  for(const z of [13.46,15.02,16.467])b.ellipse(13.5,.058,z,.417,.079,.419,teal);
+  oldLine(T,root,b,stone,11.122,15.868,15.002,.462);
+  clockwork.push(movingCoach(T,root,.519,11.963,15.04,.151,15.002,-1));
+  interlock(T,root,b,clockwork,'gate',13.5,.87,9.131);
+  for(const z of [13.46,16.467])b.ellipse(13.5,.058,z,.417,.079,.419,teal);
  }else if(id==='vault'){
-  // Stacks of sealed storage jars left by the previous keeper.
+  // Leather cases never collected from left luggage.
   for(const [x,z,h] of [[9.537,8.246,.88],[15.968,6.524,.814],[5.599,10.578,.871],[10.958,15.24,.717],[20.02,13.53,.939],[5.35,18.218,.642]]){
-   for(const s of sides){
-    pot(b,x+s*.302,h,z+.227*s,.323,s<0?teal:red);
-    b.ellipse(x+s*.301,h+.506,z+.227*s,.217,.053,.223,'#fcbd67');
-   }
+   travellerTrunk(b,stone,x,z,h,teal);
+   travellerTrunk(b,stone,x+.036,z,h+.663,red,.745);
   }
   for(const s of sides)flag(11.5+1.327*s,.766,2.321,'#ac3756',s>0);
  }else if(id==='heart'){
@@ -698,9 +1023,8 @@ function landmark(T,root,f,b,stone){
    const x=11.5+4.467*s;
    brazier(x,11.429,.991,.623,s>0);
    flag(x,10.47,2.37,s>0?teal:red);
-   const u=11.5+2.718*s;
-   brazier(u,6.75,.047,.618,s>0);
   }
+  interlock(T,root,b,clockwork,'chamber',11.5,0,6.954);
   for(const [i,hue] of [mint,gold].entries()){
    const drops=carving(T);
    for(let j=0;j<42;j++){
@@ -753,6 +1077,6 @@ export function makeMazeCourt(T,parent,f,sine){
   const t=reduced?0:clock,dt=Math.max(0,Math.min(.12,clock-(last??clock)));
   last=clock;
   for(const advance of walks)advance(t,state);
-  for(const [name,advance] of items)advance(t,state.ruin.props.find(a=>a.id===name),reduced,dt);
+  for(const [name,advance] of items)advance(t,state.ruin.props.find(a=>a.id===name),reduced,dt,state);
  }};
 }

@@ -50,7 +50,7 @@ function riverRuinMap(room,choice){
  const [worldW,worldH,sx,sy,gx,gy,zoneTitle]=[
   [13,18,6.5,15.5,8.5,2.5,'溪谷断桥'],
   [18,13,2.5,9.5,15.5,4.5,'引水岩窟'],
-  [13,15,6.5,12.5,6.5,2.5,'守火大殿']
+  [13,15,6.5,12.5,6.5,2.5,'守门大殿']
  ][room-1];
  const zoneId=RUIN_ROOMS[room-1][0];
  const gate={x:gx,y:gy,open:false},terrain=[],tiles=[];
@@ -94,7 +94,7 @@ const RIVER_ACTIONS={
  ignite:{id:'ignite',label:'点燃日灶'},
  valve:{id:'valve',label:'扳下水闸'},
  note:{id:'note',label:'拾起铜片'},
- break:{id:'break',label:'点火破壳'}
+ break:{id:'break',label:'震碎陶甲'}
 };
 function riverGoal(r,p,hint){
  if(r.goal?.x!==p.x||r.goal?.y!==p.y)r.goal={x:p.x,y:p.y};
@@ -111,7 +111,9 @@ export function riverRuinAction(f){
  }
  if(r.room===2)return !r.valve.open&&ruinDistance(f.pos,r.valve)<=1.5?RIVER_ACTIONS.valve:null;
  const sun=r.braziers[0];
- if(!sun.active||ruinDistance(f.pos,sun)>1.5)return null;
+ // The restored guardian's solid base diverts the player around its rim.
+ const reach=f.maze?.id==='boss'&&r.room===3?1.92:1.5;
+ if(!sun.active||ruinDistance(f.pos,sun)>reach)return null;
  if(r.room===1)return RIVER_ACTIONS.ignite;
  const guardian=f.enemies[0];
  return guardian?.ruinBoss&&guardian.hp>0&&guardian.kilnExposed&&guardian.kilnShell&&r.braziers[1].lit?
@@ -165,7 +167,7 @@ function advanceRiverWave(f,dt){
  }
  w.warning=Math.max(0,w.warning-dt);
  const safe=ruinDistance(f.pos,moon)<=w.radius;
- r.hint=(safe?'月灶保护中 · 留在圈内 ':'热浪！快进月灶水罩 ')+Math.ceil(w.warning)+' 秒';
+ r.hint=(safe?'冷却台保护中 · 留在圈内 ':'热浪！快进月灶水罩 ')+Math.ceil(w.warning)+' 秒';
  if(w.warning>0)return;
  w.ttl=.5;
  if(!safe){
@@ -290,7 +292,7 @@ function lockKilnAttack(f,e,kind){
 function ruinShelterHint(f,e){
  const seconds=Math.ceil(e.warning)+' 秒';
  if(f.ruin.version===35)return kilnWouldHit(f.ruin,e.kilnAttack,f.pos)?
-  '炉鸣！进右侧水罩 '+seconds:'月灶保护中 · 留在圈内 '+seconds;
+  '炉鸣！进右侧水罩 '+seconds:'冷却台保护中 · 留在圈内 '+seconds;
  if(!kilnWouldHit(f.ruin,e.kilnAttack,f.pos))return '灶火护身 · 留在圈内 '+seconds;
  const [sun,moon]=f.ruin.braziers;
  const near=ruinDistance(f.pos,sun)<ruinDistance(f.pos,moon)?sun:moon;
@@ -333,8 +335,8 @@ export function stepKilnGuardian(f,e,dt,{hurt,nearMiss}){
   // other side of the room. No elapsed-time or damage shortcut opens it.
   const [sun,moon]=f.ruin.braziers;
   moon.active=false;moon.lit=true;sun.active=true;e.kilnExposed=true;
-  riverGoal(f.ruin,sun,'冷却成功 · 去左侧点燃日灶破壳');
-  ruinNotice(f,'想起断桥了吗？日灶能震碎陶壳。');
+  riverGoal(f.ruin,sun,'冷却成功 · 启动左侧日能台破壳');
+  ruinNotice(f,'趁陶甲骤冷，启动日能台震碎它。');
   return;
  }
  if(e.kilnPhase===1&&e.hp<=e.maxHp/2){onKilnHit(f,e);return;}
@@ -355,7 +357,7 @@ export function onKilnHit(f,e){
  if(e.hp===0){
   e.kilnAttack=null;e.warning=0;e.lootDropped=true;e.deathFx=f.ruin.version===35?1.8:.65;delete e.stagger;delete e.kilnFlash;
   f.bossDefeated=e.id;f.ruin.defeated=true;f.ruin.gate.open=true;
-  f.ruin.hint='陶兽归于平静 · 去看炉心';
+  f.ruin.hint='陶兽停止攻击 · 检查控制台';
   f.nodes.find(n=>n.key==='target').claimed=true;
   f.projectiles=[];f.bossZones=[];
  }else if(e.hp<=e.maxHp/2&&e.kilnPhase===1&&!e.kilnAttack){
@@ -365,7 +367,7 @@ export function onKilnHit(f,e){
    e.kilnShell=true;
    const moon=f.ruin.braziers[1];moon.active=true;
    f.ruin.goal={x:moon.x,y:moon.y};
-   ruinNotice(f,'像在岩窟里一样，留在月灶圈内等炉鸣结束。');
+   ruinNotice(f,'像在水库里一样，待在冷却台的水罩里。');
   }else ruinNotice(f,'倒数结束时站在任一灶圈内，陶壳就会冷却。');
   f.actionMessageTTL=2.4;
   lockKilnAttack(f,e,'roar');

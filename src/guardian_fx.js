@@ -361,7 +361,7 @@ function kilnArmor(c,e,still,cooled){
   c.restore();
  }
 }
-export function drawHearthBeast2D(c,e,t){
+export function drawHearthBeast2D(c,e,t,station=false){
  const {attack:a,impact=false,q=0}=ritualTimeline(e).at(-1)||{};
  const shelter=a?.kind==='roar',strike=a?.kind==='echo',cross=a?.kind==='cross';
  const cooled=e.kilnExposed;
@@ -375,7 +375,7 @@ export function drawHearthBeast2D(c,e,t){
  c.save();c.translate(e.x,e.y);
  oval(c,0,.013,1.05,.574,radial(c,0,0,1.05,[0,'#160f1acf'],[.67,'#250e1977'],[1,'#22211700']));
  c.lineJoin=c.lineCap='round';
- const gift=fallen?offeringPose(e,still):null;
+ const gift=fallen&&!station?offeringPose(e,still):null;
  if(fallen)c.scale(.934,.786);
  const foot=(s,y)=>{
   c.save();c.translate(s*.636,y);

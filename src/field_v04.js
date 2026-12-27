@@ -1,3 +1,4 @@
+import {bindSentry,sentryReach,stepSentry} from './kiln_sentries.js?v=cb3-art37';
 import {initializeLandmark,advanceLandmark,strikeLandmark,collideLandmark,landmarkSlows,landmarkIntercept} from './field_landmark.js?v=hl8';
 import {beginFieldHit,stepFieldHit,queueFieldImpact} from './field_hit_response_v011h.js?v=0.12.0-alpha.1';
 import {createEcologyEnemies,ecologyEngagedEnemies,stepEcologyEnemy} from './field_ecology_v011b2.js?v=hl8';
@@ -8,11 +9,11 @@ import {ING} from './data.js?v=0.15.0-alpha.3';
 import {steamPulseStats,steamPulseTargets,startSteamMist,steamMistContains,stepSteamMist,STEAM_COMBAT} from './field_steam_v015e.js?v=0.15.0-alpha.5';
 import {fieldHarvestTargetSuffix} from './field_target_v012f.js?v=0.13.0-alpha.9';
 import {meleeProfile,meleeAttackWouldHit} from './field_combat_feedback_v084.js?v=0.8.4';
-import {clamp, rand, settleField,addFieldBag,resolveSpecialFieldEvent,nfBoarSpawn,nfBoarContact,nfBoarRescuePending} from './engine.js?v=cb3-art36';
+import {clamp, rand, settleField,addFieldBag,resolveSpecialFieldEvent,nfBoarSpawn,nfBoarContact,nfBoarRescuePending} from './engine.js?v=cb3-art37';
 import {hazardPhase,fieldTilePath,hearthCoverStop} from './field_rules_v011a.js?v=hl8';
 import {fieldEnemySpawnCandidates} from './field_world_v011b1.js?v=hl8';
-import {mazeAction,mazeUse,mazeKill,mazeStep,mazeDefeat} from './kiln_maze.js?v=art36';
-import {stepRuinCourt,stepKilnGuardian,onKilnHit,kilnArmored,riverRuinAction,triggerRiverRuin} from './hearth_ruin.js?v=art35';
+import {mazeAction,mazeUse,mazeKill,mazeStep,mazeDefeat,prepareStation} from './kiln_maze.js?v=cb3-art37';
+import {stepRuinCourt,stepKilnGuardian,onKilnHit,kilnArmored,riverRuinAction,triggerRiverRuin} from './hearth_ruin.js?v=cb3-art37';
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 export const FORK_FLAME={range:2.7,halfAngle:35*Math.PI/180,damage:2};
 export function inForkFlameCone(origin,facing,point,level=1){
@@ -42,7 +43,9 @@ export function startActionField(s){
  }else delete f.hearthStep;
  if(f.ruin){
   // The court provides action-space enemies and a gate instead of a crop.
-  if(f.ruin.retried)f.ruin.hint=f.ruin.version===35?'再战陶兽 · 先月灶，后日灶':'再战陶兽 · 炉鸣时留在绿圈里';
+  if(f.ruin.retried)f.ruin.hint=f.maze?'再战陶兽 · 先冷却，再破壳':f.ruin.version===35?'再战陶兽 · 先月灶，后日灶':'再战陶兽 · 炉鸣时留在绿圈里';
+  if(f.maze?.id==='boss'||f.ruin.mazeId)prepareStation(f);
+  if(f.ruin.mazeId)bindSentry(f,blocked);
   f.actionMessage='';f.actionMessageTTL=0;
   return true;
  }
@@ -100,7 +103,44 @@ function nf08PrepareRescueActor(s){
  return false;
 }
 function nf10CompanionRadius(id){return id==='boar'?.30:.20;}
-function blocked(f,p,r=.20){return p.x<r||p.y<r||p.x>f.worldW-r||p.y>f.worldH-r||f.obstacles.some(o=>Math.abs(p.x-(o.x+.5))<.40+r&&Math.abs(p.y-(o.y+.5))<.40+r)}
+function blocked(f,p,r=.20){
+ // The raised portal on the north edge uses the same solid footing as
+ // the station halls. Preserve the arena's clear approach to both plates.
+ if(f.ruin?.mazeId||(f.maze?.id==='boss'&&p.y<3)){
+  // Match the full stone cell, including diagonals, but let a round body
+  // skim a convex corner. Only projectile probes have radius zero.
+  if(r>.1)r=Math.max(.34,r);
+  if(p.x<r||p.y<r||p.x>f.worldW-r||p.y>f.worldH-r)return true;
+  for(const o of f.obstacles){
+   const dx=Math.abs(p.x-o.x-.5)-.5,dy=Math.abs(p.y-o.y-.5)-.5;
+   if(dx>=r||dy>=r)continue;
+   if(dx<0||dy<0||dx*dx+dy*dy<r*r)return true;
+  }
+  return false;
+ }
+ return p.x<r||p.y<r||p.x>f.worldW-r||p.y>f.worldH-r||f.obstacles.some(o=>Math.abs(p.x-(o.x+.5))<.40+r&&Math.abs(p.y-(o.y+.5))<.40+r);
+}
+function moveCook(f,x,y){
+ const p=f.pos,n={x:p.x+x,y:p.y+y};
+ const k=f.maze?.id==='boss'&&f.ruin.version===35&&f.ruin.room===3?f.enemies.find(e=>e.ruinBoss):null;
+ if(k){
+  // Let a held direction roll around the guardian, never through it.
+  const r=dist(n,k),gap=sentryReach(k);
+  if(r<gap){
+   const h=Math.atan2(p.y-k.y,p.x-k.x);
+   const cross=y*Math.cos(h)-x*Math.sin(h);
+   const a=h+Math.sign(cross||1)*Math.max(Math.abs(cross),Math.hypot(x,y)*.68)/gap;
+   n.x=k.x+Math.cos(a)*gap;n.y=k.y+Math.sin(a)*gap;
+   if(!blocked(f,n))Object.assign(p,n);
+   f.x=p.x;f.y=p.y;return;
+  }
+ }
+ if(!blocked(f,{x:n.x,y:p.y}))p.x=n.x;
+ if(!blocked(f,{x:p.x,y:n.y}))p.y=n.y;
+ f.x=p.x;f.y=p.y;
+}
+const wokReach=(f,e)=>f.maze?.id==='boss'&&f.ruin.version===35&&e.ruinBoss?1.65:1.25;
+
 export function addBag(f,id,n){return addFieldBag(f,id,n)}
 function damageEnemy(s,e,amount=1,kind='wok',origin=s.field.pos){
  const f=s.field;if(!e||e.hp<=0)return false;
@@ -117,6 +157,7 @@ function damageEnemy(s,e,amount=1,kind='wok',origin=s.field.pos){
  beginFieldHit(f,e,kind,origin);
  // A regular hit may recoil the model, never move a committed lane off
  // its telegraph. A wok special still interrupts the rush and shoves.
+ if(e.sentry&&(e.order||e.drive))e.hitResponse.distance=0;
  if((e.ecologyAttack?.heading||e.ecologyAttack?.radius)&&kind!=='wok_skill')e.hitResponse.distance=0;
  if(exploit){
   f.combatJolt=Math.max(f.combatJolt||0,.09);
@@ -532,6 +573,7 @@ function lockHearthRush(f,e){
 }
 
 function stunHearthEnemy(e,heading,duration=1.35){
+ if(e.sentry){e.order=null;e.drive=null;e.strike=null;}
  e.stagger={...heading,duration,ttl:duration,open:true};
  e.warning=0;e.ecologyRush=null;e.ecologyAttack=null;e.attackOrigin=null;e.strikeFx=null;
  e.moving=false;delete e.hearthSpit;e.cooldown=Math.max(e.cooldown||0,duration+.35);
@@ -660,6 +702,7 @@ export function useRuinMechanism(s){
 }
 export function stepActionField(s,axisX,axisY,dt){
  const f=s.field;if(s.phase!=='field'||!canFieldCast(f)){cancelFieldSkill(f);return null;}
+ if(f.maze?.id==='boss'||f.ruin?.mazeId)prepareStation(f);
  nf08PrepareRescueActor(s);
  if(f.nfRescue?.status==='trapped'&&!s.nfStory?.completed.includes('hearth.crew.boar.distress')){cancelFieldSkill(f);return 'nf_rescue';}
  dt=clamp(Number(dt)||0,0,.06);
@@ -700,15 +743,15 @@ export function stepActionField(s,axisX,axisY,dt){
  const boost=b&&((b.kind==='risk_move'&&risk)||(b.kind==='danger_speed'&&risk))?(b.enhanced?.07:.05):0;
  const speed=(f.ruin?.mazeId?3.45:2.8)*(1+boost)*(f.ruin&&!f.ruin.mazeId&&ruinAction(f)?0.66:1);
  const beforeMove={...f.pos};
- if(len>.08){const px={x:f.pos.x+dx*speed*dt,y:f.pos.y};if(!blocked(f,px))f.pos.x=px.x;const py={x:f.pos.x,y:f.pos.y+dy*speed*dt};if(!blocked(f,py))f.pos.y=py.y;f.x=f.pos.x;f.y=f.pos.y;}
+ if(len>.08)moveCook(f,dx*speed*dt,dy*speed*dt);
  if(f.ecologyStats&&len>.08&&(f.pos.x!==beforeMove.x||f.pos.y!==beforeMove.y))f.ecologyStats.movingSeconds+=dt;
  traceHearthStep(f,beforeMove,dt);
- if(f.ruin?.mazeId)mazeStep(f,dt);
+ if(f.ruin?.mazeId){bindSentry(f,blocked);mazeStep(f,dt);}
  else if(f.ruin&&stepRuinCourt(f,stunHearthEnemy,dt))return pauseRuinAtGate(f);
  advanceLandmark(f);
  consumeFieldSkill(s);
  const engaged=ecologyEngagedEnemies(f);
- const enemyActions={blocked,
+ const enemyActions={blocked,clear:clearLineOfFire,dizzy:stunHearthEnemy,
   opening:(e,heading,duration,move)=>hearthOpening(f,e,heading,duration,move),
   burst:(end,radius,color)=>queueFieldImpact(f,{...end,radius,color,kind:'bloom',ttl:.32,duration:.32}),
   lockRush:f.hearthStep?.borrowRush?e=>lockHearthRush(f,e):null,
@@ -718,7 +761,7 @@ export function stepActionField(s,axisX,axisY,dt){
  if(!f.art16LeaderSeen&&f.enemies.some(e=>e.art16Leader&&engaged.has(e.id))){f.art16LeaderSeen=true;pushMsg(f,'主厨：是领地头领！注意它的攻击预警。');}
  let event=null;
  for(const e of f.enemies){
-  const aiDt=stepFieldHit(f,e,dt,blocked);
+  const aiDt=stepFieldHit(f,e,dt,e.sentry?(map,p)=>blocked(map,p,sentryReach(e)):blocked);
   if(e.kilnFlash&&(e.kilnFlash.ttl-=dt)<=0)delete e.kilnFlash;
   if(e.hp<=0)continue;
   e.cooldown-=dt;e.slowTime=Math.max(0,(e.slowTime||0)-dt);
@@ -738,6 +781,7 @@ export function stepActionField(s,axisX,axisY,dt){
    if(f.settled){cancelFieldSkill(f);return null;}
    continue;
   }
+  if(e.sentry){stepSentry(f,e,aiDt,enemyActions);continue;}
   if(e.isBoss){stepMiniBoss(f,e,aiDt,enemyActions);continue;}
   if(e.brainVersion==='0.11-B2'){stepEcologyEnemy(f,e,aiDt,engaged.has(e.id),enemyActions);continue;}
   const d=dist(f.pos,e);
@@ -794,12 +838,12 @@ export function stepActionField(s,axisX,axisY,dt){
  if(f.hearthStep){
   // Only chamber the spatula for a visible enemy still within reach.
   const canWind=f.weapon?.type==='WOK'&&f.attackCd>0&&f.attackCd<.16&&!(f.skillFx>0);
-  f.hearthStep.wind=canWind&&f.enemies.some(e=>e.hp>0&&!kilnArmored(e)&&dist(f.pos,e)<1.25&&clearLineOfFire(f,f.pos,e))?1-f.attackCd/.16:0;
+  f.hearthStep.wind=canWind&&f.enemies.some(e=>e.hp>0&&!kilnArmored(e)&&dist(f.pos,e)<wokReach(f,e)&&clearLineOfFire(f,f.pos,e))?1-f.attackCd/.16:0;
  }
  if(f.attackCd<=0){
   const isPot=f.weapon?.type==='POT',isFork=f.weapon?.type==='GRILL',isSteam=f.weapon?.type==='STEAM';
   const range=isPot?3.5:isFork?(f.weapon?.level>1?2.35:2.1):isSteam?steamPulseStats(f.weapon?.level).range:1.25;
-  const target=f.enemies.filter(e=>e.hp>0&&!kilnArmored(e)&&dist(f.pos,e)<range&&clearLineOfFire(f,f.pos,e))
+  const target=f.enemies.filter(e=>e.hp>0&&!kilnArmored(e)&&dist(f.pos,e)<(f.weapon?.type==='WOK'?wokReach(f,e):range)&&clearLineOfFire(f,f.pos,e))
    .sort((a,b)=>dist(f.pos,a)-dist(f.pos,b))[0];
   if(target){
    const distance=Math.max(.001,dist(f.pos,target));
@@ -834,7 +878,7 @@ export function stepActionField(s,axisX,axisY,dt){
     const maxHits=2,span=f.weapon?.level>1?1.84:1.57;
     let hit=0;
     for(const enemy of f.enemies){
-     if(enemy.hp<=0||dist(f.pos,enemy)>1.25||!clearLineOfFire(f,f.pos,enemy))continue;
+     if(enemy.hp<=0||dist(f.pos,enemy)>wokReach(f,enemy)||!clearLineOfFire(f,f.pos,enemy))continue;
      const r=Math.max(.001,dist(f.pos,enemy)),dot=((enemy.x-f.pos.x)*f.facing.x+(enemy.y-f.pos.y)*f.facing.y)/r;
      if(dot<Math.cos(span/2))continue;
      damageEnemy(s,enemy,1);if(++hit>=maxHits)break;
@@ -843,6 +887,7 @@ export function stepActionField(s,axisX,axisY,dt){
   }
  }
  nfStepCompanion(s,dt);
+ if(f.maze)bindSentry(f,blocked);
  if(f.nfRescue?.status==='waiting'&&clearLineOfFire(f,f.pos,f.nfRescue)&&nfBoarContact(s)){cancelFieldSkill(f);return 'nf_rescue';}
  if(f.nfRescue?.status==='escort')nfStepCompanion(s,dt,f.nfRescue);
  if(f.ruin?.defeated)return pauseRuinAtGate(f);
@@ -851,7 +896,10 @@ export function stepActionField(s,axisX,axisY,dt){
   f.activeEvent=nearby.key;pushMsg(f,nearby.kind==='merchant'?'遇见神秘商人':nearby.kind==='traveler'?'遇见采蜜旅人':nearby.kind==='ecology'?'发现一处奇异馈赠':'遇见流浪调味师：你要如何处理？');event='field_event';
  }else {
   if(f.harvestNode!==nearby.key){f.harvestNode=nearby.key;f.harvestProgress=0}
-  f.harvestProgress+=dt;if(f.harvestProgress>=HARVEST_SECONDS){if(gather(f,nearby))event='harvest';f.harvestProgress=0;f.harvestNode=null}
+  // Loose station provisions can be scooped up while passing over them.
+  // Wild harvests still need a full stop. Preserve the shared progress scale.
+  const provision=f.maze&&nearby.key?.startsWith('pantry-kiln-');
+  f.harvestProgress+=provision?dt*(HARVEST_SECONDS/.32):dt;if(f.harvestProgress>=HARVEST_SECONDS){if(gather(f,nearby))event='harvest';f.harvestProgress=0;f.harvestNode=null}
  }}else{f.harvestNode=null;f.harvestProgress=0;}
  // Combat side reward is claimable once nearby hostile units have been defeated.
  for(const n of f.nodes){if(n.type==='combat'&&!n.claimed&&dist(f.pos,n)<.90){const alive=f.enemies.some(e=>e.hp>0&&dist(e,n)<3);if(!alive){if(gather(f,n))event='harvest'}else if(f.actionMessageTTL<=0)pushMsg(f,'食材被怪物看守。可以战斗，也可以绕开。')}}

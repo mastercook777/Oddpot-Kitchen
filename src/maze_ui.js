@@ -1,4 +1,4 @@
-import {mazeAtlas,mazePlan} from './kiln_maze.js?v=cb3-art36';
+import {mazeAtlas,mazePlan} from './kiln_maze.js?v=cb3-art37';
 import {z2a2Icon} from './ui_icons_z2a2.js?v=art32';
 
 // Room charts are traced from the same cells as collision. Only the explorer
@@ -6,7 +6,7 @@ import {z2a2Icon} from './ui_icons_z2a2.js?v=art32';
 const ink={wall:'#9d8d72',rock:'#a8a28d',ice:'#a5e5ed',bars:'#995a3e',lava:'#e26137',vine:'#71955f',water:'#448e9b'};
 const tilePath=(cells,k)=>cells.filter(c=>c.kind===k).map(c=>'M'+c.x+' '+c.y+'h1v1h-1Z').join('');
 const symbol=(p,large)=>{
- const x=p.x,y=p.y,color=p.lit?'#fff89b':'#ffe990';
+ const x=p.body?.x??p.x,y=p.body?.y??p.y,color=p.lit?'#fff89b':'#ffe990';
  if(p.kind==='bridge')return `<rect x="${x-.5}" y="${y-.5}" width="1.04" height="1.04" fill="#e5b570"/>`;
  if(p.kind==='pipe'){
   const d=[...p.links].map(k=>'M'+x+' '+y+'l'+({s:'0 .54',n:'0 -.54',e:'.54 0',w:'-.54 0'})[k]).join('');
@@ -105,9 +105,9 @@ export function mazeJournal(f,page){
  const room=page==='guide',help=page==='help',flags=f.maze.flags,plan=mazePlan(f);
  const stamp=(key,art,label)=>`<span data-got="${!!flags[key]}">${z2a2Icon(art)}${label}</span>`;
  const routes=(f.ruin.doors||[]).map(d=>`<div class="km-exit"><b>${({n:'北',s:'南',e:'东',w:'西'})[d.dir]||'门'}</b><span>${d.name}</span><small data-open="${d.open}">${d.open?'已通':d.why||'还打不开'}</small></div>`).join('');
- const blank=`<p>陶兽的两侧各有一口灶。沸腾时守住月灶，等它冷却再去点日灶。</p>`;
+ const blank=`<p>警报响时走进右侧的冷却罩，压力降下来后，去左侧启动日能台。</p>`;
  return `<div class="km-tabs">${tab('guide','本室',room)}${tab('route','全图',!room&&!help)}${tab('help','看提示',help)}</div>
  ${help?`<div class="km-help">${z2a2Icon('ledger')}<b>${plan.goal}</b><p>${plan.tip}</p></div>`:room?`<div class="km-view">${roomInk(f,true)}<div class="km-legend"><b>你在这里</b><b>守卫</b><b>机关</b><b>通路</b><b>泉水</b><b>封门</b>${supplies(f)?'<b>食材</b>':''}</div></div>${routes||blank}`:routeInk(f,page.slice(6))}
- <div class="km-relics">${stamp('sun','energy','日火锤')}${stamp('moon','moon','月露瓢')}<span>铜片 ${f.ruinNotes?.length||0}/2</span></div>
+ <div class="km-relics">${stamp('sun','energy','日火锤')}${stamp('moon','moon','月泉阀')}<span>配件 ${f.ruinNotes?.length||0}/2</span></div>
  ${help?'':`<p class="km-plan">${plan.goal}</p>`}`;
 }

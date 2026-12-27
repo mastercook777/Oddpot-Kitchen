@@ -45,7 +45,9 @@ test('ART36 | hand-authored atlas, spawn tiles and all encounter origins agree w
    assert.equal(d.name,rooms.find(o=>o.id===d.to).name);
   }
   for(const p of [...f.enemies,...f.ruin.props,...f.ruin.doors]){
-   assert.ok(!f.obstacles.some(o=>o.x===Math.floor(p.x)&&o.y===Math.floor(p.y)),room.id+' '+(p.id||p.to));
+   const blocked=point=>f.obstacles.some(o=>o.x===Math.floor(point.x)&&o.y===Math.floor(point.y));
+   assert.equal(blocked(p),p.kind==='cart',room.id+' '+(p.id||p.to));
+   if(p.body)assert.ok(blocked(p.body),room.id+' body '+(p.id||p.to));
   }
   for(const e of f.enemies){creatures++;kinds.add(e.kind);if(e.isBoss)elites++;}
  }

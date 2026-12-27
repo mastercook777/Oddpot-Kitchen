@@ -1,10 +1,11 @@
 import {makeIngredientArt,ART20_INGREDIENT_IDS} from './ingredient_art_art20.js?v=cb3-art20';
 import {makeLD02Weather} from './three_ld02_weather.js?v=cb3-ld02d';
+import {createStationSentinel} from './three_sentries.js?v=cb3-art37';
 import {createFieldEnemyModel} from './three_y3_enemy_models.js?v=art23-hl8';
 import {makeHearthCover} from './three_hearth_cover.js?v=hl8';
-import {makeMazeCourt,mazeLighting} from './three_maze.js?v=art36';
-import {makeRuinCourt,makeRuinGuardian} from './three_hearth_ruin.js?v=art35';
-import {makeHearthBeast,makeRitualFire} from './three_guardian.js?v=art35';
+import {makeMazeCourt,mazeLighting} from './three_maze.js?v=cb3-art37';
+import {makeRuinCourt,makeRuinGuardian} from './three_hearth_ruin.js?v=cb3-art37';
+import {makeHearthBeast,makeRitualFire} from './three_guardian.js?v=cb3-art37';
 import {makeTrailLandmark,makeLandmarkReaction} from './three_art28_landmarks.js?v=hl8';
 import {createRecovery,sharedThree,visibleHost} from './three_y6a_recovery.js?v=art21-r170';
 import {makeLandscapeY5d,landscapeSeed,makeOrganicCanopy,makeArtRock,makeArtShrub,makeNeedleCanopy,vegetationKind} from './three_y5d_landscape.js?v=hl8';
@@ -17,9 +18,9 @@ import {createWeaponRig} from './three_y3b_weapon_pose.js?v=z2c4-nf04d4-hl8';
 import {makeBootContact} from './three_art31_stance.js?v=art31';
 import {makeBattleFooting} from './three_art31_footing.js?v=art31';
 import {skillMotion,applyArm,hearthEncounterPose} from './three_y3d_pose.js?v=y5c3-hl8';
-import {nfBoarThrustPose,nfBoarGait} from './field_v04.js?v=cb3-art36';
+import {nfBoarThrustPose,nfBoarGait} from './field_v04.js?v=cb3-art37';
 import {hearthEnemyPose,hearthHeroMotion,pickupVisual} from './three_y3b_feedback.js?v=hl8';
-import {makeFieldFx3D,makeTelegraphLayer} from './three_y3c_fx.js?v=art34';
+import {makeFieldFx3D,makeTelegraphLayer} from './three_y3c_fx.js?v=cb3-art37';
 import {fieldTilePath,hazardPhase} from './field_rules_v011a.js?v=hl8';
 const ANGLE=Math.PI*55/180, SINE=Math.sin(ANGLE), COS=Math.cos(ANGLE);
 export const FOREST_ZONES=Object.freeze({herb_path:'meadow',glow_mushroom:'glow',old_tree_edge:'roots',forest_garden:'garden',forest_secret:'glow',spore_gate:'roots',spore_roots:'roots'});
@@ -293,10 +294,15 @@ function createForest(T){
   root.userData={item:p,ring,outer,ownedMats:[m,m2,...(p.userData.art20Materials||[])],ownedGeos};return root;
  }
  function enemy(e){
+  if(e.sentry)return createStationSentinel(T,actors,e,SINE);
   if(e.ruinBoss)return stageLight?makeHearthBeast(T,actors,makeRuinGuardian):makeRuinGuardian(T,actors);
   return createFieldEnemyModel(T,actors,e,{group,ball,cyl,box,branch},{basalt,basaltLight,red,ember,sulfur,ink,purple,cream,barkLight,gold,bark,stone2,moss,copper,green,blue});
  }
- function sync(pool,items,build,fn){const live=new Set();for(const v of items){const k=v.key??v.id;live.add(k);let p=pool.get(k);if(!p){p=build(v);pool.set(k,p);}p.visible=true;fn(p,v);}for(const [k,p] of pool)if(!live.has(k))p.visible=false;}
+ function sync(pool,items,build,fn){const live=new Set();for(const v of items){const k=v.key??v.id;live.add(k);let p=pool.get(k);if(p&&v.sentry&&p.name!=='station-'+v.sentry){
+   actors.remove(p);for(const m of [...(p.userData.flashMats||[]),...(p.userData.ownedMats||[])])m.dispose();
+   for(const g of p.userData.ownedGeos||[])g.dispose();p=null;
+  }
+  if(!p){p=build(v);pool.set(k,p);}p.visible=true;fn(p,v);}for(const [k,p] of pool)if(!live.has(k))p.visible=false;}
  const ambientDummy=new T.Object3D(),poseChef=makeFieldChefMotion(T,hero,weaponRig);let lastW=0,lastH=0;
  return {element,projectGround(x,y){
   if(profileId!=='c'||!projectionFrame)return {x,y};
@@ -306,7 +312,7 @@ function createForest(T){
   if(element.parentElement!==canvas.parentElement)canvas.parentElement.insertBefore(element,canvas);
   const rw=Math.max(1,Math.round(w*Math.min(devicePixelRatio||1,1.35))),rh=Math.max(1,Math.round(h*Math.min(devicePixelRatio||1,1.35)));if(rw!==lastW||rh!==lastH){renderer.setSize(rw,rh,false);lastW=rw;lastH=rh;}
   // Opening a bridge removes four blockers but must not rebuild the scene.
-  const key=f.ruin?.mazeId?['labyrinth',f.ruin.mazeId,f.ruin.terrain.length,f.ruin.props.length].join('-'):f.ruin?.version===35?'ritual-'+f.ruin.room+'-'+(f.ruin.keepsake?'niche':'plain'):
+  const key=f.ruin?.mazeId?['labyrinth',f.ruin.mazeId,f.ruin.terrain.length,f.ruin.props.length,!!f.ruin.stationBodies].join('-'):f.ruin?.version===35?'ritual-'+f.ruin.room+'-'+(f.ruin.keepsake?'niche':'plain'):
    [f.worldW,f.worldH,f.biome?.zoneId,f.biome?.encounterSeed,f.biome?.hearthCover,f.segmentIndex,(f.obstacles||[]).map(o=>o.x+','+o.y+(o.landmark||'')).join(';')].join('|');
   if(key!==mapKey)rebuild(f,key);
   const v=y3CameraFrame(cam,w,h,sx,sy),pose=y3CameraPose(v,id),center=pose.center;projectionFrame=v;profileId=pose.id;camera=pose.fov?perspective:ortho;
@@ -352,11 +358,11 @@ function createForest(T){
   const stage=signal?.phase||'';
   if(element.dataset.landmarkPhase!==stage)element.dataset.landmarkPhase=stage;
   landmark?.update(t,reduced,signal);
-  // In the new finale the keeper rests beside its offering until the
+  // In the new finale the keeper rests by the crossing until the
   // conversation takes over. The old trial still removes a defeated boss.
   sync(enemyPool,(f.enemies||[]).filter(e=>e.hp>0||e.deathFx>0||f.ruin?.version===35&&e.ruinBoss&&f.ruin.defeated),enemy,(p,e)=>{
    place(p,e.x,e.y);
-   if(e.ruinBoss){p.userData.pose(e,f,t,reduced);return;}
+   if(e.ruinBoss||e.sentry){p.userData.pose(e,f,t,reduced);return;}
    const {body,limbs,wings,skull,flashMats}=p.userData,v=hearthEncounterPose(hearthEnemyPose(e,f.pos,t,SINE),e,SINE,reduced);
    p.rotation.y=v.yaw;body.position.y=reduced?0:v.bob;
    body.scale.set(v.sx,v.sy,v.sz);body.rotation.set(v.pitch,0,reduced?0:v.roll);

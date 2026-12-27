@@ -49,10 +49,9 @@ function stamp(c,x,y,r,type,col){
   ring(c,0,0,.84,.18,col);for(let i=0;i<6;i++){c.rotate(turn/6);stroke(c,[[0,0],[.84,0]],.12,col)}
  }else if(type==='hammer'){
   stroke(c,[[-.43,.79],[.37,-.56]],.31,col);stroke(c,[[-.35,-.92],[1,-.19]],.51,col);
- }else if(type==='bell'){
-  stroke(c,[[-.84,.44],[.84,.44]],.215,col);
-  c.beginPath();c.arc(0,-.1,.6,Math.PI,turn);c.lineTo(.68,.44);c.lineTo(-.68,.44);c.fillStyle=col;c.fill();
-  oval(c,0,.59,.27,.27,col);oval(c,0,-.71,.18,.18,col);
+ }else if(type==='bell'||type==='note'){
+  ring(c,0,0,.72,.162,col);ring(c,0,0,.19,.142,col);
+  for(let j=0;j<8;j++){c.rotate(turn/8);stroke(c,[[0,.22],[0,.93]],.087,col)}
  }else if(type==='lock'){
   ring(c,0,-.28,.43,.216,col);c.fillStyle=col;c.fillRect(-.63,-.14,1.26,.96);
   stroke(c,[[0,.24],[0,.5]],.176,night);
@@ -63,6 +62,52 @@ function stamp(c,x,y,r,type,col){
 }
 // Faces, inset joints and broad colour variation are painted together to keep
 // the number of ground draws constant on phones regardless of the room area.
+// Inlaid paths are permanent wear in the tiles, including the return
+// track worn into the west workshop. They are never part of the collider.
+function serviceRoutes(c,id){
+ const pressure=(path,hue)=>{
+  for(const [w,colour] of [[.239,'#41282a70'],[.174,'#c494618d'],[.105,'#4c313cb0'],[.055,hue]])stroke(c,path,w,colour);
+  for(const [x,y] of path){
+   oval(c,x,y,.157,.157,'#55352c');ring(c,x,y,.113,.045,'#ca9053');
+   oval(c,x,y,.064,.064,hue);
+  }
+ };
+ if(id==='mill'){
+  const route=[[7.5,14.5],[7.5,8.5],[14.5,8.5]];
+  stroke(c,route,.57,'#4a19112c');
+  for(let j=0;j<35;j++){
+   const u=j*.38,y=14.5-Math.min(u,6),x=7.5+Math.max(0,u-6);
+   const a=u<6?.311:0,b=.311-a;
+   stroke(c,[[x-a,y-b],[x+a,y+b]],.081,'#692c1f85');
+   for(const s of [-1,1])oval(c,x+a*s*.81,y+b*s*.81,.048,.048,'#ecc17c75');
+  }
+  for(const d of [-.172,.172]){
+   const runner=[[7.5+d,14.5],[7.5+d,8.5+d],[14.5,8.5+d]];
+   stroke(c,runner,.098,'#422d26aa');stroke(c,runner,.057,'#f8c77892');
+  }
+  ring(c,7.5,8.5,.35,.097,'#76422a');
+  stamp(c,7.5,8.5,.34,'valve','#db9a53');
+ }else if(id==='vault'){
+  // Scuff marks on the two bumpers leave the rest of the solution to the chef.
+  for(const [x,y] of [[16.5,7.5],[10.5,7.5],[10.5,14.5]]){
+   for(const d of [-.213,.213])stroke(c,[[x+d,y-.393],[x+d,y+.32]],.084,'#2e172b65');
+   ring(c,x,y,.36,.056,'#d4a06770');
+  }
+ }else if(id==='forge'){
+  pressure([[12.5,3.5],[12.5,5.61]],'#fec565');
+  for(const s of [-1,1])pressure([[12.5+1.3*s,6.07],[12.5+1.3*s,7.72],[12.5+6.6*s,7.72]],'#ee7739');
+ }else if(id==='heart'){
+  for(const s of [-1,1]){
+   const hue=s>0?'#66dbce':'#ed983b';
+   pressure([[11.5,6.5],[11.5+s*1.565,6.5],[11.5+s*1.565,7.76],[11.5+s*6,7.76],[11.5+s*6,13.5]],hue);
+   pressure([[11.5+s*6,13.5],[11.5+s*6,17.5]],hue);
+  }
+ }else if(id==='gallery'){
+  for(const s of [-1,1])pressure([[13.5+s*4,10.5],[13.5+s*4,9.424],[13.5,9.424]],s<0?'#ee7739':'#75dfdb');
+ }else if(id==='hub'){
+  for(const s of [-1,1])pressure([[11.5+s*4,7.5],[11.5+s*4,10.5],[11.5+s*2,10.5]],s<0?'#ed983b':'#54d4b4');
+ }
+}
 function paving(c,f){
  const {worldW:w,worldH:h}=f,room=f.ruin,id=room.mazeId,p=floors[id]||floors.hub;
  const green=id==='entry'||id==='garden',wood=id==='mill',vault=id==='vault',west=id==='forge'||id==='heart';
@@ -178,6 +223,7 @@ function paving(c,f){
   }
   // Direction markers belong to the live door, so locked gates have no arrows.
  }
+ serviceRoutes(c,id);
  const cells=room.terrain;
  for(const o of cells){
   if(o.kind==='wall'||o.kind==='rock'||o.kind==='vine'){
@@ -185,10 +231,11 @@ function paving(c,f){
   }
  }
  for(const o of room.props)if(o.kind!=='bridge'&&o.kind!=='cart'){
-  gleam(c,o.x,o.y,.882,'#1a1016a9');
+  const pos=o.body||o;
+  gleam(c,pos.x,pos.y,.882,'#1a1016a9');
   if(o.kind==='pipe')continue;
-  ring(c,o.x,o.y,.657,.031,p[4]+'be');
-  for(let j=0;j<8;j++)oval(c,o.x+.658*Math.cos(turn*j/8),o.y+.658*Math.sin(turn*j/8),.041,.041,p[5]);
+  ring(c,pos.x,pos.y,.657,.031,p[4]+'be');
+  for(let j=0;j<8;j++)oval(c,pos.x+.658*Math.cos(turn*j/8),pos.y+.658*Math.sin(turn*j/8),.041,.041,p[5]);
  }
  const water=new Set(cells.filter(o=>o.kind==='water').map(o=>o.x+','+o.y));
  for(const o of cells)if(o.kind==='water'){
@@ -256,7 +303,7 @@ function paving(c,f){
 }
 let lastRoom=null,floorCanvas=null;
 export function paintMaze2D(f){
- const key=f.ruin.mazeId+':'+f.ruin.terrain.length;
+ const key=f.ruin.mazeId+':'+f.ruin.terrain.length+':'+!!f.ruin.stationBodies;
  if(floorCanvas&&lastRoom===key)return floorCanvas;
  const g=document.createElement('canvas'),sc=Math.min(64,Math.floor(1536/Math.max(f.worldW,f.worldH)));
  g.width=sc*f.worldW;g.height=sc*f.worldH;
@@ -264,8 +311,25 @@ export function paintMaze2D(f){
  lastRoom=key;floorCanvas=g;return g;
 }
 // The canvas version remains playable offline and during WebGL recovery.
+function coachSilhouette(c,f,t){
+ const path={hub:[9.24,13.76,14.16,.53],mill:[1.018,9.932,6.025,.8],gallery:[11.122,15.868,15.002,.151]}[f.ruin.mazeId];
+ if(!path)return;
+ const [left,right,z,start]=path,on=f.maze.flags.sun||f.maze.flags.coal;
+ c.save();
+ for(const y of [z-.3,z+.3])stroke(c,[[left,y],[right,y]],.137,'#215655');
+ for(let x=left+.111;x<right;x+=.524)stroke(c,[[x,z-.454],[x,z+.456]],.085,'#a87341');
+ const offset=on?.5+.486*Math.sin(t*.84*(f.ruin.mazeId==='gallery'?-1:1)):start;
+ c.translate(left+1+(right-left-2)*offset,z);
+ oval(c,0,.09,.864,.417,'#18262575');
+ for(const x of [-.488,.488]){oval(c,x,0,.155,.146,'#392330');oval(c,x,0,.073,.076,'#f6b55d')}
+ for(const [x,y,w,h,tint] of [[-.715,-.654,1.43,.58,'#28675a'],[-.745,-.402,1.49,.068,'#f7bb68'],[-.801,-.876,1.602,.241,'#9b3527'],[-.839,-.914,1.678,.158,'#de5832']]){
+  c.fillStyle=tint;c.fillRect(x,y,w,h);
+ }
+ for(const x of [-.58,-.169,.242]){c.fillStyle='#ffe296';c.fillRect(x,-.64,.338,.211)}
+ stamp(c,0,-.225,.157,'bell','#e8b054');c.restore();
+}
 function token(c,o,t){
- const {x,y,kind,lit}=o;
+ const {x,y}=o.body||o,{kind,lit}=o;
  const hue=(kind==='moon'||kind==='ladle'||kind==='well'||kind==='valve')?cold:hot;
  if(kind==='bridge'){
   c.fillStyle='#815836';c.fillRect(x-.5,y-.5,1,1);
@@ -281,8 +345,7 @@ function token(c,o,t){
   }
   return;
  }
- if(kind==='seal'&&lit)return;
- const taken=lit&&['hammer','ladle','note'].includes(kind);
+ const taken=lit&&['hammer','ladle','note','seal'].includes(kind);
  oval(c,x,y+.075,.504,.438,'#0b252880');
  if(lit||!taken&&['hammer','ladle','note'].includes(kind))gleam(c,x,y-.06,.855,hue+'aa');
  const z=kind==='plate'?y:y-.223;
@@ -331,9 +394,10 @@ export function drawMazeHints(c,f,t){
    stroke(c,[[x,y],[x-.038,y+.141]],.062,cool?cold:hot);
   }
  }
+ coachSilhouette(c,f,t);
  for(const o of r.props)token(c,o,t);
  for(const d of r.doors){
-  const {x,y,open}=d;
+  const {open}=d,{x,y}=d.body||d;
   oval(c,x,y,.82,.43,'#25242e99');c.fillStyle='#342637';c.fillRect(x-.58,y-.99,1.16,.964);
   oval(c,x,y-.936,.58,.41,'#342637');
   for(const s of [-1,1])stroke(c,[[x+s*.62,y],[x+s*.62,y-1.05],[x,y-1.47]],.17,'#aa7539');

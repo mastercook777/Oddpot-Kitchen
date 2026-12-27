@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import * as T from '../vendor/three-r170.module.min.js';
 import {mazeRoom} from '../src/kiln_maze.js';
 import {makeMazeCourt,mazeLighting} from '../src/three_maze.js';
-import {paintMaze2D,drawMazeHints} from '../src/field_maze.js?v=art36';
+import {paintMaze2D,drawMazeHints} from '../src/field_maze.js?v=cb3-art37';
 
 function testCanvas(){
  const gradient={addColorStop(){}};
@@ -17,6 +17,19 @@ function testCanvas(){
 }
 function testFixtures(id,f,obj,layer){
  const tick=()=>layer.update(1.9,f,true);
+ if(id==='hub'||id==='mill'||id==='gallery'){
+  const carriage=obj('funicular-coach'),initial=carriage.position.x;
+  layer.update(1.21,f,false);
+  assert.equal(carriage.position.x,initial);
+  f.maze.flags.coal=true;layer.update(1.22,f,false);
+  assert.notEqual(carriage.position.x,initial);
+ }
+ if(id==='forge'||id==='cistern'){
+  const kind=id==='forge'?'sun':'moon',lights=obj('pressure-lamps-'+kind);
+  const dim=lights.material.color.getHex(),gear=obj('copper-reduction-wheel'),initial=gear.rotation.z;
+  f.maze.flags[kind]=true;layer.update(2.8,f,false);
+  assert.notEqual(gear.rotation.z,initial);assert.notEqual(lights.material.color.getHex(),dim);
+ }
  if(id==='entry'){
   const arch=obj('way-hub'),lit=arch.getObjectByName('lit-lamps'),lock=arch.getObjectByName('portcullis');
   assert.ok(lock.visible&&!lit.visible);

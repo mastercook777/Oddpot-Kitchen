@@ -6,6 +6,8 @@ import {makeDishFactory} from './three_y6_dishes.js?v=y6';
 import {RECIPES} from './data.js?v=0.15.0-alpha.11';
 import {roundedFactory} from './three_y1_models.js?v=y1';
 import {carving,planeWood} from './three_artisan.js?v=hl8';
+import {createWeaponRig} from './three_y3b_weapon_pose.js?v=z2c4-nf04d4-hl8';
+import {applyArm} from './three_y3d_pose.js?v=y5c3-hl8';
 
 export const sides=[-1,1],turn=Math.PI*2;
 export const sat=v=>Math.max(0,Math.min(1,v));
@@ -101,14 +103,62 @@ export function makeCook(a,parent){
   });
   return ladle;
  }
- return {...c,pose,spoon};
+ // Carry the actual travel equipment into the next shot. Share the two-hand
+ // fork constraint, masterwork detail and shield profile with the field.
+ let field=null,lid=null,stew=null;
+ function unarm(){
+  if(!field)return;
+  field.hide();
+  for(const arm of arms)arm.position.z=0;
+ }
+ function travel(t,calm,{x,z,yaw,look=0,nod=0,tilt=0,weapon,level,mood,steps=0,stride=0,present=0}){
+  pose(t,calm,{x,z,yaw,look,nod,tilt,mood});
+  field??=createWeaponRig(T,c,rounded);
+  field.update({weapon:{type:weapon,level},elapsed:t,hearthStep:{},moving:false},t,t,calm);
+  if(weapon==='WOK'&&present){
+   lid??=c.root.getObjectByName('forge-copper-lid').parent.parent;
+   // Raise the pan cover and show the copper face to the new guest.
+   applyArm(T,c.rig,1,[.352,.598+.116*present,.24],[1,-.46,-.56]);
+   lid.rotation.set(-.132,-.678+.054*Math.sin(t*3),0);
+  }
+  if(weapon==='POT'){
+   if(!stew){
+    const item=grips[1].children.find(child=>child.visible&&child.isGroup);
+    item.name='travel-stewpot';
+    grips[0].children.find(child=>child.visible&&child.isGroup).name='travel-ladle';
+    stew=a.steam(item);
+   }
+   stew(0,-.082,0,t,present*.782);
+  }
+  if(!calm&&stride>0){
+   const phase=steps*Math.PI;
+   const step=Math.sin(phase)*stride;
+   body.position.y+=.031*step*step;
+   body.rotation.z+=.043*Math.cos(phase)*stride;
+   c.rig.scarf.rotation.x=-.22*stride;
+   for(const [i,foot] of c.rig.legs.entries()){
+    const angle=-sides[i]*step*.495,m=Math.cos(angle),n=Math.sin(angle);
+    foot.rotation.x=angle;
+    foot.position.y=.265*m+.045*n+Math.hypot(.09*m,.17*n)+.004+.06*stride*Math.max(0,sides[i]*Math.cos(phase))**2;
+   }
+  }
+ }
+ function reachTo(i,target){
+  const local=body.worldToLocal(new T.Vector3(...target));
+  const o=arms[i],s=local.z;
+  o.position.z=Math.max(0,Math.min(.094,s-.195));
+  applyArm(T,c.rig,i,local.toArray(),[sides[i],-.6,-.5]);
+ }
+ return {...c,pose,spoon,travel,unarm,reachTo};
 }
 export function serving(a,p){
  const dish=makeDishFactory(a.T,a.rounded,RECIPES).create(p,0,0,0);
  dish.name='feast-memory';
  let prev=null;
- return (id,x,y,z,scale)=>{
-  if(id!==prev){prev=id;dish.userData.setDish(id)}
+ return (id,x,y,z,scale,portion=1)=>{
+  if(id!==prev||portion!==dish.userData.portion){
+   prev=id;dish.userData.portion=portion;dish.userData.setDish(id,portion);
+  }
   dish.position.set(x,y,z);dish.scale.setScalar(scale);
  };
 }
@@ -189,7 +239,7 @@ export function makeBaker(a,parent){
    eyes[i].scale.y=blink?.085:1-smile*.83;
   }
  }
- return {root,pose};
+ return {root,pose,head,body,wings,beak};
 }
 
 // Two separately scored halves. The crust and lighter crumb share the same

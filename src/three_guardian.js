@@ -2,7 +2,7 @@
 // The camera compresses Z by sin(pitch), so the whole ritual uses inverse
 // pitch at the root. World-space glazes remain under feet, horns and pauldron.
 import {carving} from './three_artisan.js?v=hl8';
-import {ritualTimeline,ritualWave,ritualParticles,ritualCurrent,offeringPose,homeward,castPoint,firePainting} from './guardian_fx.js?v=art35';
+import {ritualTimeline,ritualWave,ritualParticles,ritualCurrent,offeringPose,homeward,castPoint,firePainting} from './guardian_fx.js?v=cb3-art37';
 const turn=Math.PI*2,sat=x=>Math.min(1,Math.max(0,x)),sides=[-1,1];
 function group(T,parent,name){
  const g=new T.Group();g.name=name;parent.add(g);return g;
@@ -334,8 +334,8 @@ export function makeHearthBeast(T,parent,makeRuinGuardian){
    hull.position.y=-.104*settle;
    hull.scale.y=1-.174*settle+.009*Math.sin(t*2);
    mask.rotation.x=-.68+.166*settle;mask.rotation.y=-.159;mask.rotation.z=-.078;
-   forepaw.position.x-=.221*paw;forepaw.position.z+=.417*paw;
-   offered.visible=appear>0;offered.scale.setScalar(appear);
+   if(!f.maze){forepaw.position.x-=.221*paw;forepaw.position.z+=.417*paw;}
+   offered.visible=!f.maze&&appear>0;offered.scale.setScalar(appear);
    offered.position.set(-.651-.36*reach,.048,1.076+.762*reach);
   }
   const press=roar?1:attack?.kind?Math.sin(Math.PI*q*.7):0;

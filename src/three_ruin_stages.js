@@ -283,6 +283,58 @@ function kiln(T,parent,f,sz,b,rand,api){
  }};
 }
 
+// Final threshold. Defeating the guardian wakes the console; the crossing
+// itself is operated by the player in the subsequent story scene.
+function terminus(T,parent,f,sz,b,api){
+ const {close,bow,light,group}=api;
+ const x=f.ruin.gate.x,z=1.5*sz;
+ const frame=timber(T,parent,'station-terminus');
+ const glow=carving(T),oldGold='#c69243',tile='#29655d';
+ for(const sign of sides){
+  const u=x+sign*1.61;
+  b.turn(u,0,z,[[0,.426,dark],[.3,.412,brass],[.427,.37,rust],[1.814,.35,tile],[1.958,.48,oldGold],[2.071,.407,brass],[2.306,0,sun]],10);
+  for(let i=0;i<5;i++){
+   const p=i*.296+.398;
+   frame(u,p,z,.642,.088,.746,i%2?rust:brass);
+  }
+  const at=(a,r=1.914)=>[x+sign*r*Math.cos(a*1.578),.32+1.991*Math.sin(a*1.578),z];
+  for(let i=0;i<9;i++){
+   const a=i/9,l=at(a),r=at(a+.111);
+   b.taper(l,r,.263,.277,i%2?tile:dark,8);
+  }
+  for(const k of [1.732,1.94])bow(b,t=>{
+   const [u,h]=at(t,k);
+   return [u,h+(k-1.9)*t,z+.243];
+  },.062,brass,14);
+  for(const p of [.153,.391,.621,.789]){
+   const [u,h]=at(p);
+   jewel(glow,u,h,z+.242,.108,sign<0?sun:ice);
+  }
+  for(let i=0;i<4;i++){
+   const d=.173+.335*i;
+   frame(x+sign*d,.897,z,.318,1.72,.287,i%2?'#263736':'#25544e');
+  }
+  frame(x+sign*.658,1.856,z,1.342,.427,.255,tile);
+  frame(x+sign*.428,2.066,z,.83,.394,.188,tile);
+  for(const y of [.482,1.45])frame(x+sign*.664,y,z+.27,1.28,.107,.16,brass);
+  frame(x+sign*.058,.894,z+.19,.085,1.75,.111,oldGold);
+  b.ellipse(x+sign*.113,.86,z+.397,.06,.06,.06,brass,8);
+ }
+ const rotor=group(T,parent,x,1.042,z+.391);
+ const wheel=carving(T);signalWheel(wheel,0,0,0,.556,true,bow);
+ close(T,wheel,rotor,'wheel-of-passage');
+ const rim=close(T,glow,parent,'unlock-signals','light');
+ const spark=light(x,1.133,z+.52,'#73eff7',2.48);
+ frame.finish();
+ return(t,state)=>{
+  const ready=state.ruin.defeated;
+  rotor.rotation.z=ready?t*.441:0;
+  spark.visible=!!ready;
+  spark.material.opacity=.381+.163*Math.sin(t*4.22);
+  rim.material.color.setScalar(ready?1:.33);
+ };
+}
+
 function doorway(T,parent,f,sz,b,rand,api){
  const {close,light,pipe,bow}=api;
  const {gate,room}=f.ruin,x=gate.x,z=(gate.y-.29)*sz;
@@ -504,6 +556,6 @@ export function makeRuinStage(T,parent,f,sz,b,api){
  if(room===3)effects.push(kiln(T,parent,f,sz,b,rand,api));
  else effects.push(machinery(T,parent,f,sz,b,rand,api));
  if(f.ruin.keepsake)effects.push(tokenNiche(T,parent,f,sz,b,api));
- effects.push(doorway(T,parent,f,sz,b,rand,api));
+ effects.push(f.maze?.id==='boss'?terminus(T,parent,f,sz,b,api):doorway(T,parent,f,sz,b,rand,api));
  return (t,state,reduced)=>{for(const update of effects)update(t,state,reduced);};
 }

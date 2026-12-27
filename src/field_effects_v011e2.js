@@ -35,6 +35,14 @@ export function drawFieldProjectile(c,p,type='enemy'){
  }else{
   const spore=p.source==='spore',gust=p.source==='gust',a=Math.atan2(p.vy||0,p.vx||1);
   c.translate(p.x,p.y);c.rotate(a);
+  if(p.station){
+   const rim=p.jetColor||'#ffbd58';
+   fieldFxEllipse(c,-.18,0,.29,.072,rim+'64');
+   fieldFxEllipse(c,0,0,p.salvoRadius,p.salvoRadius,rim+'a0');
+   fieldFxEllipse(c,0,0,.127,.098,rim);
+   fieldFxEllipse(c,.045,-.018,.067,.055,'#fffde9');
+   c.restore();return;
+  }
   if(p.windSheet){
    c.fillStyle='#d7f3edaa';c.beginPath();c.ellipse(0,0,.30,.16,0,0,Math.PI*2);c.fill();
    for(const offset of [-.17,0,.17]){c.beginPath();c.moveTo(-.37,offset*.7);c.quadraticCurveTo(-.12,offset-.08,.25,offset);c.strokeStyle='#7ec2dab8';c.lineWidth=.055;c.stroke();}
@@ -317,7 +325,7 @@ export function drawFieldActorIndicators(c,e,sc,hasRitualHud=false){
  if(e.hp<=0)return;
  c.save();c.translate(e.x,e.y);c.scale(1/sc,1/sc);
  const barW=e.isBoss?52:e.art16Leader?32:25;
- const barY=e.ruinBoss?-Math.max(55,sc*1.94):e.isBoss?-54:-Math.max(25,Math.min(45,sc*(e.kind==='boar'?.90:.69)));
+ const barY=e.indicatorHeight?-Math.max(30,Math.min(62,sc*e.indicatorHeight)):e.ruinBoss?-Math.max(55,sc*1.94):e.isBoss?-54:-Math.max(25,Math.min(45,sc*(e.kind==='boar'?.90:.69)));
  if(hasRitualHud&&e.ruinBoss){
   if(e.stagger?.ttl>0)drawHearthStars(c,e.stagger,barY);
   c.restore();return;
