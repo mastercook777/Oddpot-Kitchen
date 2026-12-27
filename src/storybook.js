@@ -36,7 +36,7 @@ const bookStaging={
  smile:['shy','推开店门','往后翻，一页一页都是空白。'],
  open:['relief','回到小馆','门边的公告牌上，还夹着一张字条。'],
  ink:['read','收拾灶台'],
- pot:['kett','等一等','主厨擦着锅沿，跟锅打商量。'],
+ pot:['kett','等一等','主厨一边擦着灶台，一边跟锅打商量。'],
  voice:['listen'],
  mistake:['shy','看向门口','门外传来一声轻笑。'],
  turn:['ear','你在听什么？'],
@@ -60,7 +60,7 @@ const bookAside={
 // Without a live scene, the picture book also carries the silent gestures.
 const bookStill={
  ink:'主厨蘸了蘸墨，在第一页写下今晚的事。',
- voice:'主厨一愣。抹布停在锅沿上。',
+ voice:'主厨一愣，擦灶台的手停住了。',
  turn:'矮门上冒出两只圆耳朵。',
  hello:'两只爪子搭在矮门上，轻轻敲了两下。',
  hear:'小家伙竖起耳朵。主厨也侧过头，听着那口锅。',
@@ -68,7 +68,7 @@ const bookStill={
  return:'两声轻叩。今天，门开着。',
  skill:'锅响了两声。他们一起抬起头，笑了。',
  request:'阿火低下头，悄悄攥住了围裙。',
- give:'主厨侧身让开半步，把勺柄转向阿火。',
+ give:'主厨把勺柄转向阿火，等着他伸手。',
  yes:'阿火点点头，尾巴一下子翘了起来。',
  end:'阿火接住勺子，站到了主厨身旁。'
 };

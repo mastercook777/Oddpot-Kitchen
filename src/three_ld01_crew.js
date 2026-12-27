@@ -1,7 +1,7 @@
 // Living Days: species-specific bodies built on the existing service rig contract.
 // No gameplay state is changed here. Coordinates retain the original hand targets.
 import {bakeJoint} from './three_hearth_chef.js?v=art31';
-import {makeBodyTurn,makeFootwork,profile,makeExpression,chefEmotion} from './three_character_form.js?v=art31';
+import {makeBodyTurn,makeFootwork,profile,makeExpression,chefEmotion} from './three_character_form.js?v=art39b';
 export const LD_CREW_SPECIES=Object.freeze({helper:'raccoon',waiter:'rabbit',helper2:'boar'});
 export function ldCrewSpecies(state,kind){if(!state?.cb3Trial||state.activeWorld==='cloud'||!LD_CREW_SPECIES[kind])return null;const id=state.crew?.[kind]?.ldId;return ['raccoon','rabbit','boar','otter','mushroom','owl','red_panda','dwarf','deer'].includes(id)?id:LD_CREW_SPECIES[kind];}
 // Shoulder, torso, pelvis, head and limb proportions are species-specific,
@@ -77,7 +77,7 @@ export function makeLivingCrew(T,rounded,species){
   return mesh(parent,g,m,0,0,0,name);
  }
  const head=group(body,0,p.headY),eyes=[],ears=[];
- let lips;
+ let lips,viseme='';
  function smile(z,y,width,bend=.008){
   if(!T.BufferGeometry)return;
   lips={mesh:mesh(head,new T.BufferGeometry(),ink,0,0,0,'friendly-smile'),y,width,z:x=>z-bend*(x/width)**2};
@@ -304,10 +304,16 @@ export function makeLivingCrew(T,rounded,species){
  if(rabbit||raccoon||otter||panda||deer){
   const size=raccoon?.15:otter?.168:deer?.133:rabbit?.102:.123;
   const snout=hd+.008;
-  ell(head,cream,0,-.082,snout,size,.086,.060,raccoon?'raccoon-tapered-snout':'muzzle');
+  const muzzle=ell(head,cream,0,-.082,snout,size,.086,.060,raccoon?'raccoon-tapered-snout':'muzzle');
   ell(head,rabbit?pink:ink,0,-.036,snout+.049,otter?.062:.036,otter?.033:.023,.024,'nose');
   ell(head,warm,-.009,-.029,snout+.071,.008,.004,.003);
   smile(snout+.059,-.103,rabbit?.061:.053,rabbit?.011:.006);
+  if(raccoon&&lips){
+   // The lower lip travels down the curved muzzle on open vowels. Keep the
+   // original smile projection exactly as authored outside a spoken mark.
+   const rest=lips.z,{position:p,scale:r}=muzzle;
+   lips.z=(x,y)=>viseme?p.z+r.z*Math.sqrt(Math.max(0,1-((x-p.x)/r.x)**2-((y-p.y)/r.y)**2))-.001:rest(x);
+  }
   if(rabbit)box(head,light,0,-.128,snout+.053,.041,.051,.013,'rabbit-incisors');
  }else if(mushroom){
   const cap=mat('#b12833');
@@ -431,7 +437,14 @@ export function makeLivingCrew(T,rounded,species){
   stride:Math.min(.51,(p.leg-.045)*1.68),
   clearance:species==='rabbit'?.114:species==='boar'?.058:.075
  });
- return {root,rig:{body,head,arms,elbows,grips,legs,ldProfile:p},update(t,s){
+ const rig={body,head,arms,elbows,grips,legs,ldProfile:p};
+ if(raccoon){
+  // Existing pivots in local -X, +X order. Story offsets are applied after
+  // update and must not accumulate if the same frame is drawn twice.
+  rig.ears=ears.map(({ear})=>ear);
+  rig.tail=tail;
+ }
+ return {root,rig,update(t,s){
  const floor=s.hearth&&s.id!=null&&!s.gait?walk(t,s):null;
  if(!floor)root.rotation.y=turn(t,s);
  const lead=floor?.lead??0,weight=floor?.weight??(s.moving?1:0);
@@ -442,8 +455,12 @@ export function makeLivingCrew(T,rounded,species){
  const phase=p.headY*11+species.length,cycle=((t+phase)%4.71+4.71)%4.71;
  const shut=s.calm?0:Math.max(0,1-Math.abs(cycle-2.6)*10);
  const mood=chefEmotion(s);
- expression(mood,shut>.34);
+  const mark=raccoon&&!s.calm&&!s.hearth&&!s.field&&s.viseme;
+  viseme=typeof mark==='string'&&/^[mieaou]$/.test(mark)?mark:'';
+  expression(mood,shut>.34,viseme);
  if(species==='raccoon'){
+   tail.rotation.x=tail.rotation.z=0;
+   for(const {ear} of ears)ear.rotation.y=0;
   // The dark mask needs a light crease when the lids close.
   iris.color.set?.(mood==='joy'||mood==='taste'?'#e8b784':'#4f3023');
  }

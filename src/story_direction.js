@@ -1,6 +1,6 @@
 // ART39. Presentation has its own clock. It never advances the simulation,
 // writes a save, or waits for a download before showing an action.
-import {wakeSound,syncSound,playFoley,soundBus} from './soundscape.js?v=art39b';
+import {wakeSound,syncSound,playFoley,soundBus} from './soundscape.js?v=art41';
 
 const clips={
  alone:new URL('../assets/audio/kitchen-alone.mp3',import.meta.url).href,
@@ -9,10 +9,35 @@ const clips={
  supper:new URL('../assets/audio/supper.mp3',import.meta.url).href,
  // Exact dry take selected in R05. Ambience and foley remain live.
  kett:new URL('../assets/audio/kett-day1.mp3',import.meta.url).href,
+ scenes:new URL('../assets/audio/kett-scenes.mp3',import.meta.url).href,
  asides:new URL('../assets/audio/kett-asides.mp3',import.meta.url).href
 };
 // [offset, duration] in the original MP3, including the lead-in for each gesture.
 const lines={give:[0,6.99],mistake:[6.99,2.386],pot:[9.376,3.062],dawn:[12.438,3.477]};
+// Additional R05-01 sessions. A scene can reuse a camera and have different
+// words. Require the real story, cursor and shot together to select the take.
+const encores={
+ smile: [0,3.43],
+ open: [3.63,2.8],
+ invite: [6.63,4.94],
+ profit: [11.77,6.49],
+ loss: [18.46,6.97],
+ empty: [25.63,4.96],
+ welcome: [30.79,5.39],
+ question: [36.38,6.5]
+};
+function sceneCue(s,shot,page){
+ const id=page.nfStory+':'+page.nfStep;
+ if(page.bookNoMeet)return id==='hearth.crew.raccoon:1'&&shot==='give'?'welcome':'';
+ if(id==='hearth.day1.opening:2'&&shot==='smile')return 'smile';
+ if(id==='hearth.day1.opening:3'&&shot==='open')return 'open';
+ if(id==='hearth.day1.closing:0'&&shot==='ink'&&s.report){
+  return s.report.served>0?s.report.profit<0?'loss':'profit':'empty';
+ }
+ if(id==='hearth.crew.raccoon.meet:1'&&shot==='invite')return 'invite';
+ if(id==='hearth.crew.raccoon:1'&&shot==='question')return 'question';
+ return '';
+}
 // One reaction on the original lesson cursor, never on repeated kitchen actions.
 const reactions={
  'hearth.day1.departure:0':[0,1.2],
@@ -47,7 +72,7 @@ function end(track,seconds){
 function levelScore(){
  if(score)fade(score,score.level*(speech?.started ? .44 : 1),.22);
 }
-function startClip(bus,name,line=''){
+function startClip(bus,name,line='',shot=line){
  const {ctx,output}=bus,track={ctx,name,level:.46};
  bufferFor(ctx,name).then(buffer=>{
   if((line?speech:score)!==track)return;
@@ -66,9 +91,10 @@ function startClip(bus,name,line=''){
    track.started=true;
    fade(track,1,.012);
    levelScore();
-   const [offset,seconds]=(name==='asides'?reactions:lines)[line];
+   const [offset,seconds]=(name==='asides'?reactions:name==='scenes'?encores:lines)[line];
    track.at=ctx.currentTime+.045;
-   track.line=line;
+   track.line=shot;
+   track.cue=line;
    src.start(track.at,offset,seconds);
   }else{
    fade(track,track.level*(speech?.started ? .44 : 1),.62);
@@ -95,11 +121,13 @@ function mix(s,shot,page,blocked){
  if(key!==previousPage||s!==previousGame){
   end(speech,.025);speech=null;
   previousPage=key;previousGame=s;
-  if(audible&&clips.kett&&page&&!page.bookNoMeet){
-   if(shot==='lesson'){
+  if(audible&&clips.kett&&page){
+   const cue=sceneCue(s,shot,page);
+   if(Object.hasOwn(encores,cue))speech=startClip(voice,'scenes',cue,shot);
+   else if(shot==='lesson'){
     const id=page.nfStory+':'+page.nfStep;
     if(Object.hasOwn(reactions,id))speech=startClip(voice,'asides',id);
-   }else if(Object.hasOwn(lines,shot))speech=startClip(voice,'kett',shot);
+   }else if(!page.bookNoMeet&&Object.hasOwn(lines,shot))speech=startClip(voice,'kett',shot);
   }
  }
  const name=musicAt(s,shot);
@@ -117,7 +145,7 @@ let stage,loading=false,host,scene='',time=0,previousTime=0,lastDraw=0;
 function loadStage(){
  if(loading||new URLSearchParams(location.search).get('render')!=='3d')return;
  loading=true;
- import('./three_storybook.js?v=art40').then(mod=>{stage=mod}).catch(()=>{});
+ import('./three_storybook.js?v=art41').then(mod=>{stage=mod}).catch(()=>{});
 }
 // A still photographed by the same camera as the first page is mounted in
 // the doorway. The snapshot never starts music, voice or the story clock.
@@ -209,7 +237,7 @@ function camera(now,s,shot,canvas){
  // drive speech from the camera clock or from the typewriter reveal.
  const speaking=!reduced&&speech?.line===shot&&speech.ctx.state==='running';
  const spokenAt=speaking?speech.ctx.currentTime-speech.at:-1;
- if(stage.drawStorybook(canvas,s,shot,time,reduced,spokenAt)){
+ if(stage.drawStorybook(canvas,s,shot,time,reduced,spokenAt,0,speech?.cue)){
   canvas._drawW=canvas.clientWidth;canvas._drawH=canvas.clientHeight;
   if(!canvas.dataset.ready)canvas.dataset.ready='1';
  }
@@ -225,7 +253,10 @@ export function storyAction(button){
  if(['new','continue'].includes(act)){
   loadStage();
   const bus=soundBus('voice');
-  if(bus&&clips.kett&&bus.enabled?.()!==false)bufferFor(bus.ctx,'kett');
+  if(bus&&clips.kett&&bus.enabled?.()!==false){
+   bufferFor(bus.ctx,'kett');
+   bufferFor(bus.ctx,'scenes');
+  }
  }
  if(act==='nf-next'&&button.closest('[data-nf-revealed="0"],[data-book-shot="voice"]'))return;
  if(act.startsWith('book-')||act==='nf-next')playFoley('page');

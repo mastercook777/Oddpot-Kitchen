@@ -211,6 +211,18 @@ function kitchenGesture(id,{tap,tone,dust,random}){
   case 'approach':
    for(const [t,v] of [[.19,.037],[.466,.049],[.76,.061],[1.11,.074]])tap('wood',t,v,1.09,.85);
    break;
+  case 'sill':
+   swish(.271,1180,.365,.084);tap('wood',.925,.068,1.31,.91);tap('wood',1.168,.052,1.33,.84);break;
+  case 'sleeve':
+   swish(.158,1300,.314,.058);swish(2.453,1800,.686,.062);break;
+  case 'turnBack':
+   tap('wood',.83,.043,1.43,.76);tap('wood',1.18,.028,1.5,.72);
+   tap('wood',1.64,.047,1.44,.91);swish(1.92,1790,.42,.066);break;
+  case 'clearStove':
+   tap('iron',.323,.032,1.32,.58);swish(.34,663,.709,.122);
+   tap('wood',1.07,.059,.89,.82);swish(1.36,2380,.416,.072);break;
+  case 'catch':
+   swish(.519,1491,.483,.074);tap('wood',1.15,.057,1.98,.72);break;
   case 'offer':swish(.312,1020,.48,.133);tap('wood',.872,.087,1.94);break;
   case 'tap':tap('wood',0,.086,2.5,.76);break;
   case 'page':
@@ -466,7 +478,8 @@ function makeKitchenStudio(ctx){
   }
  }
  const cues={book:'journal',open:'open',ink:'writing',pot:'polish',mistake:'knock',turn:'knock',
-  hello:'door',hear:'listen',invite:'board',return:'approach',skill:'listen',give:'offer',end:'handover'};
+  hello:'sill',hear:'listen',invite:'sleeve',name:'turnBack',return:'approach',skill:'listen',
+  request:'clearStove',give:'offer',yes:'catch',end:'handover'};
  let observe=kitchenObserver(play);
  function sync(s,shot,blocked){
   if(document.hidden||ctx.state!=='running')return;

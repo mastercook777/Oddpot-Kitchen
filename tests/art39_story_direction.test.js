@@ -188,3 +188,34 @@ test('ART39B turning past a pending line cancels it, including its music fade',a
  assert.ok(line.node.stopped<.05);
  assert.equal(h.played.filter(e=>e.channel==='voice').length,1);
 });
+
+test('ART41 | one dry take per actual line, including each outcome and the unpromised welcome',async()=>{
+ const url=new URL('../assets/audio/kett-scenes.mp3',file);
+ assert.equal(createHash('sha256').update(readFileSync(url)).digest('hex'),'51b7de24691de680684673cf2dc48b914fe1c00d3d9777e4c5c5a98653d8d1bb');
+ const time={"smile":[0,3.43],"open":[3.63,2.8],"invite":[6.63,4.94],"profit":[11.77,6.49],"loss":[18.46,6.97],"empty":[25.63,4.96],"welcome":[30.79,5.39],"question":[36.38,6.5]};
+ const check=async (story,nfStep,shot,id,report,bookNoMeet)=>{
+  const h=harness({cast:'live'}),s={...morning(),report};
+  const before=structuredClone(s),extra={nfStory:'hearth.'+story,nfStep:String(nfStep),bookNoMeet};
+  h.move(s,shot,{...extra,nfStory:'other'});await settle();
+  h.move(s,shot,{...extra,nfStep:'17'});await settle();
+  assert.equal(h.played.filter(v=>!v.node.loop).length,0);
+  h.move(s,shot,extra);await settle();
+  h.move(s,shot,extra);await settle();
+  const list=h.played.filter(v=>!v.node.loop);
+  assert.equal(list.length,1,id);
+  const [v]=list;
+  assert.deepEqual([v.url,v.channel,v.offset,v.duration],[url.href,'voice',...time[id]]);
+  h.move(s,'voice');await settle();
+  assert.ok(v.node.stopped<.05);
+  assert.equal(h.played.filter(v=>!v.node.loop).length,1);
+  assert.deepEqual(s,before);
+ };
+ await check('day1.opening',2,'smile','smile');
+ await check('day1.opening',3,'open','open');
+ await check('day1.closing',0,'ink','profit',{served:1,profit:0});
+ await check('day1.closing',0,'ink','loss',{served:1,profit:-1});
+ await check('day1.closing',0,'ink','empty',{served:0,profit:10});
+ await check('crew.raccoon.meet',1,'invite','invite');
+ await check('crew.raccoon',1,'question','question');
+ await check('crew.raccoon',1,'give','welcome',undefined,'1');
+});
