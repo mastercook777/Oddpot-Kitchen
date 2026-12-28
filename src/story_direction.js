@@ -1,7 +1,7 @@
 // ART39. Presentation has its own clock. It never advances the simulation,
 // writes a save, or waits for a download before showing an action.
-import {selectDiningSpeech,selectStaffSpeech} from './diner_ambience_v077.js?v=art44';
-import {wakeSound,syncSound,playFoley,soundBus} from './soundscape.js?v=art44';
+import {selectDiningSpeech,selectStaffSpeech} from './diner_ambience_v077.js?v=art45';
+import {wakeSound,syncSound,playFoley,soundBus} from './soundscape.js?v=art45';
 
 const clips={
  friends:new URL('../assets/audio/friends-scenes.mp3',import.meta.url).href,
@@ -282,7 +282,7 @@ let stage,loading=false,host,scene='',time=0,previousTime=0,lastDraw=0;
 function loadStage(){
  if(loading||new URLSearchParams(location.search).get('render')!=='3d')return;
  loading=true;
- import('./three_storybook.js?v=art44').then(mod=>{stage=mod}).catch(()=>{});
+ import('./three_storybook.js?v=art45').then(mod=>{stage=mod}).catch(()=>{});
 }
 // A still photographed by the same camera as the first page is mounted in
 // the doorway. The snapshot never starts music, voice or the story clock.

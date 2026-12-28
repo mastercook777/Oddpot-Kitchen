@@ -604,7 +604,11 @@ function createDiner(T,story){
   const flames=[];for(let k=0;k<3;k++){const flame=mesh(p,flameGeo,flameMat,(k-1)*.16,.25,.58);flame.scale.set(.095,.23,.075);flame.castShadow=false;flames.push(flame);}
   const vessels={};for(const kind of ['WOK','POT','GRILL','STEAM','LOCKED'])vessels[kind]=group(p);
   const wok=vessels.WOK;mesh(wok,new T.LatheGeometry([[.025,0],[.25,.04],[.42,.17],[.48,.28]].map(v=>new T.Vector2(...v)),32),new T.MeshStandardMaterial({color:'#354c44',side:T.DoubleSide,metalness:.48,roughness:.40}),0,.75,0);const rim=mesh(wok,new T.TorusGeometry(.48,.026,8,32),iron,0,1.03,0);rim.rotation.x=Math.PI/2;box(wok,.60,1.01,0,.42,.08,.09,dark,.02);box(wok,-.51,1.015,0,.14,.075,.15,brass,.02);
-  const pot=vessels.POT;cyl(pot,0,.96,0,.43,.39,.46,teal,32);cyl(pot,0,.79,0,.40,.40,.07,brass,24);cyl(pot,0,1.19,0,.45,.45,.055,brass,32);cyl(pot,0,1.23,0,.37,.45,.07,iron,32);ball(pot,0,1.29,0,.08,.06,.08,brass);for(const q of [-1,1])box(pot,q*.47,.98,0,.16,.11,.19,brass,.025);
+  const pot=vessels.POT;cyl(pot,0,.96,0,.43,.39,.46,teal,32);cyl(pot,0,.79,0,.40,.40,.07,brass,24);cyl(pot,0,1.19,0,.45,.45,.055,brass,32);
+  // The two existing pieces pivot together. The rim, handles and pot stay put.
+  const lid=group(pot,0,1.23,0);
+  cyl(lid,0,0,0,.37,.45,.07,iron,32);ball(lid,0,.06,0,.08,.06,.08,brass);
+  for(const q of [-1,1])box(pot,q*.47,.98,0,.16,.11,.19,brass,.025);
   const grill=vessels.GRILL;box(grill,0,.87,0,1.32,.29,.88,iron,.04);box(grill,0,1.016,0,1.14,.022,.69,dark,.018);for(let j=0;j<7;j++)box(grill,-.52+j*.17,1.035,0,.045,.035,.77,brass,.008);for(const sign of [-1,1])box(grill,sign*.57,.90,.447,.11,.11,.04,brass,.018);box(grill,0,.88,.447,.65,.08,.035,wood,.012);
   const steam=vessels.STEAM;for(let j=0;j<2;j++){cyl(steam,0,.84+j*.23,0,.43,.43,.22,top,32);cyl(steam,0,.73+j*.23,0,.45,.45,.04,dark,32);}cyl(steam,0,1.21,0,.45,.45,.08,cream,32);cyl(steam,0,1.265,0,.13,.19,.045,wood,16);
   box(vessels.LOCKED,0,.81,0,1.34,.17,.91,dark,.04);for(const k of [-1,1])box(vessels.LOCKED,0,.93,0,1.13,.08,.12,top,.01).rotation.y=k*.61;
@@ -620,7 +624,7 @@ function createDiner(T,story){
    const shackle=mesh(lock,new T.TorusGeometry(.066,.018,8,16),iron,0,.105,0);shackle.scale.y=1.18;
   }
   const wisps=steamMats.map(m=>{const o=mesh(p,steamGeo,m,0,1.4,0);o.castShadow=false;o.receiveShadow=false;return o;});
-  stoves.push({p,flames,vessels,wisps,reserve});
+  stoves.push({p,flames,vessels,wisps,reserve,lid});
  }
  for(const x of [2.45,7.55]){cyl(scene,x,2.15,2.46,.36,.70,.35,iron,32);cyl(scene,x,2.67,2.46,.14,.14,.85,iron);cyl(scene,x,1.96,2.46,.72,.72,.06,brass,32);}
  const hemi=new T.HemisphereLight('#e0e7da','#76634d',1.58);scene.add(hemi);const sun=new T.DirectionalLight('#ffdfb1',3.1);sun.position.set(-3,10,4);sun.target.position.set(5,0,6);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-9,right:9,top:9,bottom:-9,near:.5,far:35});sun.shadow.normalBias=.03;scene.add(sun,sun.target);
@@ -649,7 +653,7 @@ function createDiner(T,story){
   if(!story||disposed||!roomFrame)return false;
   notebook.visible=roster.visible=false;
   front.visible=true;
-  return shoot({scene,renderer,doors,frontZ,sun,hemi});
+  return shoot({scene,renderer,doors,frontZ,sun,hemi,right:stoves[1]});
  },
  morning(shoot){
   if(!roomFrame||disposed||!camera.isPerspectiveCamera)return false;

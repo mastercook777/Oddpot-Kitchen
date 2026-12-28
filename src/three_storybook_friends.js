@@ -151,8 +151,10 @@ export function makeFriendScenes({a,scene,inn,chef,friend,eyes,shade,stove,frame
   tray.visible=trayShadow.visible=day;
   pan.visible=out;
   stove.cloth.visible=false;
-  stove.pot.position.set(out?-.69:-.315,.535,.446);
-  stove.pot.rotation.y=day?.95:-.29;
+  if(stove.pot){
+   stove.pot.position.set(out?-.69:-.315,.535,.446);
+   stove.pot.rotation.y=day?.95:-.29;
+  }
   let lens;
   const cook={x:-.027,z:-.086,yaw:.252,nod:.073+breathe,look:.426,tilt:.035,lean:.025,reach:.31,
    mood:'neutral',viseme:sprite==='chef'?words:''};
@@ -371,7 +373,7 @@ export function makeFriendScenes({a,scene,inn,chef,friend,eyes,shade,stove,frame
   shadow.position.set(bunny.root.position.x,bunny.root.position.z<-1.057?.078:.006,bunny.root.position.z);
   hinge.copy(inn.gate.quaternion);
   if(day)carryTray(hold,take,lift);
-  if(watch>0){
+  if(watch>0&&stove.pot){
    const grip=stove.pot.localToWorld(new T.Vector3(.246,.224,0));
    chef.rig.grips[0].getWorldPosition(target).lerp(grip,watch);
    chef.reachTo(0,target.toArray());
