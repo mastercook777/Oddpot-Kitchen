@@ -300,10 +300,30 @@ export function makeLDGrowthDisplay(T){
  const keepsakes=['spore_king','ember_king','miner_boro','mushroom_ami','slime_popo'];
  return {root,parts,update(s){const owned=new Set(ldRestaurantGrowth(s).filter(r=>r.owned).map(r=>r.id));for(const [id,g] of Object.entries(parts))g.visible=id==='shelf'?keepsakes.some(k=>owned.has(k)):owned.has(id);return [...owned];}};
 }
-function createDiner(T){
+// A story can run on the report, during preparations or in a standalone
+// replay. Use the same room factory without touching the live service or HUD.
+export function makeStoryDiner(T,onLoss){
+ const room=createDiner(T,{onLoss}),back=document.createElement('canvas');
+ document.createElement('div').append(back);
+ let previous;
+ return {
+  show(canvas,state,night,shoot){
+   const w=canvas.clientWidth,h=canvas.clientHeight;
+   const key=[w,h,night,state.day].join('/');
+   if(key!==previous){
+    const preview={...state,cb3Trial:true,z2ed1FullRoom:true,phase:night?'report':'forecast',service:null};
+    room.draw(back,preview,0,w,h,[],true);
+    previous=key;
+   }
+   return room.storyView(shoot);
+  },
+  dispose:()=>room.dispose()
+ };
+}
+function createDiner(T,story){
  const renderer=new T.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});
  const element=renderer.domElement;Object.assign(element.style,{position:'absolute',inset:'0',width:'100%',height:'100%',zIndex:'0',pointerEvents:'none'});
- let disposed=false;element.setAttribute('aria-hidden','true');element.addEventListener('webglcontextlost',e=>{e.preventDefault();if(!disposed)fail(new Error('WebGL context lost'));});
+ let disposed=false;element.setAttribute('aria-hidden','true');element.addEventListener('webglcontextlost',e=>{e.preventDefault();if(!disposed)(story?.onLoss||fail)(new Error('WebGL context lost'));});
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;
  const scene=new T.Scene();scene.background=new T.Color('#343b36');
  const orthoCamera=new T.OrthographicCamera(-6,6,7,-7,.1,60);let camera=orthoCamera,perspectiveCamera=null;camera.position.set(5,23,25);camera.lookAt(5,0,8.7);
@@ -386,9 +406,9 @@ function createDiner(T){
     cyl(countertop,x-.55+j*.23,1.0+h/2,z,.08,.10,h,[terracotta,green,cream][j],16);
    }
   }else{
-   const board=box(countertop,x-.46,1.017,z,.57,.045,.34,wood,.018);
+   const board=box(countertop,story?x+.81:x-.46,1.017,z,.57,.045,.34,wood,.018);
    board.rotation.y=-.12;
-   const bowl=cyl(countertop,x+.53,1.06,z,.18,.12,.10,terracotta,20);
+   const bowl=cyl(countertop,story?x+1.33:x+.53,1.06,z,.18,.12,.10,terracotta,20);
    bowl.rotation.y=.18;
   }
  }
@@ -622,9 +642,15 @@ function createDiner(T){
  const tmp=new T.Vector3();let lastW=0,lastH=0,lastView=null;
  function project(x,z,y,w,h){tmp.set(wx(x),y,wz(z)).project(camera);return {x:(tmp.x+1)*w/2,y:(1-tmp.y)*h/2};}
  function label(c,p,txt,w,h,thought=false,palette=null){if(!txt)return;c.font='bold 11px system-ui';const width=Math.min(w-12,c.measureText(txt).width+12),x=clamp(p.x-width/2,6,w-width-6),y=clamp(p.y-16,5,h-23);c.save();c.fillStyle=palette?.fill||(thought?'#f2e5c9ee':'#2d3029e8');c.strokeStyle=palette?.stroke||'transparent';c.lineWidth=1;if(thought){const tx=clamp(p.x,x+6,x+width-6);c.beginPath();c.moveTo(tx-4,y+18);c.lineTo(tx+4,y+18);c.lineTo(tx,y+24);c.closePath();c.fill();if(palette)c.stroke();}c.beginPath();c.roundRect(x,y,width,19,5);c.fill();if(palette)c.stroke();c.fillStyle=palette?.ink||(thought?'#43372a':'#fff0ce');c.textAlign='center';c.textBaseline='middle';c.fillText(txt,x+width/2,y+9.5,width-8);c.restore();}
- const cameraLab=makeCameraLab();
+ const cameraLab=story?null:makeCameraLab();
  let roomFrame;
  return {element,framed:()=>!!roomFrame,
+ storyView(shoot){
+  if(!story||disposed||!roomFrame)return false;
+  notebook.visible=roster.visible=false;
+  front.visible=true;
+  return shoot({scene,renderer,doors,frontZ,sun,hemi});
+ },
  morning(shoot){
   if(!roomFrame||disposed||!camera.isPerspectiveCamera)return false;
   const player=byId.get('home-chef')?.root;
@@ -737,7 +763,7 @@ function createDiner(T){
   }
   if(art12){
     const target=oddpotRoomLight(s);
-    art14Light=oddpotLightFrame(art14Light,target,performance.now(),globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+    art14Light=oddpotLightFrame(story?null:art14Light,target,performance.now(),globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
     const {night,lamps}=art14Light,blend=(a,b,p=night)=>a+(b-a)*p;
     sun.position.set(blend(1,-5),blend(17,12),blend(9,10));sun.shadow.normalBias=.018;sun.shadow.bias=-.00025;sun.shadow.radius=4;
     const weather=ldWeatherId(s),wet=weather==='rain',fog=weather==='mist';

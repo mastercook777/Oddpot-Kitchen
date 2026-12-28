@@ -1,8 +1,10 @@
+import {makeStoryDiner} from './three_y2_diner.js?v=art44';
+import {bakeJoint} from './three_hearth_chef.js?v=art39b';
 // ART39. The counter, door and stove remain in the same places across the
 // cuts. This stage owns no gameplay actors, time, orders, or transactions.
 import {atelier,makeCook,ramp,sides,turn} from './three_finale_props.js?v=cb3-art39b';
-import {makeLivingCrew} from './three_ld01_crew.js?v=art43';
-import {friendAct,makeFriendScenes} from './three_storybook_friends.js?v=art43';
+import {makeLivingCrew} from './three_ld01_crew.js?v=art44';
+import {friendAct,makeFriendScenes} from './three_storybook_friends.js?v=art44';
 import {ahuMouth} from './ahu_performance.js?v=art42';
 import {applyArm} from './three_y3d_pose.js?v=y5c3-hl8';
 import {sharedThree,visibleHost,createRecovery} from './three_y6a_recovery.js?v=art21-r170';
@@ -88,10 +90,19 @@ function listenForPot(morning,seconds,recorded,reduced){
 }
 
 function buildInn(a,room){
+
  const {T,oak,block,join,relief,ball,hoop,shine,contact}=a;
  // The same warm lime plaster, pegged wood and deep sill as the last
  // journal page. The low gate has a working hinge on the right-hand jamb.
- for(let i=0;i<12;i++)block(room,oak[i%3?1:2],0,-.086,-2.21+.44*i,7,.17,.436);
+ // Two boards meshes share the oak grain. The shallow seams let the
+ // boards read individually without a separate draw call per plank.
+ for(const variant of [1,2]){
+  const plank=new T.BoxGeometry(9,.17,.437),strips=[];
+  for(let i=0;i<26;i++)if((i%3?1:2)===variant)strips.push(-2.21+.44*i);
+  const deck=new T.InstancedMesh(plank,oak[variant],strips.length);
+  strips.forEach((z,i)=>deck.setMatrixAt(i,new T.Matrix4().makeTranslation(0,-.086,z)));
+  deck.receiveShadow=true;room.add(deck);
+ }
  const wall=(x,y,w,h)=>block(room,'#ffd797',x,y,-1.247,w,h,.154,.012);
  wall(-2.414,1.34,1.73,3.55);wall(2.196,1.34,2.043,3.55);
  wall(-.57,.345,1.962,.74);wall(-.53,2.63,2.2,1.1);
@@ -380,9 +391,9 @@ function handoff(a,room,chef,friend){
  }};
 }
 
-export function makeStorybook(T){
+export function makeStorybook(T,restaurant=false){
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(32,1,.045,32),a=atelier(T);
- const room=a.join(scene),inn=buildInn(a,room),chef=makeCook(a,scene);
+ const room=a.join(scene),inn=restaurant?{gate:new T.Group(),light(){}}:buildInn(a,room),chef=makeCook(a,scene);
  const friend=makeLivingCrew(T,a.rounded,'raccoon');
  const eyes=[];
  friend.rig.head.traverse(part=>{
@@ -415,8 +426,7 @@ export function makeStorybook(T){
   [x,y,z,width,yaw,pitch,focus]=pose;
   width=Math.exp(width);
   camera.aspect=w/h;
-  const visibleWidth=width*Math.max(1,camera.aspect/.511);
-  const d=visibleWidth/(2*Math.tan(camera.fov*PI/360)*camera.aspect);
+  const d=width/(2*Math.tan(camera.fov*PI/360)*camera.aspect);
   camera.setViewOffset(w,h,0,h*(.5-focus),w,h);
   camera.position.set(x+d*sin(yaw)*cos(pitch),y+d*sin(pitch),z+d*cos(yaw)*cos(pitch));
   camera.lookAt(x,y,z);camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
@@ -761,33 +771,29 @@ export function makeStorybook(T){
   }
   ladle.play(page,give?clock:age);
   if(continuous&&n>=4)outgoing=joints.map(joint=>!small&&(partner.includes(joint)||joint===friend.root)?null:poseOf(joint));
-  if(page==='book')frame(w,h,-.448,.618,.414,1.261-.139*move,-.176,.944,.296);
-  else if(page==='dawn')frame(w,h,-.247,1.006,-.068,3.093-.691*move,-.18+.153*move,.352,.288);
-  else if(page==='ink')frame(w,h,-.39,1.051,.197,1.897-.251*move,.335,.52,.284);
-  else if(smile||page==='open')frame(w,h,-.398,1.021,.024,smile?1.729+.22*move:2.031+.424*move,smile?-.176+.13*move:-.046+.192*move,.171);
-  else if(pot||voice||mistake)frame(w,h,-.245,1.012,.197,(pot?1.922:1.761)-.113*move,
-   .135+.089*move,.235+.038*move);
-  else if(came)frame(w,h,.198,.932,-.566+.444*move,2.427+.147*move,.273-.156*move,.233);
-  else if(surprise)frame(w,h,.114+.186*move,.968,-.542-.257*move,2.355-.199*move,.243-.281*move,.21);
-  else if(atDoor){
-   frame(w,h,.142+.139*glance,.975-.092*dip,-.555+.324*dip,2.409-.145*move-.16*dip,.178-.083*move-.047*glance,.258+.084*dip);
-  }
-  else if(end)frame(w,h,0,1,-.076,2.018+1.304*ramp(age,0,2.811),.153,.174+.241*move);
-  else if(give){
-   // Descend to the turn of the handle on “你”, return to their eyes
-   // for the question. A reader may interrupt this move on any frame.
-   const hand=ramp(clock,1.43,3.13)*(1-ramp(clock,3.62,5.39));
-   frame(w,h,-.077*hand,.994-.269*hand,.01+.151*hand,2.057-.71*hand-.156*offer,
-    .06-.265*hand,.21+.312*hand,.279+.034*hand);
+  // A single view of the working kitchen. The hand and the page move,
+  // while both stoves and the empty dining room stay in the shot.
+  if(n<4){
+   const start=page==='dawn'?1-move:0,open=page==='open'?move:0;
+   frame(w,h,-1.27-.15*start-.24*open,.69,.66+.22*start+.29*open,
+    6.54+.39*start+.74*open+.19*(page==='dawn'?1:0),-.038+.022*open,.665+.027*start+.03*open,.344);
+  }else if(!small){
+   frame(w,h,-.13,.8,.34,4.95-.15*move,-.045,.615,.332);
+  }else if(atDoor){
+   // The threshold and the listening cook share the same plane of action.
+   const door=(surprise||came)?move:1;
+   frame(w,h,.105+.093*door,.81,.22-.11*door,4.96-.18*door,.026,.577,.346);
   }else if(point){
-   // One move over the steam, hold through the pair of taps, then look up
-   // with Ahu. No cut or reset of the inherited camera on the next page.
-   frame(w,h,.014+.174*glance,.994-.107*dip,.01+.211*dip,2.047-.471*dip-.312*glance,
-    -.045+.214*dip+.209*glance,.232+.11*dip-.042*glance);
-  }else if(ask){
-   const close=timed?tentative:move;
-   frame(w,h,.121+.096*close,.991-.051*askDown,.01,1.875-.224*close,.136-.061*close,.201);
-  }else frame(w,h,0,.994,.01,2.132-.108*move,-.107*(1-.565*move),ready?.273:.21);
+   // The double ring earns the one brief push. Still keep the whole counter.
+   frame(w,h,.015+.052*glance,.818-.053*dip,.29,5.14-1.11*dip-.21*glance,
+    -.022+.036*dip,.618+.022*dip,.336);
+  }else if(give){
+   const pass=ramp(clock,1.43,3.13)*(1-ramp(clock,3.71,5.8));
+   frame(w,h,-.041,.77,.32,4.83-.106*pass,-.025+.064*pass,.64,.331);
+  }else{
+   const settle=end?ramp(age,0,2.811):0;
+   frame(w,h,.035+.063*tentative,.803,.285+.16*settle,4.89+.22*settle,.009,.62+.04*settle,.334);
+  }
   return true;
  }
  // The journal sits on the actual right service counter. Kett steps down
@@ -809,7 +815,7 @@ export function makeStorybook(T){
   center.lerp(new T.Vector3(tx,ty,tz),pull);
   // Interpolate in angular size. Linear dolly distances would throw the
   // actor into the distance in the first few frames on a tall phone.
-  const height=Math.exp(logWidth)*base/Math.min(.511,w/h);
+  const height=Math.exp(logWidth)*base*h/w;
   const extent=distance*2*Math.tan(wide.fov*PI/360);
   lens.fov=mix(32,wide.fov,u);
   const d=height*Math.pow(extent/height,u)/(2*Math.tan(lens.fov*PI/360));
@@ -857,24 +863,125 @@ export function makeStorybook(T){
    root.scale.setScalar(1);
   }
  }
+ // The tabletop rig works in metres around its hand contacts. Only the
+ // players and their props move into the restaurant for this exposure.
+ const group=new T.Group(),aisle=new T.Group();
+ a.block(group,a.oak[2],0,-Y/base/2,-.10,2.36,Y/base,.54,.035);
+ const lamp=new T.PointLight('#ffbc73',0,5.7);
+ lamp.position.set(5,2.3,13.5);
+ const quill=room.getObjectByName('quill'),spoon=scene.getObjectByName('shared-ladle');
+ let lastView,startView,shotBefore,lastWalk=0,startWalk=0;
+ function inHouse(canvas,page,elapsed,reduced,{scene:house,renderer,doors,frontZ}){
+  const w=canvas.clientWidth,h=canvas.clientHeight,n=pages.indexOf(page),act=friendAct(page);
+  const t=reduced?12:elapsed,night=act==='meet'||n>=4&&n<13;
+  const guest=act==='meet'||n>=8&&n<13;
+  const bunny=act==='meet'||act==='morning',arrival=page==='early'||page==='return';
+  const visitor=bunny?friends.bunny:friend;
+  const follow=page==='rest'||page==='warm'||page==='tomorrow';
+  if(shotBefore!==page)startWalk=from&&follow?lastWalk:0;
+  const delay=page==='rest'?1:0;
+  const walk=follow?mix(startWalk,1,ramp(t,delay,delay+3.17*(1-startWalk)+.01)):0;
+  lastWalk=walk;
+  const open=night?(bunny?Math.max(inn.gate.rotation.y/1.49,follow?1:0):guest?.56:0):1;
+  doors[0].rotation.y=-1.5*open;
+  doors[1].rotation.y=1.5*open;
+  const [x,y,z,logWidth,yaw,pitch]=previous;
+  const counter=[5.89+.4*x,1.15,5.29+.4*z,6.76+.64*(Math.exp(logWidth)-4.81),-.048+.33*yaw,.675+.38*(pitch-.616),.331];
+  // The short landscape layout has dialogue across the lower half.
+  // Frame diagonally there so the entrance still clears the paper.
+  const tight=ramp(w/h,.50,.81);
+  const hall=[5.47+.33*tight,.8,9.8+.55*tight,9.06+3.48*tight,
+   .115-.965*tight,.705-.12*tight,.342-.096*tight];
+  if(shotBefore!==page){
+   startView=from?lastView:null;shotBefore=page;
+  }
+  // Let the reply travel down the empty dining room. Hold both people in
+  // view through the response. Follow the visitor back up the central aisle.
+  const away=guest?1-ramp(walk,.05,1):0;
+  const view=counter.map((v,i)=>mix(v,hall[i],away));
+  const blend=ramp(t,0,guest?1.39:.79);
+  if(startView)for(let i=0;i<view.length;i++)view[i]=mix(startView[i],view[i],blend);
+  lastView=view;
+  const [cx,cy,cz,width,az,el,focus]=view;
+  lens.fov=27;
+  const d=width*h/w/(2*Math.tan(lens.fov*PI/360));
+  lens.setViewOffset(w,h,0,h*(.5-focus),w,h);
+  lens.position.set(cx+d*sin(az)*cos(el),cy+d*sin(el),cz+d*cos(az)*cos(el));
+  lens.lookAt(cx,cy,cz);lens.updateProjectionMatrix();lens.updateMatrixWorld(true);
+  const ox=act?7.37:X;
+  group.position.set(ox,Y,Z);group.scale.setScalar(base);
+  const saved=[],joints=[];
+  const move=(o,parent)=>{
+   saved.push([o,o.parent,o.position.clone(),o.quaternion.clone()]);
+   parent.add(o);
+  };
+  try{
+   for(const item of [chef.root,friend.root,book,quill,stove.pot,stove.cloth,spoon,dais,shade])move(item,group);
+   if(act)move(scene.getObjectByName('third-place'),group);
+   if(guest||arrival){
+    const who=visitor.root,shadow=bunny?friends.shadow:shade;
+    const a=arrival?ramp(t,0,1.46):walk;
+    const dstX=ox+base*who.position.x,dstZ=Z+base*who.position.z;
+    const up=arrival?ramp(a,.15,.43):0;
+    const phase=a*PI*(arrival?6:14),stride=sin(PI*a);
+    const reveal=['turn','hello','knock'].includes(page)?ramp(t,0,.82):1;
+    const start=frontZ+.46+(1-reveal)*.32;
+    const px=arrival?mix(8.98,dstX,a):5.12+.27*a+.04*stride*sin(phase);
+    const pz=arrival?mix(4.09,dstZ,ramp(a,.59,1)):mix(start,5.9,a);
+    const heading=arrival?-1.42:PI-.25;
+    move(who,aisle);move(shadow,aisle);
+    const feet=up*Y;
+    who.position.set(px,feet+.061*stride*Math.abs(sin(phase)),pz);
+    who.rotation.y=mix(heading,who.rotation.y,ramp(a,.67,1)*(arrival?1:0));
+    shadow.position.set(px,feet+.012,pz);
+    for(const [i,leg] of visitor.rig.legs.entries()){
+     joints.push([leg,leg.quaternion.clone()]);
+     leg.rotation.x+=sides[i]*stride*.54*sin(phase);
+    }
+    for(const model of [chef,...(bunny?[friend]:[])]){
+     if(!model.root.visible)continue;
+     joints.push([model.rig.head,model.rig.head.quaternion.clone()]);
+     const look=guest?(['turn','hello','knock'].includes(page)?blend:1):1-a;
+     model.root.rotation.y=mix(model.root.rotation.y,arrival?.82:-.29,look);
+     model.rig.head.rotation.y=mix(model.rig.head.rotation.y,-.08,look);
+    }
+   }
+   lamp.intensity=night?6.8:0;
+   house.add(group,aisle,lamp);
+   renderer.render(house,lens);
+   const image=renderer.domElement;
+   if(canvas.width!==image.width||canvas.height!==image.height){canvas.width=image.width;canvas.height=image.height}
+   canvas.getContext('2d').drawImage(image,0,0);
+   canvas.dataset.lens=night?'diner-night':'diner-day';
+   return true;
+  }finally{
+   group.removeFromParent();aisle.removeFromParent();lamp.removeFromParent();
+   for(const [bone,q] of joints)bone.quaternion.copy(q);
+   for(const [o,parent,p,q] of saved.reverse()){
+    parent.add(o);o.position.copy(p);o.quaternion.copy(q);
+   }
+  }
+ }
  function dispose(){
-  scene.add(tray);
+  scene.add(tray,group);
   const resources=new Set();
   scene.traverse(o=>{
+   if(o.isInstancedMesh)o.dispose();
    if(o.isLight)o.shadow?.dispose();
    if(o.geometry)resources.add(o.geometry);
    if(o.material){resources.add(o.material);if(o.material.map)resources.add(o.material.map)}
   });
   for(const obj of resources)obj.dispose();
  }
- return {scene,camera,play,morning,dispose};
+ return {scene,camera,play,morning,inHouse,dispose};
 }
 
-let stage,renderer;
+let stage,renderer,diner,inside=false;
 const recovery=createRecovery();
 export function disposeStorybook(){
  const r=renderer;
  renderer=null;
+ if(diner){diner.dispose();diner=null}
  if(stage){stage.dispose();stage=null}
  if(r){r.dispose();r.forceContextLoss()}
 }
@@ -885,8 +992,17 @@ export function drawStorybook(canvas,game,shot,elapsedSeconds,reduced=false,spok
   if(!recovery.canTry())return false;
   const T=sharedThree.value;
   if(!T){sharedThree.tryLoad();return false}
-  stage??=makeStorybook(T);
+  const main=!!friendAct(shot)||pages.indexOf(shot)>=4;
+  if(stage&&main!==inside)disposeStorybook();
+  inside=main;
+  stage??=makeStorybook(T,main);
   if(!stage.play(game,shot,elapsedSeconds,reduced,w,h,spokenAt,true,cue,waiting,script))return false;
+  if(main){
+   diner??=makeStoryDiner(T,()=>{disposeStorybook();recovery.fail()});
+   const n=pages.indexOf(shot),night=friendAct(shot)==='meet'||n>=4&&n<13;
+   if(!diner.show(canvas,game,night,data=>stage.inHouse(canvas,shot,elapsedSeconds,reduced,data)))return false;
+   canvas.dataset.cue=shot;recovery.success();return true;
+  }
   const room=globalThis.__oddpotY2Renderer;
   if(!friendAct(shot)&&pages.indexOf(shot)<4&&room?.morning?.(canvas,game,data=>stage.morning(canvas,out,data))){
    canvas.dataset.cue=shot;recovery.success();return true;

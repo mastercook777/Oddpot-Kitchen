@@ -1,6 +1,6 @@
 // ART43. The same low gate, singing pot and narrow service counter as the
 // first morning. None of these gestures moves the simulation or hires staff.
-import {makeLivingCrew} from './three_ld01_crew.js?v=art43';
+import {makeLivingCrew} from './three_ld01_crew.js?v=art44';
 import {friendMouth} from './friends_performance.js?v=art43';
 import {applyArm} from './three_y3d_pose.js?v=y5c3-hl8';
 import {ramp,sides} from './three_finale_props.js?v=cb3-art39b';
@@ -181,7 +181,7 @@ export function makeFriendScenes({a,scene,inn,chef,friend,eyes,shade,stove,frame
    ahu.nod+=.224*scamper+.207*swing+.19*beat(s,4.316,5.134);
    ahu.tilt-=.136*scamper+.162*swing;
    ahu.mood=panUp>.56?'focus':scamper>.22||back>.57?'joy':'eager';
-   lens=[.034+.059*step+.076*panUp,.971,-.064,2.077+.275*step-.143*scamper,.132-.195*step,.232+.077*scamper];
+   lens=[-.032+.115*step,.832,.287,4.91-.097*step,.016-.045*step,.614,.337];
    after=()=>{
     const hop=scamper*sin(16*s);
     friend.rig.body.rotation.z=-.112*scamper+.082*hop+.142*swing;
@@ -234,15 +234,13 @@ export function makeFriendScenes({a,scene,inn,chef,friend,eyes,shade,stove,frame
    bun.down=feet+.545*settleIn;
    bun.mood=knock?'neutral':surprise>.3||hopeful>.5?'eager':settleIn>.24||bye||parcel?'joy':'neutral';
    const toward=knock?ramp(age,.152,1.953):know?1-ramp(age,.09,.829):parcel?1:0;
-   // Track the toes through the opening gate. Come back up to the face
-   // before following the second little hop into the pool of lamplight.
-   lens=[-.072+.491*toward+.341*feet,.997+.042*toward-.648*feet,
-    -.287-.509*toward-.347*feet,2.84-.944*toward-.674*feet,
-    .158-.167*toward,.198+.451*feet];
-   if(know)lens=[-.079,1.014,-.234,2.694,.247,.219];
-   if(rest)lens=[.15+.205*enterRoom,1.05,-.561+.462*enterRoom,2.675-.454*enterRoom,.173,.232];
-   if(warm)lens=[.43+.08*settleIn,1.054,-.052,1.968-.241*settleIn,.208,.191];
-   if(bye||shot==='tomorrow')lens=[-.017,1.025,-.054,2.831,.119,.235];
+   // Stay outside the counter. Carry the same composition from the gate
+   // to the warm side of the stove, even when the actors look down.
+   const threshold=toward*(1-enterRoom);
+   lens=[.045+.162*threshold,.838,.328-.241*threshold,
+    5.04-.164*threshold,.025+.028*threshold,.61-.053*threshold,.336];
+   if(rest)lens=[.207-.162*enterRoom,.838,.087+.241*enterRoom,
+    4.876+.164*enterRoom,.053-.028*enterRoom,.557+.053*enterRoom,.336];
    after=()=>{
     const tap=knock?beat(age,.036,.34)+.83*beat(age,.34,.586):0;
     const beckon=rest?beat(s,1.11,2.784):0;
@@ -309,21 +307,14 @@ export function makeFriendScenes({a,scene,inn,chef,friend,eyes,shade,stove,frame
    bun.look=-.406-.181*turn+.231*serving+.198*depart;
    bun.ear=.69*greet+(early?beat(s,2.47,3.724):0)+.73*run-.927*quiet+.819*answer+.84*turn+yes+.43*lift;
    bun.mood=quiet>.29?'neutral':smile||yes>.41||serving>.48?'joy':met||!early?'eager':'neutral';
-   const wide=helper?2.856:2.063,cx=helper?-.03:.326;
-   lens=[cx,1.014,-.042,wide,.139,.224];
-   if(early)lens=[.174+.156*arrive,1.066,-.769+.762*arrive,2.553-.416*arrive,.067,.228];
-   if(delivery)lens=[.28,1.031,-.023,2.114,.161,.231];
-   if(home)lens=[.378+.237*quiet+.074*answer,1.033-.018*quiet,-.005,2.065-.654*quiet-.369*answer,.164,.171];
-   if(roles&&helper)lens=[-.012-.086*turn,1.016,-.045,2.71-.185*turn,.202,.213];
-   if(carry)lens=[.391+.134*lift,.971-.142*yes,-.025+.157*yes,1.975-.306*yes,.103,.267+.16*yes];
-   if(end){
-    // On a short screen both jambs are already in view. Square the camera
-    // to the back wall and shorten the pull before its left edge comes in.
-    const aspect=w/h,wideShot=helper?ramp(aspect,.675,.87):0;
-    const span=wide+(.795-.44*wideShot)*depart;
-    lens=[cx,1.007,-.061,span*Math.min(1,(.87/aspect)**1.25),
-     .126-.108*wideShot*depart,.224+.142*depart];
-   }
+   // Hold the room during the confession. The tray crosses the picture,
+   // then all three positions can be read together in the final tableau.
+   // The off-axis lens sees beyond the side posts in very wide embeds.
+   const span=1-.164*ramp(w/h,.96,2.08);
+   const entry=early?1-arrive:0;
+   lens=[.02+(helper?0:.121)+.102*entry+.071*quiet,.827,.285+.175*depart-.25*entry,
+    ((helper?4.76:4.54)+.26*entry+.17*depart)*span,.015+.026*entry,
+    .615+.052*depart-.04*entry,.336];
    after=()=>{
     if(delivery)applyArm(T,chef.rig,1,[.348,.579+.137*beat(s,.682,1.831),.135],[1,-.56,-.49]);
     if(roles||welcome||end){
@@ -395,5 +386,5 @@ export function makeFriendScenes({a,scene,inn,chef,friend,eyes,shade,stove,frame
   }
   frame(w,h,...lens);
  }
- return {play,hide};
+ return {play,hide,bunny,shadow};
 }
