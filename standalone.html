@@ -8819,7 +8819,11 @@ function ldHomeActors(s,time,reduced=false){
   const pose=ldHomeRoutine(route,time+offset+phase,1.05,reduced);
   actors.push({id:'home-'+role,kind:role,level:person.level||1,...pose,homeStation:slot});
  }
- if(crew.waiter?.hired){
+ // After the third-night goodbye, keep the empty doorway until dawn.
+ // A pending conversation from an older save must retain its actor.
+ const wentHome=s.phase==='upgrade'&&s.cycle===1&&s.day===3&&crew.waiter?.ldId==='rabbit'&&
+  s.nfStory?.completed?.includes('hearth.crew.goodnight')&&s.ldLifePending?.actor?.sprite!=='rabbit';
+ if(crew.waiter?.hired&&!wentHome){
   const front=evening?'wipe':'arrange',route=[],count=s.dining?.tableCount||2;
   // Each table is visited from its clear lower edge, via the central aisle.
   for(const [x,y] of [[.255,.813],[.745,.813],...(count>=3?[[.255,.623]]:[]),...(count>=4?[[.745,.623]]:[])]){

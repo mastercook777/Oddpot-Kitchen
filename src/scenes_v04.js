@@ -26,7 +26,7 @@ import {isHybridMeadow,drawHybridMeadowGround,drawHybridMeadowObstacle,drawHybri
 import {meleeProfile,meleeWindupProgress} from './field_combat_feedback_v084.js?v=0.8.4';
 import {pixelActor,pixelEnemy,pixelImpact} from './pixels_v041.js?v=ld01a2';
 import {ldCrewId} from './engine.js?v=cb3-art37';
-import {nf09BoarResident,nf09AppraiserActor,homeKitchenActors,homeKitchenChatter,ldHomeSpeechPalette,nfSyncCrewMarker} from './home_kitchen_v013j.js?v=cb3-art37';
+import {nf09BoarResident,nf09AppraiserActor,homeKitchenActors,homeKitchenChatter,ldHomeSpeechPalette,nfSyncCrewMarker} from './home_kitchen_v013j.js?v=cb3-art48';
 // Lightweight procedural game graphics: original Canvas shapes, no art pack.
 import {ING,RECIPES,CUSTOMERS} from './data.js?v=0.14.0-alpha.5';
 import {heroZone,waiterDeliveryPose,HERO_PASS} from './walkable_restaurant_v07.js?v=y4d-ld02d';

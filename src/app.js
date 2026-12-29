@@ -16,7 +16,7 @@ import {DEV_SAVE_KEY,devConfig,devMakeState,devSavedState} from './devtools_01.j
 import {nfPortraitAsset,nfPortraitMarkup,nfWarmPortraits,nfMountPortraits,nfPortraitLoadStats} from './nf_portrait_art.js?v=art21';
 import {nfDialogueActive,nfDialogueOpen,nfDialogueStep,nfDialogueClose,nfDialogueCast,nfStoryInit,nfStoryActive,nfStorySchedule,nfStoryAdvance,nfDay1Cue,nfCrewLifeRole,nfSceneLifeEvent,nfCompleteCrewLife,nfRegularVisitIdentity,nfVisitSync,nfVisitAdvance,nfStoryVisitReady,nfWanweiEnabled,nfWanweiPages} from './narrative_nf01.js?v=cb3-art48';
 import {bookPage,bookTogether,bookMarkup,bookAdvance,bookReset,nfLineMarkup,nfRevealThrough} from './storybook.js?v=art48';
-import {ldNoticeboardUnread,ldReadNoticeboard,ldHomeActors} from './home_kitchen_v013j.js?v=cb3-art37';
+import {ldNoticeboardUnread,ldReadNoticeboard,ldHomeActors} from './home_kitchen_v013j.js?v=cb3-art48';
 import {oddpotCelestialAt,oddpotPhaseHour} from './celestial_clock.js?v=cb3-art14b';
 import {CB_FORMULAS,resolveCBFormula} from './cooking_formulas_p1.js?v=cb2p1';
 import {AFFIX,TIERS,COLORS,compileCBDeck} from './cb_build_rules.js?v=cb3a3a';

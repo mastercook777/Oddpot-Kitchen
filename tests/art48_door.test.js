@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import * as T from '../vendor/three-r170.module.min.js';
 import {newCB3Trial,advanceDay} from '../src/engine.js';
 import {nfStoryInit,nfStorySchedule,nfStoryAdvance,nfStoryActive,nfStoryVisitReady} from '../src/narrative_nf01.js';
+import {homeKitchenActors} from '../src/home_kitchen_v013j.js';
 import {bookPage,bookMarkup} from '../src/storybook.js';
 import {makeStorybook} from '../src/three_storybook.js';
 import {doorBeats} from '../src/three_storybook_door.js';
@@ -67,6 +68,20 @@ test('ART48 restore or skip each page once and hand control to the actual apprai
  assert.equal(nfStoryVisitReady(s,visitor),false);
  assert.equal(s.nfVisit.stage,'arrival');
  assert.equal(s.chapterProgress.stars,0);
+});
+
+test('ART48 the waiter leaves the idle dining room after goodbye and is back at dawn',()=>{
+ const s=close(),onFloor=()=>homeKitchenActors(s,3.4).some(a=>a.id==='home-waiter');
+ const crew=structuredClone(s.crew);
+ assert.ok(onFloor());
+ nfStorySchedule(s);
+ while(nfStoryActive(s))nfStoryAdvance(s);
+ assert.ok(!onFloor());
+ assert.deepEqual(s.crew,crew);
+ s.ldLifePending={actor:{sprite:'rabbit'}};
+ assert.ok(onFloor());
+ delete s.ldLifePending;
+ assert.ok(advanceDay(s)&&onFloor());
 });
 
 test('ART48 only the two returning lines animate mouths and the enquiry never leaks through',()=>{

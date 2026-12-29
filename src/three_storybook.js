@@ -1,5 +1,5 @@
 import {makeTableStory} from './three_storybook_table.js?v=art48';
-import {makeStoryDiner} from './three_y2_diner.js?v=art47';
+import {makeStoryDiner} from './three_y2_diner.js?v=art48';
 import {bakeJoint} from './three_hearth_chef.js?v=art39b';
 // ART39. The counter, door and stove remain in the same places across the
 // cuts. This stage owns no gameplay actors, time, orders, or transactions.
