@@ -560,7 +560,12 @@ try{
    await page.goto(u.href,{waitUntil:'domcontentloaded'});const id='hearth.wanwei.'+event,story=page.locator('[data-nf-story="'+id+'"]');await story.waitFor({timeout:30000});
    const read=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('oddpot-devtools-v1'))),before=await read();assert.equal(before.chapterProgress.stars,stars);
    for(let i=0;i<steps;i++){assert.equal(await story.getAttribute('data-nf-step'),String(i));await page.locator('.nf-stage-dialogue[data-nf-revealed="1"]').waitFor();await page.locator('.nf-passage').click();if(i===0&&width===375){await page.reload({waitUntil:'domcontentloaded'});await story.waitFor({timeout:30000});}}
-   await story.waitFor({state:'hidden'});await page.waitForFunction(()=>!JSON.parse(localStorage.getItem('oddpot-devtools-v1')).nfVisit?.storyAppraiser,null,{timeout:20000});const after=await read();assert.equal(after.nfStory.completed.filter(k=>k===id).length,1);assert.equal(after.coins,before.coins);assert.deepEqual(after.inventory,before.inventory);assert.equal(after.chapterProgress.stars,stars);
+   await story.waitFor({state:'hidden'});
+   if(event==='investigation'){
+    for(const act of ['fin-inspect','fin-chart','fin-later'])await page.locator('[data-act="'+act+'"]').click();
+    assert.equal((await read()).chapterOne.stage,'survey');
+   }
+   await page.waitForFunction(()=>!JSON.parse(localStorage.getItem('oddpot-devtools-v1')).nfVisit?.storyAppraiser,null,{timeout:20000});const after=await read();assert.equal(after.nfStory.completed.filter(k=>k===id).length,1);assert.equal(after.coins,before.coins);assert.deepEqual(after.inventory,before.inventory);assert.equal(after.chapterProgress.stars,stars);
    await page.locator('.dock [data-act="book"]').click();await page.locator('.nf05b-notebook > summary').click();assert.equal(await page.locator('.nf05a-book article').count(),pages);assert.match(await page.locator('.nf05a-book').innerText(),event==='archive'?/公会旧档抄本/:/镇外旧址调查线索/);await auditSheet(page,'NF05C notebook '+width);await page.screenshot({path:output+'/nf05c-'+event+'-'+width+'.png'});await page.keyboard.press('Escape');
    assert.deepEqual(await page.evaluate(()=>[localStorage.getItem('oddpot-cb3-trial-v1'),localStorage.getItem('oddpot-prototype-v04')]),[null,null]);assert.deepEqual(errors,[]);
   }finally{await page.close();}

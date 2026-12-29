@@ -37,6 +37,9 @@
  align-items:center!important;gap:7px!important;pointer-events:none!important;
  color:var(--live-ink)!important;text-shadow:none!important;
 }
+.z2a-diner.t3b-hearthcraft>.z2a-service-hud{
+ background:linear-gradient(180deg,#163d3b66,transparent)!important
+}
 .z2a-live.t3b-hearthcraft>.z2a-hud button{pointer-events:auto!important;touch-action:manipulation!important}
 :where(.t3b-hearthcraft).z2a-live>.z2a-hud::before,:where(.t3b-hearthcraft).z2a-live>.z2a-hud::after,
 .z2a-field.t3b-hearthcraft>.dock::before,.z2a-field.t3b-hearthcraft>.dock::after{content:none!important}
@@ -349,8 +352,10 @@
 :where(.t3b-hearthcraft).z2a-diner :is(.v075-event-card,.v075-finish) :is(p,small){
  color:#664c32!important;font-size:14px!important;text-shadow:none!important;
 }
+.t3b-hearthcraft.z2a-diner .v075-finish strong{color:var(--live-green)!important;font-weight:850!important}
 :where(.t3b-hearthcraft).z2a-diner .v075-event-card .v075-event-kicker{
- background:none!important;color:var(--live-green)!important;
+ background:#174f44!important;color:#ffe1a0!important;
+ width:fit-content!important;margin:0 auto 6px!important;border-radius:14px!important;padding:4px 12px!important;
  display:flex!important;gap:4px!important;justify-content:center!important;
 }
 :where(.t3b-hearthcraft).z2a-diner .v075-event-choice:not(:disabled){

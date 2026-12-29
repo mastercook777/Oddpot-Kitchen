@@ -170,7 +170,7 @@ html[data-hearth] .ui2-shell.t3b-hearthcraft>.dock:has(.ui2-room-dock){
 .t3b-hearthcraft .ui2-room-dock .t3-tool small{display:none!important}
 .t3b-hearthcraft .ui2-room-dock .t3-tool.t3-primary{
  flex:0 1 36%!important;min-width:105px!important;flex-direction:row!important;font-size:15px!important;
- border-radius:19px!important;gap:4px!important;background:var(--honey)!important;box-shadow:var(--press)!important;
+ border-radius:19px!important;gap:4px!important;background:var(--hl-glaze-gold,var(--honey))!important;box-shadow:var(--press)!important;
  color:#542e16!important;text-shadow:0 1px #fff3b6!important;
 }
 .t3b-hearthcraft .ui2-room-dock .t3-tool.t3-primary:disabled{background:#e1d7be!important;color:#716451!important;box-shadow:0 2px #ab9879!important;opacity:1!important;text-shadow:none!important}
@@ -183,11 +183,21 @@ html[data-hearth] .ui2-shell.t3b-hearthcraft>.dock:has(.ui2-room-dock){
 }
 .t3b-hearthcraft .ui2-room-dock .t3-tool[data-act=skip-field]{font-size:12px!important}
 @media(max-width:359px){
- .t3b-hearthcraft .ui2-room-dock .t3-tool{font-size:12px!important}
+ html[data-hearth] .ui2-shell.t3b-hearthcraft>.dock:has(.ui2-room-dock){padding-inline:3px!important}
+ .ui2-shell.t3b-hearthcraft .dock .ui2-room-dock{gap:1px!important}
+ .t3b-hearthcraft .ui2-room-dock .t3-tool{font-size:12px!important;min-width:44px!important}
  .t3b-hearthcraft .ui2-room-dock .t3-tool.t3-primary{font-size:14px!important;gap:2px!important}
  .t3b-hearthcraft .ui2-room-dock .t3-tool.t3-primary svg{width:23px!important;height:23px!important}
  .t3b-hearthcraft .ui2-room-dock .t3-tool.t3-primary small{letter-spacing:-.04em!important}
  .t3b-hearthcraft .ui2-room-dock .t3-tool[data-act=skip-field]{min-width:49px!important}
+}
+/* The departure scene already reserves the bottom inset below the dock. */
+html[data-hearth] .ui2-shell.t3b-hearthcraft[data-ui2-scene=departure]:has(.nf04d2-departure)>.dock{padding-bottom:0!important}
+.t3b-hearthcraft[data-ui2-scene=departure]:has(.nf04d2-departure) .dock .ui2-room-dock{
+ padding-block:1px 2px!important;height:auto!important;
+}
+.t3b-hearthcraft[data-ui2-scene=departure]:has(.nf04d2-departure) .ui2-room-dock .t3-tool{
+ height:var(--nf04d6-dock-button,64px)!important;min-height:64px!important;
 }
 .t3b-hearthcraft .ui2-hotspots .ui2-spot{
  background:var(--paper)!important;border-radius:50%!important;box-shadow:var(--lift)!important;border:0!important;
@@ -525,7 +535,7 @@ html[data-pantry=ready] .t3b-hearthcraft .sheet-header h2:after{
 }
 .t3b-hearthcraft .z2ed1-growth-hotspot{
  background:var(--paper)!important;color:var(--deep)!important;text-shadow:none!important;
- border-radius:20px!important;box-shadow:var(--lift)!important;border:0!important;font-size:13px!important;
+ border-radius:50%!important;box-shadow:var(--lift)!important;border:0!important;font-size:13px!important;
 }
 .t3b-hearthcraft .z2ed1-growth-hotspot>span{background:var(--paper)!important;color:var(--deep)!important;text-shadow:none!important}
 .t3b-hearthcraft .z2ed1-growth-hotspot i{background:var(--yolk)!important;color:var(--ink)!important;border:1px solid var(--paper)!important}
@@ -561,6 +571,9 @@ html[data-pantry=ready] .t3b-hearthcraft .sheet-header h2:after{
  border:0!important;background:var(--milk)!important;box-shadow:0 2px #d8c297!important;
  padding:10px!important;border-radius:18px!important;line-height:1.55!important;margin-bottom:10px!important;
  color:var(--ink)!important;
+}
+.t3b-hearthcraft .sheet .v12d-staff-identity,.t3b-hearthcraft .sheet .staff-person .v12c-progress{
+ --enamel:linear-gradient(155deg,#217266,#14594e)
 }
 .t3b-hearthcraft .sheet .v12d-staff-identity{background:var(--enamel)!important;gap:9px!important;border-radius:14px!important;padding:9px!important}
 .t3b-hearthcraft .sheet .v12d-staff-profile :is(strong,small){color:var(--milk)!important;text-shadow:none!important}
