@@ -1,10 +1,11 @@
-import {makeStoryDiner} from './three_y2_diner.js?v=art45';
+import {makeTableStory} from './three_storybook_table.js?v=art46';
+import {makeStoryDiner} from './three_y2_diner.js?v=art46';
 import {bakeJoint} from './three_hearth_chef.js?v=art39b';
 // ART39. The counter, door and stove remain in the same places across the
 // cuts. This stage owns no gameplay actors, time, orders, or transactions.
 import {atelier,makeCook,ramp,sides,turn} from './three_finale_props.js?v=cb3-art39b';
-import {makeLivingCrew} from './three_ld01_crew.js?v=art45';
-import {friendAct,makeFriendScenes} from './three_storybook_friends.js?v=art45';
+import {makeLivingCrew} from './three_ld01_crew.js?v=art46';
+import {friendAct,makeFriendScenes} from './three_storybook_friends.js?v=art46';
 import {ahuMouth} from './ahu_performance.js?v=art42';
 import {applyArm} from './three_y3d_pose.js?v=y5c3-hl8';
 import {sharedThree,visibleHost,createRecovery} from './three_y6a_recovery.js?v=art21-r170';
@@ -968,13 +969,15 @@ export function makeStorybook(T,restaurant=false){
  const lamp=new T.PointLight('#ffbc73',0,5.7);
  lamp.position.set(5,2.3,13.5);
  const quill=room.getObjectByName('quill'),spoon=scene.getObjectByName('shared-ladle');
- let lastView,startView,shotBefore,lastWalk=0,startWalk=0;
- function inHouse(canvas,page,elapsed,reduced,{scene:house,renderer,doors,frontZ,right}){
+ let lastView,startView,shotBefore,lastWalk=0,startWalk=0,tableStory;
+ function inHouse(canvas,page,elapsed,reduced,{scene:house,renderer,doors,frontZ,right,table}){
   const w=canvas.clientWidth,h=canvas.clientHeight,n=pages.indexOf(page),act=friendAct(page);
   const t=reduced?12:elapsed,night=act==='meet'||n>=4&&n<13;
   const guest=act==='meet'||n>=8&&n<13;
   const bunny=act==='meet'||act==='morning',arrival=page==='early'||page==='return';
   const visitor=bunny?friends.bunny:friend;
+  const live=act&&table;
+  if(live)tableStory??=makeTableStory(a,scene,chef,friend,friends,shade);
   const follow=page==='rest'||page==='warm'||page==='tomorrow';
   if(shotBefore!==page)startWalk=from&&follow?lastWalk:0;
   const delay=page==='rest'?1:0;
@@ -997,9 +1000,10 @@ export function makeStorybook(T,restaurant=false){
   // view through the response. Follow the visitor back up the central aisle.
   counter[0]+=.51*byFire;counter[2]-=.83*byFire;
   const away=guest?1-ramp(walk,.05,1):0;
-  const view=counter.map((v,i)=>mix(v,hall[i],away));
+  const view=live?tableStory.compose(table,doors,frontZ,tight,hall)
+   :counter.map((v,i)=>mix(v,hall[i],away));
   const blend=ramp(t,0,guest?1.39:.79);
-  if(startView)for(let i=0;i<view.length;i++)view[i]=mix(startView[i],view[i],blend);
+  if(!live&&startView)for(let i=0;i<view.length;i++)view[i]=mix(startView[i],view[i],blend);
   lastView=view;
   const [cx,cy,cz,width,az,el,focus]=view;
   lens.fov=27;
@@ -1011,13 +1015,14 @@ export function makeStorybook(T,restaurant=false){
   group.position.set(ox,Y,Z);group.scale.setScalar(base);
   const saved=[],joints=[];
   const move=(o,parent)=>{
-   saved.push([o,o.parent,o.position.clone(),o.quaternion.clone()]);
+   saved.push([o,o.parent,o.position.clone(),o.rotation.clone(),o.visible]);
    parent.add(o);
   };
   try{
    for(const item of [chef.root,friend.root,book,quill,stove.cloth,spoon,dais,shade])move(item,group);
    if(act)move(scene.getObjectByName('third-place'),group);
-   if(guest||arrival){
+   if(live)tableStory.perform(aisle,move);
+   else if(guest||arrival){
     const who=visitor.root,shadow=bunny?friends.shadow:shade;
     const a=arrival?ramp(t,0,1.46):walk;
     const dstX=ox+base*who.position.x,dstZ=Z+base*who.position.z;
@@ -1057,8 +1062,9 @@ export function makeStorybook(T,restaurant=false){
   }finally{
    group.removeFromParent();aisle.removeFromParent();lamp.removeFromParent();
    for(const [bone,q] of joints)bone.quaternion.copy(q);
-   for(const [o,parent,p,q] of saved.reverse()){
-    parent.add(o);o.position.copy(p);o.quaternion.copy(q);
+   if(live)tableStory.restore();
+   for(const [o,parent,p,rotation,visible] of saved.reverse()){
+    parent.add(o);o.position.copy(p);o.rotation.copy(rotation);o.visible=visible;
    }
   }
  }

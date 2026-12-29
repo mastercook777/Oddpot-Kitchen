@@ -653,7 +653,10 @@ function createDiner(T,story){
   if(!story||disposed||!roomFrame)return false;
   notebook.visible=roster.visible=false;
   front.visible=true;
-  return shoot({scene,renderer,doors,frontZ,sun,hemi,right:stoves[1]});
+  // Reuse the actual aisle-side place on the nearest right-hand table.
+  // This room is detached from service. A supper here never creates an order.
+  const table=tables[3].p.visible?tables[3]:tables[1];
+  return shoot({scene,renderer,doors,frontZ,sun,hemi,right:stoves[1],table:table.p.visible?table:null});
  },
  morning(shoot){
   if(!roomFrame||disposed||!camera.isPerspectiveCamera)return false;

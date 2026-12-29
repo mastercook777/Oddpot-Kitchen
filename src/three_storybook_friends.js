@@ -1,5 +1,5 @@
-// ART43. The same low gate, singing pot and narrow service counter as the
-// first morning. None of these gestures moves the simulation or hires staff.
+// The cast owns gestures, speech and hand poses. The restaurant maps these to the
+// real stove, aisle, counter and dining table during a performance.
 import {makeLivingCrew} from './three_ld01_crew.js?v=art44';
 import {friendMouth} from './friends_performance.js?v=art43';
 import {applyArm} from './three_y3d_pose.js?v=y5c3-hl8';
@@ -85,6 +85,7 @@ export function makeFriendScenes({a,scene,inn,chef,friend,eyes,shade,stove,frame
  const joints=[...poseBones(chef),...poseBones(friend),...poseBones(bunny),inn.gate,tray];
  const last=joints.map(o=>({o,p:o.position.clone(),q:o.quaternion.clone()}));
  let cut,blend=false;
+ const cue={};
  const hinge=inn.gate.quaternion.clone();
  function hide(){
   props.visible=false;cut=null;
@@ -144,6 +145,7 @@ export function makeFriendScenes({a,scene,inn,chef,friend,eyes,shade,stove,frame
   // At rest, take a readable pose within each sentence. Without a voice the
   // same action plays once on the page clock, never as a lip-sync loop.
   const s=reduced?({pan:2.34,home:3.94,roles:3.75,parcel:1.2}[shot]??8):line;
+  Object.assign(cue,{s,age,met,helper,act,shot,continuous:blend,reduced});
   const breathe=reduced?0:.014*sin(2.19*t);
   props.visible=true;
   bunny.root.visible=shadow.visible=!out;
@@ -349,7 +351,7 @@ export function makeFriendScenes({a,scene,inn,chef,friend,eyes,shade,stove,frame
    model.update(t+(rabbit?.921:.35),{emotion:pose.mood,calm:reduced,facing:'front',storytelling:true,
     viseme:speaker===voice?words:''});
    root.position.set(pose.x,pose.y||0,pose.z);
-   root.rotation.y=pose.yaw;
+   root.rotation.set(0,pose.yaw,0);
    rig.body.rotation.x=pose.lean??.053;
    rig.head.rotation.set(pose.nod,pose.look,pose.tilt);
    // The long ears settle separately. Keep the tips apart even on a
@@ -388,5 +390,5 @@ export function makeFriendScenes({a,scene,inn,chef,friend,eyes,shade,stove,frame
   }
   frame(w,h,...lens);
  }
- return {play,hide,bunny,shadow};
+ return {play,hide,bunny,shadow,tray,trayShadow,pan,cue};
 }
