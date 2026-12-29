@@ -251,6 +251,10 @@
    color:var(--bakery)!important;box-shadow:none!important;text-shadow:none!important;
    font-size:13px!important;margin:0!important;
  }
+ .art18-research .cb3-live-workbench .v103-heat-status {
+   border-left:4px solid #af8247!important;
+   border-left-color:revert-layer!important
+ }
  .art18-research .cb3-live-workbench .v103-heat-status :is(b,small){
    font-size:13px!important;color:inherit!important
  }
@@ -283,6 +287,9 @@
  }
  .art18-research .cb3-live-workbench :is(.v063-drop,.v014c-gauge)[data-heat-tone=good] {
    background:#d5f5da!important;color:#14523f!important
+ }
+ .art18-research .cb3-live-workbench .v063-drop.added:disabled :is(b,small) {
+   color:#3f3225!important;opacity:1!important
  }
  .art18-research .v063-drop .v103-heat-meter {
    border:0!important;border-radius:10px!important;
@@ -331,13 +338,17 @@
  .art18-research :is(.v063-live-actions,.v014c-dock) button:is(.chosen,[data-beat=used])::after {
    content:'✓';font-weight:800;margin-left:2px
  }
+ /* Keep the same gold action through all three stages. Signal heat with the rim. */
+ .art18-research button:enabled:is([data-act=start-research],[data-act=live-finish],[data-act=cb3-collect]) {
+   background:var(--hl-glaze-gold,linear-gradient(155deg,#f8e6b0 0%,#e5bb76 34%,#c08b45 100%))!important
+ }
  .art18-research .dock button[data-act=live-finish]:enabled:is([data-fire=serve],[data-fire=tender]) {
-   color:#154536!important;background:linear-gradient(#d6ffc4,#89db94)!important;
-   box-shadow:inset 0 -3px #509f6b!important
+   color:#154536!important;
+   box-shadow:inset 0 0 0 3px #509f6b!important
  }
  .art18-research .dock button[data-act=live-finish]:enabled:is([data-fire=urgent],[data-fire=past]) {
-   color:#682408!important;background:linear-gradient(#ffdd98,#ff9556)!important;
-   box-shadow:inset 0 -3px #a85325!important
+   color:#682408!important;
+   box-shadow:inset 0 0 0 3px #a85325!important
  }
  .art18-research :is(.r42a-actions,.v063-live-actions,.v014c-dock,.cb3-result-actions) button :is(small,b,strong) {
    color:inherit!important;text-shadow:none!important

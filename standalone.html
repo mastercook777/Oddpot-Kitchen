@@ -5324,6 +5324,10 @@ html[data-hearth] #app .hl-supper button:disabled{opacity:.68}
    color:var(--bakery)!important;box-shadow:none!important;text-shadow:none!important;
    font-size:13px!important;margin:0!important;
  }
+ .art18-research .cb3-live-workbench .v103-heat-status {
+   border-left:4px solid #af8247!important;
+   border-left-color:revert-layer!important
+ }
  .art18-research .cb3-live-workbench .v103-heat-status :is(b,small){
    font-size:13px!important;color:inherit!important
  }
@@ -5356,6 +5360,9 @@ html[data-hearth] #app .hl-supper button:disabled{opacity:.68}
  }
  .art18-research .cb3-live-workbench :is(.v063-drop,.v014c-gauge)[data-heat-tone=good] {
    background:#d5f5da!important;color:#14523f!important
+ }
+ .art18-research .cb3-live-workbench .v063-drop.added:disabled :is(b,small) {
+   color:#3f3225!important;opacity:1!important
  }
  .art18-research .v063-drop .v103-heat-meter {
    border:0!important;border-radius:10px!important;
@@ -5404,13 +5411,17 @@ html[data-hearth] #app .hl-supper button:disabled{opacity:.68}
  .art18-research :is(.v063-live-actions,.v014c-dock) button:is(.chosen,[data-beat=used])::after {
    content:'✓';font-weight:800;margin-left:2px
  }
+ /* Keep the same gold action through all three stages. Signal heat with the rim. */
+ .art18-research button:enabled:is([data-act=start-research],[data-act=live-finish],[data-act=cb3-collect]) {
+   background:var(--hl-glaze-gold,linear-gradient(155deg,#f8e6b0 0%,#e5bb76 34%,#c08b45 100%))!important
+ }
  .art18-research .dock button[data-act=live-finish]:enabled:is([data-fire=serve],[data-fire=tender]) {
-   color:#154536!important;background:linear-gradient(#d6ffc4,#89db94)!important;
-   box-shadow:inset 0 -3px #509f6b!important
+   color:#154536!important;
+   box-shadow:inset 0 0 0 3px #509f6b!important
  }
  .art18-research .dock button[data-act=live-finish]:enabled:is([data-fire=urgent],[data-fire=past]) {
-   color:#682408!important;background:linear-gradient(#ffdd98,#ff9556)!important;
-   box-shadow:inset 0 -3px #a85325!important
+   color:#682408!important;
+   box-shadow:inset 0 0 0 3px #a85325!important
  }
  .art18-research :is(.r42a-actions,.v063-live-actions,.v014c-dock,.cb3-result-actions) button :is(small,b,strong) {
    color:inherit!important;text-shadow:none!important
@@ -5511,14 +5522,18 @@ html[data-hearth] #app .hl-supper button:disabled{opacity:.68}
    Layered overrides keep legacy full-screen selectors away from other book views. */
 @layer supper32 {
 [data-hearth] :is(.sheet,.z2ed1-result){--supper-paper:#fffdf1;--pen:#503624;--teal:#176659;--sage:#dff2d8;--sun:#ffca58;--cast:0 3px 0 #9459232a;--rule:#dab981}
-[data-art22-surface=menu] .r31-capacity{gap:7px!important;background:transparent!important;border:0!important;padding:0!important;box-shadow:none!important;margin:7px 0!important}
-.r31-capacity .r3-capacity[data-used]{display:grid!important;align-items:center!important;grid-template-columns:auto 1fr auto!important;gap:7px!important}
+[data-art22-surface=menu] .r31-capacity{gap:7px!important;background:#20382c!important;border:0!important;padding:7px!important;box-shadow:none!important;margin:7px 0!important}
+.r31-capacity .r3-capacity[data-used]{display:grid!important;align-items:center!important;grid-template-columns:auto minmax(0,1fr) auto!important;gap:7px!important}
+@media(max-width:350px){
+ .r31-capacity .r3-capacity[data-used]{grid-template-columns:1fr auto!important}
+ .r31-capacity .r3-cost-meter{grid-column:1/-1;grid-row:2}
+}
 .r31-capacity .r31-cap-head{display:flex!important;align-items:center!important;gap:4px!important}
-.r31-capacity .r31-cap-head :is(strong,b){font-size:13px!important;color:var(--teal)!important;white-space:nowrap!important}
-.r31-capacity .r31-cap-status{font-size:12px!important;color:var(--pen)!important;white-space:nowrap!important}
-.r31-capacity[data-over=true] .r31-cap-status{color:#ad3217!important}
+.r31-capacity .r31-cap-head :is(strong,b){font-size:13px!important;color:#fff0ce!important;white-space:nowrap!important}
+.r31-capacity .r31-cap-status{font-size:12px!important;color:#e7c584!important;white-space:nowrap!important}
+.r31-capacity[data-over=true] .r31-cap-status{color:#ffb69d!important}
 .r31-capacity .r3-cost-meter{gap:2px!important;height:auto!important;padding:0!important;margin:0!important;background:none!important;border:0!important}
-.r31-capacity .r3-cost-meter i{height:17px!important;font:700 12px system-ui!important;border-radius:5px!important;border:0!important;background:#e8d4aa!important;box-shadow:none!important}
+.r31-capacity .r3-cost-meter i{height:22px!important;font:700 12px system-ui!important;border-radius:5px!important;border:0!important;background:#e8d4aa!important;box-shadow:none!important}
 .r31-capacity .r3-cost-meter i.filled{background:var(--teal)!important;color:white!important}
 .r31-capacity .r3-slot-meter{margin:0!important;gap:6px!important;align-items:stretch!important}
 .r31-capacity .r3-slot-meter>*{display:grid!important;justify-items:center!important;grid-template-rows:auto 1fr!important;align-content:center!important;min-width:0!important;position:relative!important;border-radius:17px!important;background:var(--supper-paper)!important;border:1px solid #d5ad69!important;text-shadow:none!important;box-shadow:var(--cast)!important;padding:2px!important;color:var(--pen)!important;font-size:12px!important;line-height:1.32!important;font-weight:750!important}
@@ -5691,7 +5706,7 @@ html[data-hearth] #app .hl-supper button:disabled{opacity:.68}
 .z2ed1-result .z2c10-ledger{background:#fff5d9!important;padding:9px 10px!important}
 .z2ed1-result .z2c10-paper{padding:0!important;margin:0!important}
 .z2ed1-result .z2c10-eyebrow{display:none!important}
-.z2ed1-result .report-header{font-size:17px!important;line-height:1.35!important;text-align:center!important;margin:5px 0 9px!important;color:var(--pen)!important;font-weight:850!important}
+[data-hearth] .z2ed1-result .report-header{font-size:17px!important;line-height:1.35!important;text-align:center!important;margin:5px 0 9px!important;color:var(--pen)!important;font-weight:850!important}
 .z2ed1-result .report-stats{border:0!important;background:none!important;gap:5px!important;margin:4px 0!important;padding:0!important;grid-template-columns:repeat(3,minmax(0,1fr))!important}
 .z2ed1-result .report-stats>div{border:0!important;background:var(--supper-paper)!important;border-radius:15px!important;padding:7px 0!important}
 .z2ed1-result .report-stats>div:first-child{background:linear-gradient(110deg,#ffdd90,#ffefb0 55%,#ffda8d)!important;border-radius:19px!important;padding:9px 0!important}
@@ -27895,7 +27910,7 @@ function z2c2Departure(routes,lowStock){
  <div class="station-art">${z2a2Icon(repeat?'ledger':'route')}</div>
  <div class="station-copy"><b>林间古渡</b><span>${repeat?'第一章回顾 · 不占用今日探索':'遗迹调查 · 机关与守卫'}</span></div>
  ${repeat?'':`<button type="button" data-act="fin-atlas">线索</button>`}</div>`:`<div class="z2c4-routes" role="group" aria-label="选择当前地区路线">${routes.map((r,i)=>`<button class="z2c4-route-card ${/risk/.test(r.id)?'danger':'gather'}" data-route="${r.id}" ${formalCBChapter(game)?`aria-pressed="${t3RouteDraft===r.id}"`:``} aria-label="${esc(r.name)} · ${esc(r.subtitle)}"><div class="z2c4-route-head">${formalCBChapter(game)?hearthRoute(/risk/.test(r.id)):z2a2Icon(/risk/.test(r.id)?'wok':'route')}<b>${r.name}</b><i aria-hidden="true">${formalCBChapter(game)?(t3RouteDraft===r.id?'✓':'○'):'›'}</i></div><span class="z2c4-route-food" aria-label="常见食材与店内库存">${formalCBChapter(game)?'<span class="hl-stock-label">库存</span>':''}${supplies[i].map(id=>formalCBChapter(game)?`<span class="hl-provisions" aria-label="${esc(ING[id].name)} 库存 ${game.inventory[id]||0}" title="${esc(ING[id].name)} · 库存 ${game.inventory[id]||0}">${ingredientIconHtml(id,24)}<b ${game.inventory[id]>99?'data-large':''}>${game.inventory[id]||0}</b></span>`:ingredientIconHtml(id,20)).join('')}</span><small>${/risk/.test(r.id)?'敌人更多 · 战利品':'采集为主 · 仍有敌人'}</small></button>`).join('')}</div>`}
-  ${repeat?'<section class="station-recap">可重新选择厨具，小馆的装备和库存照旧。</section>':nf04d2DepartureActive()?`<section class="nf04d4-loadout" aria-label="出发准备" ${nfDay1Cue(game,'departure')?`data-nf-day1="departure" title="${esc(nfDay1Cue(game,'departure'))}"`:''}><button type="button" class="nf04d2-summary" data-act="nf04d2-weapon" aria-label="更换厨具">${w?z2bCookIcon(w.type):''}<span><b>${esc(info?.name||'厨具')}</b><small>${nfDay1Cue(game,'departure')?'选厨具':'厨具'} Lv.${w?.level||1}</small></span></button><button type="button" class="nf04d2-summary" data-act="bento" aria-label="便当">${z2a2Icon('bento')}<span><b>${game.bento?.day===game.cycle+'-'+game.day?'便当 ✓':'便当'}</b><small>${game.bento?.day===game.cycle+'-'+game.day?'已准备':'准备便当'}</small></span></button>${nf04d2Options('party').length?`<button type="button" class="nf04d2-summary" data-act="nf04d2-party" aria-label="配置伙伴">${nfSelectedCompanion()?nfPortraitMarkup(nfSelectedCompanion(),nfSelectedCompanion()==='boar'?'小炭':'阿火'):z2a2Icon('route')}<span><b>${nfSelectedCompanion()==='boar'?'小炭同行':nfSelectedCompanion()==='raccoon'?'阿火同行':'选择伙伴'}</b><small>同行伙伴</small></span></button>`:''}</section>`:` <section class="z2c2-rack z2c4-loadout" aria-label="上路厨具"><div class="z2c4-loadout-head"><b>旅厨装备角</b><small${nfDay1Cue(game,'departure')?' data-nf-day1="departure"':''}>${esc(nfDay1Cue(game,'departure')||'点选换装')}</small></div><div class="z2c4-loadout-body"><div class="z2c4-hero" aria-label="当前主角装备预览"><div class="z2c4-hero-fallback z2ed3-room-fallback">${w?z2bCookIcon(w.type):''}<small>${info?.name||''} Lv.${w?.level||1}</small></div></div><div class="z2c2-tools z2c4-tool-list">${choices.map(q=>`<button data-weapon="${q.type}" data-weapon-level="${q.level}" class="z2c2-tool ${q.type===selected?'chosen':''}" aria-pressed="${q.type===selected}" aria-label="${z2c2WeaponText(q.type,q.level).name} Lv${q.level}">${z2bCookIcon(q.type)}<span>${z2c2WeaponText(q.type,q.level).name}<small>Lv.${q.level}</small></span><i aria-hidden="true">${q.type===selected?'✓':'›'}</i></button>`).join('')}</div></div></section>
+  ${repeat?'<section class="station-recap">可重新选择厨具，小馆的装备和库存照旧。</section>':nf04d2DepartureActive()?`<section class="nf04d4-loadout" aria-label="出发准备" ${nfDay1Cue(game,'departure')?`data-nf-day1="departure" title="${esc(nfDay1Cue(game,'departure'))}"`:''}><button type="button" class="nf04d2-summary" data-act="nf04d2-weapon" aria-label="更换厨具">${w?z2bCookIcon(w.type):''}<span><b>${esc(info?.name||'厨具')}</b><small>${nfDay1Cue(game,'departure')?'按路线选锅':'厨具'} Lv.${w?.level||1}</small></span></button><button type="button" class="nf04d2-summary" data-act="bento" aria-label="便当">${z2a2Icon('bento')}<span><b>${game.bento?.day===game.cycle+'-'+game.day?'便当 ✓':'便当'}</b><small>${game.bento?.day===game.cycle+'-'+game.day?'已准备':'准备便当'}</small></span></button>${nf04d2Options('party').length?`<button type="button" class="nf04d2-summary" data-act="nf04d2-party" aria-label="配置伙伴">${nfSelectedCompanion()?nfPortraitMarkup(nfSelectedCompanion(),nfSelectedCompanion()==='boar'?'小炭':'阿火'):z2a2Icon('route')}<span><b>${nfSelectedCompanion()==='boar'?'小炭同行':nfSelectedCompanion()==='raccoon'?'阿火同行':'选择伙伴'}</b><small>同行伙伴</small></span></button>`:''}</section>`:` <section class="z2c2-rack z2c4-loadout" aria-label="上路厨具"><div class="z2c4-loadout-head"><b>旅厨装备角</b><small${nfDay1Cue(game,'departure')?' data-nf-day1="departure"':''}>${esc(nfDay1Cue(game,'departure')||'点选换装')}</small></div><div class="z2c4-loadout-body"><div class="z2c4-hero" aria-label="当前主角装备预览"><div class="z2c4-hero-fallback z2ed3-room-fallback">${w?z2bCookIcon(w.type):''}<small>${info?.name||''} Lv.${w?.level||1}</small></div></div><div class="z2c2-tools z2c4-tool-list">${choices.map(q=>`<button data-weapon="${q.type}" data-weapon-level="${q.level}" class="z2c2-tool ${q.type===selected?'chosen':''}" aria-pressed="${q.type===selected}" aria-label="${z2c2WeaponText(q.type,q.level).name} Lv${q.level}">${z2bCookIcon(q.type)}<span>${z2c2WeaponText(q.type,q.level).name}<small>Lv.${q.level}</small></span><i aria-hidden="true">${q.type===selected?'✓':'›'}</i></button>`).join('')}</div></div></section>
 
  ${(nfFieldCompanionAvailable(game)||nfFieldCompanionAvailable(game,'boar'))?`<section class="nf-travel-party" aria-label="同行伙伴"><div class="nf-travel-heading"><b>同行伙伴</b><small>${nfSelectedCompanion()?'1 / 1':'0 / 1'}</small></div>${nfFieldCompanionAvailable(game)?`<button type="button" class="nf-travel-card" data-act="nf-companion-toggle" aria-pressed="${game.nfCompanionDraft==='raccoon'}"><span class="nf-travel-portrait">${nfPortraitMarkup('raccoon','阿火')}</span><span class="nf-travel-copy"><b>阿火</b><small>近战协助 · 主动接敌</small><small>晚上照常值守</small></span><i>${game.nfCompanionDraft==='raccoon'?'✓':'＋'}</i></button>`:''}${nfFieldCompanionAvailable(game,'boar')?`<button type="button" class="nf-travel-card" data-act="nf-companion-boar" aria-pressed="${nfSelectedCompanion()==='boar'}"><span class="nf-travel-portrait">${nfPortraitMarkup('boar','小炭')}</span><span class="nf-travel-copy"><b>小炭</b><small>烤叉突刺 · 稍远接敌</small><small>晚上照常值守</small></span><i>${nfSelectedCompanion()==='boar'?'✓':'＋'}</i></button>`:''}<button type="button" class="nf-travel-solo" data-act="nf-companion-solo" aria-pressed="${!nfSelectedCompanion()}">${!nfSelectedCompanion()?'✓':'○'} 单独出发</button></section>`:''}`}
  </div></div>`;
@@ -28001,7 +28016,7 @@ function judgedTonight(){return hearthStories()&&(firstChallenge(game)||firstSta
 function hearthStories(){return game.cb3Trial&&activeWorld(game)==='hearth';}
 function forecastPanel(){
  const plan=serviceDayPlan(game,{walkable:true}),stock=Object.values(game.inventory).reduce((sum,n)=>sum+n,0);
- if(hearthStories())return '<section class="supper-board"'+(nfDay1Cue(game,"forecast")?' data-nf-day1="forecast"':'')+'><h3>'+esc(firstChallenge(game)?'爆炎厨王踢馆':plan.pressure)+'</h3><p>预计 '+plan.count+' 位食客　·　库存 '+stock+' 份</p>'+boardLetter(game,plan,firstChallenge(game))+'</section>'+ldWeatherNote(game)+starInvite()+portalPanel();
+ if(hearthStories())return '<section class="supper-board ui2-summary"'+(nfDay1Cue(game,"forecast")?' data-nf-day1="forecast"':'')+'><h3>'+esc(firstChallenge(game)?'爆炎厨王踢馆':plan.pressure)+'</h3><p>预计 '+plan.count+' 位食客　·　库存 '+stock+' 份</p>'+boardLetter(game,plan,firstChallenge(game))+'</section>'+ldWeatherNote(game)+starInvite()+portalPanel();
  return '<div class="ui2-summary">'+z2a2Icon('target')+'<h3>'+esc(firstChallenge(game)?'爆炎厨王踢馆':plan.pressure)+'</h3><p>'+esc(plan.goal.label)+' · 预计 '+plan.count+' 位客人</p><p>仓库 '+stock+' 份食材</p>'+(nfDay1Cue(game,'forecast')?'<p data-nf-day1="forecast">主厨：'+esc(nfDay1Cue(game,'forecast'))+'</p>':'')+'</div>'+ldWeatherNote(game)+starInvite()+portalPanel();
 }
 function forecast(){
@@ -28074,7 +28089,7 @@ function cloudBackdrop(){return `<div class="forest-cloud c1">☁️</div><div c
 
 function cb3CraftDetails(v,hero=false,menuArt=false,activeCraft=null){
  const c=activeCraft||v.legacySnapshot,recipe=RECIPES[v.recipeId],tier=TIERS[v.rarity],name=esc(recipe?.name||'料理');
- return '<article class="cb3-craft-card cb3-tier-'+v.rarity+(hero?' r43-hero':'')+'" style="--craft-color:'+COLORS[v.rarity]+'"><div class="cb3-card-ribbon"><b>'+tier+'</b>'+(menuArt==='active'?'<span class="art22c-listed">已上架</span>':'')+'<span class="cb3-cost" aria-label="占 '+v.rarity+' 点菜单容量">'+v.rarity+'</span></div><div class="cb3-card-art">'+(hero?'<div class="v063-receipt-head"><span>'+(dishQualityMarkup(v)||esc(recipe?.emoji||'🍲'))+'</span></div>'+(game.lastCook?.firstDiscovery?'<small class="r43-discovery">✦ 首次发现</small>':''):dishQualityMarkup(v)||z2bDishArt(v.ingredientIds,recipe?.station||'WOK'))+'</div><strong class="cb3-card-name">'+name+'</strong><div class="cb3-card-stats'+(activeCraft?' r3-effective':'')+'">'+(hero?'<span aria-label="售价">'+z2a2Icon('coin')+' '+(c?c.price:v.basePrice)+' G</span><span aria-label="制作时间">'+'◷ '+(c?c.baseTime+c.timeDelta:v.baseTime)+' s</span>':'<span aria-label="售价">'+z2a2Icon('coin')+' '+(c?c.price:v.basePrice)+'</span><span aria-label="制作时间">'+z2a2Icon('wait')+' '+Number((c?c.baseTime+c.timeDelta:v.baseTime).toFixed(2))+' 秒</span>')+'</div><small class="cb3-card-ingredients">'+(menuArt?esc(cookName(v.vessel||recipe?.station||'WOK'))+' · ':'')+v.ingredientIds.map(id=>esc(onlyName(id))).join(' · ')+'</small><div class="cb3-card-affixes">'+(v.affixes.length?v.affixes.map(x=>'<div><b>✦ '+esc(AFFIX[x.id].name)+'</b><small>'+esc(AFFIX[x.id].desc(x.value))+'</small></div>').join(''):'<small>基础工艺 · 无额外词条</small>')+'</div></article>';
+ return '<article class="cb3-craft-card cb3-tier-'+v.rarity+(hero?' r43-hero':'')+'" style="--craft-color:'+COLORS[v.rarity]+'"><div class="cb3-card-ribbon"><b>'+tier+'</b>'+(menuArt==='active'?'<span class="art22c-listed">已上架</span>':'')+'<span class="cb3-cost" aria-label="Cost '+v.rarity+'，占 '+v.rarity+' 点菜单容量">'+v.rarity+'</span></div><div class="cb3-card-art">'+(hero?'<div class="v063-receipt-head"><span>'+(dishQualityMarkup(v)||esc(recipe?.emoji||'🍲'))+'</span></div>'+(game.lastCook?.firstDiscovery?'<small class="r43-discovery">✦ 首次发现</small>':''):dishQualityMarkup(v)||z2bDishArt(v.ingredientIds,recipe?.station||'WOK'))+'</div><strong class="cb3-card-name">'+name+'</strong><div class="cb3-card-stats'+(activeCraft?' r3-effective':'')+'">'+(hero?'<span aria-label="售价">'+z2a2Icon('coin')+' '+(c?c.price:v.basePrice)+' G</span><span aria-label="制作时间">'+'◷ '+(c?c.baseTime+c.timeDelta:v.baseTime)+' s</span>':'<span aria-label="售价">'+z2a2Icon('coin')+' '+(c?c.price:v.basePrice)+'</span><span aria-label="制作时间">'+z2a2Icon('wait')+' '+Number((c?c.baseTime+c.timeDelta:v.baseTime).toFixed(2))+' 秒</span>')+'</div><small class="cb3-card-ingredients">'+(menuArt?esc(cookName(v.vessel||recipe?.station||'WOK'))+' · ':'')+v.ingredientIds.map(id=>esc(onlyName(id))).join(' · ')+'</small><div class="cb3-card-affixes">'+(v.affixes.length?v.affixes.map(x=>'<div><b>✦ '+esc(AFFIX[x.id].name)+'</b><small>'+esc(AFFIX[x.id].desc(x.value))+'</small></div>').join(''):'<small>基础工艺 · 无额外词条</small>')+'</div></article>';
 }
 function cb3Receipt(){
  const r=game.lastCook,v=r.cbCandidate,full=v&&!game.cbBuild.collection.some(x=>x.variantId===v.variantId)&&game.cbBuild.collection.filter(x=>x.recipeId===v.recipeId).length>=12;
@@ -28127,12 +28142,12 @@ function cb3Capacity(d,occupied){
  const editable=overlay==='ui2-menu'&&game.phase==='menu'&&!premiumMenuActive(game);
  const slots=Array.from({length:d.slots},(_,i)=>{
   const v=d.variants[i],name=esc(RECIPES[v?.recipeId]?.name||'空位');
-  const contents='<b>'+(i+1)+'</b>'+(v?art22dCraftThumb(v.recipeId,v.variantId):z2a2Icon('plate'))+'<span>'+name+'</span>';
+  const contents=(v?art22dCraftThumb(v.recipeId,v.variantId):z2a2Icon('plate'))+'<span class="'+(v?'filled':'vacant')+'"><b>'+(i+1)+'</b><span>'+name+'</span></span>';
   return editable?'<button type="button" data-supper-slot="'+i+'" aria-label="更换第 '+(i+1)+' 道 · '+name+'">'+contents+'</button>':'<div>'+contents+'</div>';
  }).join('');
  const remaining=d.limit-d.used;
  return '<div class="menu-title r3-menu-capacity r31-capacity" data-over="'+(remaining<0)+'">'+
-  '<div class="r3-capacity" data-used="'+d.used+'" data-limit="'+d.limit+'"><span class="r31-cap-head"><strong>菜单容量</strong> <b>'+d.used+' / '+d.limit+'</b></span>'+
+  '<div class="r3-capacity" data-used="'+d.used+'" data-limit="'+d.limit+'"><span class="r31-cap-head"><strong>菜单容量 Cost</strong> <b>'+d.used+' / '+d.limit+'</b></span>'+
   '<div class="r3-cost-meter" style="--r31-limit:'+Math.max(d.limit,d.used,1)+'" aria-label="Cost '+d.used+'/'+d.limit+'">'+cost+'</div>'+
   '<small class="r31-cap-status">'+(remaining<0?'超出 '+(-remaining)+' 点':remaining===0?'已满':'余 '+remaining+' 点')+'</small></div>'+
   '<div class="r3-capacity" data-slots="'+occupied+'" data-slot-limit="'+d.slots+'"><div class="r3-slot-meter" style="--r31-slots:'+d.slots+'" aria-label="菜位 '+occupied+'/'+d.slots+'">'+slots+'</div></div></div>';
@@ -28683,7 +28698,9 @@ function t1Click(act){
 }
 function t1Frame(now){
  const title=t1Mode==='title';
- if(!title){t2Elapsed+=Math.min(t1Inside?100:Infinity,Math.max(0,now-t2Last));t2Last=now;}
+ // Use visible wall time for the moving camera too. visibilitychange resets
+ // t2Last while hidden, so a slow renderer cannot turn 3.25s into half a minute.
+ if(!title){t2Elapsed+=Math.max(0,now-t2Last);t2Last=now;}
  if(t2Pending&&t2Elapsed<350){t2Curtain(t2Elapsed/350);return;}
  const mounting=t2Pending;
  if(mounting){t2Pending=false;t1Paint();t2Elapsed=350;}

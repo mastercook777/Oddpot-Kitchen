@@ -39,7 +39,11 @@ export function makeHearthChef(T,rounded){
  function joint(parent,x=0,y=0,z=0){
   const j=new T.Group();j.position.set(x,y,z);parent.add(j);joints.push(j);return j;
  }
- const body=joint(root),head=joint(body,0,1.012,.021),arms=[],elbows=[],grips=[],legs=[];
+ const body=joint(root),neck=new T.Group();
+ // The tall scarf lifts the whole head frame by 52 mm. Keep the standard
+ // .96 local pivot and animate only the extra lift for carrying a plate.
+ neck.position.y=.052;body.add(neck);
+ const head=joint(neck,0,.96,.021),arms=[],elbows=[],grips=[],legs=[];
  // Keep the shoulder and shoe frames, but give the face more of the silhouette.
  head.scale.set(1.168,1.155,1.094);
  const paint=(color,extra)=>new T.MeshStandardMaterial({color,roughness:.82,...extra});
@@ -326,7 +330,7 @@ export function makeHearthChef(T,rounded){
   const floor=s.hearth&&s.id!=null?stepFeet(t,s):null;
   if(!floor)root.rotation.y=turn(t,s);
   // The chef tucks back to counterbalance a loaded tray.
-  head.position.set(0,s.carrying?1.025:1.012,s.carrying?-.052:.021);
+  head.position.set(0,s.carrying?.973:.96,s.carrying?-.052:.021);
   const phase=floor?.phase??11*t,walk=floor?.weight??(moving?1:0);
   const step=Math.sin(phase)*walk,weight=Math.cos(phase)*walk;
   const idle=!moving&&!working&&!s.carrying&&!s.calm;

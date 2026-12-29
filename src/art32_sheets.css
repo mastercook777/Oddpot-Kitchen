@@ -2,14 +2,18 @@
    Layered overrides keep legacy full-screen selectors away from other book views. */
 @layer supper32 {
 [data-hearth] :is(.sheet,.z2ed1-result){--supper-paper:#fffdf1;--pen:#503624;--teal:#176659;--sage:#dff2d8;--sun:#ffca58;--cast:0 3px 0 #9459232a;--rule:#dab981}
-[data-art22-surface=menu] .r31-capacity{gap:7px!important;background:transparent!important;border:0!important;padding:0!important;box-shadow:none!important;margin:7px 0!important}
-.r31-capacity .r3-capacity[data-used]{display:grid!important;align-items:center!important;grid-template-columns:auto 1fr auto!important;gap:7px!important}
+[data-art22-surface=menu] .r31-capacity{gap:7px!important;background:#20382c!important;border:0!important;padding:7px!important;box-shadow:none!important;margin:7px 0!important}
+.r31-capacity .r3-capacity[data-used]{display:grid!important;align-items:center!important;grid-template-columns:auto minmax(0,1fr) auto!important;gap:7px!important}
+@media(max-width:350px){
+ .r31-capacity .r3-capacity[data-used]{grid-template-columns:1fr auto!important}
+ .r31-capacity .r3-cost-meter{grid-column:1/-1;grid-row:2}
+}
 .r31-capacity .r31-cap-head{display:flex!important;align-items:center!important;gap:4px!important}
-.r31-capacity .r31-cap-head :is(strong,b){font-size:13px!important;color:var(--teal)!important;white-space:nowrap!important}
-.r31-capacity .r31-cap-status{font-size:12px!important;color:var(--pen)!important;white-space:nowrap!important}
-.r31-capacity[data-over=true] .r31-cap-status{color:#ad3217!important}
+.r31-capacity .r31-cap-head :is(strong,b){font-size:13px!important;color:#fff0ce!important;white-space:nowrap!important}
+.r31-capacity .r31-cap-status{font-size:12px!important;color:#e7c584!important;white-space:nowrap!important}
+.r31-capacity[data-over=true] .r31-cap-status{color:#ffb69d!important}
 .r31-capacity .r3-cost-meter{gap:2px!important;height:auto!important;padding:0!important;margin:0!important;background:none!important;border:0!important}
-.r31-capacity .r3-cost-meter i{height:17px!important;font:700 12px system-ui!important;border-radius:5px!important;border:0!important;background:#e8d4aa!important;box-shadow:none!important}
+.r31-capacity .r3-cost-meter i{height:22px!important;font:700 12px system-ui!important;border-radius:5px!important;border:0!important;background:#e8d4aa!important;box-shadow:none!important}
 .r31-capacity .r3-cost-meter i.filled{background:var(--teal)!important;color:white!important}
 .r31-capacity .r3-slot-meter{margin:0!important;gap:6px!important;align-items:stretch!important}
 .r31-capacity .r3-slot-meter>*{display:grid!important;justify-items:center!important;grid-template-rows:auto 1fr!important;align-content:center!important;min-width:0!important;position:relative!important;border-radius:17px!important;background:var(--supper-paper)!important;border:1px solid #d5ad69!important;text-shadow:none!important;box-shadow:var(--cast)!important;padding:2px!important;color:var(--pen)!important;font-size:12px!important;line-height:1.32!important;font-weight:750!important}
@@ -182,7 +186,7 @@
 .z2ed1-result .z2c10-ledger{background:#fff5d9!important;padding:9px 10px!important}
 .z2ed1-result .z2c10-paper{padding:0!important;margin:0!important}
 .z2ed1-result .z2c10-eyebrow{display:none!important}
-.z2ed1-result .report-header{font-size:17px!important;line-height:1.35!important;text-align:center!important;margin:5px 0 9px!important;color:var(--pen)!important;font-weight:850!important}
+[data-hearth] .z2ed1-result .report-header{font-size:17px!important;line-height:1.35!important;text-align:center!important;margin:5px 0 9px!important;color:var(--pen)!important;font-weight:850!important}
 .z2ed1-result .report-stats{border:0!important;background:none!important;gap:5px!important;margin:4px 0!important;padding:0!important;grid-template-columns:repeat(3,minmax(0,1fr))!important}
 .z2ed1-result .report-stats>div{border:0!important;background:var(--supper-paper)!important;border-radius:15px!important;padding:7px 0!important}
 .z2ed1-result .report-stats>div:first-child{background:linear-gradient(110deg,#ffdd90,#ffefb0 55%,#ffda8d)!important;border-radius:19px!important;padding:9px 0!important}
