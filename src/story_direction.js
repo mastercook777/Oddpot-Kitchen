@@ -1,7 +1,7 @@
 // ART39. Presentation has its own clock. It never advances the simulation,
 // writes a save, or waits for a download before showing an action.
 import {selectDiningSpeech,selectStaffSpeech} from './diner_ambience_v077.js?v=art47';
-import {wakeSound,syncSound,playFoley,soundBus} from './soundscape.js?v=art47';
+import {wakeSound,syncSound,playFoley,soundBus} from './soundscape.js?v=art48';
 
 const clips={
  friends:new URL('../assets/audio/friends-scenes.mp3',import.meta.url).href,
@@ -39,6 +39,8 @@ const ahuLines={
 // Guest branches use the event and the two flags on its reconstructed page.
 // "welcome" in this reel and in the earlier chef reel are different lines.
 const friendCuts={
+ 'hearth.crew.goodnight':['forgot','myTurn','promise'],
+ 'hearth.crew.firstDoor':['sunup','firstKnock','stepAside','firstGuest'],
  'hearth.crew.raccoon.travel':['mushroom','pack','pan'],
  'hearth.crew.rabbit.meet':['knock','recognize','parcel','rest','warm','tomorrow'],
  'hearth.crew.rabbit':['early','delivery','home','roles','carry','welcome']
@@ -64,6 +66,9 @@ const friendLines={
  'roles-alone':[96.74,4.96],
  'welcome-alone':[101.9,4.75]
 };
+// Keep the nineteen non-overlapping masters distinct from their reprises.
+// The morning cut ends in the silence after 早, before the job enquiry.
+const friendTakes={...friendLines,promise:friendLines.tomorrow,sunup:[friendLines.early[0],2.26]};
 const friendPhrases={
  mushroom:[[0,0.205],[3,0.925],[10,2.185],[15,3.355],[20,4.535]],
  pack:[[0,0.335],[3,1.245],[10,2.835],[17,4.545],[23,5.765]],
@@ -85,6 +90,8 @@ const friendPhrases={
  'roles-alone':[[0,0.935],[10,2.655]],
  'welcome-alone':[[0,0.465],[9,2.235],[12,3.115]]
 };
+friendPhrases.promise=friendPhrases.tomorrow;
+friendPhrases.sunup=friendPhrases.early.slice(0,2);
 function friendPage(shot,data){
  if(!data||data.bookHelper===undefined)return null;
  const helper=data.bookHelper==='1',met=data.bookMet==='1';
@@ -226,7 +233,7 @@ function startClip(bus,name,line='',shot=line){
    track.started=true;
    fade(track,reply ? .78 : 1,.012);
    levelScore();
-   const [offset,seconds]=(reply?replies:name==='asides'?reactions:name==='scenes'?encores:name==='ahu'?ahuLines:name==='friends'?friendLines:lines)[line];
+   const [offset,seconds]=(reply?replies:name==='asides'?reactions:name==='scenes'?encores:name==='ahu'?ahuLines:name==='friends'?friendTakes:lines)[line];
    track.at=ctx.currentTime+.045;
    track.line=shot;
    track.cue=line;
@@ -260,7 +267,8 @@ function mix(s,shot,page,blocked,visitor,friends){
    const cue=sceneCue(s,shot,page);
    if(shot==='pot'&&page.nfStory==='hearth.day1.closing')bufferFor(voice.ctx,'ahu');
    if((shot==='yes'||shot==='end')&&s?.day===2)bufferFor(voice.ctx,'friends');
-   if(friends&&Object.hasOwn(friendLines,friends.variant))speech=startClip(voice,'friends',friends.variant,shot);
+   if(shot==='forgot'||shot==='myTurn')bufferFor(voice.ctx,'friends');
+   if(friends&&Object.hasOwn(friendTakes,friends.variant))speech=startClip(voice,'friends',friends.variant,shot);
    else if(visitor)speech=startClip(voice,'ahu',visitor,shot);
    else if(Object.hasOwn(encores,cue))speech=startClip(voice,'scenes',cue,shot);
    else if(shot==='lesson'){
@@ -287,7 +295,7 @@ let stage,loading=false,host,scene='',time=0,previousTime=0,lastDraw=0;
 function loadStage(){
  if(loading||new URLSearchParams(location.search).get('render')!=='3d')return;
  loading=true;
- import('./three_storybook.js?v=art47').then(mod=>{stage=mod}).catch(()=>{});
+ import('./three_storybook.js?v=art48').then(mod=>{stage=mod}).catch(()=>{});
 }
 // A still photographed by the same camera as the first page is mounted in
 // the doorway. The snapshot never starts music, voice or the story clock.

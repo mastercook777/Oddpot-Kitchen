@@ -3,6 +3,8 @@
 import {ramp,sides} from './three_finale_props.js?v=cb3-art39b';
 import {applyArm} from './three_y3d_pose.js?v=y5c3-hl8';
 
+import {doorBeats,doorView,performDoor} from './three_storybook_door.js?v=art48';
+
 const {PI,sin,cos}=Math;
 const mix=(a,b,t)=>a+(b-a)*t;
 const arc=(t,a,b)=>sin(PI*ramp(t,a,b));
@@ -12,6 +14,7 @@ const pan=(a,b,t)=>a.map((v,i)=>mix(v,b[i],t));
 // Beats measured relative to "让它们歇会儿" at night, and "交给我" in
 // the morning. At the end of each sentence hold its pose for the reader.
 const beats={
+ ...doorBeats,
  mushroom:[0,6.34],pack:[6.34,7.16],pan:[13.5,5.35],
  knock:[-18.61,6.39],recognize:[-12.22,5.47],parcel:[-6.75,6.75],
  rest:[0,4.9],warm:[4.9,3.88],tomorrow:[8.78,3.33],
@@ -47,6 +50,7 @@ export function makeTableStory(a,scene,chef,ahu,cast,shade){
   const catchUp=Math.min(1.32,.27+.122*Math.abs(start-from));
   clock=mix(from,start,ramp(age,0,catchUp))+duration*local/length;
   const t=clock;
+  if(act==='closing'||act==='opening')return doorView(doors,threshold,tight,act,t);
   if(act==='travel'){
    const wind=arc(t,14.18,16.97);
    return [6.64+.12*wind,1.06,5.13,6.46+.33*wind,-.078+.034*wind,.67,.325];
@@ -274,7 +278,9 @@ export function makeTableStory(a,scene,chef,ahu,cast,shade){
  function perform(parent,move){
   for(const {bone,p,q} of bones){p.copy(bone.position);q.copy(bone.rotation)}
   for(const o of [chef.root,contact,ahu.root,shade,bunny.root,shadow])move(o,parent);
-  if(cue.act==='travel')outing(clock,move,parent);
+  if(cue.act==='closing'||cue.act==='opening'){
+   performDoor(cue.act,clock,threshold,{T,place,chef,contact,ahu,shade,bunny,shadow});
+  }else if(cue.act==='travel')outing(clock,move,parent);
   else if(cue.act==='meet')supper(clock,move,parent);
   else morning(clock,move,parent);
  }

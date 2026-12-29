@@ -139,6 +139,10 @@ export function nfStoryVisitReady(s,story,hero){
 const nf10SecondResult=s=>s.phase==='report'&&s.report?.absoluteDay===totalBusinessDay(s)&&s.chapterProgress?.secondAppraisal?.lastAttemptDay===nfAppraiserDay(s)&&[1,2].includes(s.report?.secondRating?.stage);
 const nf10ThirdResult=s=>s.phase==='report'&&s.report?.absoluteDay===totalBusinessDay(s)&&s.chapterProgress?.thirdAppraisal?.lastAttemptDay===nfAppraiserDay(s)&&!!s.report?.thirdRating;
 const nf10SecondAdvice={coverage:'有些客人没吃到饭，先改善接待。',queueScore:'等位流失太多，改善餐桌和出餐衔接。',earnings:'检查经营成本与售价。',satisfaction:'多照顾客人真正喜欢的口味。',craft:'继续打磨菜品工艺。',diversity:'试着让不同的菜真正卖出去。',teamwork:'让伙伴参与实际出餐与送餐。'};
+// At closing use the payroll snapshot, not tomorrow's rota. A resumed
+// fourth morning only remembers the promise if its own night played.
+const nfDoorCrew=s=>s.crew?.helper?.hired&&s.crew.helper.ldId==='raccoon'&&
+ s.crew?.waiter?.hired&&s.crew.waiter.ldId==='rabbit';
 const NF03_EVENTS=Object.freeze([
  {id:'hearth.appraiser.second.attempt',priority:100,eligible:s=>nfWanweiEnabled(s)&&s.phase==='service'&&[1,2].includes(s.service?.secondStarStage)&&!s.service.done,instance:s=>'hearth.appraiser.second.attempt.'+nfAppraiserDay(s)+'.'+s.service.secondStarStage,lines:s=>[
  nfAppraiserLine(s.service.secondStarStage===1?'二星评鉴分两晚。今晚先看接待、等位和经营收益，至少售出六单、完成四成订单，综合七十分。':'上一阶段已通过。今晚考察满意度、工艺、菜单多样性与协作；至少售出六单、完成四成订单、售出两种不同菜，综合八十四分。'),nfKett('明白，今晚就让实际营业来证明吧！')]},
@@ -296,6 +300,25 @@ const NF03_EVENTS=Object.freeze([
     nfKett(helper?'欢迎你，小芽！阿火，换灶只用一点精力，比猛催火省劲。你的锅，交给我！':'欢迎加入怪味食堂，小芽！今晚就一起试试。')
    ];
   },onComplete:s=>nfStoryJoinCrew(s,'waiter')},
+ {id:'hearth.crew.goodnight',priority:80,instance:()=> 'hearth.crew.goodnight',
+  eligible:s=>s.phase==='upgrade'&&s.cycle===1&&s.day===3&&s.report?.absoluteDay===3&&
+   s.report.staff?.crew?.helper?.hired&&s.report.staff.crew.waiter?.hired&&nfDoorCrew(s),
+  lines:()=>[
+   {speaker:'阿火',sprite:'raccoon',text:'小芽？落下什么啦？'},
+   {speaker:'小芽',sprite:'rabbit',text:'老板，明早……能让我来开门吗？'},
+   nfKett('当然啦。明天见，小芽！')
+  ]},
+ // Open the door before a qualified visitor walks in. The next schedule
+ // still owns their arrival, conversation, departure and star eligibility.
+ {id:'hearth.crew.firstDoor',priority:84,instance:()=> 'hearth.crew.firstDoor',
+  eligible:s=>s.phase==='forecast'&&s.cycle===2&&s.day===1&&nfDoorCrew(s)&&
+   s.nfStory.completed.includes('hearth.crew.goodnight'),
+  lines:()=>[
+   {speaker:'小芽',sprite:'rabbit',text:'老板，早！'},
+   {speaker:'门外的声音',sprite:'raccoon',text:'请问——小馆开门了吗？'},
+   {speaker:'小芽',sprite:'rabbit',text:'咦，阿火？自己人也要敲门呀？'},
+   {speaker:'阿火',sprite:'raccoon',text:'你头一回开门嘛。总得有人敲呀。'}
+  ]},
  {id:'hearth.market.open',priority:70,eligible:s=>s.phase==='forecast'&&(s.chapterProgress?.stars||0)>=2,
   instance:()=> 'hearth.market.open',lines:()=>[
    {speaker:'主厨',sprite:'chef',text:'两枚万味星章！这间小馆总算有些名气了。'},

@@ -199,6 +199,16 @@ function kitchenGesture(id,{tap,tone,dust,random,lidDelay=.60}){
   // cancels the complete group, including contacts still in the future.
   // The runner's steps belong to the wooden floor. The quieter, shorter
   // pair after the invitation is already inside, on the mat by the stove.
+  case 'lastRun':
+   for(const t of [.15,.33,.51,.74])tap('wood',t,.042,1.31,.51);
+   dust(.84,710,.15,.068);break;
+  case 'latch':
+   tap('wood',.43,.042,1.43,.54);swish(.46,533,.53,.066);
+   tone(.5,290,.33,.009,366,.06);tap('wood',1.06,.035,.91,.54);break;
+  case 'seeOff':
+   swish(1.05,527,.57,.058);
+   for(const t of [1.52,1.79,2.06])tap('wood',t,.035,1.24,.58);
+   tap('wood',3.02,.055,.89,.58);break;
   case 'atDoor':
    tap('wood',.34,.083,1.43,.71);tap('wood',.59,.067,1.29,.81);
    dust(.615,760,.17,.092);break;
@@ -508,7 +518,8 @@ function makeKitchenStudio(ctx){
   hello:'sill',hear:'listen',invite:'sleeve',name:'turnBack',return:'approach',skill:'listen',
   request:'clearStove',give:'offer',yes:'catch',end:'handover'};
  let observe=kitchenObserver(play);
- const steps={pan:'swingPan',knock:'atDoor',parcel:'inTheDoor',rest:'makeRoom',
+ const steps={forgot:'lastRun',promise:'seeOff',firstKnock:'atDoor',stepAside:'latch',firstGuest:'quickFeet',
+  pan:'swingPan',knock:'atDoor',parcel:'inTheDoor',rest:'makeRoom',
   early:'quickFeet','early-new':'shyFeet',roles:'slideTray','roles-alone':'slideTray',carry:'liftTray',together:'atWork'};
  let awaitingLid=false,pendingContact='';
  function sync(s,shot,blocked,lidAt,cast){

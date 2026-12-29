@@ -27,7 +27,8 @@ export function friendMouth(shot,spokenAt,page){
  if(!Number.isFinite(spokenAt)||spokenAt<0)return '';
  const cue=page?.variant||shot;
  if(cue!==shot&&!cue.startsWith(shot+'-'))return '';
- const track=beats[cue];
+ // Reuse only the spoken portion of the two returning phrases.
+ const track=cue==='promise'?beats.tomorrow:cue==='sunup'&&spokenAt<2.26?beats.early:beats[cue];
  if(!Array.isArray(track))return '';
  const ms=spokenAt*1000;
  for(const [from,to,shapes] of track){

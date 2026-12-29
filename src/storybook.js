@@ -15,6 +15,8 @@ const bookFaces={
 };
 const bookInterior=new URL('../assets/brand/art35-table.webp',import.meta.url).href;
 const bookShots={
+ 'hearth.crew.goodnight':['forgot','myTurn','promise'],
+ 'hearth.crew.firstDoor':['sunup','firstKnock','stepAside','firstGuest'],
  'hearth.crew.raccoon.travel':['mushroom','pack','pan'],
  'hearth.crew.rabbit.meet':['knock','recognize','parcel','rest','warm','tomorrow'],
  'hearth.crew.rabbit':['early','delivery','home','roles','carry','welcome'],
@@ -35,6 +37,9 @@ const bookLessons={
 // Portrait, the action on this page, and a small amount of context when the
 // spoken line alone cannot carry the change of place or the passage of time.
 const bookStaging={
+ forgot:['ask','听她说'],myTurn:['rabbit','答应她'],promise:['relief','收好今晚的账'],
+ sunup:['rabbit','听听门外'],firstKnock:['ear','让小芽开门'],
+ stepAside:['rabbit','看他怎么说'],firstGuest:['proud','回到小馆'],
  mushroom:['proud','听听他的打算'],pack:['kett','看他比划'],pan:['proud','去整装'],
  knock:['rabbit','朝门边看'],recognize:['ear','等她回答'],parcel:['rabbit','往里让让'],
  rest:['relief','请她进来'],warm:['rabbit','答应她'],tomorrow:['shy','送她出门'],
@@ -68,6 +73,10 @@ const bookAside={
 };
 // Without a live scene, the picture book also carries the silent gestures.
 const bookStill={
+ forgot:'小芽跑到了门边，忽然又折了回来。',myTurn:'她在门边站定，抬头望着主厨。',
+ promise:'隔着两扇小门，三个人挥了挥手。',
+ sunup:'天刚亮，小芽已经守在门边。',firstKnock:'笃，笃。门外露出两只圆耳朵。',
+ stepAside:'小芽推开门，往旁边让了让。',firstGuest:'阿火一本正经地鞠了一躬，迈进门来。',
  mushroom:'阿火的爪子在柜台上跑了起来。',pan:'他把锅举起来，悄悄瞄了一眼主厨。',
  knock:'门缝里，先挤进来两只长耳朵。',recognize:'阿火探出头，眼睛亮了。',
  parcel:'小芽低头看看自己的脚。',rest:'主厨往旁边挪了挪，让出了炉边的位置。',
@@ -105,6 +114,12 @@ export function bookPage(d){
  const shot=noMeet?['return','give'][d.cursor]:shots[d.cursor]==='voice'&&bookReaction?bookReaction:shots[d.cursor];
  if(!bookStaging[shot])return null;
  const [face,action,caption]=bookStaging[shot];
+ if(d.id==='hearth.crew.goodnight'||d.id==='hearth.crew.firstDoor'){
+  if(d.key!=='story:'+d.id||shots.length!==d.lines.length)return null;
+  const night=d.id==='hearth.crew.goodnight';
+  return {shot,line:entry,helper:true,met:true,variant:shot,night,face,action,
+   title:night?'明早的门':'第一位客人'};
+ }
  if(d.id==='hearth.crew.raccoon.travel'||d.id==='hearth.crew.rabbit.meet'||d.id==='hearth.crew.rabbit'){
   if(d.key!=='story:'+d.id||shots.length!==d.lines.length)return null;
   const join=d.id==='hearth.crew.rabbit',night=d.id==='hearth.crew.rabbit.meet';

@@ -1,11 +1,11 @@
-import {makeTableStory} from './three_storybook_table.js?v=art47';
+import {makeTableStory} from './three_storybook_table.js?v=art48';
 import {makeStoryDiner} from './three_y2_diner.js?v=art47';
 import {bakeJoint} from './three_hearth_chef.js?v=art39b';
 // ART39. The counter, door and stove remain in the same places across the
 // cuts. This stage owns no gameplay actors, time, orders, or transactions.
 import {atelier,makeCook,ramp,sides,turn} from './three_finale_props.js?v=cb3-art39b';
 import {makeLivingCrew} from './three_ld01_crew.js?v=art47';
-import {friendAct,makeFriendScenes} from './three_storybook_friends.js?v=art47';
+import {friendAct,makeFriendScenes} from './three_storybook_friends.js?v=art48';
 import {ahuMouth} from './ahu_performance.js?v=art42';
 import {applyArm} from './three_y3d_pose.js?v=y5c3-hl8';
 import {sharedThree,visibleHost,createRecovery} from './three_y6a_recovery.js?v=art21-r170';
@@ -490,7 +490,7 @@ export function makeStorybook(T,restaurant=false){
    cut=page;speechOffset=0;lastSpeech=null;
   }
   travel=from?ramp(age,0,page==='book'?.88:page==='smile'?.94:.68):1;
-  const night=act==='meet'||n>=4&&n<=12,atDoor=n>=8&&n<=13;
+  const night=act==='meet'||act==='closing'||n>=4&&n<=12,atDoor=n>=8&&n<=13;
   const small=n>=8;
   scene.background??=new T.Color();
   scene.background.set(night?'#242339':'#ffdb98');
@@ -972,7 +972,7 @@ export function makeStorybook(T,restaurant=false){
  let lastView,startView,shotBefore,lastWalk=0,startWalk=0,tableStory;
  function inHouse(canvas,page,elapsed,reduced,{scene:house,renderer,doors,frontZ,right,table}){
   const w=canvas.clientWidth,h=canvas.clientHeight,n=pages.indexOf(page),act=friendAct(page);
-  const t=reduced?12:elapsed,night=act==='meet'||n>=4&&n<13;
+  const t=reduced?12:elapsed,night=act==='meet'||act==='closing'||n>=4&&n<13;
   const guest=act==='meet'||n>=8&&n<13;
   const bunny=act==='meet'||act==='morning',arrival=page==='early'||page==='return';
   const visitor=bunny?friends.bunny:friend;
@@ -1105,7 +1105,7 @@ export function drawStorybook(canvas,game,shot,elapsedSeconds,reduced=false,spok
   if(!stage.play(game,shot,elapsedSeconds,reduced,w,h,spokenAt,true,cue,waiting,script))return false;
   if(main){
    diner??=makeStoryDiner(T,()=>{disposeStorybook();recovery.fail()});
-   const n=pages.indexOf(shot),night=friendAct(shot)==='meet'||n>=4&&n<13;
+   const n=pages.indexOf(shot),night=['meet','closing'].includes(friendAct(shot))||n>=4&&n<13;
    if(!diner.show(canvas,game,night,data=>stage.inHouse(canvas,shot,elapsedSeconds,reduced,data)))return false;
    canvas.dataset.cue=shot;recovery.success();return true;
   }

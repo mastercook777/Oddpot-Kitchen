@@ -1,15 +1,17 @@
 // The cast owns gestures, speech and hand poses. The restaurant maps these to the
 // real stove, aisle, counter and dining table during a performance.
 import {makeLivingCrew} from './three_ld01_crew.js?v=art44';
-import {friendMouth} from './friends_performance.js?v=art43';
+import {friendMouth} from './friends_performance.js?v=art48';
 import {applyArm} from './three_y3d_pose.js?v=y5c3-hl8';
 import {ramp,sides} from './three_finale_props.js?v=cb3-art39b';
+
+import {doorAct} from './three_storybook_door.js?v=art48';
 
 const travel=['mushroom','pack','pan'];
 const meet=['knock','recognize','parcel','rest','warm','tomorrow'];
 const morning=['early','delivery','home','roles','carry','welcome','together'];
 export function friendAct(shot){
- return travel.includes(shot)?'travel':meet.includes(shot)?'meet':morning.includes(shot)?'morning':'';
+ return travel.includes(shot)?'travel':meet.includes(shot)?'meet':morning.includes(shot)?'morning':doorAct(shot);
 }
 
 const {PI,sin,cos}=Math;
@@ -134,8 +136,8 @@ export function makeFriendScenes({a,scene,inn,chef,friend,eyes,shade,stove,frame
   const out=act==='travel',night=act==='meet',day=act==='morning';
   const helper=!day||(script?.helper??!!state.crew?.helper?.hired);
   const met=script?.met??state.nfStory?.completed?.includes('hearth.crew.rabbit.meet')??false;
-  const rabbitSays=['knock','parcel','warm','early','home','carry'].includes(shot);
-  const ahuSays=['mushroom','pan','recognize'].includes(shot)||shot==='roles'&&helper;
+  const rabbitSays=['myTurn','sunup','stepAside','knock','parcel','warm','early','home','carry'].includes(shot);
+  const ahuSays=['forgot','firstKnock','firstGuest','mushroom','pan','recognize'].includes(shot)||shot==='roles'&&helper;
   const sprite=rabbitSays?'rabbit':ahuSays?'raccoon':'chef';
   const speaker=script?.line?.sprite??sprite;
   const variant=script?.variant||(!met&&['early','delivery'].includes(shot)?shot+'-new':
@@ -166,7 +168,19 @@ export function makeFriendScenes({a,scene,inn,chef,friend,eyes,shade,stove,frame
   let watch=0,offer=0,hold=0,take=0,lift=0,panUp=0,swing=0;
   let after=()=>{};
 
-  if(out){
+  if(act==='closing'||act==='opening'){
+   // Neutral hands, no tray. The aisle owns the walk, gate contacts and
+   // eyelines. Keep expressions, ears and visemes on the recorded clock.
+   const shy=shot==='myTurn',ask=shot==='forgot',ears=shot==='firstKnock';
+   cook.look=ahu.look=bun.look=0;
+   cook.mood=ask?'neutral':'joy';
+   cook.reach=0;
+   ahu.mood=ask||ears?'eager':'joy';
+   ahu.ear=ask?.7:.31;
+   bun.mood=shy?'neutral':ears||shot==='stepAside'?'eager':'joy';
+   bun.ear=shy?-.52+.96*ramp(s,.41,1.2):ears?.96*ramp(s,.26,.51):.5;
+   lens=[0,.86,0,5,0,.62,.34];
+  }else if(out){
    const quest=shot==='mushroom',pack=shot==='pack',show=shot==='pan';
    const scamper=quest?beat(s,4.387,6.147):0;
    const choose=pack?beat(s,1.334,3.365):0;
