@@ -1,6 +1,7 @@
 // v0.7.7 - transient, state-grounded dining dialogue for real orders.
 // Data only: never mutate gameplay, advance clocks or spend resources.
 // Max one speech per table, max two across the entire restaurant.
+import {firstShiftScene} from './first_shift.js?v=art47';
 import {RECIPES,ING} from './data.js?v=0.14.0-alpha.5';
 
 const clampSpeech=x=>Math.max(0,Math.min(1,x));
@@ -400,7 +401,9 @@ export function selectStaffSpeech(s,t,customerCues=[]){
    phase:clampSpeech((t-recentShortage.t-2.55)/1.45)};
  }
  const answer=firstShiftAnswer(s,t,events);
- if(answer)return answer;
+ const scene=firstShiftScene(s,t);
+ if(answer)return scene?{...answer,exchange:true}:answer;
+ if(scene)return scene.line||null;
  for(let i=events.length-1;i>=Math.max(0,events.length-10);i--){
   const e=events[i],elapsed=t-e.t;
   if(elapsed<0||elapsed>=1.45)continue;
@@ -418,6 +421,8 @@ export function selectStaffSpeech(s,t,customerCues=[]){
    phase:clampSpeech(elapsed/1.45)};
  }
  if(!helper||!waiter)return null;
+ // No recurring calls for imaginary plates on the trio's first shift.
+ if(s.cb3Trial&&s.day===3&&s.cycle===1&&s.activeWorld!=='cloud'&&s.crew?.helper?.ldId==='raccoon'&&s.crew?.waiter?.ldId==='rabbit')return null;
  // A sparse two-person exchange, each employee takes turns once.
  const cycle=t%24,role=cycle<1.35?'helper':cycle>=2&&cycle<3.35?'waiter':null;
  if(!role)return null;

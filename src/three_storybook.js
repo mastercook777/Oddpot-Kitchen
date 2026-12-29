@@ -1,11 +1,11 @@
-import {makeTableStory} from './three_storybook_table.js?v=art46';
-import {makeStoryDiner} from './three_y2_diner.js?v=art46';
+import {makeTableStory} from './three_storybook_table.js?v=art47';
+import {makeStoryDiner} from './three_y2_diner.js?v=art47';
 import {bakeJoint} from './three_hearth_chef.js?v=art39b';
 // ART39. The counter, door and stove remain in the same places across the
 // cuts. This stage owns no gameplay actors, time, orders, or transactions.
 import {atelier,makeCook,ramp,sides,turn} from './three_finale_props.js?v=cb3-art39b';
-import {makeLivingCrew} from './three_ld01_crew.js?v=art46';
-import {friendAct,makeFriendScenes} from './three_storybook_friends.js?v=art46';
+import {makeLivingCrew} from './three_ld01_crew.js?v=art47';
+import {friendAct,makeFriendScenes} from './three_storybook_friends.js?v=art47';
 import {ahuMouth} from './ahu_performance.js?v=art42';
 import {applyArm} from './three_y3d_pose.js?v=y5c3-hl8';
 import {sharedThree,visibleHost,createRecovery} from './three_y6a_recovery.js?v=art21-r170';

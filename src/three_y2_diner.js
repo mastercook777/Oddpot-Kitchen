@@ -3,8 +3,9 @@ import {makeArtGrass,makeArtRock,makeArtShrub} from './three_y5d_landscape.js?v=
 import {makeLD02Weather} from './three_ld02_weather.js?v=cb3-ld02d';
 import {planeWood,innJoinery,innFloor} from './three_artisan.js?v=hl8';
 import {disposeSceneRenderer} from './ui_foundation_z2ed0.js?v=z2ed0';
-import {speechOpacity} from './diner_ambience_v077.js?v=art43';
-import {z2a2LiveSpeech,z2a2DrawSpeech} from './diner_speech_z2a2.js?v=art43';
+import {firstShiftScene,shiftLook,playShiftLook} from './first_shift.js?v=art47';
+import {speechOpacity} from './diner_ambience_v077.js?v=art47';
+import {z2a2LiveSpeech,z2a2DrawSpeech} from './diner_speech_z2a2.js?v=art47';
 import {z2aOrderMark,z2aDrawMark} from './scene_hud_z2a.js?v=z2a3';
 import {createRecovery,sharedThree,visibleHost} from './three_y6a_recovery.js?v=art21-r170';
 // Y2a read-only 3D renderer. Original game remains the only simulation.
@@ -741,19 +742,22 @@ function createDiner(T,story){
   if(!actors.some(a=>a.kind==='appraiser'))delete element.dataset.nf11AppraiserPose;const ids=new Set(actors.map(a=>a.id));for(const [id,a] of byId)if(!ids.has(id)){a.root.visible=false;byId.delete(id);}
   for(const list of pool.values())for(const a of list)a.used=false;
   const guestModes=new Set(),guestSpecies=new Set();let eatCount=0,reviewCount=0;
+  const ensemble=art12?firstShiftScene(s,t):null;
   for(const a of actors){const m=actor(a.kind,a.id,a.kind==='appraiser'?'appraiser':a.kind==='boarResident'?'boar':ldCrewSpecies(s,a.kind));m.used=true;m.root.visible=true;let direction=a.direction==='up'?'back':a.direction==='down'?'front':a.direction;if(!direction&&m.last){const dx=a.x-m.last.x,dz=a.y-m.last.y;if(Math.hypot(dx,dz)>.0004)direction=Math.abs(dx)>Math.abs(dz)?dx<0?'left':'right':dz<0?'back':'front';}if(a.seat&&a.order)direction=(a.order.seatId??0)===0?'right':'left';m.facing=direction||m.facing||'front';m.last={x:a.x,y:a.y};m.root.position.set(wx(a.x),a.seatBlend!=null?.37*a.seatBlend:a.seat?.37:0,wz(a.y));if(a.kind==='appraiser')element.dataset.nf11AppraiserPose=JSON.stringify({x:m.root.position.x,z:m.root.position.z,walk:!!a.walk,direction:a.direction,activity:a.activity,t});if(!art12&&a.order&&a.order.status==='entering'&&t-(a.order.doorAt??t)<.55){const q=clamp((t-(a.order.doorAt??t))/.55,0,1);m.root.position.z+=(1-q)*1.1;}const action=dinerAction(a,layout,s.cb3Trial&&s.phase!=='service'?null:v);if(m.stool){m.stool.visible=action.mode==='cook'&&!a.walk;if(m.stool.visible)m.root.position.y+=.12;}if(m.dish)m.dish.visible=action.mode==='carry';if(m.rank){m.rank.visible=(a.level||1)>1;m.rank.children[1].visible=(a.level||1)>2;}if(a.plate&&m.dish)m.dish.userData.setDish(a.plateRecipeId);
   // The legs, shoulders and gaze need the same destination before posing.
   const lifting=art12&&s.activeWorld!=='cloud'&&a.kind==='chef'&&action.mode==='carry';
   const stove=action.mode==='cook'?action.station:null;
   const table=lifting&&guide?.near?layout.floor.tables[guide.table]:null;
-  const targetYaw=stove||table?Math.atan2(wx((stove||table).x)-wx(a.x),wz(stove?stove.z:table.y)-wz(a.y)):undefined;
+  const look=shiftLook(ensemble,a,actors,calm);
+  const targetYaw=stove||table?Math.atan2(wx((stove||table).x)-wx(a.x),wz(stove?stove.z:table.y)-wz(a.y)):look?.turn?look.yaw:undefined;
   const reaction=art12&&s.phase==='service'?dinerResponse(a,actors,t,calm):null;
   action.reaction=reaction;
-  const life=m.update(t,{targetYaw,reaction,emotion:reaction?.emotion,id:a.guestId||a.id,order:a.order,waiting:!!a.waiting,facing:m.facing,moving:!!a.walk,working:action.mode==='cook',carrying:action.mode==='carry',hearth:art12,calm,yaw:a.yaw,stride:a.stride,seatBlend:a.seatBlend,seated:!!a.seat,eating:a.order?.status==='eating',review:a.order?.status==='review'});if(a.order&&life){guestModes.add(life.mode);guestSpecies.add(a.kind);if(life.mode==='eat')eatCount++;if(life.mode==='review')reviewCount++;}
+  const life=m.update(t,{targetYaw,reaction,emotion:reaction?.emotion||(look?.joy?'joy':undefined),id:a.guestId||a.id,order:a.order,waiting:!!a.waiting,facing:m.facing,moving:!!a.walk,working:action.mode==='cook',carrying:action.mode==='carry',hearth:art12,calm,yaw:a.yaw,stride:a.stride,seatBlend:a.seatBlend,seated:!!a.seat,eating:a.order?.status==='eating',review:a.order?.status==='review'});if(a.order&&life){guestModes.add(life.mode);guestSpecies.add(a.kind);if(life.mode==='eat')eatCount++;if(life.mode==='review')reviewCount++;}
   const target=action.mode==='cook'?new T.Vector3(wx(action.station.x),({WOK:.95,POT:1.17,GRILL:1.07,STEAM:1.19})[action.type]||.95,wz(action.station.z)+.15):null;if(lifting){
    action.liftPlate=true;action.serve=guide?.near?guide.progress:0;
   }
   m.serviceRig?.update(action,t,!!a.walk,m.dish,target,a.kind,a.level||1,calm,a.id);
+  if(look&&!reaction)playShiftLook(m,look);
   if(action.liftPlate&&guide?.hotLeft>0&&m.dish?.visible){
    m.dish.getWorldPosition(tmp);
    const warmth=Math.min(1,guide.hotLeft/.75);
@@ -828,7 +832,13 @@ function createDiner(T,story){
   const projectGuide=(x,z,height=.12)=>project(x,z,height,w,h);
   const tag=art12&&v?hearthTableAnchor(s,guide,projectGuide):null;
   if(tag)anchors.push(tag);
-  const dialogue=v?z2a2LiveSpeech(s,t,anchors,w,h):[],speaking=new Set(dialogue.map(p=>p.actorId)),points=new Map(anchors.map(a=>[a.id,a]));
+  const timers=[];
+  if(ensemble)for(const stove of layout.stoves){
+   if(!v.stations[stove.id])continue;
+   const at=project(stove.x,stove.z,1.6,w,h);
+   timers.push({x:at.x,y:at.y-13,width:74,height:26});
+  }
+  const dialogue=v?z2a2LiveSpeech(s,t,anchors,w,h,true,timers):[],speaking=new Set(dialogue.map(p=>p.actorId)),points=new Map(anchors.map(a=>[a.id,a]));
   let statusMarks=0,worldTextLabels=0;
   for(const a of actors){const p=points.get(a.id);if(!p)continue;
    if(v){const mark=a.order?hearthGuestMark(s,z2aOrderMark(a.order,t)):null;if(mark&&!speaking.has(a.id)){z2aDrawMark(c,p.x,p.y-12,mark,w,h);statusMarks++;}}
