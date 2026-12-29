@@ -1,5 +1,8 @@
 # Oddpot Kitchen · START_HERE
 
+## v0.16-CB3-CLOUD01 · 候风亭的末班船
+[首章与第二章](https://mastercook777.github.io/Oddpot-Kitchen/?render=3d&cb3=1&build=cb3-cloud01) · [单独试玩云港](https://mastercook777.github.io/Oddpot-Kitchen/?render=3d&cb3=1&build=cb3-cloud01&sample=harbor) · [章节与验证记录](CB3_CLOUD_HARBOR_SPEC.md)。候选入口随同 SHA 的 Pages 验证生效。正式进度在首章手记收笔后赴约，试玩从第 10 天收笔样本出发。优先核对小屏操作和一晚失约后的补救。
+
 ## v0.16-CB3-ART25 · 炉火旅记
 [炉火旅记 · 试玩候选](CB3_HEARTHLIGHT_SPEC.md) · [CB3 入口](https://mastercook777.github.io/Oddpot-Kitchen/?render=3d&cb3=1&build=cb3-art25)。先测森林红针与擦身、听火手记、第二夜奉茶。正式发布状态见本批 PR 及同 SHA 验收。
 
