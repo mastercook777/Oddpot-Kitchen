@@ -35,13 +35,31 @@ export function createFieldEnemyModel(T,actors,e,{group,ball,cyl,box,branch},{ba
     wings.push(wing);
     const rows=[];
     for(let i=0;i<(ray?5:4);i++){
-     const length=(ray?1.02:.73)-i*.089;
-     const z=.22-i*.116;
-     rows.push([[0,0,z,.11,.08,back],[sign*.32,.03,z-.10,.15,.078,back],
-      [sign*length*.77,.095,z-.18,.10,.046,i%2?tip:back],
+     const length=(ray?1.18:.93)-i*.091;
+     const z=.31-i*.149;
+     rows.push([[0,0,z,.16,.09,back],[sign*.32,.04,z-.1,.19,.089,back],
+      [sign*length*.68,.106,z-.18,.143,.061,i%2?tip:back],
+      [sign*length*.88,.177,z-.22,.110,.052,i%2?back:tip],
       [sign*length,.24-i*.025,z-.23,.002,.001,tip]]);
     }
     crest(wing,'wind-feathers',rows,[0,1,0]);
+    // The ray carries a dorsal constellation. The smaller king has russet
+    // plumes sweeping over his cheeks and a split swallowtail.
+    const crown=ray?'#1b6388':'#472952';
+    const cape=ray?'#32c7c7':'#aa76ca';
+    crest(body,'wind-mantle',[
+     [[.07*sign,.724,.21,.107,.045,back],[.20*sign,.807,.105,.143,.071,cape],
+      [.28*sign,.761,-.14,.112,.067,crown],[.32*sign,.744,-.31,.08,.043,tip],
+      [.33*sign,.724,-.47,.004,.003,tip]],
+     [[.08*sign,.632,-.26,.08,.04,back],[.24*sign,.66,-.46,.096,.051,cape],
+      [.31*sign,.63,-.61,.088,.046,crown],[.31*sign,.68,-.82,.003,.002,tip]]
+    ]);
+    if(ray){
+     for(let j=0;j<3;j++)ball(body,cream,sign*(.152+j*.058),.866-.022*j,.053-.11*j,.031,.026,.038);
+    }else crest(body,'wind-tuft',[
+     [[.24*sign,.639,.25,.08,.041,back],[.29*sign,.71,.29,.08,.063,'#ffd274'],
+      [.43*sign,.89,.13,.09,.043,'#f8b133'],[.52*sign,.94,.033,.003,.004,tip]]
+    ]);
     ball(body,cream,.19*sign,.646,.406,.093,.105,.077);
     ball(body,ink,.19*sign,.644,.46,.054,.068,.042);
     ball(body,cream,.19*sign+.011,.673,.499,.018,.019,.008);
@@ -155,7 +173,29 @@ export function createFieldEnemyModel(T,actors,e,{group,ball,cyl,box,branch},{ba
    }));
   }
   else if(kind==='steam_crab'){ball(body,basaltLight,0,.26,0,.37,.24,.31);ball(body,copper,0,.43,-.04,.33,.16,.27);for(let j=0;j<3;j++){const a=(j-1)*.18;ball(body,sulfur,a,.53,0,.045,.045,.065);}for(const k of [-1,1]){for(let j=0;j<3;j++){const leg=group(body,k*.25,.20,-.18+j*.18);branch(leg,[0,0,0],[k*.19,-.05,0],.045,.06,copper);branch(leg,[k*.19,-.05,0],[k*.25,-.17,.05],.025,.045,basalt);limbs.push(leg);}const claw=group(body,k*.31,.29,.24);ball(claw,copper,k*.13,0,.07,.17,.12,.14);for(const sign of [-1,1]){const tip=ball(claw,red,k*.16+sign*.065,.02,.20,.075,.09,.13);tip.rotation.y=sign*.35;}wings.push(claw);ball(body,cream,k*.12,.48,.22,.07,.08,.06);ball(body,ink,k*.12,.49,.27,.027,.032,.018);}}
-  else if(kind==='gust_moth'){ball(body,cream,0,.40,0,.12,.27,.13);ball(body,blue,0,.62,.04,.14,.13,.13);for(const k of [-1,1]){const wing=group(body,k*.10,.49,0);ball(wing,blue,k*.27,.025,0,.34,.065,.26);ball(wing,cream,k*.22,.045,.025,.20,.04,.13);wings.push(wing);branch(body,[k*.045,.70,.04],[k*.14,.82,.10],.012,.018,bark);ball(body,ink,k*.055,.65,.14,.027,.03,.02);}}
+  else if(kind==='gust_moth'){
+   ball(body,cream,0,.40,0,.12,.27,.13);
+   ball(body,blue,0,.62,.04,.14,.13,.13);
+   for(const k of [-1,1]){
+    const wing=group(body,k*.10,.49,0);wings.push(wing);
+    if(e.harborWild){
+     crest(wing,'breeze-moth',[
+      [[0,.02,.066,.094,.032,'#2b5072'],[k*.22,.09,.097,.191,.067,'#4c9ea8'],
+       [k*.39,.146,.144,.177,.054,'#83dac5'],[k*.54,.24,.173,.09,.038,'#2d5268'],[k*.55,.32,.22,.003,.001,'#d3ed9b']],
+      [[0,.02,-.098,.082,.04,'#4b737d'],[k*.19,.064,-.16,.148,.074,'#539895'],
+       [k*.29,.069,-.19,.147,.053,'#f8b852'],[k*.36,.11,-.24,.078,.042,'#27697d'],
+       [k*.46,.087,-.41,.003,.002,'#72dcc7']]
+     ],[0,1,0]);
+     ball(wing,ink,k*.35,.193,.113,.097,.036,.096);
+     ball(wing,cream,k*.35,.222,.113,.049,.027,.044);
+    }else{
+     ball(wing,blue,k*.27,.025,0,.34,.065,.26);
+     ball(wing,cream,k*.22,.045,.025,.20,.04,.13);
+    }
+    branch(body,[k*.045,.70,.04],[k*.14,.82,.10],.012,.018,bark);
+    ball(body,ink,k*.055,.65,.14,.027,.03,.02);
+   }
+  }
   else if(kind==='pepper'){
    // A curved pepper pod, folded calyx and a pea-shooter mouth. Keep the
    // cheeks and leaf surfaces batched with the skin's vertex colours.
@@ -200,7 +240,7 @@ export function createFieldEnemyModel(T,actors,e,{group,ball,cyl,box,branch},{ba
    }
   }
   else {ball(body,cream,0,.23,0,.22,.24,.20);ball(body,blue,0,.49,0,.36,.17,.31);for(const k of [-1,1])ball(body,ink,k*.075,.29,.19,.03,.035,.018);}
-  for(const k of [-1,1])if(!['pepper','sporeling','boar','chicken'].includes(kind)&&!e.isBoss)ball(body,bark,k*.14,.075,-.08,.07,.08,.10);
+  for(const k of [-1,1])if(!['pepper','sporeling','boar','chicken'].includes(kind)&&!e.isBoss&&!(e.harborWild&&kind==='gust_moth'))ball(body,bark,k*.14,.075,-.08,.07,.08,.10);
   if(e.art16Leader){if(kind==='boar'){for(let j=0;j<3;j++)ball(body,gold,(j-1)*.15,1.16-.075*Math.abs(j-1),.018,.062,.056,.092);}else if(kind==='pepper'){for(const k of [-1,1])branch(body,[0,.63,0],[k*.18,.77,.02],.02,.065,gold);}else{for(let j=0;j<5;j++){const a=j*Math.PI*2/5;ball(body,gold,Math.cos(a)*.24,.62,Math.sin(a)*.21,.06,.025,.055);}}}
   p.userData={body,limbs,wings,skull,ownedGeos};
   const own=new Map();

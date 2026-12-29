@@ -1,3 +1,5 @@
+import {harborDishBase} from './harbor_dishes.js?v=cb3-cloud02';
+
 // Deterministic, presentation-only cooked portions, not raw inventory models.
 const cookedPalette={
  beef:['slice','#985333','#633522'],chicken:['chunk','#bc773e','#784021'],mushroom:['cap','#b88c67','#775548'],garlic:['chip','#e8c88d','#b58b53'],chili:['pepper','#a51e13','#d84b24'],cabbage:['leaf','#83a24c','#4a7339'],onion:['onion','#e7c98d','#b18550'],potato:['potato','#d4af65','#a47a41'],cloud_rice:['grain','#f0e2b8','#d8c591'],sky_moss:['leaf','#6d9f77','#376e50'],storm_egg:['egg','#f1dfb9','#e6a64f'],sour_bell:['bell','#b4bb70','#6d874a'],gale_core:['crystal','#85c0bd','#527e88'],mushroom_heart:['cap','#9874ad','#d3adc9'],ember_pepper:['pepper','#cf3b15','#e98b38'],tide_sour_pulp:['fruit','#a779a8','#e0a6b9'],starlit_nectar:['nectar','#d7a04b','#eec979']};
@@ -171,7 +173,7 @@ export function dishBaseAsset(v){
 export function dishQualityMarkup(v){
  const fallback=art22aDishMarkup(v);
  if(!fallback)return '';
- const url=dishBaseAsset(v),base=[1,2,3].includes(v?.baseTier)?v.baseTier:1,rarity=[1,2,3,4,5].includes(v?.rarity)?v.rarity:1;
+ const url=dishBaseAsset(v)||harborDishBase(v),base=[1,2,3].includes(v?.baseTier)?v.baseTier:1,rarity=[1,2,3,4,5].includes(v?.rarity)?v.rarity:1;
  const img=url?'<img class="art22b-base" data-dish-base="'+v.recipeId+'" src="'+url+'" width="512" height="512" alt="" decoding="async" onload="this.parentElement.dataset.artReady=\'true\'" onerror="this.hidden=true;this.parentElement.dataset.artReady=\'false\'">':'';
  return '<span class="art22b-dish" data-base-tier="'+base+'" data-rarity="'+rarity+'" aria-hidden="true">'+fallback+img+'<svg class="art22b-steam" viewBox="0 0 32 24" aria-hidden="true" focusable="false"><path d="M7 22C10 16 2 14 7 7M16 19C20 11 10 11 16 2M25 21C28 16 21 13 25 9" stroke="#fff8e7" opacity=".86" stroke-width="2" stroke-linecap="round" fill="none"/></svg><span class="art22b-glint">✦</span></span>';
 }

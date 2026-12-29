@@ -1,6 +1,7 @@
 import {ING,RECIPES} from './data.js?v=0.15.0-alpha.8';
-import {CLOUD_VOYAGES,cloudDinerEnabled,cloudDinerCapacity,cloudDinerBooking,cloudDinerProgram,cloudDinerCanBook,bookCloudDiner,cloudVoyageOpen,cloudReviewOffer,cloudCourseName,cloudCourseFits,cloudTicketTally,cloudBasketQuote} from './cloud_diner.js?v=cb3-cloud01';
-import {STEAMER_COST,ROOM_EXPANSION_COST,FOURTH_TABLE_COST,THIRD_KITCHEN_BUNDLE_COST,CREW_ROLES,crewRoleName,crewWage,roomExpansionAvailable,steamerAvailable,thirdKitchenBundleAvailable,expandDiningRoom,buySteamer,buyThirdKitchenBundle,hireCrew,formalCBChapter,MANAGED_FREIGHT_FOCUS,FERRY_SUPPLY_PACKS,managedFreightStatus,configureManagedFreight,claimManagedFreight,ferrySupplyAvailable,redeemFerrySupply,buyCloudBasket,totalBusinessDay,setCrewDuty} from './engine.js?v=cb3-cloud01';
+import {CLOUD_VOYAGES,cloudDinerEnabled,cloudDinerCapacity,cloudDinerBooking,cloudDinerProgram,cloudDinerCanBook,bookCloudDiner,cloudVoyageOpen,cloudReviewOffer,cloudCourseName,cloudCourseFits,cloudTicketTally,cloudBasketQuote} from './cloud_diner.js?v=cb3-cloud02';
+import {harborPortrait} from "./harbor_portraits.js?v=cb3-cloud02";
+import {prepStockForecast,portCableTarget,STEAMER_COST,ROOM_EXPANSION_COST,FOURTH_TABLE_COST,THIRD_KITCHEN_BUNDLE_COST,CREW_ROLES,crewRoleName,crewWage,roomExpansionAvailable,steamerAvailable,thirdKitchenBundleAvailable,expandDiningRoom,buySteamer,buyThirdKitchenBundle,hireCrew,formalCBChapter,MANAGED_FREIGHT_FOCUS,FERRY_SUPPLY_PACKS,managedFreightStatus,configureManagedFreight,claimManagedFreight,ferrySupplyAvailable,redeemFerrySupply,buyCloudBasket,totalBusinessDay,setCrewDuty} from './engine.js?v=cb3-cloud02';
 
 const cbillButton=(act,label,disabled=false,selected=false)=>'<button type="button" class="cbill-button" data-act="cloud-diner:'+act+'"'+(disabled?' disabled':'')+(selected?' aria-pressed="true"':'')+'>'+label+'</button>';
 const cbillRow=(title,detail,action='')=>'<div class="cbill-row"><div><strong>'+title+'</strong><small>'+detail+'</small></div>'+action+'</div>';
@@ -17,11 +18,15 @@ function cloudBookingSheet(s){
   if(!cloudDinerCanBook(s))return '';
   if(program){
     const crafts=formalCBChapter(s)?.crafts||{};
+    const ready=new Map(s.menu.map(id=>[id,(s.prepVariants?.[id]||[]).filter(plate=>plate.variantId===crafts[id]?.variantId).length]));
     const plan=program.courses.map((course,i)=>{
       const eligible=s.menu.filter(id=>id!==s.premiumMenu?.recipeId&&cloudCourseFits(course,id,crafts[id]));
-      return (i+1)+' 班 · '+cloudCourseName(course,keepsakes)+'　'+(eligible.map(id=>RECIPES[id].name).join(' / ')||'<b class="cbill-warn">缺菜，需换菜单</b>');
+      const prepared=eligible.find(id=>ready.get(id)>0);
+      if(prepared)ready.set(prepared,ready.get(prepared)-1);
+      const meals=prepared?'已备 · '+RECIPES[prepared].name:eligible.length?'可备 · '+eligible.map(id=>RECIPES[id].name).join(' / '):'<b class="cbill-warn">缺菜，需换菜单</b>';
+      return '<span class="cbill-sailing"><b>'+(i+1)+' 班 · '+cloudCourseName(course,keepsakes)+'</b><span>'+meals+'</span></span>';
     });
-    html+=cbillRow('今夜 · '+program.name,plan.join('<br>'),cbillButton('cancel','改为堂食'));
+    html+=cbillRow('今夜 · '+program.name,plan.join(''),cbillButton('cancel','改为堂食'));
   }
   if(review){
     const booked=booking?.kind==='review';
@@ -108,8 +113,20 @@ function cloudFreightSheet(s){
 
 export function cloudDinerPanel(s){
   if(!cloudDinerEnabled(s))return '';
-  const mast='<div class="cbill-mast"><strong>候风亭 · 第 '+totalBusinessDay(s)+' 天</strong><span>'+s.coins+' 金 · '+(s.cloudProgress.stars||0)+' 星 · 容量 '+cloudDinerCapacity(s)+'</span></div>';
-  return '<section class="cloud-bill">'+mast+cloudBookingSheet(s)+cloudBasketSheet(s)+cloudWorksSheet(s)+cloudFreightSheet(s)+'</section>';
+  const open=cloudDinerCanBook(s),booking=cloudDinerBooking(s),f=s.cloudProgress.flags;
+  const role=s.phase==='upgrade'?'helper':booking?.kind==='review'?'judge':f.orders?'waiter':'grain';
+  const tip=s.phase==='upgrade'?'收了碗，看看明天还缺什么。':!f.orders?'第一晚只做堂食。明早，小羽就把船单捎来。':booking?'每一班各留一份。开店后，最赶的那桌可以拉一次索。':'今晚留给哪条船？开店前都能改。';
+  const guide='<div class="cbill-host">'+harborPortrait(role,{mode:'badge'})+'<div><strong>候风亭 · 第 '+totalBusinessDay(s)+' 天</strong><small>'+tip+'</small></div></div>';
+  let list='';
+  if(open){
+   // The forecast lazily initialises market stock. Opening the desk is read-only.
+   const q=prepStockForecast(JSON.parse(JSON.stringify(s)));
+   const missing=q.shortages.map(x=>ING[x.id].name+' ×'+x.short);
+   list=cbillRow('预计 '+q.guestCount+' 客 · 已备 '+q.coveredByPrep+' 份',missing.length?'按菜牌均分，估计还缺 '+missing.join('、')+'。':'按菜牌均分，预计食材够用。',
+    q.purchasableCount?'<button type="button" data-act="stock" class="cbill-button">去采购</button>':'');
+  }
+
+  return '<section class="cloud-bill">'+guide+list+cloudBasketSheet(s)+cloudBookingSheet(s)+cloudWorksSheet(s)+cloudFreightSheet(s)+'</section>';
 }
 export function cloudDinerLine(s){
   if(!cloudDinerEnabled(s))return '';
@@ -130,8 +147,12 @@ export function cloudDinerReport(s){
   if(result){
     const title=review?(review.passed?'获云港 '+review.rank+' 星 · 菜牌容量 '+cloudDinerCapacity(s):'下次再约'):(voyage.passed?'船酬 +'+voyage.fee+' 金，已入账':'误船 · 可再接');
     const note=review?(review.passed?'行会收下三张席单，给候风亭的牌子添了一颗星。':review.unmet.join('、')):(voyage.passed?CLOUD_VOYAGES[voyage.id].success:'检查菜牌和备餐，下一班仍可再试。');
-    const lines=result.lines.map(x=>(x.wave+1)+' 班 '+(x.ok?'已签':x.reason));
-    html='<div class="cbill-mast"><strong>'+result.name+'</strong><span>'+title+'</span></div>'+cbillNote(note,!result.passed)+'<div class="cbill-brief">'+lines.join(' · ')+'</div>';
+    const lines=result.lines.map(x=>{
+      const plate=RECIPES[x.recipeId]?.name;
+      const status=x.ok?'已签':x.reason;
+      return '<li class="'+(x.ok?'':'cbill-missed')+'"><b>'+(x.wave+1)+' 班</b><span>'+(plate||'未出菜')+'</span><em>'+status+'</em></li>';
+    });
+    html='<div class="cbill-mast"><strong>'+result.name+'</strong><span>'+title+'</span></div>'+cbillNote(note,!result.passed)+'<ol class="cbill-landings">'+lines.join('')+'</ol>';
   }
   if(repaid)html+=cbillNote('付清工钱后还了 '+repaid+' 金菜钱。');
   return html?'<section class="cloud-bill cbill-report">'+html+'</section>':'';
@@ -155,4 +176,19 @@ export function cloudDinerAction(s,act){
   if(kind==='claim')return claimManagedFreight(s)?'边境货箱已入库。':fail;
   if(kind==='ferry')return redeemFerrySupply(s,id)?'已领'+FERRY_SUPPLY_PACKS[id].name+'。':fail;
   return fail;
+}
+
+export function portTicketMarkup(s){
+ const v=s.service,program=cloudDinerProgram(v.cloudTicket),target=portCableTarget(s);
+ const tally=cloudTicketTally(v);
+ const seats=tally.lines.map(x=>{
+  const o=v.orders.find(a=>a.id===x.order),done=['left','rejected','served'].includes(o.status);
+  return '<i class="'+(x.ok?'signed':done?'miss':o.status!=='waiting'?'present':'')+'">'+(x.ok?'✓':done?'×':x.wave+1)+'</i>';
+ }).join('');
+ const c=v.cloudCable,plate=c&&v.orders.find(o=>o.id===c.orderId);
+ const state=c?c.launchedAt!==null?(v.time===c.launchedAt?'送往':'已送')+(c.tableId+1)+' 桌':plate&&['queued','cooking'].includes(plate.status)?'挂旗 '+(c.tableId+1)+' 桌':'客已离席':'一晚一次';
+ const status=cloudDinerLine(s).split(' · ').slice(2).join(' · ');
+ const sling=target?'<button data-act="port-cable" data-order="'+target.id+'" type="button" aria-label="传菜索直送第 '+(target.tableId+1)+' 桌">拉索 · '+(target.tableId+1)+' 桌</button>':
+   '<small>'+(!c?'传菜索<br>':'')+state+'</small>';
+ return '<div class="port-stubs" aria-label="已签 '+tally.signed+' 份">'+seats+'</div><div><b>'+program.name+'</b><span>'+(status||'已签 '+tally.signed+' 份')+'</span></div>'+sling;
 }

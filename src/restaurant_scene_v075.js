@@ -29,6 +29,51 @@ export const DINER_FLOOR={
  geometry:{tableHalfX:.088,tableHalfY:.046,stoveHalfX:.085,stoveHalfY:.046,
   counterTop:.383,counterBottom:.433,counterGapLeft:.410,counterGapRight:.590}
 };
+// The ferry landing is a cutaway hull. Its silhouette, kitchen arc, ticket
+// counter, seats, and gangway are shared by both painters and the simulation.
+// Each frame is [depth, port rail, starboard rail] in the original save units.
+export const PIER_FRAMES=[
+ [.082,.245,.523],[.137,.102,.685],[.200,.046,.733],[.310,.027,.750],
+ [.426,.050,.838],[.528,.062,.928],[.612,.048,.941],[.739,.065,.899],
+ [.833,.106,.806],[.909,.212,.677],[.977,.306,.595],[1.035,.307,.595]
+];
+export function pierSides(y){
+ const j=PIER_FRAMES.findIndex(f=>f[0]>=y);
+ if(j<1)return PIER_FRAMES[j===0?0:PIER_FRAMES.length-1].slice(1);
+ const a=PIER_FRAMES[j-1],b=PIER_FRAMES[j],u=(y-a[0])/(b[0]-a[0]);
+ return [a[1]+u*(b[1]-a[1]),a[2]+u*(b[2]-a[2])];
+}
+const pierTables=[{x:.237,y:.618},{x:.704,y:.726},{x:.706,y:.537},{x:.274,y:.808}];
+const pierWork=pierTables.map(p=>({x:p.x<.5?p.x+.18:p.x-.18,y:p.y+.002}));
+const pierLayouts=[2,3,4].map(count=>({
+ pier:true,frames:PIER_FRAMES,stoveLeft:{x:.143,y:.304},reservedStove:{x:.369,y:.219},stoveRight:{x:.605,y:.208},
+ left:{x:.195,y:.380},centre:{x:.373,y:.307},right:{x:.574,y:.297},
+ helper:[{x:.184,y:.38},{x:.594,y:.295},{x:.363,y:.306}],
+ counters:[[[.082,.464],[.196,.464],[.323,.437],[.384,.437]],[[.603,.375],[.731,.339]]],
+ passFurniture:{x:.329,y:.437},pass:{x:.382,y:.500},waitLane:{x:.484,y:.5},
+ tables:pierTables.slice(0,count),tableWork:pierWork.slice(0,count),
+ entrance:{x:.451,y:.966},doorwayView:{left:.305,right:.6,top:.902,bottom:.99},
+ margin:{left:.055,right:.909,top:.17,bottom:.964},
+ geometry:{tableHalfX:.094,tableHalfY:.05,stoveHalfX:.104,stoveHalfY:.063,
+  counterTop:.318,counterBottom:.492,counterGapLeft:.414,counterGapRight:.567}
+}));
+export function pierFloor(count=2){return pierLayouts[count>=4?2:count>=3?1:0];}
+function pierBlocked(g,x,y){
+ const [lo,hi]=pierSides(y);
+ if(x<lo+.038||x>hi-.038)return true;
+ // The pantry fills the gaps behind the curved range. Do not let the hero
+ // disappear beneath the sail by squeezing between two stove backs.
+ if(y<.274||x<.248&&y<.366)return true;
+ for(const p of [g.stoveLeft,g.stoveRight,g.reservedStove])
+  if(Math.abs(p.x-x)<.103&&Math.abs(p.y-y)<.062)return true;
+ for(const chain of g.counters)for(let i=1;i<chain.length;i++){
+  const [ax,ay]=chain[i-1],[bx,by]=chain[i];
+  if(x<ax-.033||x>bx+.033)continue;
+  const u=clamp075((x-ax)/(bx-ax),0,1);
+  if(Math.abs(y-ay-u*(by-ay))<.033)return true;
+ }
+ return g.tables.some(p=>Math.abs(y-p.y)<.053&&Math.abs(x-p.x)<.145);
+}
 export function dinerSeatPoint(table,seat,s=null){
  const g=dinerFloor(s),pt=g.tables[table];
  if(!pt)return null;
@@ -39,12 +84,18 @@ export function dinerGuestRoute(table,seat,s=null){
  if(ldDinerEnabled(s))return ldGuestPath(s,table,seat);
  const g=dinerFloor(s),target=dinerSeatPoint(table,seat,s);
  if(!target)return [g.entrance];
+ if(g.pier){
+  // Approach the fore port table from behind, before the rail narrows.
+  const lane=g.tables[table].y+(table===3?-.082:table===1?.068:.082);
+  return [g.entrance,{x:.484,y:.884},{x:.484,y:lane},{x:target.x,y:lane},target];
+ }
  const pt=g.tables[table],aisleY=Math.min(.848,pt.y+.112);
  return [{x:g.entrance.x,y:g.entrance.y},{x:.5,y:aisleY},
   {x:target.x,y:aisleY},target];
 }
 export function dinerFloor(s){
  const count=s?.dining?.tableCount||s?.service?.tableCount||2;
+ if(s?.cb3Trial&&s.activeWorld==='cloud'&&s.cloudProgress?.harbor===1)return pierFloor(count);
  return count>=4?{...DINER_FLOOR,tables:DINER_FLOOR.fourTables,tableWork:DINER_FLOOR.fourTableWork}:
   count>=3?{...DINER_FLOOR,tables:DINER_FLOOR.expandedTables,tableWork:DINER_FLOOR.expandedTableWork}:DINER_FLOOR;
 }
@@ -55,12 +106,25 @@ const close075=(a,b,rx,ry)=>((a.x-b.x)/rx)**2+((a.y-b.y)/ry)**2<1;
 export function dinerTableEdges(g,i){
  const p=g.tables[i];
  if(!p)return null;
+ if(g.pier)return {left:p.x<.5?.06:.502,right:p.x<.5?.47:.92,top:p.y-.087,bottom:p.y+.087};
  return {left:Math.max(.075,p.x-.221),right:Math.min(.925,p.x+.221),
   top:i===2?.512:p.y-(g.tables.length>2?.09:.113),bottom:p.y+(i<2?.116:.09)};
 }
 export function dinerSpot(hero,s=null){
  if(!hero)return null;
  const g=dinerFloor(s);
+ if(g.pier){
+  if(dinerBlocked(hero.x,hero.y,s))return null;
+  for(let i=0;i<g.tables.length;i++){
+   const e=dinerTableEdges(g,i);
+   if(hero.carryOrderId?hero.x>=e.left&&hero.x<=e.right&&hero.y>=e.top&&hero.y<=e.bottom:close075(hero,g.tableWork[i],.061,.049))return 'TABLE'+i;
+  }
+  if(close075(hero,g.pass,.136,.052))return 'PASS';
+  if(close075(hero,g.left,.116,.061))return 'WOK';
+  if(close075(hero,g.right,.108,.061))return 'POT';
+  if((s.service?.kitchenSnapshot?.length||0)>=3&&close075(hero,g.centre,.098,.06))return 'CENTER';
+  return null;
+ }
  if(close075(hero,g.pass,.105,.046)&&!dinerBlocked(hero.x,hero.y,s))return 'PASS';
  if(close075(hero,g.left,.108,.060))return 'WOK';
  if(close075(hero,g.right,.108,.060))return 'POT';
@@ -79,6 +143,7 @@ export function dinerSpot(hero,s=null){
 export function dinerBlocked(x,y,s=null){
  const g=dinerFloor(s);
  if(x<g.margin.left||x>g.margin.right||y<g.margin.top||y>g.margin.bottom)return true;
+ if(g.pier)return pierBlocked(g,x,y);
  // Solid counters have a central pass-through opening. The chef can get
  // from kitchen to dining without walking through stove fronts.
  if(y>g.geometry.counterTop&&y<g.geometry.counterBottom&&(x<g.geometry.counterGapLeft||x>g.geometry.counterGapRight))return true;
@@ -104,7 +169,16 @@ export function dinerWalk(hero,dx,dy,dt,s=null){
  // Equivalent on-screen speed in either direction on 9:16 viewports.
  // The hero is never enlarged to improve legibility.
  // Recover saves stopped inside a newly padded edge on the next movement.
- if(ldDinerEnabled(s)&&dinerBlocked(hero.x,hero.y,s)){
+ if(g.pier&&dinerBlocked(hero.x,hero.y,s)){
+  // A CLOUD01 save may stand over open air or inside the moved island.
+  // Repair just the position on first input; keep the order and its timer.
+  let best=Infinity,point=g.waitLane;
+  for(let i=8;i<93;i+=2)for(let j=18;j<96;j+=2){
+   const x=i/100,y=j/100,d=(x-hero.x)**2+2*(y-hero.y)**2;
+   if(d<best&&!dinerBlocked(x,y,s)){point={x,y};best=d;}
+  }
+  hero.x=point.x;hero.y=point.y;
+ }else if(ldDinerEnabled(s)&&dinerBlocked(hero.x,hero.y,s)){
   const candidates=[];
   for(let i=1;i<=9;i++)for(const [sx,sy] of [[1,0],[-1,0],[0,1],[0,-1]]){
    const x=hero.x+sx*i*.008,y=hero.y+sy*i*.006;
@@ -140,7 +214,7 @@ export function ldRoutePoint(points,p){
  for(let i=0;i<lengths.length;i++){if(dist<=lengths[i]||i===lengths.length-1){const a=points[i],b=points[i+1],q=lengths[i]?Math.min(1,dist/lengths[i]):1;return {x:a.x+(b.x-a.x)*q,y:a.y+(b.y-a.y)*q};}dist-=lengths[i];}
  return points[0];
 }
-export function ldStationPoint(g,i){return {x:(g.helper[i]||g.helper[0]).x,y:.332};}
+export function ldStationPoint(g,i){return g.pier?g.helper[i]||g.helper[0]:{x:(g.helper[i]||g.helper[0]).x,y:.332};}
 export function ldGuestPath(s,table,seat){
  const g=dinerFloor(s),pt=g.tables[table],end=dinerSeatPoint(table,seat,s);
  if(!pt||!end)return [g.entrance,g.entrance];
@@ -156,7 +230,7 @@ export function ldWaiterPath(s,table){
 }
 
 export function dinerWaiterRoute(s,simTime,role='waiter'){
- const v=s?.service,g=dinerFloor(s),home=ldDinerEnabled(s)?{x:g.pass.x,y:.474}:g.pass;
+ const v=s?.service,g=dinerFloor(s),home=ldDinerEnabled(s)?{x:g.pass.x,y:.474}:g.pier?{x:role==='waiter'?.271:.534,y:g.pass.y}:g.pass;
  const moving=v?.orders?.find(o=>o.status==='delivering'&&(o.deliveryRole||'waiter')===role&&Number.isFinite(o.deliveryAt));
  let target=null,progress=0,returning=false,plate=false;
  if(moving){target=moving.tableId;progress=clamp075((simTime-moving.deliveryAt)/(role==='waiter'&&v.crew?.waiter?.serviceStyle==='rabbit'?2:3),0,1);plate=true}
@@ -165,6 +239,10 @@ export function dinerWaiterRoute(s,simTime,role='waiter'){
   if(last){target=last.table;progress=1-clamp075((simTime-last.t)/2,0,1);returning=true}
  }
  if(target==null)return {...home,moving:false,plate:false};
+ if(g.pier){
+  const end=g.tableWork[target]||g.waitLane;
+  return {...ldRoutePoint([home,g.waitLane,{x:g.waitLane.x,y:end.y},end],progress),moving:true,plate,returning,table:target};
+ }
  if(ldDinerEnabled(s))return {...ldRoutePoint(ldWaiterPath(s,target),progress),moving:true,plate,returning,table:target};
  const via=g.waitLane,end=g.tableWork[target]||via;
  // Continuous two-segment path. Return uses exact reversed geometry.
@@ -173,6 +251,42 @@ export function dinerWaiterRoute(s,simTime,role='waiter'){
    {x:via.x+(end.x-via.x)*(progress-.40)/.60,y:via.y+(end.y-via.y)*(progress-.40)/.60};
  return {...point,moving:true,plate,returning,table:target};
 }
+// The ticket owns the order. Observe its current one-second flight without
+// mutating the clock, claiming a second plate or advancing a paused shift.
+export function pierCablePose(s,calm=false){
+ const v=s?.service,token=v?.cloudCable;
+ if(!token||s.phase!=='service'||v.done)return null;
+ const floor=dinerFloor(s),table=floor.pier&&floor.tables[token.tableId];
+ if(!table)return null;
+ const order=v.orders?.find(o=>o.id===token.orderId&&o.tableId===token.tableId);
+ if(!order)return null;
+ const flying=Number.isFinite(token.launchedAt),now=v.time+(v.clockAccumulator||0);
+ const age=flying?now-token.launchedAt:0;
+ if(flying?(age<0||age>=1||order.status!=='flying'||order.deliveryMode!=='cable'):
+   !['queued','cooking','pickup'].includes(order.status))return null;
+ const from=floor.passFurniture,to={x:table.x+(order.seatId===1?.04:-.04),y:table.y+.0025};
+ // Hoist, coast on a taut line, ease onto the very same plate anchor used
+ // by the dining scene. Reduced motion fixes the basket at its destination.
+ const ease=value=>{const q=clamp075(value,0,1);return q*q*(3-2*q);};
+ const frame=calm&&flying?1:age,u=ease((frame-.109)/.706);
+ const high=3.011,low=2.464,rail=high+(low-high)*u;
+ const tip=rail-.764;
+ const lift=.826+(tip-.826)*ease(frame/.143);
+ const height=lift+(.88-lift)*ease((frame-.815)/.185);
+ return {table,from,to,high,low,rail,height,flying,u,recipeId:order.recipeId,
+  x:from.x+(to.x-from.x)*u,y:from.y+(to.y-from.y)*u,
+  swing:calm?0:.103*Math.sin((flying?age*2:now)*Math.PI*2)};
+}
+export function pierCableAnchors(p,project){
+ const at=project(p.table.x,p.table.y-.033,p.low+.587);
+ const bounds=[{id:'pier-signal',x:at.x+6,y:at.y-5,width:33,height:28}];
+ if(p.flying){
+  const bowl=project(p.x,p.y,p.height);
+  bounds.push({id:'pier-basket',x:bowl.x,y:bowl.y-24,width:33,height:36});
+ }
+ return bounds;
+}
+
 export function dinerPickupTarget(table,s=null){const g=dinerFloor(s);return g.tableWork[table]||g.pass}
 
 // LD02: one calendar-day weather profile, independent of reputation and UI clocks.
@@ -242,6 +356,7 @@ export function dinerGuide(s){
   const guide={mode,target,table:o.tableId,recipeId:o.recipeId,
    progress:h.dwellZone===focus?clamp075(h.dwell/required,0,1):0,
    near:carry?zone==='TABLE'+o.tableId:zone==='PASS'};
+  if(g.pier)return {...guide,hotLeft:o.cloudCourse==='hot'&&Number.isFinite(o.pickupAt)?Math.max(0,o.pickupAt+(v.cloudKeepsakes?.includes('waiter')?10:8)-now):0};
   if(!local)return guide;
   const hotLeft=Number.isFinite(o.pickupAt)?Math.max(0,o.pickupAt+5-now):0;
   const landing=carry?{x:o.tableId%2?.588:.412,y:g.tables[o.tableId].y-.048}:target;
@@ -250,7 +365,7 @@ export function dinerGuide(s){
   return {...guide,target:landing,hotLeft,waiter,selfLeft,viaGap:h.y<.446,patience:Math.max(0,o.arrival+o.patience-v.time)};
  }
  const idle={mode:'cook',target:null,progress:0,near:false};
- if(!local)return idle;
+ if(!local&&!g.pier)return idle;
  const candidates=[];
  for(const [i,st] of ['WOK','POT','CENTER'].entries()){
   const slot=v.kitchenSnapshot?.[i];
@@ -344,6 +459,16 @@ function hearthFirstTurn(s,g){
   if(dinerSpot({...h,...p},s)==='TABLE'+g.table&&hearthClearLane(s,h,p))return p;
  }
  if(hearthClearLane(s,h,g.target))return g.target;
+ const floor=dinerFloor(s);
+ if(floor.pier){
+  // Show the next unobstructed turn, never an arrow through the curved pass.
+  const centre={x:.484,y:.361},lane=floor.waitLane;
+  const stops=[centre,lane,{x:.355,y:.374},{x:.488,y:g.target.y},
+   ...[.711,.889,.610,.516].map(y=>({x:.483,y}))];
+  for(const p of stops)if(hearthClearLane(s,h,p)&&hearthClearLane(s,p,g.target))return p;
+  for(const p of stops)if(hearthClearLane(s,h,p)&&hearthClearLane(s,p,lane)&&hearthClearLane(s,lane,g.target))return p;
+  return null;
+ }
  const points=hearthGuidePath(s,g);
  for(let i=points.length-1;i>=0;i--){
   if(hearthClearLane(s,h,points[i]))return points[i];
@@ -352,7 +477,7 @@ function hearthFirstTurn(s,g){
 }
 export function hearthDirectionHint(s,guide){
  const v=s?.service,h=v?.hero;
- if(!h||!ldDinerEnabled(s))return null;
+ if(!h||!ldDinerEnabled(s)&&!dinerFloor(s).pier)return null;
  if(!guide?.target||v.done||guide.near||v.paused||v.breakAt||guide.helper||guide.relief){
   hearthHints.delete(h);return null;
  }
@@ -382,7 +507,7 @@ export function hearthDirectionHint(s,guide){
 // Waiting totals are already in the bottom strip. Keep urgent alerts visible
 // even while carrying a plate, without stacking a row of identical clocks.
 export function hearthGuestMark(s,mark){
- if(!mark||!ldDinerEnabled(s)||!s.service?.walkable)return mark;
+ if(!mark||(!ldDinerEnabled(s)&&!dinerFloor(s).pier)||!s.service?.walkable)return mark;
  if(mark.icon==='warn'||mark.icon==='star')return mark;
  if(s.service.hero?.carryOrderId||mark.icon==='wait'||mark.icon==='cutlery')return null;
  return mark;
@@ -391,7 +516,13 @@ export function hearthGuestMark(s,mark){
 // Keep nearby conversations clear of the actual hanging tab too. Speech
 // uses a centre x and top y. The same projection drives both renderers.
 export function hearthTableAnchor(s,guide,project,flatWidth=0){
- if(guide?.mode!=='serve'||guide.near||!ldDinerEnabled(s))return null;
+ // On a short deck the pass is in the same screen row as the first
+ // customer's speech. Reserve the actual pair of arcs before placing it.
+ if(guide?.target&&!guide.near&&!guide.helper&&!guide.relief&&guide.mode!=='serve'&&dinerFloor(s).pier){
+  const p=project(guide.target.x,guide.target.y,.07);
+  return {id:'pier-station-ring',x:p.x,y:p.y-12,width:35,height:24};
+ }
+ if(guide?.mode!=='serve'||guide.near||!ldDinerEnabled(s)&&!dinerFloor(s).pier)return null;
  const p=dinerFloor(s).tables[guide.table];
  if(!p)return null;
  const front=project(p.x,p.y+(flatWidth?0:.036),flatWidth?0:.72);
@@ -423,7 +554,7 @@ function hearthTurnLeaf(c,from,to,t,calm,accent){
  c.lineWidth=1.7;c.strokeStyle='#472811';c.stroke();c.fillStyle=accent;c.fill();c.restore();
 }
 export function drawHearthPath(c,s,guide,project,t,calm,flat=false,tableAnchor=null){
- if(!ldDinerEnabled(s))return;
+ if(!ldDinerEnabled(s)&&!dinerFloor(s).pier)return;
  const turn=hearthDirectionHint(s,guide),v=s.service;
  if(!guide?.target||v?.paused||v?.breakAt||v?.done||!v?.hero)return;
  const h=v.hero,serving=guide.mode==='serve',gold='#ffe095',accent=serving?'#bdffde':gold;

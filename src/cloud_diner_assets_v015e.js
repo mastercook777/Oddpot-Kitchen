@@ -15,17 +15,17 @@ const cable=(c,x,y,xx,yy,color='#7e9bad',width=2)=>{
 // this silhouette belongs only to Cloud, not the Hearth restaurant.
 // A speaking worker leaves their usual mark rather than standing in two
 // places at once. These positions are only ever read outside a live shift.
-export function harborHomeCast(s,cast,t,reduced){
+export function harborHomeCast(s,cast,t,reduced,g){
  const scene=s.cloudProgress.scene,npc=scene?.npc;
  const lastBoat=scene?.id==='return';
  // The night shift gets the platform to itself. Guests attend as friends,
  // independently of who is hired for tomorrow's service.
  if(lastBoat||scene?.id==='supper'){
   const marks=[
-   ['helper',.243,.813,.953],['helper2',.326,.798,.717],['chef',.432,.793,.541],
-   ['waiter',.507,.755,0],[lastBoat?'waiter2':'pilot',.589,.793,-.582],
-   ['grain',.705,.803,-.654],['judge',.813,.834,-1.112],
-   lastBoat?['pilot',.382,1.008,1.127]:['waiter2',.184,.89,1.39]
+   ['helper',.341,.793,.701],['chef',.444,.791,.355],
+   [lastBoat?'waiter2':'pilot',.547,.791,-.342],['grain',.652,.789,-.702],
+   ['helper2',.268,.859,1.415],['judge',.716,.859,-1.432],
+   ['waiter',.385,.946,2.586],[lastBoat?'pilot':'waiter2',.554,.946,-2.623]
   ];
   return marks.map(([key,x,y,yaw])=>({kind:key==='chef'?'chef':'cloud_'+key,
     id:key==='chef'?'home-chef':'harbor-'+key,x,y,yaw,walk:false,level:s.crew?.[key]?.level||1,
@@ -41,22 +41,122 @@ export function harborHomeCast(s,cast,t,reduced){
   if(kind!=='chef'&&(!s.cloudProgress.flags?.stove||talking&&kind===npc))continue;
   const animate=reduced?0:t;
   if(kind==='chef'){
-   visitors.push({...actor,x:talking?.429:cleanup?.5:.586,y:talking?.543:cleanup?.504:.323,walk:false,working:false,
+   visitors.push({...actor,x:talking?.409:cleanup?.482:.489,y:talking?.539:cleanup?.504:.365,walk:false,working:false,
     activity:talking?'chat':'inspect',activityTime:animate,yaw:talking?.93:0});
   }else{
    const cooking=kind==='helper'||kind==='helper2';
    const slot=s.crew?.[kind]?.station??(kind==='helper2'?2:0);
-   const marks=[.177,.823,.425];
-   const x=cooking?(cleanup?(kind==='helper'?.337:.663):marks[slot]||marks[0]):kind==='waiter'?.155:.84;
-   visitors.push({...actor,kind:'cloud_'+kind,x,y:cooking&&!cleanup?.331:.473,walk:false,working:false,
-    activity:cooking?(cleanup?'chat':'prep'):'wipe',activityTime:animate,yaw:cooking?(x<.5?.61:-.61):Math.PI});
+   const mark=g.helper[slot]||g.helper[0];
+   const x=cooking?(cleanup?(kind==='helper'?.337:.637):mark.x):kind==='waiter'?.167:.799;
+   const y=cooking&&!cleanup?mark.y:kind==='waiter'||kind==='helper'?.516:.452;
+   visitors.push({...actor,kind:'cloud_'+kind,x,y,walk:false,working:false,
+    activity:cooking?(cleanup?'chat':'prep'):'wipe',activityTime:animate,yaw:cooking&&!cleanup?Math.PI:0});
   }
  }
- if(talking)visitors.push({kind:'cloud_'+npc,id:'harbor-'+npc,x:.571,y:.536,walk:false,
+ if(talking)visitors.push({kind:'cloud_'+npc,id:'harbor-'+npc,x:.549,y:.514,walk:false,
   yaw:-.93,direction:'left',level:s.crew?.[npc]?.level||1,
   activity:npc==='judge'?'inspect':'greet',activityTime:reduced?0:t});
  return visitors;
 }
+// Canvas fallback uses the same rib stations, table origins, entry and
+// serving counters as the walkable pier, including its two open passages.
+export function drawHarborSlip(c,s,time,w,h,g){
+ const p=s.cloudProgress,tier=p.tier||1;
+ const night=['service','report','upgrade'].includes(s.phase)&&p.scene?.id!=='ending';
+ const t=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches?0:time;
+ const x=X=>X*w,y=Y=>Y*h;
+ const ellipse=(X,Y,W,H,color)=>{
+  c.fillStyle=color;c.beginPath();c.ellipse(X,Y,W,H,0,0,Math.PI*2);c.fill();
+ };
+ c.save();
+ const sky=c.createLinearGradient(0,0,0,h);
+ sky.addColorStop(0,night?'#162955':'#67c5e4');sky.addColorStop(.76,night?'#425b91':'#d4f6fb');sky.addColorStop(1,night?'#294872':'#8ec4dc');
+ c.fillStyle=sky;c.fillRect(0,0,w,h);
+ for(let i=0;i<13;i++){
+  const X=w*(.5+.52*Math.cos(i*2.115+t*.006)),Y=h*((.036+i*.223)%1);
+  for(let k=-2;k<=2;k++){
+   const H=10+9*Math.cos(k*.836);
+   ellipse(X+k*18,Y+3,25,H+1,night?'#4a6695':'#c1e8f4');
+   ellipse(X+k*18,Y,25,H,night?'#6981a6':'#f7fbf4');
+  }
+ }
+ const outline=[...g.frames.map(([d,u])=>[x(u),y(d)]),...g.frames.slice().reverse().map(([d,,u])=>[x(u),y(d)])];
+ poly(c,outline.map(([a,b])=>[a,b+9]),'#174057','#773f2d');
+ poly(c,outline,night?'#583932':'#b27649','#315d6a',6);
+ c.save();c.clip();
+ for(let j=0;j<45;j++){
+  const d=y(.083+.021*j);
+  c.fillStyle=(night?['#694136','#754636','#694331']:['#d59657','#ce8550','#d59059'])[j%3];
+  c.fillRect(0,d,w,h*.021-.9);
+  for(let i=0;i<4;i++)cable(c,(i*.31+j%2*.14)*w,d,(i*.31+j%2*.14)*w,d+h*.021-.9,'#4922166b',.75);
+ }
+ for(let j=0;j<6;j++)for(let i=0;i<9;i++){
+  const u=.04+i*.08,d=.137+j*.038;
+  if(d+.076*u>.365)continue;
+  round(c,x(u),y(d),w*.08-1,h*.038-1,2,night?'#365866':i%2?'#45948e':'#4f9e9a');
+ }
+ const X=x(.466),Y=y(.889),R=w*.068;
+ ellipse(X,Y,R,R,'#175765');
+ for(let j=0;j<8;j++){
+  const a=Math.PI*j*.25;
+  cable(c,X,Y,X+Math.cos(a)*R,Y+Math.sin(a)*R,j%2?'#ffc467':'#fff4c3',2);
+ }
+ c.restore();
+ for(const k of [1,2])for(let i=1;i<g.frames.length;i++){
+  const row=g.frames[i],last=g.frames[i-1],X=x(row[k]),Y=y(row[0]);
+  cable(c,x(last[k]),y(last[0]),X,Y,'#176065',7);
+  cable(c,x(last[k]),y(last[0])-6,X,Y-6,'#f2cf81',1.5);
+  round(c,X-3,Y-9,6,11,2,'#8c4b2d','#c88038');
+  if(tier>=4&&i>1&&i<10){
+   ellipse(X,Y-11,4,7,'#ffda72');
+   if(night)ellipse(X,Y-11,13,15,'#ffd77447');
+  }
+ }
+ const balloon=x(.88),air=y(.203)+Math.sin(t*.8)*3;
+ c.save();c.translate(balloon,air);c.rotate(-.342);
+ for(const k of [-1,1]){
+  cable(c,k*w*.044,0,k*w*.029,h*.096,'#664338',2);
+  poly(c,[[0,-h*.081],[k*w*.072,-h*.107],[k*w*.068,-h*.059]],'#ed9f4f','#7e3e29');
+ }
+ round(c,-w*.047,h*.084,w*.094,h*.036,6,'#642527','#e5ad56');
+ ellipse(0,0,w*.086,h*.102,'#ba4637');
+ ellipse(-w*.012,-h*.004,w*.058,h*.096,'#ee7447');
+ ellipse(-w*.026,-h*.017,w*.021,h*.067,'#f88b58');
+ for(const k of [-1,1]){
+  cable(c,-w*.075,k*h*.04,w*.075,k*h*.04,'#fed88e',3);
+  cable(c,-w*.059,k*h*.069,w*.059,k*h*.069,'#e59d47',2);
+ }
+ c.restore();
+ for(let j=0;j<11;j++){
+  const u=.066+.057*j,dy=.095+.025*Math.sin(j*.47);
+  poly(c,[[x(u),y(dy-.058)],[x(u+.067),y(dy-.053)],[x(u+.066),y(dy+.047)],[x(u-.013),y(dy+.051)]],j%2?'#237a78':'#ffedbc','#aa632e',1);
+  round(c,x(u-.008),y(dy+.044),w*.064,9,4,j%2?'#15655f':'#fae1aa');
+ }
+ if(tier>=2){
+  const narrow=h<560&&h>w,x0=narrow?.166:h<w?.489:.398,y0=h<w?.131:.122;
+  const H=Math.max(17,y(.047)),W=h<w?.127:.242;
+  round(c,x(x0-W/2),y(y0)-H*.5,x(W),H,8,'#204a57','#f0b753');
+  c.font='bold 13px system-ui';c.textAlign='center';c.fillStyle='#ffe9b8';c.fillText('候风亭',x(x0),y(y0)+5);
+ }
+ if(tier>=3){
+  const X=x(.055),Y=y(.73);
+  cable(c,X,Y-49,X,Y+18,'#185762',7);cable(c,X-16,Y-47,X+17,Y-47,'#dc9e52',5);
+  for(const k of [-1,1])cable(c,X+k*12,Y-46,X+k*12,Y+10+Math.sin(t)*12,'#683729',1.5);
+  round(c,X-13,Y-2+Math.sin(t)*12,26,17,4,'#b65d36','#fbcf72');
+ }
+ c.lineCap='round';c.lineJoin='round';
+ for(const chain of g.counters)for(const [offset,color,amount] of [[5,'#154a54',.045],[2,'#bc6934',.043],[0,'#f1c981',.038]]){
+  c.strokeStyle=color;c.lineWidth=Math.max(11,h*amount);c.beginPath();
+  chain.forEach(([X,Y],i)=>i?c.lineTo(x(X),y(Y)+offset):c.moveTo(x(X),y(Y)+offset));c.stroke();
+ }
+ for(const [u,v] of [[.207,.55],[.68,.616],...g.tables.map(pt=>[pt.x,pt.y])]){
+  if(!night)break;
+  const glow=c.createRadialGradient(x(u),y(v),1,x(u),y(v),w*.241);
+  glow.addColorStop(0,'#ffbc5b77');glow.addColorStop(1,'#fd8e3600');c.fillStyle=glow;c.fillRect(0,0,w,h);
+ }
+ c.restore();
+}
+
 export function drawCloudPortProps(c,t,w,h,progress=null){
  const tier=progress?.tier||0;
  const x=n=>n*w,y=n=>n*h;
@@ -127,6 +227,62 @@ export function drawCloudReunion(c,w,h,cast){
  }
  c.restore();
 }
+// The coloured rope border identifies the same round tables in the flat
+// and perspective views. The vertical footprint must fit a shallow viewport.
+export function drawHarborTable(c,X,Y,w,h,index){
+ const rx=Math.min(37,w*.08),ry=Math.min(h*.062,rx*.83),odd=index%2;
+ const gold='#ffd37b',rope='#ffc660',pine='#1c6566',navy='#2f3b40';
+ const oval=(x,y,a,b,color,edge)=>{
+  c.beginPath();c.ellipse(x,y,a,b,0,0,Math.PI*2);c.fillStyle=color;c.fill();
+  if(edge){c.lineWidth=1.4;c.strokeStyle=edge;c.stroke();}
+ };
+ const mat=w*.143,depth=Math.min(h*.077,ry*1.51);
+ c.save();
+ oval(X+2,Y+5,mat,depth,'#341b2047');
+ oval(X,Y+2,mat,depth,odd?'#b83e38':pine,rope);
+ c.setLineDash([2,4]);
+ oval(X,Y+2,mat-4,depth-4,odd?'#ad6251':'#358780','#ffdd9d');
+ c.setLineDash([]);
+ for(const side of [-1,1]){
+  const cx=X+side*w*.102;
+  oval(cx,Y+6,10,8,navy);
+  oval(cx,Y+2,10,8,odd?'#ea653f':'#57c8ad',gold);
+  oval(cx,Y,6,5,odd?'#c7483a':'#2a877a');
+ }
+ oval(X,Y+5,rx,ry,pine,navy);
+ oval(X,Y,rx,ry,'#26857c',gold);
+ oval(X,Y-2,rx-3,ry-3,odd?'#73c3b5':'#9bdcd2','#f8efd0');
+ for(const side of [-1,1])for(const d of [3,5])cable(c,X+d*side,Y-ry*.55,X+d*side,Y+ry*.45,'#b35d38',1.4);
+ oval(X-4,Y-ry*.58,rx*.35,1.3,'#ffffff88');
+ c.restore();
+}
+export function drawHarborCable(c,p,project,paintMeal){
+ const at=project(p.table.x,p.table.y-.033,p.low),foot=project(p.table.x,p.table.y-.033,.85);
+ const rope='#ffde8d',jade='#196463',brass='#b65f30';
+ c.save();c.lineJoin='round';
+ cable(c,at.x,at.y-12,foot.x,foot.y,jade,3);
+ const dy=p.swing*16;
+ poly(c,[[at.x+1,at.y-13],[at.x+21,at.y-10+dy],[at.x+15,at.y-5+dy],[at.x+20,at.y+dy],[at.x+1,at.y-2]],'#de4932',rope,1.5);
+ round(c,at.x+4,at.y-10,5,5,2,'#fff2bc');
+ round(c,at.x-4,at.y+1,8,7,4,'#ffd246',brass);
+ cable(c,at.x-6,at.y+9,at.x+6,at.y+9,rope,2);
+ if(p.flying){
+  const start=project(p.from.x,p.from.y,p.high),end=project(p.to.x,p.to.y,p.low);
+  const pulley=project(p.x,p.y,p.rail),basket=project(p.x,p.y,p.height);
+  cable(c,start.x-15,start.y,start.x-15,project(p.from.x,p.from.y,.78).y,jade,4);
+  cable(c,start.x-16,start.y,start.x+3,start.y,jade,5);
+  cable(c,end.x,end.y,at.x,at.y,jade,3);
+  cable(c,start.x,start.y,end.x,end.y,'#4c2931',3.5);
+  cable(c,start.x,start.y,end.x,end.y,rope,1.8);
+  cable(c,pulley.x,pulley.y,basket.x,basket.y-11,brass,3);
+  round(c,pulley.x-5,pulley.y-5,10,10,5,jade,rope);
+  for(const k of [-1,1])cable(c,basket.x,basket.y-11,basket.x+k*13,basket.y+2,rope,2);
+  round(c,basket.x-14,basket.y-1,28,7,4,jade,rope);
+  paintMeal(basket.x,basket.y-3);
+ }
+ c.restore();
+}
+
 export function drawCloudCrystalTable(c,X,Y,side,t,index){
  const half=side/2;
  c.save();

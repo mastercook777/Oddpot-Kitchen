@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {newCB3Trial,travelPortal,portalAvailable,localStars,totalBusinessDay} from '../src/engine.js';
+import {tick,prepDish,createService,setServicePaused,closeService,newCB3Trial,travelPortal,portalAvailable,localStars,totalBusinessDay} from '../src/engine.js';
 import {HARBOR_DEPARTURE} from '../src/harbor_sample.js';
 import {HARBOR_NAMES,HARBOR_TALES} from '../src/harbor_tales.js';
 import {harborTurn,harborPage,harborSchedule,harborVisit,harborReplay,harborRoutes,harborGoal} from '../src/harbor_story.js';
@@ -137,7 +137,9 @@ test('all speakers, chart observations and the four optional milestones are pres
   assert.ok(tale.title&&tale.lines.length>=2&&tale.after,id);
   for(const [who,line] of tale.lines)assert.ok(HARBOR_NAMES[who]&&line,id);
  }
- assert.equal(Object.keys(HARBOR_TALES).length,31);
+ const letters=['drying','knot','favor','drawing'];
+ assert.equal(Object.keys(HARBOR_TALES).filter(id=>!letters.includes(id)).length,31);
+ for(const id of letters)assert.ok(HARBOR_TALES[id]);
  p.charts=portAtlas().map(n=>n.id);
  assert.equal(new Set(p.charts).size,14);
  const journal=harborJournal(s);
@@ -151,4 +153,53 @@ test('all speakers, chart observations and the four optional milestones are pres
  assert.equal(harborPage(s).id,'rendezvous');
  assert.ok(harborTurn(s,'skip'));
  assert.equal(harborSchedule(s),false);
+});
+
+test('wet matches, sling mail and paper orders are one-time consequences, each independent of replay',()=>{
+ for(const first of ['worker','baker']){
+  const s=atBooth(first),p=s.cloudProgress;
+  s.phase='upgrade';p.rescued=true;p.cableMail=true;
+  for(const id of ['drying','knot']){
+   assert.ok(harborSchedule(s));assert.equal(harborPage(s).id,id);
+   assert.ok(harborTurn(s,'skip'));assert.ok(harborReplay(s,id));assert.ok(harborTurn(s,'skip'));
+   assert.equal(p.visits.filter(v=>v===id).length,1);
+  }
+  Object.assign(p.flags,{tin:true,orders:true,wind:true,risk:true,traces:true,freight:true,steam:true,loom:true,
+   star1:true,star2:true,sign:true,reply:true,hoist:true,ruins:true,wake:true});
+  s.phase='forecast';s.cycle=4;s.day=1;
+  assert.ok(harborSchedule(s));assert.equal(harborPage(s).id,'favor');
+  assert.ok(harborTurn(s,'next'));
+  const dish=first==='worker'?'moss_soup':'sour_rice';
+  const name=first==='worker'?'云苔清汤':'酸铃炒云米';
+  assert.match(harborPage(s).text,new RegExp(name));
+  assert.ok(harborTurn(s,'skip'));assert.ok(harborJournal(s).includes(name));
+  assert.ok(!p.paper);
+  s.phase='prep';
+  for(let i=0;i<3;i++)for(const id of s.menu)assert.ok(prepDish(s,id));
+  assert.ok(!p.paper);
+  s.phase='service';assert.ok(createService(s,{walkable:true}));assert.ok(setServicePaused(s,false));
+  tick(s,140);
+  const report=closeService(s);
+  assert.ok(report.byDish[dish].count>0);
+  assert.equal(p.paper,true);
+  s.phase='upgrade';assert.ok(harborSchedule(s));assert.equal(harborPage(s).id,'drawing');
+  const purse=s.coins;
+  assert.doesNotMatch(harborJournal(s),/port-pencil/);
+  assert.ok(harborTurn(s,'skip'));
+  assert.match(harborJournal(s),/port-pencil/);
+  assert.match(harborJournal(s),first==='worker'?/小脚印/:/凳子/);
+  assert.ok(harborReplay(s,'drawing'));assert.ok(harborTurn(s,'skip'));
+  assert.equal(s.coins,purse);assert.equal(harborSchedule(s),false);
+ }
+});
+
+test('appraisal invitation reads the room actually built by the player',()=>{
+ for(const seats of [2,3,4]){
+  const s=atBooth();
+  s.dining.tableCount=seats;s.cycle=2;s.day=1;
+  Object.assign(s.cloudProgress.flags,{orders:true,steam:true});
+  assert.ok(harborSchedule(s));assert.equal(harborPage(s).id,'star1');
+  assert.ok(harborTurn(s,'next'));assert.ok(harborTurn(s,'next'));
+  assert.ok(harborPage(s).text.includes(['','','两张桌子','三桌','四桌'][seats]));
+ }
 });

@@ -1,8 +1,10 @@
-import {HARBOR_TALES,HARBOR_NAMES} from './harbor_tales.js?v=cb3-cloud01';
+import {cloudLastFerryDay} from './cloud_diner.js?v=cb3-cloud02';
+import {HARBOR_TALES,HARBOR_NAMES} from './harbor_tales.js?v=cb3-cloud02';
 
 export function inHarbor(s){
  return !!(s?.cb3Trial&&!s.encore35&&s.activeWorld==='cloud'&&s.cloudProgress?.harbor===1);
 }
+const ferryLetterReady=p=>!!(p.flags.knot&&p.stamps?.night);
 const harborDay=s=>(s.cycle-1)*3+s.day;
 const harborQuiet=s=>inHarbor(s)&&['forecast','upgrade'].includes(s.phase);
 export function harborEvidence(s){
@@ -34,6 +36,9 @@ function harborNext(s){
  if(!f.tin&&p.servedLocal>0)return 'tin';
  if(p.stars>=1&&!f.sign)return 'sign';
  if(p.stars>=2&&!f.hoist)return 'hoist';
+ if(p.rescued&&!f.drying)return 'drying';
+ if(p.cableMail&&!f.knot)return 'knot';
+ if(p.paper&&!f.drawing)return 'drawing';
  if(!morning)return '';
  if(d>=2&&!f.orders)return 'orders';
  if(d>=3&&!f.steam)return 'steam';
@@ -47,7 +52,8 @@ function harborNext(s){
  if(f.reply&&f.hoist&&d>=9&&p.gust&&p.charts.length>=4&&!f.ruins)return 'ruins';
  if(p.beacon&&f.ruins&&!f.log)return 'log';
  if(f.hoist&&!f.wake)return 'wake';
- if(f.log&&d>=12&&!f.star3)return 'star3';
+ if(f.reply&&f.hoist&&d>=10&&p.choices?.first&&!f.favor&&!f.ending)return 'favor';
+ if(f.log&&d>=cloudLastFerryDay(p)&&!f.star3)return 'star3';
  return '';
 }
 export function harborSchedule(s){
@@ -61,6 +67,7 @@ export function harborSchedule(s){
  delete p.scene;
  const id=harborNext(s);
  if(!id)return false;
+ if(id==='star3'&&harborDay(s)===11)p.earlyInvite=true;
  p.scene={id,npc:HARBOR_TALES[id].npc,cursor:0};
  return true;
 }
@@ -70,6 +77,26 @@ export function harborPage(s){
  if(!t)return null;
  const lines=t.lines,i=Number.isInteger(q.cursor)&&lines[q.cursor]?q.cursor:0;
  let [who,text]=lines[i];
+ if(q.id==='star1'&&s.dining?.tableCount>=3){
+  if(i===2)text='边境……是上港以北吗？你都添到'+(s.dining.tableCount===3?'三':'四')+'桌了。坐得远的客人，能和灶边的一样快吃上饭吗？';
+  if(i===3)text='带上一张船单回执，去港务簿约我吃晚饭。给我留个最远的座位。';
+ }
+ if(q.id==='favor'&&p.choices.first==='baker'){
+  if(i===1)text='那天给送面包的人留过位子。今天也留一个，行吗？我想跟她分一份酸铃炒云米。';
+  if(i===3)text='卖出一份酸铃炒云米，客人就会把纸捎回来。你猜背面画着谁？';
+ }
+ if(q.id==='drawing'&&p.choices.first==='baker'){
+  if(i===0)text='酸铃汁一沾水会变蓝，刚好够涂整片天。瞧，这是我弟弟画的。';
+  if(i===1)text='面包纸正面画着个推车的小姑娘，背面两个人挤在一张小凳上，分着碗里的最后一颗酸铃果。';
+  if(i===2)text='你们挤得下？我记得那张凳子只够坐一个人。';
+  if(i===3)text='他带的凳子呀。一下船就举得高高的，说这次换他给我留座。';
+ }
+ if(q.id==='favor'&&i===4){
+  if(harborDay(s)>=11&&(!q.replay||!p.earlyInvite))text='画好了记得给我留个角。我也想往上添一笔。';
+  else if(ferryLetterReady(p))text='传菜篮的回信我留着呢，还有观星船的回执。等画送到，行会就能把末宴提前到明天。';
+ }
+ if(q.id==='star3'&&i===0&&p.earlyInvite)text='传菜篮上系着孩子的画，观星船的水手都挤到亭里看画了。评鉴提前一晚，今晚就能约。三口灶都要开火，照常招待码头上的人。';
+ if(q.id==='ending'&&i===3&&p.paper)text='门外的第一班客人提着面包。孩子们又在那张画上添了一座亮灯的塔。桌角的货单多了一行字。';
  if(q.id==='tin'&&i===1&&p.choices.first==='baker')text='给你留着呢，和第一碗热汤摆在一起。明早还送面包吗？';
  if(q.id==='ending'&&i===0&&p.choices.bowl==='extra')text='老橹看见那第八笔，把自己的名字填在了“吃过了”那一栏。白汀笑得差点把第三枚星章别反。';
  if(q.id==='ending'&&i===0&&p.choices.bowl==='cup')text='老橹喝汤没碰着缺口。他说以后认准这只缸。你看，白汀把第三枚星章别在旧帆上啦。';
@@ -132,19 +159,26 @@ export function harborVisit(s,id){
 export function harborGoal(s){
  const p=s.cloudProgress,f=p.flags,d=harborDay(s);
  if(f.ending)return f.homecoming?'双港已通船 · 翻开手记找老朋友':'末班船已复航 · 去港务簿接双港班船';
- if(!p.explored)return '整装去云梯稻田 · 采到食材再回亭';
+ if(!p.explored&&!p.charts.length)return '整装去云梯稻田 · 采到食材再回亭';
  if(!f.orders)return '做好第一晚 · 明晨小羽捎来船单';
  if(!Object.values(p.stamps||{}).some(Boolean))return '港务簿接船单 · 先配合适的菜';
+ if(!p.stars&&s.dining?.tableCount>=3)return d<4?'三桌齐了 · 第 4 天约初评':'初评 · 去港务簿约白汀';
  if(!p.stars)return d<4?'为第 4 天初评添到三桌':'添到三桌 · 去港务簿约初评';
  if(f.traces&&!p.rubbing)return '带船票回边境 · 对照旧食谱';
  if(!s.kitchen.steamerOwned)return '收店时购蒸笼 · 云谷米和鸡肉可蒸饭';
+ if(!p.stamps?.steam&&!Object.keys(s.recipes||{}).some(id=>id.startsWith('steam_')))return '研发蒸饭 · 蒸笼放鸡肉和云谷米';
  if(!p.stamps?.steam)return '换蒸笼，接一趟雾中渡轮';
  if(p.stars<2)return d<8?'第 8 天复评 · 凑齐两种回执和四桌':'四桌、两种回执 · 港务簿约复评';
  if(!p.gust)return '雷羽鸟滩 · 去危险航路尽头找风翼兽';
  if(p.charts.length<4)return '沿不同岔路带回四站航图 · 已有 '+p.charts.length;
  if(!f.ruins)return '第 9 天起 · 清晨听老橹讲灯塔';
  if(!p.beacon)return '风暴灯塔 · 恢复三翼，再进灯室';
- if(d<12)return '备好三灶和三种回执 · 第 12 天约末宴';
+ if(d<cloudLastFerryDay(p)){
+  if(f.favor&&!p.paper)return '面包纸 · 今晚卖出'+(p.choices.first==='baker'?'酸铃炒云米':'云苔清汤');
+  if(p.paper&&!p.stamps?.night)return '约观星夜航 · 让水手带画回去';
+  if(p.paper&&!f.knot)return '接一班船 · 开店时给持票客拉索';
+  return '备好三灶和三种回执 · 第 '+cloudLastFerryDay(p)+' 天约末宴';
+ }
  return '港务簿约末宴 · 三厨具、三道菜';
 }
 export function harborRoutes(s){

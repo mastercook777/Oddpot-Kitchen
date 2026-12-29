@@ -1,8 +1,8 @@
 import {makeIngredientArt,ART20_INGREDIENT_IDS} from './ingredient_art_art20.js?v=cb3-art20';
-import {portDeckModel} from './three_cloud_voyage.js?v=cb3-harbor';
+import {portDeckModel} from './three_cloud_voyage.js?v=cb3-cloud02';
 import {makeLD02Weather} from './three_ld02_weather.js?v=cb3-ld02d';
 import {createStationSentinel} from './three_sentries.js?v=cb3-art37';
-import {createFieldEnemyModel} from './three_y3_enemy_models.js?v=cb3-cloud01';
+import {createFieldEnemyModel} from './three_y3_enemy_models.js?v=cb3-cloud02';
 import {makeHearthCover} from './three_hearth_cover.js?v=hl8';
 import {makeMazeCourt,mazeLighting} from './three_maze.js?v=cb3-art37';
 import {makeRuinCourt,makeRuinGuardian} from './three_hearth_ruin.js?v=cb3-art37';
@@ -19,7 +19,7 @@ import {createWeaponRig} from './three_y3b_weapon_pose.js?v=z2c4-nf04d4-hl8';
 import {makeBootContact} from './three_art31_stance.js?v=art31';
 import {makeBattleFooting} from './three_art31_footing.js?v=art31';
 import {skillMotion,applyArm,hearthEncounterPose} from './three_y3d_pose.js?v=y5c3-hl8';
-import {nfBoarThrustPose,nfBoarGait} from './field_v04.js?v=cb3-cloud01';
+import {nfBoarThrustPose,nfBoarGait} from './field_v04.js?v=cb3-cloud02';
 import {hearthEnemyPose,hearthHeroMotion,pickupVisual} from './three_y3b_feedback.js?v=hl8';
 import {makeFieldFx3D,makeTelegraphLayer} from './three_y3c_fx.js?v=cb3-art37';
 import {fieldTilePath,hazardPhase} from './field_rules_v011a.js?v=hl8';
@@ -326,7 +326,7 @@ function createForest(T){
    [f.worldW,f.worldH,f.biome?.zoneId,f.biome?.encounterSeed,f.biome?.hearthCover,f.segmentIndex,(f.obstacles||[]).map(o=>o.x+','+o.y+(o.landmark||'')).join(';')].join('|');
   if(key!==mapKey)rebuild(f,key);
   const v=y3CameraFrame(cam,w,h,sx,sy),pose=y3CameraPose(v,id),center=pose.center;projectionFrame=v;profileId=pose.id;camera=pose.fov?perspective:ortho;
-  if(f.biome?.generation==='art16'){sun.target.position.set(center.x,0,center.z);sun.position.set(center.x-5,15,center.z-4);}else{sun.target.position.set(6,0,10);sun.position.set(-4,13,3);}
+  if(f.voyage||f.biome?.generation==='art16'){sun.target.position.set(center.x,0,center.z);sun.position.set(center.x-5,15,center.z-4);}else{sun.target.position.set(6,0,10);sun.position.set(-4,13,3);}
   if(pose.fov){camera.fov=pose.fov;camera.aspect=pose.aspect;}else{camera.left=-pose.halfW;camera.right=pose.halfW;camera.top=pose.halfH;camera.bottom=-pose.halfH;}
   camera.position.set(...pose.position);camera.lookAt(center.x,0,center.z);camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
   element.dataset.fieldCameraProfile=pose.id;element.dataset.fieldCameraProjection=pose.fov?'perspective':'orthographic';element.dataset.fieldCameraPitch=String(pose.pitch);
@@ -335,6 +335,7 @@ function createForest(T){
   const wet=weatherId==='rain',fog=weatherId==='mist',breeze=weatherId==='breeze';
   sun.intensity=wet?1.2:fog?2.23:2.6;hemi.intensity=wet?1.7:fog?2.24:2.1;
   sun.color.set(theme.light);if(wet)sun.color.lerp(new T.Color('#aac9df'),.62);scene.background.set(theme.sky);
+  if(f.voyage&&!fog&&!wet){const {key,bounce,sky,light}=landscape.lighting;sun.color.set(light);sun.intensity=key;hemi.intensity=bounce;scene.background.set(sky);}
   if(stageLight&&!fog&&!wet){
    sun.color.set(stageLight.light);sun.intensity=stageLight.key;hemi.intensity=stageLight.bounce;scene.background.set(stageLight.sky);
   }

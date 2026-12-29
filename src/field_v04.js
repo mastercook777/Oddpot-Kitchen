@@ -1,5 +1,5 @@
 import {bindSentry,sentryReach,stepSentry} from './kiln_sentries.js?v=cb3-art37';
-import {portStep,portCrew,crossWind,portCrownHit,portGale} from './cloud_voyage.js?v=cb3-harbor';
+import {portStep,portCrew,crossWind,portCrownHit,portGale} from './cloud_voyage.js?v=cb3-cloud02';
 import {initializeLandmark,advanceLandmark,strikeLandmark,collideLandmark,landmarkSlows,landmarkIntercept} from './field_landmark.js?v=hl8';
 import {beginFieldHit,stepFieldHit,queueFieldImpact} from './field_hit_response_v011h.js?v=0.12.0-alpha.1';
 import {createEcologyEnemies,ecologyEngagedEnemies,stepEcologyEnemy} from './field_ecology_v011b2.js?v=hl8';
@@ -10,7 +10,7 @@ import {ING} from './data.js?v=0.15.0-alpha.3';
 import {steamPulseStats,steamPulseTargets,startSteamMist,steamMistContains,stepSteamMist,STEAM_COMBAT} from './field_steam_v015e.js?v=0.15.0-alpha.5';
 import {fieldHarvestTargetSuffix} from './field_target_v012f.js?v=0.13.0-alpha.9';
 import {meleeProfile,meleeAttackWouldHit} from './field_combat_feedback_v084.js?v=0.8.4';
-import {clamp, rand, settleField,addFieldBag,resolveSpecialFieldEvent,nfBoarSpawn,nfBoarContact,nfBoarRescuePending} from './engine.js?v=cb3-cloud01';
+import {clamp, rand, settleField,addFieldBag,resolveSpecialFieldEvent,nfBoarSpawn,nfBoarContact,nfBoarRescuePending} from './engine.js?v=cb3-cloud02';
 import {hazardPhase,fieldTilePath,hearthCoverStop} from './field_rules_v011a.js?v=hl8';
 import {fieldEnemySpawnCandidates} from './field_world_v011b1.js?v=hl8';
 import {mazeAction,mazeUse,mazeKill,mazeStep,mazeDefeat,prepareStation} from './kiln_maze.js?v=cb3-art37';
@@ -346,7 +346,8 @@ function hurt(s,amount=1,source='enemy',attacker=null){
  const b=f.bento;
  let protectedHit=false;
  if(b&&!b.used){
-  const enemyShield=b.kind==='first_enemy_hit'&&(source==='enemy'||(b.enhanced&&source==='pepper'));
+  const enemyShield=b.kind==='first_enemy_hit'&&(source==='enemy'||(b.enhanced&&source==='pepper')||
+   (source==='gust'&&f.voyage&&b.recipeId==='cloud_rice_chicken'));
   const springShield=b.kind==='spring_shield'&&(source==='vent'||(b.enhanced&&source==='pepper'));
   const sporeShield=b.kind==='spore_shield'&&(source==='spore'||(b.enhanced&&source==='enemy'));
   if(enemyShield||springShield||sporeShield){amount=Math.max(0,amount-1);b.used=true;protectedHit=true}

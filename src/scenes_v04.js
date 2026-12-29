@@ -1,5 +1,5 @@
 import {drawArt20Ingredient} from './ingredient_icon_art20.js?v=cb3-art20';
-import {paintPortDeck,drawPortSignals,drawPortLegend} from './cloud_navigation.js?v=cb3-harbor';
+import {paintPortDeck,drawPortSignals,drawPortLegend} from './cloud_navigation.js?v=cb3-cloud02';
 import {z2a2LiveSpeech,z2a2DrawSpeech} from './diner_speech_z2a2.js?v=art47';
 import {z2aOrderMark,z2aDrawMark} from './scene_hud_z2a.js?v=z2a3';
 import {a21AtlasReady,a21Sprite,a21Tile} from './hearth_assets_v016a21.js?v=0.16-a21';
@@ -14,24 +14,24 @@ import {drawCourt2D,drawGuardian2D,drawKilnWarnings} from './field_hearth_ruin.j
 import {drawFireScript,drawHearthBeast2D} from './guardian_fx.js?v=cb3-art37';
 import {isHybridFieldArt,drawHybridFieldGround,drawHybridFieldObstacle,drawHybridFieldHazard,drawHybridFieldAtmosphere} from './field_hybrid_biomes_v011f.js?v=0.12.0-alpha.1';
 import {drawFieldImpact,drawFieldProjectile,drawFieldSwipe,drawFieldSkillWave,drawFieldBurst,drawFieldCollection,drawFieldDeath,drawFieldActorIndicators,drawFieldNodeMarkers} from './field_effects_v011e2.js?v=cb3-art37';
-import {nfBoarThrustPose,nfBoarGait,fieldPotTarget} from './field_v04.js?v=cb3-cloud01';
+import {nfBoarThrustPose,nfBoarGait,fieldPotTarget} from './field_v04.js?v=cb3-cloud02';
 import {fieldWokPose,fieldPotPose} from './field_pose_v083.js?v=0.8.5';
-import {drawPixelWok,drawPixelPot,drawPixelFork,drawForkThrustFx,drawForkFlameFx} from './field_cookware_v014c.js?v=cb3-art37';
+import {drawPixelWok,drawPixelPot,drawPixelFork,drawForkThrustFx,drawForkFlameFx} from './field_cookware_v014c.js?v=cb3-cloud02';
 import {drawPixelSteamBasket,drawSteamMistField,drawSteamPulse} from './field_steam_visuals_v015e.js?v=0.15.0-alpha.7';
-import {drawCloudPortProps,drawCloudCrystalTable,drawCloudSteamerStation,harborHomeCast,drawCloudReunion} from './cloud_diner_assets_v015e.js?v=cloud01';
+import {drawHarborCable,drawHarborSlip,drawHarborTable,drawCloudPortProps,drawCloudCrystalTable,drawCloudSteamerStation,harborHomeCast,drawCloudReunion} from './cloud_diner_assets_v015e.js?v=cb3-cloud02';
 import {hazardPhase,fieldTilePath,hearthMeleePivot} from './field_rules_v011a.js?v=hl8';
 import {fieldCamera} from './field_camera_v011b1.js';
 import {drawExpandedLandscape,drawExpandedObstacle} from './field_world_render_v011b1.js';
 import {isHerbPixelSlice,drawHerbPixelGround,drawHerbPixelObstacle,drawHerbPixelNode,drawHerbPixelHazard,drawHerbPixelEnemy,drawHerbPixelProjectile} from './field_pixel_herb_v011c.js?v=cb3-art20';
 import {isHybridMeadow,drawHybridMeadowGround,drawHybridMeadowObstacle,drawHybridMeadowHazard} from './field_hybrid_meadow_v011e.js?v=0.12.0-alpha.1';
 import {meleeProfile,meleeWindupProgress} from './field_combat_feedback_v084.js?v=0.8.4';
-import {pixelActor,pixelEnemy,pixelImpact} from './pixels_v041.js?v=cb3-cloud01';
-import {ldCrewId} from './engine.js?v=cb3-cloud01';
-import {nf09BoarResident,nf09AppraiserActor,homeKitchenActors,homeKitchenChatter,ldHomeSpeechPalette,nfSyncCrewMarker} from './home_kitchen_v013j.js?v=cb3-art48';
+import {pixelActor,pixelEnemy,pixelImpact} from './pixels_v041.js?v=cb3-cloud02';
+import {ldCrewId} from './engine.js?v=cb3-cloud02';
+import {nf09BoarResident,nf09AppraiserActor,homeKitchenActors,homeKitchenChatter,ldHomeSpeechPalette,nfSyncCrewMarker} from './home_kitchen_v013j.js?v=cb3-cloud02';
 // Lightweight procedural game graphics: original Canvas shapes, no art pack.
 import {ING,RECIPES,CUSTOMERS} from './data.js?v=0.14.0-alpha.5';
-import {heroZone,waiterDeliveryPose,HERO_PASS} from './walkable_restaurant_v07.js?v=y4d-ld02d';
-import {DINER_FLOOR,dinerFloor,dinerGuestRoute,dinerWeather,dinerQueueGuests,dinerGuide,drawHearthPath,hearthTableAnchor,hearthGuestMark,ldDinerEnabled,ldRoutePoint,ldStationPoint,ldWeatherId,ldFxRain,ldFxLeaf,ldFxRandom,ldFxSplash,ldFxRipple} from './restaurant_scene_v075.js?v=y4d-ld02d-nf09-hl8';
+import {heroZone,waiterDeliveryPose,HERO_PASS} from './walkable_restaurant_v07.js?v=cb3-cloud02';
+import {pierCablePose,pierCableAnchors,DINER_FLOOR,dinerFloor,dinerGuestRoute,dinerWeather,dinerQueueGuests,dinerGuide,drawHearthPath,hearthTableAnchor,hearthGuestMark,ldDinerEnabled,ldRoutePoint,ldStationPoint,ldWeatherId,ldFxRain,ldFxLeaf,ldFxRandom,ldFxSplash,ldFxRipple} from './restaurant_scene_v075.js?v=cb3-cloud02';
 import {selectDiningSpeech,selectStaffSpeech,diningBubbleLines,speechOpacity} from './diner_ambience_v077.js?v=art47';
 import {selectOutdoorQueueSpeech} from './outdoor_queue_speech_v012f.js';
 const color={ink:'#24382a',leaf:'#386b43',soil:'#806044',stone:'#a6b392',cream:'#f4dfb0',gold:'#dfb873'};
@@ -822,6 +822,10 @@ function drawCloudRestaurantBackdrop(c,t,w,h){
 export function drawDinerDoorway(c,s,t,w,h){
  const g=dinerFloor(s),p=g.doorwayView,queue=dinerQueueGuests(s,t),weather=dinerWeather(s);
  const L=p.left*w,R=p.right*w,T=p.top*h,B=p.bottom*h,W=R-L,H=B-T;
+ if(g.pier){
+  queue.slice(0,5).forEach((o,i)=>pixelActor(c,o.segment,w*(.281+i*.099),h*.965,DINER_ACTOR_SCALE*.82,{walk:0}));
+  return {queue:queue.length,weather:'breeze'};
+ }
  if(s.activeWorld==='cloud'){
   c.save();c.fillStyle='#4b7188';c.beginPath();c.roundRect(L-6,T-6,W+12,H+12,10);c.fill();c.beginPath();c.rect(L,T,W,H);c.clip();
   const sky=c.createLinearGradient(0,T,0,B);sky.addColorStop(0,'#7cbada');sky.addColorStop(1,'#eff9ec');c.fillStyle=sky;c.fillRect(L,T,W,H);
@@ -1105,12 +1109,12 @@ export function restaurantActorsV075(s,t){
    const route=dinerGuestRoute(o.tableId,o.seatId??0,s);
    const age=Math.max(0,t-(Number.isFinite(o.doorAt)?o.doorAt:Number.isFinite(o.arrival)?o.arrival:t));
    const leaving=o.status==='served'&&t-(o.reviewedAt??o.served??t)>.65||(['left','rejected'].includes(o.status)&&Number.isFinite(o.leftAt));
-   const hearth=ldDinerEnabled(s);
+   const hearth=ldDinerEnabled(s)||g.pier;
    const exitTime=hearth&&o.status==='served'?1.55:2.2;
    const progress=leaving?Math.max(0,1-(t-(o.status==='served'?(o.reviewedAt??o.served??t)+.65:o.leftAt))/exitTime):
        (o.status==='entering'?Math.max(0,Math.min(1,age/(hearth?2:2.4))):1);
    if(leaving&&progress<=0)continue;
-   const loc=progress>=.999?route.at(-1):ldDinerEnabled(s)?ldRoutePoint(route,progress):routePoint(route,progress);if(!Number.isFinite(loc?.x)||!Number.isFinite(loc?.y))continue;
+   const loc=progress>=.999?route.at(-1):hearth?ldRoutePoint(route,progress):routePoint(route,progress);if(!Number.isFinite(loc?.x)||!Number.isFinite(loc?.y))continue;
    const guest={id:o.id,x:loc.x,y:loc.y,kind:o.segment,walk:progress>0&&progress<1,seat:progress>=.999&&!leaving,order:o};
    if(hearth){
     // Distance drives the gait. Sample a short length ahead/behind to turn
@@ -1148,7 +1152,12 @@ export function restaurantActorsV075(s,t){
    if(moving){
     const from=stationMark(person.moveFrom),to=stationMark(person.moveTo);
     const alpha=Math.max(0,Math.min(1,(t-start)/Math.max(.1,until-start)));
-    pt={x:from.x+(to.x-from.x)*alpha,y:from.y+(to.y-from.y)*alpha};
+    if(g.pier&&(person.moveFrom===0||person.moveTo===0)){
+     // The left wing of the range is a full step closer to the pass.
+     // Round its corner before crossing to a different stove.
+     const turn={x:g.stoveLeft.x+.144,y:g.left.y};
+     pt=ldRoutePoint([from,turn,to],alpha);
+    }else pt={x:from.x+(to.x-from.x)*alpha,y:from.y+(to.y-from.y)*alpha};
    }
    actors.push({id:role,x:pt.x,y:pt.y,kind:s.activeWorld==='cloud'?'cloud_'+role:role,level:person.level||1,
     walk:moving?t*2:false,working:!moving&&!!v.stations[['WOK','POT','CENTER'][station]]});
@@ -1159,7 +1168,7 @@ export function restaurantActorsV075(s,t){
    const delivery=pos.plate?v.orders.find(o=>o.status==='delivering'&&(o.deliveryRole||'waiter')===role&&Number.isFinite(o.deliveryAt)):null;
    // Two idle couriers stand apart rather than stacking on the exact pass point;
    // moving paths remain driven by the actual role-locked order.
-   const idleOffset=!pos.moving&&s.activeWorld==='cloud'&&crew?.waiter?.hired&&crew?.waiter2?.hired?(role==='waiter'?-0.045:0.045):0;
+   const idleOffset=!g.pier&&!pos.moving&&s.activeWorld==='cloud'&&crew?.waiter?.hired&&crew?.waiter2?.hired?(role==='waiter'?-0.045:0.045):0;
    actors.push({id:role,x:pos.x+idleOffset,y:pos.y,kind:s.activeWorld==='cloud'?'cloud_'+role:role,level:person.level||1,walk:pos.moving,plate:pos.plate,plateRecipeId:delivery?.recipeId});
   }
   const resident=nf09BoarResident(s,t,globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches||false);if(resident)actors.push(resident);
@@ -1175,7 +1184,7 @@ export function restaurantActorsV075(s,t){
  else {
   const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches||false;
   const cast=homeKitchenActors(s,t,reduced);
-  if(s.cb3Trial&&s.activeWorld==='cloud'&&s.cloudProgress?.harbor===1)actors.push(...harborHomeCast(s,cast,t,reduced));
+  if(s.cb3Trial&&s.activeWorld==='cloud'&&s.cloudProgress?.harbor===1)actors.push(...harborHomeCast(s,cast,t,reduced,g));
   else for(const person of cast)actors.push(s.activeWorld==='cloud'&&['helper','helper2','waiter','waiter2'].includes(person.kind)?{...person,kind:'cloud_'+person.kind}:person);
 
  }
@@ -1185,6 +1194,33 @@ export function restaurantActorsV075(s,t){
 }
 
 function drawRestaurantV075(c,s,t,w,h){
+ const v=s.service,canvas=c.canvas;
+  const floor=dinerFloor(s);
+  if(floor.pier&&!['return','supper'].includes(s.cloudProgress.scene?.id)){
+   // Leave the same rails usable beneath the short-screen HUD and dock.
+   // Project real stove and departure taps through the same flat transform.
+   const top=Math.max(34,Math.min(68,h*.11)),extent=h-top-Math.min(107,h*.20);
+   const evening=['service','report','upgrade'].includes(s.phase);
+   c.save();c.fillStyle=evening?'#162955':'#67c5e4';c.fillRect(0,0,w,h);
+   c.fillStyle=evening?'#294872':'#8ec4dc';c.fillRect(0,h*.6,w,h*.4);
+   c.translate(0,top);
+   paintKitchenFloor(c,s,t,w,extent);c.restore();
+   if(!v&&s.z2ed1FullRoom){
+    if(s.phase==='upgrade')for(const el of canvas?.closest?.('.stage')?.querySelectorAll('[data-growth-x]')||[]){
+     el.style.left=Math.min(w-32,Math.max(32,Number(el.dataset.growthX)*w))+'px';
+     el.style.top=Math.max(61,Math.min(h-75,top+Number(el.dataset.growthY)*extent))+'px';
+    }
+    for(const el of canvas?.closest?.('.stage')?.querySelectorAll('[data-ui2-anchor]')||[]){
+     const [X,Y]=el.dataset.ui2Anchor.split(',').map(Number);
+     el.style.left=Math.min(w-26,Math.max(26,X*w))+'px';
+     el.style.top=Math.max(89,Math.min(h-115,top+Y*extent))+'px';
+    }
+   }
+   return;
+  }
+ paintKitchenFloor(c,s,t,w,h);
+}
+function paintKitchenFloor(c,s,t,w,h){
  const g=dinerFloor(s),v=s.service,x=f=>f*w,y=f=>f*h;
  const rr=(X,Y,W,H,R,color,stroke)=>{
   c.beginPath();c.roundRect(X,Y,W,H,R);c.fillStyle=color;c.fill();
@@ -1192,10 +1228,11 @@ function drawRestaurantV075(c,s,t,w,h){
  };
  const reunion=s.activeWorld==='cloud'&&s.cb3Trial&&s.cloudProgress?.harbor===1&&['return','supper'].includes(s.cloudProgress.scene?.id);
  const cloud=s.activeWorld==='cloud',assetHome=!cloud&&s.phase==='forecast'&&!v&&a21AtlasReady();
- if(cloud){
+ if(g.pier){
+  drawHarborSlip(c,s,t,w,h,g);
+ }else if(cloud){
   drawCloudRestaurantBackdrop(c,t,w,h);
-  if(s.cb3Trial&&s.cloudProgress?.harbor===1)drawCloudPortProps(c,t,w,h,s.cloudProgress);
-  else drawCloudPortProps(c,t,w,h);
+  drawCloudPortProps(c,t,w,h);
  }else if(assetHome){a21HearthBackground(c,w,h);}else if(s.phase==='forecast'&&!v){drawLivingHearthA1(c,w,h);}else rect(c,0,0,w,h,'#6f513b');
  // Rich warm tile floor: one drawable scene rather than HTML furniture overlay.
  for(let row=0;!cloud&&!(s.phase==='forecast'&&!v)&&row<Math.ceil(h/28);row++){
@@ -1211,7 +1248,7 @@ function drawRestaurantV075(c,s,t,w,h){
   h=Math.max(h*.75,Math.min(h,(controlsTop-tabHeight-6)/g.tables[0].y));
  }
  // Shrink the redundant upper wall; the game HUD already displays the name.
- if(!cloud&&!(s.phase==='forecast'&&!v))rect(c,0,0,w,h*.145,'#304f3e');if(cloud||s.phase!=='forecast'||v)rect(c,0,h*.145-7,w,8,cloud?'#e2d6aa':'#b88c5c');
+ if(!cloud&&!(s.phase==='forecast'&&!v))rect(c,0,0,w,h*.145,'#304f3e');if(!g.pier&&(cloud||s.phase!=='forecast'||v))rect(c,0,h*.145-7,w,8,cloud?'#e2d6aa':'#b88c5c');
  // v0.15-F: obsolete saturated wall posts were mistaken for controls; remove them from both chapters.
  // The two active stoves are deliberately compact; the centre is reserved for
  // a later third production slot. No area names are printed on screen.
@@ -1267,7 +1304,7 @@ function drawRestaurantV075(c,s,t,w,h){
   line(c,RX-13,RY-12,RX+13,RY+8,'#998469',3);
  }
  // Compact pass counter: continuous centre aisle, no full-width obstruction.
- for(const [from,to] of [[.075,.390],[.610,.925]]){
+ if(!g.pier)for(const [from,to] of [[.075,.390],[.610,.925]]){
   rr(x(from),y(g.geometry.counterTop),x(to-from),h*.039,4,cloud?'#5c8395':'#5b3e2e',cloud?'#eee2bd':'#cda575');
   rect(c,x(from),y(g.geometry.counterTop),x(to-from),4,cloud?'#d9e5d6':'#c39965');
   if(!cloud&&s.phase==='forecast'&&!v){
@@ -1282,12 +1319,13 @@ function drawRestaurantV075(c,s,t,w,h){
  pending.slice(0,3).forEach((o,i)=>{dish(c,x(g.passFurniture.x+(i-(Math.min(pending.length,3)-1)/2)*.038),y(g.passFurniture.y+.003),RECIPES[o.recipeId]?.station||'WOK')});
  const target=v?.hero?.carryOrderId?v.orders.find(o=>o.id===v.hero.carryOrderId&&o.status==='carried'):null;
  if(target&&!ldDinerEnabled(s)){const p=g.tableWork[target.tableId];if(p){c.beginPath();c.ellipse(x(p.x),y(p.y),w*.081,h*.034,0,0,Math.PI*2);c.fillStyle='#ffe6a325';c.fill();c.lineWidth=2;c.strokeStyle='#f6d37d';c.stroke();}}
- // Real two-person SQUARE tables. Seats, plates, collision and serving target
+ // Real two-person tables. Seats, plates, collision and serving target
  // all correspond to the same canonical room coordinates, even after expansion.
  for(const [i,pt] of g.tables.entries()){
-  if(reunion&&i>=2)continue;
+  if(reunion)continue;
   const X=x(pt.x),Y=y(pt.y),side=Math.min(51,Math.max(39,w*.126)),half=side/2;
-  if(cloud)drawCloudCrystalTable(c,X,Y,side,t,i);
+  if(g.pier)drawHarborTable(c,X,Y,w,h,i);
+  else if(cloud)drawCloudCrystalTable(c,X,Y,side,t,i);
   else if(assetHome)a21DrawTable(c,X,Y,side);
   else if(s.phase==='forecast'&&!v)a20Table(c,X,Y,side,i);
   else{
@@ -1326,8 +1364,9 @@ function drawRestaurantV075(c,s,t,w,h){
     const patience=Math.min(...waiting.map(o=>o.patience-(t-o.arrival)));
     const urgency=patience<=9?'#ff756e':patience<=16?'#ffc67c':'#a4daaa';
     const pct=Math.max(.04,Math.min(1,patience/35));
-    rr(X-half,Y+half+5,side,4,2,'#392c25');
-    rr(X-half,Y+half+5,Math.max(2,side*pct),4,2,urgency);
+    const under=Y+(g.pier?Math.min(h*.067,half):half)+5;
+    rr(X-half,under,side,4,2,'#392c25');
+    rr(X-half,under,Math.max(2,side*pct),4,2,urgency);
     // Z2a: table remains visible; patience bar is the table-level cue.
    }
   }
@@ -1335,7 +1374,7 @@ function drawRestaurantV075(c,s,t,w,h){
  // Natural wall lamps anchor the interior; the 4 inert coloured vertical
  // pantry sticks at x=.15..315 and y=.185 looked like mysterious controls.
  // They had no mechanics and are removed in BOTH worlds (v0.15-G).
- for(const [sx,shade] of [[.088,'#76a17f'],[.912,'#8d9b7d']]){
+ if(!g.pier)for(const [sx,shade] of [[.088,'#76a17f'],[.912,'#8d9b7d']]){
   if(assetHome){const sw=Math.min(29,w*.08);a21Sprite(c,'lantern',x(sx)-sw/2,y(.185)-sw*37/26,sw,sw*37/26);continue;}
   line(c,x(sx),y(.144),x(sx),y(.187),'#b69c72',2);
   circle(c,x(sx),y(.190),8,shade);
@@ -1344,7 +1383,7 @@ function drawRestaurantV075(c,s,t,w,h){
  // Outside seen through an actual doorway opening, not a floating status card.
  drawDinerDoorway(c,s,v?.time??t,w,h);
  // Subtle planters on the INSIDE flanking the glass view.
- for(const px of [.09,.91]){rr(x(px)-6,y(.860),12,18,3,'#6f4b32');circle(c,x(px),y(.855),9,'#62916c')}
+ if(!g.pier)for(const px of [.09,.91]){rr(x(px)-6,y(.860),12,18,3,'#6f4b32');circle(c,x(px),y(.855),9,'#62916c')}
  const actors=restaurantActorsV075(s,t);
  if(reunion)drawCloudReunion(c,w,h,actors);
  const nfMarker=nfSyncCrewMarker(c.canvas?.parentElement,actors.map(a=>({id:a.id,x:x(a.x),y:y(a.y)-32})),w,h);
@@ -1367,9 +1406,15 @@ function drawRestaurantV075(c,s,t,w,h){
  const speechPlacements=placeRestaurantSpeech(visibleSpeech,workerCue,actors,w,h);
  for(const a of actors)a.speechPlacement=speechPlacements.get(a.id)||(workerCue&&a.id===workerCue.staffRole?speechPlacements.get(workerCue.id):null);
  const guide=v?dinerGuide(s):null,project=(px,py,height=0)=>({x:x(px),y:y(py)-height*24});
+ const lineOrder=g.pier?pierCablePose(s,globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches):null;
  const tag=hearthTableAnchor(s,guide,project,w);
  const anchors=v?actors.map(a=>({id:a.id,x:x(a.x),y:y(a.y)-31,width:24,height:33})):[];
  if(tag)anchors.push(tag);
+ if(lineOrder)anchors.push(...pierCableAnchors(lineOrder,project));
+ if(g.pier&&v)for(const [i,spot] of [g.stoveLeft,g.stoveRight,g.reservedStove].entries()){
+  if(!v.kitchenSnapshot?.[i])continue;
+  anchors.push({id:'port-range-'+i,x:x(spot.x),y:y(spot.y)-31,width:56,height:61});
+ }
  const dialogue=v?z2a2LiveSpeech(s,t,anchors,w,h,false):[];
  const speaking=new Set(dialogue.map(p=>p.actorId));
  for(const a of actors){
@@ -1384,8 +1429,9 @@ function drawRestaurantV075(c,s,t,w,h){
   // masks the lower legs, producing a seated read without a sprite sheet.
   if(a.seat&&a.order){
    const pt=g.tables[a.order.tableId],chairSide=a.order.seatId===0?-1:1;
-   if(pt){const cx=x(pt.x)+chairSide*Math.min(51,Math.max(39,w*.126))*.77;
-    rr(cx-10,y(pt.y)+10,20,7,3,'#a77c50','#c69c6d');
+   if(pt){const cx=x(pt.x)+chairSide*(g.pier?w*.102:Math.min(51,Math.max(39,w*.126))*.77);
+    if(g.pier)rr(cx-8,y(pt.y)+5,16,5,2,'#236262','#ffce6b');
+    else rr(cx-10,y(pt.y)+10,20,7,3,'#a77c50','#c69c6d');
    }
   }
   if(a.plate)dish(c,X+14,Y-12,RECIPES[a.plateRecipeId]?.station||'WOK');
@@ -1410,6 +1456,7 @@ function drawRestaurantV075(c,s,t,w,h){
    if(!speaking.has(o.id))z2aDrawMark(c,X,Y-43,hearthGuestMark(s,z2aOrderMark(o,t)),w,h);
   }
  }
+ if(lineOrder)drawHarborCable(c,lineOrder,project,(X,Y)=>dish(c,X,Y,RECIPES[lineOrder.recipeId]?.station||'WOK'));
  for(const cue of visibleSpeech){const speaker=speechActors.get(cue.id);if(speaker)drawGuestSpeech077(c,cue,speaker,w,h)}
  if(workerCue&&workerActor)drawStaffSpeech078(c,workerCue,workerActor,w,h);
  for(const p of dialogue)z2a2DrawSpeech(c,p);
