@@ -25207,6 +25207,11 @@ let shiftLog=null,seenEvents=0;
 function firstShiftVoice(s,voice,canSpeak){
  const v=s?.phase==='service'&&s.day===3&&s.cycle===1?s.service:null;
  const events=v?.events;
+ // A direct start or restored shift may have skipped the morning scene.
+ // Warm the same take once. Only a new live event may start an answer.
+ if(canSpeak&&v?.walkable&&s.cb3Trial&&s.activeWorld!=='cloud'&&!document.hidden&&
+    v.crew?.helper?.hired&&v.crew.waiter?.hired&&s.crew?.helper?.ldId==='raccoon'&&
+    s.crew.waiter?.ldId==='rabbit'&&!buffers.has('friends'))bufferFor(voice.ctx,'friends');
  if(shiftLog!==events){shiftLog=events;seenEvents=events?.length||0;return}
  if(!events||events.length===seenEvents)return;
  const from=seenEvents;seenEvents=events.length;

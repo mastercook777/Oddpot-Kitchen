@@ -28,11 +28,11 @@ function booth(){
    connect(){},disconnect(){}}),
   createBufferSource:()=>({connect(g){return g},disconnect(){},stop(){this.stopped=true},
    start(when,offset,len){if(!this.loop)played.push({node:this,offset,len})}})};
- const played=[];
- const doc={hidden:false,querySelector:()=>null},fetch=async url=>({ok:true,arrayBuffer:()=>url});
+ const played=[],requests=[];
+ const doc={hidden:false,querySelector:()=>null},fetch=async url=>{requests.push(url);return {ok:true,arrayBuffer:()=>url}};
  const run=new Function('document','fetch','soundBus','syncSound','selectDiningSpeech','selectStaffSpeech',
   src+'\nreturn {friendPage,friendLines,friendPhrases,storyFrame,storyRevealCount}');
- return {...run(doc,fetch,()=>({ctx,enabled:()=>true}),()=>{},selectDiningSpeech,selectStaffSpeech),ctx,played,doc};
+ return {...run(doc,fetch,()=>({ctx,enabled:()=>true}),()=>{},selectDiningSpeech,selectStaffSpeech),ctx,played,doc,requests};
 }
 const flush=()=>new Promise(resolve=>setImmediate(resolve));
 function dataFor(s){
@@ -121,7 +121,10 @@ test('ART43 first shift answers require a new, successful action and yield to ot
  s.crew.waiter={hired:true,ldId:'rabbit'};
  const v=s.service={walkable:true,time:2,crew:s.crew,events:[],orders:[]};
  const b=booth(),tick=async()=>{b.storyFrame(0,s,'');await flush()};
- await tick();v.events.push({type:'crew_move',role:'helper',t:2});await tick();
+ await tick();
+ assert.equal(b.requests.filter(url=>url.endsWith('friends-scenes.mp3')).length,1);
+ assert.equal(b.played.length,0);
+ v.events.push({type:'crew_move',role:'helper',t:2});await tick();
  assert.equal(b.played.length,0);
  v.events.push({type:'crew_move',role:'helper',relayOrder:3,t:2});
  assert.equal(selectStaffSpeech(s,2,[{priority:7}]),null);
@@ -132,5 +135,6 @@ test('ART43 first shift answers require a new, successful action and yield to ot
  assert.equal(b.played.length,2);b.played[1].node.onended();
  v.events=structuredClone(v.events);await tick();
  v.time=9;v.events.push({type:'waiter_pickup',role:'waiter',t:9,order:4});await tick();
+ assert.equal(b.requests.filter(url=>url.endsWith('friends-scenes.mp3')).length,1);
  assert.equal(b.played.length,2);
 });
