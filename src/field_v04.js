@@ -1,4 +1,5 @@
 import {bindSentry,sentryReach,stepSentry} from './kiln_sentries.js?v=cb3-art37';
+import {portStep,portCrew,crossWind,portCrownHit,portGale} from './cloud_voyage.js?v=cb3-harbor';
 import {initializeLandmark,advanceLandmark,strikeLandmark,collideLandmark,landmarkSlows,landmarkIntercept} from './field_landmark.js?v=hl8';
 import {beginFieldHit,stepFieldHit,queueFieldImpact} from './field_hit_response_v011h.js?v=0.12.0-alpha.1';
 import {createEcologyEnemies,ecologyEngagedEnemies,stepEcologyEnemy} from './field_ecology_v011b2.js?v=hl8';
@@ -9,7 +10,7 @@ import {ING} from './data.js?v=0.15.0-alpha.3';
 import {steamPulseStats,steamPulseTargets,startSteamMist,steamMistContains,stepSteamMist,STEAM_COMBAT} from './field_steam_v015e.js?v=0.15.0-alpha.5';
 import {fieldHarvestTargetSuffix} from './field_target_v012f.js?v=0.13.0-alpha.9';
 import {meleeProfile,meleeAttackWouldHit} from './field_combat_feedback_v084.js?v=0.8.4';
-import {clamp, rand, settleField,addFieldBag,resolveSpecialFieldEvent,nfBoarSpawn,nfBoarContact,nfBoarRescuePending} from './engine.js?v=cb3-art37';
+import {clamp, rand, settleField,addFieldBag,resolveSpecialFieldEvent,nfBoarSpawn,nfBoarContact,nfBoarRescuePending} from './engine.js?v=cb3-cloud01';
 import {hazardPhase,fieldTilePath,hearthCoverStop} from './field_rules_v011a.js?v=hl8';
 import {fieldEnemySpawnCandidates} from './field_world_v011b1.js?v=hl8';
 import {mazeAction,mazeUse,mazeKill,mazeStep,mazeDefeat,prepareStation} from './kiln_maze.js?v=cb3-art37';
@@ -41,6 +42,11 @@ export function startActionField(s){
   }
   f.actionMessage='主厨：跟红针，借掩体，擦身回气';f.actionMessageTTL=5;
  }else delete f.hearthStep;
+ if(f.voyage){
+  f.nodes=f.nodes.map(n=>({...n,x:n.x+.5,y:n.y+.5}));
+  portCrew(f);
+  return true;
+ }
  if(f.ruin){
   // The court provides action-space enemies and a gate instead of a crop.
   if(f.ruin.retried)f.ruin.hint=f.maze?'再战陶兽 · 先冷却，再破壳':f.ruin.version===35?'再战陶兽 · 先月灶，后日灶':'再战陶兽 · 炉鸣时留在绿圈里';
@@ -144,6 +150,11 @@ const wokReach=(f,e)=>f.maze?.id==='boss'&&f.ruin.version===35&&e.ruinBoss?1.65:
 export function addBag(f,id,n){return addFieldBag(f,id,n)}
 function damageEnemy(s,e,amount=1,kind='wok',origin=s.field.pos){
  const f=s.field;if(!e||e.hp<=0)return false;
+ if(e.cloudCrown){
+  if(!f.hp||f.settled)return false;
+  amount=portCrownHit(f,e,amount);
+  if(!amount)return false;
+ }
  if(e.ruinBoss&&(kilnArmored(e)||f.hp<=0||f.settled))return false;
  const exploit=f.hearthStep?.borrowRush&&e.stagger?.open&&origin!==f.companion&&origin!==f.nfRescue;
  if(exploit){amount+=e.ruinBoss&&f.ruin.choice==='flame'?2:1;e.stagger.open=false;e.stagger.spark=.28;}
@@ -157,7 +168,7 @@ function damageEnemy(s,e,amount=1,kind='wok',origin=s.field.pos){
  beginFieldHit(f,e,kind,origin);
  // A regular hit may recoil the model, never move a committed lane off
  // its telegraph. A wok special still interrupts the rush and shoves.
- if(e.sentry&&(e.order||e.drive))e.hitResponse.distance=0;
+ if(e.cloudCrown||e.sentry&&(e.order||e.drive))e.hitResponse.distance=0;
  if((e.ecologyAttack?.heading||e.ecologyAttack?.radius)&&kind!=='wok_skill')e.hitResponse.distance=0;
  if(exploit){
   f.combatJolt=Math.max(f.combatJolt||0,.09);
@@ -179,9 +190,10 @@ function damageEnemy(s,e,amount=1,kind='wok',origin=s.field.pos){
   const first=!s.bossCleared?.[e.id];f.bossDefeated=e.id;
   f.nodes.push({key:'boss-reward-'+f.segmentIndex,id:ingredient,n:first?2:1,
    type:'gather',x:e.x,y:e.y,claimed:false});
-  if(nfBoarSpawn(s,e))pushMsg(f,'找到小炭了！靠近与他交谈。');else pushMsg(f,'Mini Boss 被击败！珍贵食材已掉落，靠近拾取再返回饭店。');
+  if(f.voyage)pushMsg(f,e.cloudCrown?'云灯亮了！拾取风暴晶核，回店报信':'风翼兽退开了 · 拾取风暴晶核后返航');
+  else if(nfBoarSpawn(s,e))pushMsg(f,'找到小炭了！靠近与他交谈。');else pushMsg(f,'Mini Boss 被击败！珍贵食材已掉落，靠近拾取再返回饭店。');
  }else{
-  const ingredient=e.kind==='gust_moth'?'sky_moss':e.kind==='pepper'?'chili':e.kind==='sporeling'?'mushroom':e.kind==='boar'?'beef':e.kind==='steam_crab'?'potato':'chicken';
+  const ingredient=f.voyage&&e.kind==='steam_crab'?'storm_egg':e.kind==='gust_moth'?'sky_moss':e.kind==='pepper'?'chili':e.kind==='sporeling'?'mushroom':e.kind==='boar'?'beef':e.kind==='steam_crab'?'potato':'chicken';
   f.nodes.push({key:e.id+'-drop-'+f.segmentIndex,id:ingredient,n:1,
    type:'gather',x:e.x,y:e.y,claimed:false});
   pushMsg(f,'打败食材怪！附近可以采集新食材。');
@@ -744,6 +756,7 @@ export function stepActionField(s,axisX,axisY,dt){
  const speed=(f.ruin?.mazeId?3.45:2.8)*(1+boost)*(f.ruin&&!f.ruin.mazeId&&ruinAction(f)?0.66:1);
  const beforeMove={...f.pos};
  if(len>.08)moveCook(f,dx*speed*dt,dy*speed*dt);
+ if(f.voyage)crossWind(f,dt,moveCook);
  if(f.ecologyStats&&len>.08&&(f.pos.x!==beforeMove.x||f.pos.y!==beforeMove.y))f.ecologyStats.movingSeconds+=dt;
  traceHearthStep(f,beforeMove,dt);
  if(f.ruin?.mazeId){bindSentry(f,blocked);mazeStep(f,dt);}
@@ -759,6 +772,10 @@ export function stepActionField(s,axisX,axisY,dt){
   hurt:(amount,source,attacker)=>hurt(s,amount,source,attacker),
   nearMiss:f.hearthStep?(e,wouldHit)=>offerHearthStep(f,e,wouldHit):null};
  if(!f.art16LeaderSeen&&f.enemies.some(e=>e.art16Leader&&engaged.has(e.id))){f.art16LeaderSeen=true;pushMsg(f,'主厨：是领地头领！注意它的攻击预警。');}
+ if(f.voyage){
+  const signal=portStep(s,dt,startActionField,stunHearthEnemy);
+  if(signal)return signal;
+ }
  let event=null;
  for(const e of f.enemies){
   const aiDt=stepFieldHit(f,e,dt,e.sentry?(map,p)=>blocked(map,p,sentryReach(e)):blocked);
@@ -782,6 +799,7 @@ export function stepActionField(s,axisX,axisY,dt){
    continue;
   }
   if(e.sentry){stepSentry(f,e,aiDt,enemyActions);continue;}
+  if(e.cloudCrown){portGale(f,e,aiDt,enemyActions);continue;}
   if(e.isBoss){stepMiniBoss(f,e,aiDt,enemyActions);continue;}
   if(e.brainVersion==='0.11-B2'){stepEcologyEnemy(f,e,aiDt,engaged.has(e.id),enemyActions);continue;}
   const d=dist(f.pos,e);

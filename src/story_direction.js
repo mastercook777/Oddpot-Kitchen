@@ -196,7 +196,7 @@ function levelScore(){
 const replies={helper:[friendLines.roles[0]+2.426,.781],waiter:[friendLines.carry[0]+.338,.824]};
 let shiftLog=null,seenEvents=0;
 function firstShiftVoice(s,voice,canSpeak){
- const v=s?.phase==='service'&&s.day===3&&s.cycle===1?s.service:null;
+ const v=s?.phase==='service'&&s.activeWorld!=='cloud'&&s.day===3&&s.cycle===1?s.service:null;
  const events=v?.events;
  // A direct start or restored shift may have skipped the morning scene.
  // Warm the same take once. Only a new live event may start an answer.
@@ -410,6 +410,11 @@ export function storyAction(button){
   }
  }
  if(act==='nf-next'&&button.closest('[data-nf-revealed="0"],[data-book-shot="voice"]'))return;
+ if(act.startsWith('port-turn:')){
+  const id=button.closest('[data-tale]')?.dataset.tale;
+  playFoley(act==='port-turn:skip'?'page':({stove:'pot',tin:'place',supper:'chair',ending:'success',steam:'vent',return:'guest',freight:'pack',traces:'ink'})[id]||'page');return;
+ }
+ if(act==='portal-travel'){playFoley('door');return;}
  if(act.startsWith('book-')||act==='nf-next')playFoley('page');
  else if(act&&!act.startsWith('live-')&&act!=='hearth-spoon')playFoley('tap');
 }

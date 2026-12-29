@@ -201,6 +201,8 @@ function airship(a,parent,x,y,z,size,speed,tint,heading){
  };
 }
 
+// The second visit looks down on the same working harbour from the pier.
+export {airship as portAirship, mill as portMill, dock as portDock};
 export function makeCloudHarbour(a,root){
  const {T,join,ball,relief,shine}=a;
  const back=join(root);

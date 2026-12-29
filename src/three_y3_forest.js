@@ -1,7 +1,8 @@
 import {makeIngredientArt,ART20_INGREDIENT_IDS} from './ingredient_art_art20.js?v=cb3-art20';
+import {portDeckModel} from './three_cloud_voyage.js?v=cb3-harbor';
 import {makeLD02Weather} from './three_ld02_weather.js?v=cb3-ld02d';
 import {createStationSentinel} from './three_sentries.js?v=cb3-art37';
-import {createFieldEnemyModel} from './three_y3_enemy_models.js?v=art23-hl8';
+import {createFieldEnemyModel} from './three_y3_enemy_models.js?v=cb3-cloud01';
 import {makeHearthCover} from './three_hearth_cover.js?v=hl8';
 import {makeMazeCourt,mazeLighting} from './three_maze.js?v=cb3-art37';
 import {makeRuinCourt,makeRuinGuardian} from './three_hearth_ruin.js?v=cb3-art37';
@@ -18,7 +19,7 @@ import {createWeaponRig} from './three_y3b_weapon_pose.js?v=z2c4-nf04d4-hl8';
 import {makeBootContact} from './three_art31_stance.js?v=art31';
 import {makeBattleFooting} from './three_art31_footing.js?v=art31';
 import {skillMotion,applyArm,hearthEncounterPose} from './three_y3d_pose.js?v=y5c3-hl8';
-import {nfBoarThrustPose,nfBoarGait} from './field_v04.js?v=cb3-art37';
+import {nfBoarThrustPose,nfBoarGait} from './field_v04.js?v=cb3-cloud01';
 import {hearthEnemyPose,hearthHeroMotion,pickupVisual} from './three_y3b_feedback.js?v=hl8';
 import {makeFieldFx3D,makeTelegraphLayer} from './three_y3c_fx.js?v=cb3-art37';
 import {fieldTilePath,hazardPhase} from './field_rules_v011a.js?v=hl8';
@@ -28,16 +29,18 @@ export const SPRING_ZONES=Object.freeze({hot_spring_shallows:'spring',steam_crac
 const THEMES={spring:{floor:'#bca68a',hue:.10,soil:'#dbc59d',sky:'#97b4aa',light:'#fff1c7',leaf:['#9ca899','#b6bbab','#d1c5a4','#9eaa9e'],grass:['#96a995','#c2b89d','#9eab9c']},steam:{floor:'#777b7d',hue:.58,soil:'#a9a7a0',sky:'#738486',light:'#e8f1ec',leaf:['#747c80','#929a99','#a7acaa','#5c686b'],grass:['#8d9895','#a8aaa4','#798b8b']},ember:{floor:'#654943',hue:.035,soil:'#a26c50',sky:'#594247',light:'#ffca98',leaf:['#5a4140','#794d43','#965b48','#614a45'],grass:['#b27d59','#97674d','#7f5650']},oasis:{floor:'#9eaa94',hue:.16,soil:'#c8c4a6',sky:'#83aea9',light:'#e3ffe8',leaf:['#85b2ad','#a8d9ce','#799e9b','#c2cfc4'],grass:['#8ab3a4','#a7c1a1','#b8cfb9']},meadow:{floor:'#809768',hue:.245,soil:'#a79a72',sky:'#536f58',light:'#ffe3ab',leaf:['#3e674a','#527b4b','#67894e','#83a45f'],grass:['#7e9b5a','#96ab6a','#607e4e']},glow:{floor:'#426b68',hue:.47,soil:'#6d8c82',sky:'#294d56',light:'#b9ebe0',leaf:['#2d625c','#387a70','#599184','#73aaa0'],grass:['#599184','#74b4a0','#3a7774']},roots:{floor:'#65605e',hue:.76,soil:'#9c8676',sky:'#434453',light:'#e6c4c9',leaf:['#494854','#5a5361','#706277','#88748b'],grass:['#7e747f','#a297a1','#5d5968']},garden:{floor:'#8b9d61',hue:.20,soil:'#b59b69',sky:'#657c55',light:'#fff0b6',leaf:['#557b39','#689345','#80a452','#a0b868'],grass:['#99af63','#b4bc75','#75944d']}};
 export function forestTheme(f){return FOREST_ZONES[f?.biome?.zoneId]||null;}
 THEMES.ruin={...THEMES.glow,sky:'#1f4343',light:'#ffe9c5'};
+THEMES.harbor={...THEMES.meadow,sky:'#99c7d6',light:'#ffebca'};
+THEMES.watch={...THEMES.glow,sky:'#445a7e',light:'#ffe4b5'};
 const STAGE_LIGHT=[
  null,
  {sky:'#3e704f',light:'#ffe6a4',fill:'#f8f7db',key:2.68,bounce:2.01},
  {sky:'#152943',light:'#b3e5ff',fill:'#c3cffe',key:1.97,bounce:1.92},
  {sky:'#221833',light:'#ffbc7c',fill:'#a2a1ed',key:2.27,bounce:1.79}
 ];
-export function field3DTheme(f){return f?.ruin?'ruin':forestTheme(f)||SPRING_ZONES[f?.biome?.zoneId]||null;}
+export function field3DTheme(f){return f?.voyage?f.voyage.tower?'watch':'harbor':f?.ruin?'ruin':forestTheme(f)||SPRING_ZONES[f?.biome?.zoneId]||null;}
 export function springVentVisual(hz,elapsed,biome){const p=hazardPhase(hz,elapsed,biome),start=p.source==='spore'?3.15:3.45;return {...p,jet:p.active?Math.sin(Math.PI*Math.min(1,(p.phase-start)/(4.2-start)))*(biome?.style==='ember'?1.12:1.48):0};}
 export function ventParticlePose(phase,j,t){const active=phase.active,warn=phase.warning,life=(j*.173+t*(active?1.9:.72))%1,spread=(active?.10+.22*life:.06+.055*life),a=j*2.399+t*.7;return {x:Math.cos(a)*spread,y:.09+life*(active?.52+phase.jet*.92:warn?.26+.32*phase.warningProgress:.12),z:Math.sin(a)*spread,scale:(.08+.19*life)*(active?1:warn?.64:.35),opacity:Math.sin(Math.PI*life)*(active?.74:warn?.43:.16)};}
-export function y3Eligible(s){const f=s?.field;return s?.phase==='field'&&!!f?.action&&f.worldVersion==='0.11-B1'&&!!field3DTheme(f)&&s.activeWorld!=='cloud';}
+export function y3Eligible(s){const f=s?.field;return s?.phase==='field'&&!!f?.action&&f.worldVersion==='0.11-B1'&&!!field3DTheme(f)&&(s.activeWorld==='cloud'?!!s.cb3Trial&&!!f.voyage:!f.voyage);}
 export function y3Ground(x,y){return {x,z:y/SINE};}
 export function y3CameraFrame(camera,w,h,sx=0,sy=0){const k=camera.scale;return {x:(w/2-camera.offsetX-sx)/k,y:(h/2-camera.offsetY-sy)/k,halfW:w/k/2,halfH:h/k/2};}
 export const Y3_CAMERA_PROFILES=Object.freeze({a:Object.freeze({pitch:55,fov:0}),b:Object.freeze({pitch:50,fov:0}),c:Object.freeze({pitch:50,fov:22})});
@@ -187,7 +190,14 @@ function createForest(T){
   // swallow the normal cream silhouette, particularly during a roar.
   heroOcclusion.ghost.opacity=f.ruin?.89:.43;
   heroOcclusion.ghost.color.set(f.ruin?'#c8fff1':'#f3e6b8');
-  if(f.ruin){
+  if(f.voyage){
+   landscape=portDeckModel(T,terrain,f,SINE);
+   uniqueTerrain.push(...landscape.resources);
+   landmark=reaction=null;
+   hemi.color.set(f.voyage.tower?'#bcd6fe':'#dceef1');
+   element.dataset.region='cloud';element.dataset.landscape=f.biome.terrain;
+   element.dataset.landmark='';element.dataset.hearthCover='';
+  }else if(f.ruin){
    landscape=f.ruin.mazeId?makeMazeCourt(T,terrain,f,SINE):makeRuinCourt(T,terrain,f,SINE);uniqueTerrain.push(...landscape.resources);
    if(stageLight){
     landscape.ritual=makeRitualFire(T,terrain,f,SINE);
@@ -339,13 +349,14 @@ function createForest(T){
   weatherFx.update(weatherId,t,{x:0,z:0,w:f.worldW||9,d:(f.worldH||11)/SINE},{strength:fog?.73:1,reduced:globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches||false});
   element.dataset.ldSplashCount=String(weatherFx.splashes.count);element.dataset.ldWeather=weatherId||'';element.dataset.ldWeatherFx=weatherId?'world-'+weatherId:'';
   for(const [i,q] of treeCrowns.entries()){q.crown.visible=true;q.crown.rotation.z=style==='roots'?0:Math.sin(t*.65+i*.73)*(breeze?.07:.025);}
-  if(!f.ruin)landscape?.update(t);
+  if(!f.ruin&&!f.voyage)landscape?.update(t);
   for(const [i,v] of vents.entries()){const p=springVentVisual(v.hz,f.elapsed,f.biome);v.jet.visible=true;
    for(const [j,o] of v.bubbles.entries()){const q=ventParticlePose(p,j,f.elapsed+i*.19);o.position.set(q.x,q.y,q.z);o.quaternion.copy(camera.quaternion);o.scale.set(q.scale*2.5,q.scale*3.2,1);o.material.uniforms.opacity.value=q.opacity;o.material.uniforms.time.value=f.elapsed;}
    v.dropMat.opacity=p.active?.85:p.warning?.48:0;for(const [j,o] of v.drops.entries()){const u=(j*.137+f.elapsed*2.6)%1,a=j*2.399;o.visible=p.active||p.warning;o.position.set(Math.cos(a)*u*.34,.06+Math.sin(Math.PI*u)*(p.active?.35+p.jet*.8:.13),Math.sin(a)*u*.34);o.scale.set(.022,.036+.035*(1-u),.022);}}
   for(const [i,o] of pools.entries()){o.scale.setScalar(.24+((t*.28+i*.17)%1)*.28);o.material.opacity=.45*(1-((t*.28+i*.17)%1));}
   sync(nodePool,(f.nodes||[]).filter(n=>!n.claimed&&(!f.ruin||n.key!=='target')),node,(p,n)=>{place(p,n.x,n.y);const v=pickupVisual(n,t),u=p.userData;u.item.position.y=v.bob;u.ring.material.opacity=v.opacity;u.outer.material.opacity=v.opacity*.30;u.outer.scale.setScalar(v.radius*(1.20+.06*Math.sin(t*3+n.x)));});
   const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches||false;
+  if(f.voyage)landscape.update(t,f,reduced);
   if(f.ruin){
    landscape.update(t,f,reduced);
    landscape.ritual?.update(t,f,reduced);

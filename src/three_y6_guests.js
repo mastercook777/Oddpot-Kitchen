@@ -43,7 +43,7 @@ export function guestEmotion(order,v,beat){
  return ['pickup','carried','delivering','flying'].includes(order.status)?'eager':'neutral';
 }
 
-export function makeGuestFactory(T,rounded){
+export function makeGuestFactory(T,rounded,localOutfit){
  const sphere=new T.SphereGeometry(1,16,12),small=new T.SphereGeometry(1,12,7),cyl=new T.CylinderGeometry(1,1,1,16),torus=new T.TorusGeometry(1,.12,8,24);
  // A double-sided faceted star replaces the travel-cap button at the same draw cost.
  const star=new T.BufferGeometry(),starVertices=[0,0,.30,0,0,-.30],starFaces=[];
@@ -112,7 +112,8 @@ export function makeGuestFactory(T,rounded){
  function create(kind){
   const root=group(),body=group(root),head=group(body),arms=[],legs=[],eyes=[],accents=[],special={};let mouth=[0,.78,.29],skinMat=skin,shoulderY=.57,shoulderX=.24,baseHeadY=.79;
   const isSlime=kind==='regular',isGhost=kind==='critic',isDwarf=kind==='adventurer',isFamily=kind==='family',isDeer=kind==='gardener';
-  const outfit=cloth[kind]?.[0]||violet;
+  const local=localOutfit?.(kind);
+  const outfit=local?.coat||cloth[kind]?.[0]||violet;
   function accent(o,kind='cloth'){accents.push({o,kind});return o;}
   // Follow the actual head surface instead of floating a flat face in front.
   function face(p,y,span=.10){
@@ -165,8 +166,14 @@ export function makeGuestFactory(T,rounded){
    baseHeadY=isDwarf?.72:isFamily?.78:isDeer?.84:.81;head.position.y=baseHeadY;shoulderY=isDwarf?.52:.56;shoulderX=isDwarf?.27:.23;mouth=[0,baseHeadY-.10,.29];
    accent(ball(body,outfit,0,.42,0,isDwarf?.32:.25,isDwarf?.25:.28,.22));
    accent(ball(body,outfit,0,.27,0,.24,.14,.19));
-   ball(head,isDeer?warm:skin,0,0,.025,isDwarf?.285:.245,isDwarf?.22:.245,.24);
-   face(head,.011);
+   if(local){
+    skinMat=local.palm;
+    mouth=[0,baseHeadY-.075,.316];
+    local.dress(head,body,eyes);
+   }else{
+    ball(head,isDeer?warm:skin,0,0,.025,isDwarf?.285:.245,isDwarf?.22:.245,.24);
+    face(head,.011);
+   }
    for(const k of [-1,1]){const leg=group(root,k*.12,.27,0);ball(leg,leather,0,-.106,.015,.11,.145,.12);ball(leg,isDwarf?iron:leather,0,-.195,.055,.125,.075,.16);legs.push(leg);}
    if(isDwarf){
     // The helmet flares over the eyes; its crest stops at the visor.
@@ -198,7 +205,7 @@ export function makeGuestFactory(T,rounded){
     ball(head,cream,0,-.08,.21,.19,.12,.10);ball(head,ink,0,-.055,.304,.06,.036,.035);special.ears=[];
     for(const k of [-1,1]){const e=group(head,k*.22,.08,0);ball(e,warm,k*.07,.02,0,.13,.058,.075).rotation.z=k*.35;ball(e,skin,k*.09,.023,.04,.075,.034,.033).rotation.z=k*.35;special.ears.push(e);branch(head,bark,[k*.15,.18,-.015],[k*.22,.43,-.03],.032);branch(head,bark,[k*.19,.33,-.02],[k*.31,.40,.015],.023);const l=ball(head,leaf,k*.24,.40,.01,.085,.038,.05);l.rotation.z=k*.55;}
     ball(body,cream,0,.419,.208,.157,.174,.046);for(const k of [-1,1])ball(body,leaf,k*.12,.64,.12,.10,.045,.08);
-   }else{
+   }else if(!local){
     // Stargazer: asymmetric star-tipped cap and travel cloak.
     accent(ball(head,outfit,0,.074,-.09,.267,.222,.247));
     mesh(head,wizardHat,blue,0,0,0);

@@ -26,6 +26,40 @@ export function createFieldEnemyModel(T,actors,e,{group,ball,cyl,box,branch},{ba
    const m=new T.Mesh(shape,cream);m.name=name;m.castShadow=true;parent.add(m);
   }
   if(e.kind==='boss_ember'){ball(body,basalt,0,.48,0,.60,.48,.48);ball(body,red,0,.73,.27,.38,.35,.29);for(let j=0;j<7;j++){const a=j*.9;const spike=cyl(body,j%2?ember:sulfur,Math.cos(a)*.33,1.04+Math.abs(Math.sin(a))*.12,Math.sin(a)*.29,0,.12,.46,5);spike.rotation.z=Math.cos(a)*.32;}for(const k of [-1,1]){const arm=group(body,k*.54,.45,0);ball(arm,basaltLight,0,-.08,0,.22,.30,.20);ball(arm,ember,0,-.24,.13,.16,.13,.15);limbs.push(arm);ball(body,ink,k*.15,.77,.53,.055,.07,.025);ball(body,sulfur,k*.15,.79,.55,.025,.03,.015);}for(let j=0;j<4;j++)box(body,ember,(j-1.5)*.17,.40,.43,.065,.19,.035);}
+  else if(kind==='boss_gust'){
+   const ray=!!e.cloudCrown,back=ray?'#246083':'#7662ab',tip=ray?'#70ddc9':'#ffc66e';
+   ball(body,cream,0,.49,.08,.405,.19,.44);
+   ball(body,ray?blue:purple,0,.60,0,.445,.225,.53);
+   for(const sign of [-1,1]){
+    const wing=group(body,.29*sign,.61,.04);
+    wings.push(wing);
+    const rows=[];
+    for(let i=0;i<(ray?5:4);i++){
+     const length=(ray?1.02:.73)-i*.089;
+     const z=.22-i*.116;
+     rows.push([[0,0,z,.11,.08,back],[sign*.32,.03,z-.10,.15,.078,back],
+      [sign*length*.77,.095,z-.18,.10,.046,i%2?tip:back],
+      [sign*length,.24-i*.025,z-.23,.002,.001,tip]]);
+    }
+    crest(wing,'wind-feathers',rows,[0,1,0]);
+    ball(body,cream,.19*sign,.646,.406,.093,.105,.077);
+    ball(body,ink,.19*sign,.644,.46,.054,.068,.042);
+    ball(body,cream,.19*sign+.011,.673,.499,.018,.019,.008);
+    if(ray)crest(body,'cephalic-fin',[[[.27*sign,.56,.28,.065,.10,back],
+     [.34*sign,.56,.53,.096,.078,back],[.28*sign,.65,.70,.086,.055,tip],[.22*sign,.71,.74,.001,.002,tip]]]);
+    else{
+     branch(body,[.14*sign,.70,.15],[.29*sign,.99,.26],.021,.034,copper);
+     ball(body,gold,.29*sign,.99,.26,.049,.057,.05);
+    }
+   }
+   if(ray){
+    crest(body,'lamp-tail',[[[0,.56,-.25,.23,.14,back],[0,.51,-.63,.12,.105,back],
+     [.09,.56,-.84,.046,.05,tip],[.21,.75,-1.08,.032,.025,tip],[.24,.86,-1.12,.002,.002,tip]]]);
+    ball(body,gold,.245,.89,-1.12,.09,.117,.092);
+    for(let i=-1;i<=1;i++)cyl(body,gold,i*.157,.86,.17,.013,.097,i?.25:.37,5).rotation.z=-i*.37;
+   }else for(const sign of [-1,1])ball(body,gold,sign*.1,.51,-.55,.075,.044,.24).rotation.y=-sign*.18;
+   ball(body,ink,0,.5,.495,.067,.015,.02);
+  }
   else if(kind==='boss_spore'){
    ball(body,purple,0,.47,-.025,.46,.43,.42);
    ball(body,barkLight,0,.666,.284,.365,.237,.263);
@@ -46,6 +80,31 @@ export function createFieldEnemyModel(T,actors,e,{group,ball,cyl,box,branch},{ba
    }
   }
   else if(e.isBoss){ball(body,purple,0,.46,0,.56,.46,.47);cyl(body,cream,0,.60,0,.21,.24,.60);ball(body,barkLight,0,.87,0,.73,.12,.66);ball(body,red,0,.99,0,.76,.27,.69);ball(body,purple,0,1.18,-.07,.34,.10,.30);for(let i=0;i<7;i++){let a=i*.90;ball(body,cream,Math.cos(a)*.49,1.15,Math.sin(a)*.45,.09,.025,.09);}for(const k of [-1,1]){ball(body,red,k*.57,.43,0,.18,.28,.20);ball(body,ink,k*.14,.70,.39,.06,.065,.035);}}
+  else if(e.harborWild&&kind==='chicken'){
+   ball(body,blue,0,.36,0,.24,.20,.31);
+   ball(body,cream,0,.31,.09,.21,.15,.24);
+   skull=group(body,0,.54,.16);
+   ball(skull,blue,0,.03,.05,.18,.18,.17);
+   branch(skull,[0,.02,.14],[0,-.034,.39],.018,.078,gold);
+   for(const k of [-1,1]){
+    ball(skull,ink,.083*k,.051,.193,.027,.035,.027);
+    const wing=group(body,.12*k,.41,.01);wings.push(wing);
+    crest(wing,'cloud-swallow',[-1,0,1].map(j=>[
+     [0,0,.022*j,.042,.06,'#1b5257'],[.17*k,.07,.11*j-.044,.09,.063,'#2c7592'],
+     [.32*k,.11,.14*j-.125,.08,.03,'#89cddd'],[.42*k,.18,.15*j-.23,.001,.001,'#f9d16c']
+    ]),[0,1,0]);
+    const foot=group(body,k*.096,.20,0);limbs.push(foot);
+    poleFoot(foot);
+   }
+   function poleFoot(foot){
+    cyl(foot,gold,0,-.08,0,.037,.03,.18);
+    ball(foot,gold,0,-.158,.035,.052,.043,.09);
+   }
+   crest(body,'thunder-tail',[-1,1].map(k=>[
+    [.03*k,.32,-.16,.069,.052,'#163249'],[.052*k,.4,-.31,.072,.029,'#438994'],
+    [.14*k,.59,-.48,.04,.035,'#f5cf7c'],[.20*k,.69,-.52,.003,.003,'#91c8dd']
+   ]));
+  }
   else if(kind==='chicken'){
    ball(body,cream,0,.289,-.025,.27,.256,.29);
    skull=group(body,0,.416,.111);ball(skull,cream,0,.127,.08,.199,.19,.19);

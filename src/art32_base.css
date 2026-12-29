@@ -140,6 +140,11 @@ html[data-hearth] .t3b-hearthcraft > .r45-hud .ui2-hud-stack {
 }
 
 @layer pantry {
+/* The rounded rail gained an 8px foot. Keep the projected mailbox and
+   noticeboard inside the same clear rectangle as the restaurant canvas. */
+html[data-hearth] #app .ui2-shell.t3b-hearthcraft.ld-scene-first{
+ --ld-room-bottom:calc(66px + env(safe-area-inset-bottom,0px) + max(8px,env(safe-area-inset-bottom,0px)))!important;
+}
 html[data-hearth] .ui2-shell.t3b-hearthcraft>.dock:has(.ui2-room-dock){
  background:transparent!important;box-shadow:none!important;border:0!important;
  overflow:visible!important;padding:0 8px max(8px,env(safe-area-inset-bottom,0px))!important;
