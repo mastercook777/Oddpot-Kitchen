@@ -1,4 +1,4 @@
-import {nfStoryJoinCrew,nfProgressive,nfPrepRecommendation,nfFieldCompanionAvailable,nfBoarEscort,nfBoarJoin,ldCrewProfile,resolveLDLife,REGULAR_GUESTS,LD_CREW,nfMarketNextEncounter,nfMarketMeet,NF04D_MARKET_ORDER,firstStarAvailable,totalBusinessDay} from './engine.js?v=nf10b';
+import {nfStoryJoinCrew,nfProgressive,nfPrepRecommendation,nfFieldCompanionAvailable,nfBoarEscort,nfBoarJoin,ldCrewProfile,resolveLDLife,REGULAR_GUESTS,LD_CREW,nfMarketNextEncounter,nfMarketMeet,NF04D_MARKET_ORDER,firstStarAvailable,totalBusinessDay} from './engine.js?v=cb3-art37';
 // Narrative presentation is not an alternative transaction engine.
 // All eight scenes are grounded in the already available Living Days offer.
 const NF01_VOICES=Object.freeze({
@@ -120,7 +120,8 @@ export function nfWanweiPages(s){
  if(s.nfStory.completed.includes('hearth.wanwei.oldfriend'))pages.push({title:'评鉴师的旧识',source:'口述线索 · 未验证',text:'边境公会的评鉴师认识师傅，曾与他交流古食谱。他认可师傅的厨艺，但没有找到足以证实其历史想法的证据，也不知道师傅去了哪里。'});
  if(s.nfStory.completed.includes('hearth.wanwei.emblem'))pages.push({title:'页角的旧徽记',source:'实物抄录 · 含义待考',text:'旧食谱残页的纹样与评鉴师见过的公会旧印相似。师傅似乎在研究不同地方的食材与做法是否有关联。评鉴师认为值得比对档案，但目前尚无证据说明徽记的来历，也不能确定师傅的去向。'});
  if(s.nfStory.completed.includes('hearth.wanwei.archive'))pages.push({title:'公会旧档抄本',source:'档案目录 · 待实地核实',text:'评鉴师在旧档案中找到与残页相似的印记，以及镇外一处旧设施的记载。原文残缺，无法确定设施用途。通过三星万味会宴后，公会才会为正式调查提供支持。'});
- if(s.nfStory.completed.includes('hearth.wanwei.investigation'))pages.push({title:'镇外旧址调查线索',source:'公会认可 · 尚未调查',text:'小馆已通过三星评鉴，公会认可主厨的经营能力，愿意协助调查镇外旧址。旧址用途和师傅是否曾到访仍待实地核实。下一阶段须实际完成冒险调查；星章本身不是开启装置的钥匙。'});
+ if(s.chapterOne?.stage==='complete')pages.push({title:'炊烟的另一端',source:'第 '+s.chapterOne.day+' 天 · 亲眼所见',text:'我穿过石门，看见了云海上有人居住的岛。原来食谱上那些遥远的地方，真的可以走到。师傅是不是也走过这条路？'});
+ else if(s.nfStory.completed.includes('hearth.wanwei.investigation'))pages.push({title:'镇外旧址调查线索',source:'公会认可 · 尚未调查',text:'小馆已通过三星评鉴，公会认可主厨的经营能力，愿意协助调查镇外旧址。旧址用途和师傅是否曾到访仍待实地核实。出门整装时选择「森林遗迹」，从古渡出发，比对外门和食谱上的徽记。里面的路得自己探。'});
  return pages;
 }
 const nfAppraiserLine=text=>({speaker:'评鉴师',sprite:'appraiser',actorId:'hearth_appraiser',text});
@@ -138,6 +139,10 @@ export function nfStoryVisitReady(s,story,hero){
 const nf10SecondResult=s=>s.phase==='report'&&s.report?.absoluteDay===totalBusinessDay(s)&&s.chapterProgress?.secondAppraisal?.lastAttemptDay===nfAppraiserDay(s)&&[1,2].includes(s.report?.secondRating?.stage);
 const nf10ThirdResult=s=>s.phase==='report'&&s.report?.absoluteDay===totalBusinessDay(s)&&s.chapterProgress?.thirdAppraisal?.lastAttemptDay===nfAppraiserDay(s)&&!!s.report?.thirdRating;
 const nf10SecondAdvice={coverage:'有些客人没吃到饭，先改善接待。',queueScore:'等位流失太多，改善餐桌和出餐衔接。',earnings:'检查经营成本与售价。',satisfaction:'多照顾客人真正喜欢的口味。',craft:'继续打磨菜品工艺。',diversity:'试着让不同的菜真正卖出去。',teamwork:'让伙伴参与实际出餐与送餐。'};
+// At closing use the payroll snapshot, not tomorrow's rota. A resumed
+// fourth morning only remembers the promise if its own night played.
+const nfDoorCrew=s=>s.crew?.helper?.hired&&s.crew.helper.ldId==='raccoon'&&
+ s.crew?.waiter?.hired&&s.crew.waiter.ldId==='rabbit';
 const NF03_EVENTS=Object.freeze([
  {id:'hearth.appraiser.second.attempt',priority:100,eligible:s=>nfWanweiEnabled(s)&&s.phase==='service'&&[1,2].includes(s.service?.secondStarStage)&&!s.service.done,instance:s=>'hearth.appraiser.second.attempt.'+nfAppraiserDay(s)+'.'+s.service.secondStarStage,lines:s=>[
  nfAppraiserLine(s.service.secondStarStage===1?'二星评鉴分两晚。今晚先看接待、等位和经营收益，至少售出六单、完成四成订单，综合七十分。':'上一阶段已通过。今晚考察满意度、工艺、菜单多样性与协作；至少售出六单、完成四成订单、售出两种不同菜，综合八十四分。'),nfKett('明白，今晚就让实际营业来证明吧！')]},
@@ -183,39 +188,42 @@ const NF03_EVENTS=Object.freeze([
  nfKett('好！先把小馆经营好，再去弄清楚旧址的秘密。我把抄本收进手记。')
  ]},
  {id:'hearth.wanwei.investigation',priority:64,eligible:s=>nfWanweiEnabled(s)&&s.phase==='forecast'&&(s.chapterProgress?.stars||0)>=3&&s.nfStory.completed.includes('hearth.wanwei.archive'),instance:()=> 'hearth.wanwei.investigation',lines:()=>[
- nfAppraiserLine('小馆已经拿到了三星。公会认可你的经营成果，也愿意支持你调查那处旧址。'),
- nfKett('总算能循着师傅的线索继续找了！那里会不会有他留下的东西？'),
- nfAppraiserLine('还不能确定。先把旧档里的位置线索记好，等调查路线准备妥当，再去亲眼确认。星章是信誉，不是打开什么机关的钥匙。'),
- nfKett('明白。小馆是我回来的地方，下一步就是弄清镇外旧址究竟是什么。')
+ nfAppraiserLine('我第一次来，是想尝尝老朋友的手艺传得怎么样了。现在嘛……下次来，得先订个位子了。'),
+ nfKett('靠窗那桌给您留着！对了，师傅食谱上的图案，您查到了吗？'),
+ nfAppraiserLine('找到了。公会清开了晨露森林的古渡。尽头有道封了好几代的石门，上头就是这个印记。我们只走到了门外。'),
+ nfKett('师傅的笔记就停在这一页。让我去看看吧。')
  ]},
- nfLesson('departure',s=>s.phase==='field'&&!s.field,()=>[
-  '今天先去晨露森林。采集路线比较安稳，狩猎路线则有机会找到更多肉类。先从这两条里选一条吧！',
-  '还得挑一件顺手的厨具当武器。选好路线和装备，再按正式出发。']),
- nfLesson('field',s=>s.phase==='field'&&!!s.field?.action&&!s.field.settled&&s.field.segmentIndex===1,s=>[
-  '呼……好久没来林子里了！师傅不只教我做菜，还教过我怎么带着厨具在野外保护自己。',
-  '拖动摇杆就能走路，靠近食材会自动采集；遇到怪物会自动攻击。右下角还有厨具技能，记得躲开敌人的招式。',
-  s.field.hearthStep?'师傅说，跟着红针找目标，借倒木挡住飞弹。擦身躲过一击，手里的厨具就能快一秒回气。想回店时，随时都能走！':'拿到想要的食材就能回店，也可以继续深入。可别把背包塞满才想起回家！']),
+ nfLesson('departure',s=>s.phase==='field'&&!s.field,s=>s.chapterOne?.stage==='survey'?[
+  '选「森林遗迹」就能去古渡。想先备菜，也可以去别处找食材。']:[
+  '晨露森林，两条路。走采集那条稳当，走狩猎那条，没准能多带点肉。',
+  '装备嘛……一口趁手的锅，也能防身！选好厨具就出发。']),
+ nfLesson('field',s=>s.phase==='field'&&!!s.field?.action&&!s.field.settled&&s.field.segmentIndex===1,s=>s.field.ruin?[
+  '草里埋着两条铜轨，一直伸到河对岸。去西岸看看，那里还亮着灯。',
+  '拖动摇杆就能走路，靠近怪物会自动攻击。右下角的厨具招式也能帮忙。过桥后，往上方的石门走。']:[
+  s.field.hearthStep?.cadence?'师傅说，野外得看脚下。躲过扑啄和孢雾，等它们冒金星！':'师傅教的野外第一课，先看清哪朵蘑菇会跑！',
+  '拖摇杆走近食材，停一停就能装包。遇怪自动挥厨具，右下角快亮时按技能！',
+  s.field.hearthStep?.borrowRush?'牛角一低就闪开，让它撞倒木或孢怪。冒金星时追上去！跟红针走，随时能回店。':s.field.hearthStep?'跟着红针走，借倒木挡飞弹。擦身躲开，厨具快一秒回气。随时能回店。':'带够今晚的就能回店。还是……再往里瞧瞧？']),
  nfLesson('research',s=>s.phase==='research'&&!s.cook&&!s.researchReceipt,s=>[
-  s.field?.settled?(s.field.reason==='faint'?'刚才真险！还好仓库里的食材没丢，今晚仍然能开门。':Object.values(s.field.winnings||{}).some(n=>n>0)?'新鲜食材带回来了！师傅说，食材到了厨房才算真正开始冒险。':'今天没带回新食材，先用库存也能做菜。'):'今天先用库里的食材吧，不一定每天都要去冒险。',
-  '选两三种食材和合适的厨具，开锅后亲手下料、掌握火候。成功的工艺要记进手记，才有机会在菜单里用上。']),
+  s.field?.settled?(s.field.reason==='faint'?'呼……还好仓库里的食材没丢。今晚照常开门！':Object.values(s.field.winnings||{}).some(n=>n>0)?'带回来啦！师傅说，食材进了厨房才算开始冒险。':'空着手回来，倒能腾出两只手翻翻库存。'):'今天先用库里的食材，试试新吃法。',
+  '指针进金格再动勺。手忙就点「定神」，每锅能慢两秒。做好记得收藏工艺！']),
  nfLesson('menu',s=>s.phase==='menu',s=>[
-  s.lastCook?.cbCollected?'新工艺已经记好了，看看能不能把它放进今晚的菜单！':'手记里的旧菜也能营业，今天就先从熟悉的味道开始。',
-  '点菜单换菜，看看食材够不够、预算是否超限。不同的菜需要不同厨具，别让所有订单都挤在一口锅上。']),
+  s.lastCook?.cbCollected?'新工艺记好了。去菜单点「试卖」，换道菜让客人尝尝！':s.lastCook&&!s.lastCook.sellable?'这锅还得再练。先拿手记里的老菜撑场面！':'师傅手记里的老菜，今晚就靠你们啦。',
+  '换菜得看库存和预算。还有，可别让三道菜都抢同一口锅。']),
  nfLesson('prep',s=>s.phase==='prep',s=>[
-  '开门前最后检查一下厨房。每道菜都要有对应的厨位，库存也得够。',
-  '师傅以前说过，炒菜可以等客人来了再做，但炖菜可急不得。',
-  nfPrepRecommendation(s)?'趁现在还没开门，先做一份耗时长的菜吧。客人点单时就能省去现场制作。不过卖不完可就浪费了。':'如果有食材和合适的厨位，可以先做一份耗时长的菜。卖不完就浪费了，没有合适的备餐也可以直接开门。']),
+  '数一数食材，看看每道菜都找得着合适的厨位没有。',
+  '师傅说，客人能等我炒盘菜，未必肯等一锅汤。',
+  nfPrepRecommendation(s)?'先预制一份慢菜？点单就能出锅。可得悠着点，卖不完就浪费了。':'慢菜可以提前做，卖不完就浪费了。没有合适的，直接开门也行。']),
  nfLesson('service',s=>s.phase==='service'&&!!s.service&&!s.service.done,()=>[
-  '终于开门啦！今天只有我一个人，得一边做菜一边招呼客人。',
-  '用摇杆走到有订单的厨位，停留就能做菜。出锅后到左侧出餐台取盘，再送去高亮的正确餐桌。',
-  '留意客人的耐心和厨房提示。遇到忙不过来的时候，可以用主厨技能救场。先让第一位客人吃上热菜吧！']),
+  '欢、欢迎光临！今天我掌勺，跑堂的……也是我！',
+  '到亮起的厨位站稳做菜。出锅走中间的缺口，到左侧取餐。五秒内亲手送到桌边，多四点满意！',
+  '别让客人等太久。忙不过来，就使出主厨技能！']),
  nfLesson('report',s=>s.phase==='report'&&s.report?.absoluteDay===1,s=>[
-  s.report.served>0?'第一天打烊了！总算有客人吃到了我的料理。':'第一天不太顺利……不过明天还有机会！',
-  '看看账本里的收入、利润、上菜数和满意度。今天的问题，就是明天该找什么食材、改什么菜的线索。']),
+  s.report.served>0?'端上桌了！今晚一共送出了'+s.report.served+'份。':'忙到打烊，竟然没送出一份……',
+  s.report.profit<0?'账本上少了'+Math.abs(s.report.profit)+'枚金币。得看看钱花在哪儿了。':'把账本摊开，看看今晚赚了多少，客人吃得怎么样。']),
  {id:'hearth.crew.raccoon.meet',priority:93,eligible:s=>nfDay1Story(s)&&s.phase==='upgrade'&&s.report?.absoluteDay===1&&!s.crew?.helper?.hired,
   instance:()=> 'hearth.crew.raccoon.meet',lines:()=>[
-   {speaker:'阿火',sprite:'raccoon',text:'老板，还没关门吧？我路过好几次了，这间小馆的锅可真有意思！'},
-   nfKett('你也喜欢研究火候？今天已经打烊了，明早过来聊聊怎么样？'),
+   {speaker:'门外的声音',text:'我会呀。'},
+   nfKett('我守了它一天，怎么没听出来？明早再来，教教我？'),
    {speaker:'阿火',sprite:'raccoon',text:'好啊！我叫阿火，明早见。'}
   ]},
  {id:'hearth.crew.boar.rumor',priority:60,eligible:s=>s.phase==='forecast'&&s.nfStory.mapGate===true&&(s.chapterProgress?.stars||0)>=1,
@@ -242,24 +250,24 @@ const NF03_EVENTS=Object.freeze([
  {id:'hearth.crew.boar.onDuty',priority:107,eligible:s=>['upgrade','forecast'].includes(s.phase)&&s.nfStory.boarFirstShiftPending===true&&s.kitchen?.thirdUnlocked&&s.crew?.helper2?.hired,instance:()=> 'hearth.crew.boar.onDuty',lines:()=>[{speaker:'小炭',sprite:'boar',text:'新灶台终于建好了！这下轮到我露两手了！'},nfKett('欢迎正式上岗，小炭！等拿到二星，再一起添置烤架和烤叉吧。')],onComplete:s=>{s.nfStory.boarFirstShiftPending=false;return true;}},
  {id:'hearth.day1.opening',priority:100,eligible:s=>s.cycle===1&&s.day===1&&s.phase==='forecast',
   instance:()=> 'hearth.day1.opening',lines:()=>[
-   {speaker:'主厨',sprite:'chef',actorId:'kett',expression:'neutral',text:'师傅出门调查以后，这间食堂就交给我了。也不知道他什么时候才回来。'},
-   {speaker:'主厨',sprite:'chef',actorId:'kett',expression:'neutral',text:'师傅留下的旧食谱还在。他说过，一家好餐馆，隔着半条街都能闻到香味。'},
-   {speaker:'主厨',sprite:'chef',actorId:'kett',expression:'neutral',text:'不过嘛……今天还是先争取有客人进门吧！'},
-   {speaker:'主厨',sprite:'chef',actorId:'kett',expression:'neutral',text:'先看看门边的公告牌，再到林子里找些新鲜食材。怪味食堂，今天开张！'}
+   nfKett('师傅，今天我要一个人开门了。'),
+   nfKett('客人记住的那一口，值得写下来。'),
+   nfKett('唔……得先让人家吃上一口。'),
+   nfKett('怪味食堂，今天开张！')
   ]},
  {id:'hearth.day1.closing',priority:95,eligible:s=>s.cycle===1&&s.day===1&&s.phase==='upgrade'&&s.report?.absoluteDay===1&&s.nfStory.completed.includes('hearth.day1.opening'),
   instance:()=> 'hearth.day1.closing',lines:s=>[
-   {speaker:'主厨',sprite:'chef',actorId:'kett',text:s.report.served>0?'今天终于把师傅的小馆重新开起来了！'+(s.report.profit<0?'不过账本可还得好好算算。':'看来我的厨艺还不算白学。'):'第一天比想象中难啊……明天得换个办法。'},
-   {speaker:'主厨',sprite:'chef',actorId:'kett',text:'做菜、取餐、招呼客人，一个人真有点忙不过来。要是有人愿意一起守着这间小馆就好了。'}
+   nfKett(s.report.served>0?'师傅，小馆重新开起来了！'+(s.report.profit<0?'不过……算账这门课，我得补补。':'手记的第一页，总算有东西可写了。'):'一个人开店，真难啊……明天得想个办法。'),
+   nfKett('你要是会自己看火就好啦。')
   ]},
  {id:'hearth.crew.raccoon',priority:90,eligible:s=>s.phase==='forecast'&&(s.cycle-1)*3+s.day>=2&&!s.crew?.helper?.hired,
   instance:()=> 'hearth.crew.raccoon',lines:s=>s.nfStory.completed.includes('hearth.crew.raccoon.meet')?[
    {speaker:'阿火',sprite:'raccoon',text:'老板！我来赴约啦！昨晚回去以后，我满脑子都是你那口锅。'},
    nfKett('早啊，阿火！昨晚没来得及细聊，你以前也在厨房干过活吗？'),
-   {speaker:'阿火',sprite:'raccoon',text:'嘿嘿，我以前也在镇上的厨房帮过忙。别看我个子小，守火可是我的拿手好戏！'},
-   {speaker:'阿火',sprite:'raccoon',text:'我一直想试试那些从森林里带回来的奇怪食材。要不……让我在这儿帮忙吧？'},
-   nfKett('正好，我一个人又要做菜又要招呼客人。那以后厨房就拜托你了。'),
-   {speaker:'阿火',sprite:'raccoon',text:'包在我身上！总有一天，我们的食堂会成为镇上最香的地方！'}
+   {speaker:'阿火',sprite:'raccoon',text:'在镇上帮过厨。你听，快响了……就是这两下！'},
+   {speaker:'阿火',sprite:'raccoon',text:'我还想试试森林里那些怪食材。要不……让我留下来帮忙吧？'},
+   nfKett('阿火，这回我问的是你。以后，能帮我看火吗？'),
+   {speaker:'阿火',sprite:'raccoon',text:'我会呀！包在我身上！'}
   ]:[
    {speaker:'阿火',sprite:'raccoon',text:'老板好！我叫阿火，在镇上的厨房帮过忙。听说这儿开张了，能来帮你守锅吗？'},
    nfKett('欢迎！以后厨房就有你的一份了。今晚试试分工吧。')
@@ -267,28 +275,50 @@ const NF03_EVENTS=Object.freeze([
  {id:'hearth.crew.boar.travel',priority:89,eligible:s=>s.phase==='field'&&!s.field&&nfFieldCompanionAvailable(s,'boar'),instance:()=> 'hearth.crew.boar.travel',lines:()=>[{speaker:'小炭',sprite:'boar',text:'新烤叉终于做好了！下次进森林，带上我吧，我能从稍远的地方刺中食材怪。'},{speaker:'主厨',sprite:'chef',text:'太好了！出发时我们就选一位伙伴同行，今晚再一起守灶。'}]},
  {id:'hearth.crew.raccoon.travel',priority:91,eligible:s=>s.phase==='field'&&!s.field&&s.crew?.helper?.hired&&s.crew.helper.ldId==='raccoon'&&(s.cycle-1)*3+s.day===2,
   instance:()=> 'hearth.crew.raccoon.travel',lines:()=>[
-   {speaker:'阿火',sprite:'raccoon',text:'老板，今天还去找食材吗？我也想看看那些会跑的蘑菇！'},
-   nfKett('好啊。整装时选上你，我们就一起走。你也可以留在店里，我一个人出发。'),
-   {speaker:'阿火',sprite:'raccoon',text:'遇到附近的食材怪，我会帮忙挥锅。晚上照常回来守灶台！'}
+   {speaker:'阿火',sprite:'raccoon',text:'老板！今天去找食材，带上我呗？我想看看，会跑的蘑菇能跑多快！'},
+   nfKett('好啊！整装时选上你，咱俩就一起走。你要想守店，我也能自己去。'),
+   {speaker:'阿火',sprite:'raccoon',text:'食材怪一靠近，我就这么一挥锅！晚上嘛，还归我看火！'}
   ]},
  {id:'hearth.crew.rabbit.meet',priority:82,eligible:s=>s.phase==='upgrade'&&s.report?.absoluteDay===2&&!s.crew?.waiter?.hired&&s.crew?.helper?.hired,
   instance:()=> 'hearth.crew.rabbit.meet',lines:()=>[
-   {speaker:'小芽',sprite:'rabbit',text:'请问……打烊了吗？我今天在镇上跑了一整天，连午饭都忘了吃。'},
-   {speaker:'阿火',sprite:'raccoon',text:'你是经常帮商铺送货的小芽吧？整个镇子就数你跑得快！'},
-   {speaker:'小芽',sprite:'rabbit',text:'咦，你认识我？我刚送完最后一单，闻到香味就过来了。'},
-   nfKett('今天已经收工啦。不过可以进来坐坐，歇会儿再走。'),
-   {speaker:'小芽',sprite:'rabbit',text:'谢谢！这里真暖和……我明早能再来看看吗？'},
-   nfKett('当然。明天见，小芽！')
+   {speaker:'小芽',sprite:'rabbit',text:'请问……打烊了吗？我跑了一整天，才想起来，午饭还没吃呢。'},
+   {speaker:'阿火',sprite:'raccoon',text:'小芽？嘿，全镇送货最快的那双脚，也有停下来的时候啊？'},
+   {speaker:'小芽',sprite:'rabbit',text:'咦，你认识我？刚送完最后一单。我的脚呀，跟着香味，自己跑来了！'},
+   nfKett('那就让它们歇会儿。来，坐这儿，炉子边暖和。'),
+   {speaker:'小芽',sprite:'rabbit',text:'好暖和呀……那，明早我还能再来吗？'},
+   nfKett('当然啦。明天见，小芽！')
   ]},
  {id:'hearth.crew.rabbit',priority:80,eligible:s=>s.phase==='forecast'&&(s.cycle-1)*3+s.day>=3&&!s.crew?.waiter?.hired,
-  instance:()=> 'hearth.crew.rabbit',lines:s=>[
-   {speaker:'小芽',sprite:'rabbit',text:s.nfStory.completed.includes('hearth.crew.rabbit.meet')?'老板，早！你们这里还缺人吗？':'老板好！我叫小芽，平时在镇上帮商铺送货。听说你们开了食堂？'},
-   nfKett(s.nfStory.completed.includes('hearth.crew.rabbit.meet')?'怎么，今天不去送货了吗？':'是呀，正想把这间小馆好好经营起来。'),
-   {speaker:'小芽',sprite:'rabbit',text:'我一直想找个能安定下来的地方。跑来跑去我很在行，就是也想有个能回来的地方。'},
-   ...(s.crew?.helper?.hired?[{speaker:'阿火',sprite:'raccoon',text:'那来帮我们招呼客人吧！我守灶，你送餐，老板就能腾出手来。'}]:[nfKett('那你愿意来帮忙招呼客人、把热菜送到桌上吗？')]),
-   {speaker:'小芽',sprite:'rabbit',text:'交给我吧！出锅的菜我会帮忙送到客人的桌上，不让他们干等。'},
-   nfKett('欢迎加入怪味食堂，小芽！今晚就一起试试。')
-  ],onComplete:s=>nfStoryJoinCrew(s,'waiter')},
+  instance:()=> 'hearth.crew.rabbit',lines:s=>{
+   const met=s.nfStory.completed.includes('hearth.crew.rabbit.meet'),helper=s.crew?.helper?.hired;
+   return [
+    {speaker:'小芽',sprite:'rabbit',met,text:met?'老板，早！你们这儿……还缺人吗？':'老板好！我叫小芽，在镇上帮商铺送货。听说你们开了食堂？'},
+    nfKett(met?'这么早？今天不去送货啦？':'是呀，正想把这间小馆好好经营起来。'),
+    {speaker:'小芽',sprite:'rabbit',text:'跑来跑去，我很在行。就是……也想有个能回来的地方。'},
+    helper?{speaker:'阿火',sprite:'raccoon',text:'那来帮我们吧！你送菜，我看火。老板，忙不过来就喊声“换灶”！'}:nfKett('那你愿不愿意留下来，帮我把热菜送到客人桌上？'),
+    {speaker:'小芽',sprite:'rabbit',text:'交给我吧！菜一出锅，我就送到桌上。保证还是热的！'},
+    nfKett(helper?'欢迎你，小芽！阿火，换灶只用一点精力，比猛催火省劲。你的锅，交给我！':'欢迎加入怪味食堂，小芽！今晚就一起试试。')
+   ];
+  },onComplete:s=>nfStoryJoinCrew(s,'waiter')},
+ {id:'hearth.crew.goodnight',priority:80,instance:()=> 'hearth.crew.goodnight',
+  eligible:s=>s.phase==='upgrade'&&s.cycle===1&&s.day===3&&s.report?.absoluteDay===3&&
+   s.report.staff?.crew?.helper?.hired&&s.report.staff.crew.waiter?.hired&&nfDoorCrew(s),
+  lines:()=>[
+   {speaker:'阿火',sprite:'raccoon',text:'小芽？落下什么啦？'},
+   {speaker:'小芽',sprite:'rabbit',text:'老板，明早……能让我来开门吗？'},
+   nfKett('当然啦。明天见，小芽！')
+  ]},
+ // Open the door before a qualified visitor walks in. The next schedule
+ // still owns their arrival, conversation, departure and star eligibility.
+ {id:'hearth.crew.firstDoor',priority:84,instance:()=> 'hearth.crew.firstDoor',
+  eligible:s=>s.phase==='forecast'&&s.cycle===2&&s.day===1&&nfDoorCrew(s)&&
+   s.nfStory.completed.includes('hearth.crew.goodnight'),
+  lines:()=>[
+   {speaker:'小芽',sprite:'rabbit',text:'老板，早！'},
+   {speaker:'门外的声音',sprite:'raccoon',text:'请问——小馆开门了吗？'},
+   {speaker:'小芽',sprite:'rabbit',text:'咦，阿火？自己人也要敲门呀？'},
+   {speaker:'阿火',sprite:'raccoon',text:'你头一回开门嘛。总得有人敲呀。'}
+  ]},
  {id:'hearth.market.open',priority:70,eligible:s=>s.phase==='forecast'&&(s.chapterProgress?.stars||0)>=2,
   instance:()=> 'hearth.market.open',lines:()=>[
    {speaker:'主厨',sprite:'chef',text:'两枚万味星章！这间小馆总算有些名气了。'},

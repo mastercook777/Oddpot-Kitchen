@@ -35,12 +35,21 @@ export function drawFieldProjectile(c,p,type='enemy'){
  }else{
   const spore=p.source==='spore',gust=p.source==='gust',a=Math.atan2(p.vy||0,p.vx||1);
   c.translate(p.x,p.y);c.rotate(a);
+  if(p.station){
+   const rim=p.jetColor||'#ffbd58';
+   fieldFxEllipse(c,-.18,0,.29,.072,rim+'64');
+   fieldFxEllipse(c,0,0,p.salvoRadius,p.salvoRadius,rim+'a0');
+   fieldFxEllipse(c,0,0,.127,.098,rim);
+   fieldFxEllipse(c,.045,-.018,.067,.055,'#fffde9');
+   c.restore();return;
+  }
   if(p.windSheet){
    c.fillStyle='#d7f3edaa';c.beginPath();c.ellipse(0,0,.30,.16,0,0,Math.PI*2);c.fill();
    for(const offset of [-.17,0,.17]){c.beginPath();c.moveTo(-.37,offset*.7);c.quadraticCurveTo(-.12,offset-.08,.25,offset);c.strokeStyle='#7ec2dab8';c.lineWidth=.055;c.stroke();}
    c.restore();return;
   }
   c.strokeStyle=gust?'#b6e3ef99':spore?'#8abbc577':'#e9976877';c.lineWidth=.09;c.beginPath();c.moveTo(-.27,0);c.quadraticCurveTo(-.16,-.03,0,0);c.stroke();
+  if(p.salvoRadius)fieldFxEllipse(c,0,0,p.salvoRadius,p.salvoRadius,'#db4b28ac');
   fieldFxEllipse(c,0,0,.14,spore?.14:.10,gust?'#84b5db':spore?'#90c7c3':'#efad70');
   fieldFxEllipse(c,.025,-.018,.065,.055,gust?'#f9e7a7':spore?'#daf2da':'#fff0b9');
  }
@@ -50,6 +59,7 @@ export function drawFieldSwipe(c,f){
  const fx=f.attackFx;if(!(fx?.ttl>0)||fx.pot)return;
  const p=fieldFxClamp(1-fx.ttl/fx.duration),a=Math.atan2(fx.dy,fx.dx),fade=(1-p)**1.5;
  c.save();c.translate(fx.x??f.pos.x,fx.y??f.pos.y);c.rotate(a);c.globalAlpha=fade;c.lineCap='round';
+ if(fx.reverse)c.scale(1,-1);
  // Contact is immediate in the simulation: the bright edge crosses the front
  // on frame zero, then sweeps outwards and thins into recovery.
  for(const [r,w,color] of [[.80,.16,'#cb996c'],[1.03,.11,'#f8dc9e'],[1.17,.035,'#fff8dc']]){
@@ -81,8 +91,15 @@ export function drawFieldSkillWave(c,f){
   }
  }else{
   const radius=.25+Math.min(1,p*2.7)*1.6;
-  fieldFxRing(c,o.x,o.y,radius,'#edc37f',.12*q);
-  fieldFxRing(c,o.x,o.y,Math.max(.1,radius-.12),'#fff2c5',.045*q);
+  const turn=-Math.PI*2*p*p*(3-2*p);
+  fieldFxRing(c,o.x,o.y,radius,'#edc37f',.033*q);
+  for(let j=0;j<2;j++){
+   const start=turn+Math.PI*j;
+   for(const [size,thick,color] of [[.935,.125,'#e88523'],[.96,.062,'#ffce5f'],[.994,.025,'#fff9d6']]){
+    c.beginPath();c.arc(o.x,o.y,radius*size,start,start+2.46);
+    c.strokeStyle=color;c.lineWidth=thick*q;c.stroke();
+   }
+  }
   for(let i=0;i<8;i++){
    const a=i*Math.PI/4;c.beginPath();c.moveTo(o.x+Math.cos(a)*radius*.82,o.y+Math.sin(a)*radius*.82);
    c.lineTo(o.x+Math.cos(a)*radius,o.y+Math.sin(a)*radius);c.strokeStyle='#fff0c1';c.lineWidth=.035*q;c.stroke();
@@ -105,6 +122,94 @@ export function drawHearthCover(c,o){
   stroke(0,0,x,y,.65,organic?'#553227':'#393241');
   stroke(0,-.085,x,y-.085,.56,organic?'#915738':hot?'#714339':'#c48653');
   stroke(0,-.155,x,y-.155,.40,organic?'#ad7446':hot?'#fd8135':'#eabd8b');
+ }
+ // Same solid footprints as the WebGL sets. Paint the outline only on the
+ // tagged obstacle, leaving the actual openings between cells unobstructed.
+ if(o.landmark){
+  const i=o.landmarkOrder,lead=i===0,site=o.landmark,wood='#713d28',brass='#efaa47';
+  for(const [bit,dx,dy] of [[1,1,0],[2,0,1],[4,-1,0],[8,0,-1]])if(o.thresholds&bit)
+   for(const d of [-.239,0,.239]){
+    const x=dx+d*dy,y=dy+d*dx;
+    stroke(x-.29*dx,y-.29*dy,x+.29*dx,y+.29*dy,.16,hot?'#935b37':glow?'#76688f':'#ad7847');
+    stroke(x-.29*dx,y-.29*dy-.038,x+.29*dx,y+.29*dy-.038,.076,hot?'#c99762':glow?'#aba2d0':'#d9aa71');
+   }
+  const rim=(y,r,tint,lip)=>{
+   disk(0,y+.066,r,r*.65,'#452f2d');
+   disk(0,y,r,r*.65,lip);
+   disk(0,y,r*.78,r*.48,tint);
+  };
+  if(site==='wheel'){
+   rim(-.106,.444,'#38beb9','#af6f39');
+   if(lead){
+    disk(0,-.385,.482,.469,'#392e2b');
+    disk(0,-.385,.408,.393,'#efae52');
+    disk(0,-.385,.322,.321,'#515851');
+    for(let i=0;i<10;i++){
+     const a=i*.6283,x=Math.cos(a),y=Math.sin(a);
+     stroke(0,-.385,x*.415,-.385+y*.415,.057,'#d6893f');
+     disk(x*.433,-.385+y*.433,.057,.059,'#ffc76d');
+    }
+    disk(0,-.385,.131,.124,wood);disk(0,-.385,.078,.082,'#ffdb7e');
+   }else if(i===1){
+    for(let j=0;j<3;j++)stroke(-.38,-.233-j*.147,.38,-.233-j*.147,.178,j%2?wood:'#b7642d');
+    stroke(-.42,-.52,.42,-.52,.155,'#214638');
+    stroke(-.36,-.64,.36,-.64,.165,'#478859');
+    stroke(-.29,-.733,.29,-.733,.115,'#96b947');
+    disk(0,-.336,.12,.11,'#ffdc79');
+   }
+  }else if(['canopy','hollow','grotto','arch'].includes(site)){
+   const h=lead?-.606:-.378,r=lead?.491:.365;
+   const roots=site==='hollow'||site==='arch';
+   stroke(0,0,0,h,.453,roots?'#684245':'#d492ab');
+   if(roots){
+    rim(h,.388,'#603847','#da9962');
+    disk(0,h,.177,.119,'#342334');
+    for(const k of [-1,1])disk(k*.241,h+.21+k*.096,.146,.109,'#cf75ad');
+    if(site==='arch'&&(lead||i===3))disk(0,h-.138,.148,.183,'#95ffc3');
+   }else{
+    rim(h,r,'#a56dd9','#b8ffe9');
+    disk(0,h-.084,r*.921,r*.603,site==='grotto'?'#c3548f':'#8250bb');
+    for(const k of [-1,0,1])disk(k*r*.55,h-.13+k*.041,.063,.046,'#ffe9fa');
+   }
+  }else if(site==='orchard'||site==='market'&&lead){
+   rim(-.169,.45,wood,brass);
+   for(let i=0;i<7;i++)disk(.29*Math.cos(2.4*i),-.295+.153*Math.sin(2.4*i),.121,.121,i%2?'#e04822':'#f8c143');
+   if(lead)for(let k=-2;k<=2;k++)stroke(k*.186,-.782,k*.186,-.418,.204,k%2?'#ffe6a4':'#c83b2d');
+  }else if(site==='baths'||site==='lotus'||site==='market'){
+   rim(-.201,.461,'#1e7a87','#f8da9e');disk(0,-.182,.316,.154,'#54dbc9');
+   if(site==='lotus'){
+    for(const s of [-1,1])for(let k=1;k<=2;k++)stroke(0,-.186,k*s*.158,-.563+k*.109,.142,k===1?'#ffcebd':'#ee759d');
+    disk(0,-.343,.096,.098,'#ffcd41');
+   }else if(lead){
+    stroke(-.25,-.44,-.25,-.851,.106,'#7b892c');
+    stroke(-.25,-.752,.049,-.641,.15,'#cfb754');
+    stroke(.049,-.612,.049,-.252,.091,'#bdfff4');
+   }
+  }else if(site==='carts'||hot&&!lead&&i%2===1){
+   for(const k of [-1,0,1])stroke(-.354,k*.205-.16,.354,k*.205-.16,.21,k?'#74352b':'#563743');
+   for(let j=0;j<7;j++)disk(.267*Math.sin(2.39*j),-.309+.158*Math.cos(2.39*j),.121,.097,j%3?'#382634':'#ff8431');
+  }else if(!hot&&i%2){
+   for(const s of [-1,1]){
+    const x=s*.174,h=-.456-s*.1;
+    stroke(x,-.029,x,h,.297,'#2f716f');
+    disk(x,h,.159,.113,brass);disk(x,h,.09,.069,'#35323d');
+   }
+  }else{
+   const h=lead?-.608:-.357;
+   stroke(0,-.088,0,h,.687,hot?'#66312e':'#287579');
+   rim(h,.377,hot?'#ff7523':'#374960',brass);
+   if(site==='flue'){
+    rim(h-.201,.254,'#ff7220','#533743');
+   }else if(hot){
+    disk(0,h,.164,.106,'#ffd367');
+    for(const k of [-1,0,1])stroke(k*.132,h-.141,k*.132,h+.14,.04,'#423138');
+   }else if(lead){
+    rim(h-.154,.259,'#4a2624','#f0542d');
+    stroke(-.176,h-.158,.176,h-.158,.048,brass);
+    disk(0,-.27,.137,.121,'#ffebbd');stroke(0,-.27,.061,-.35,.034,'#9e3920');
+   }
+  }
+  c.restore();return;
  }
  if(organic){
   for(const k of [-1,0,1]){
@@ -157,7 +262,7 @@ export function drawFieldHitEffects(c,f){
    }
    if(fx.kill)fieldFxRing(c,0,0,.14+p*.36,'#ffe7a5',.045*q);
   }else{
-   const r=fx.radius,expand=Math.min(1,p*3),color=fx.strong?'#d6f3d9':'#eee3bc';
+   const r=fx.radius,expand=Math.min(1,p*3),color=fx.color||(fx.strong?'#d6f3d9':'#eee3bc');
    fieldFxEllipse(c,0,0,r*expand,r*.36*expand,fx.strong?'#afd9bf44':'#e7d5a433');
    fieldFxRing(c,0,-.07,r*expand,color,.08*q);
    if(fx.strong)fieldFxRing(c,0,-.07,r*Math.max(0,p-.09)*1.45,'#f3f8cf',.045*q);
@@ -189,12 +294,42 @@ export function drawFieldDeath(c,e){
   fieldFxEllipse(c,e.x+Math.cos(a)*(.12+p*.3),e.y-.10-p*.4+Math.sin(a)*.1,.035,.055,'#e4d8b4');}
  c.restore();
 }
+// The projected status is shared by WebGL and Canvas. Gold stars mark
+// the one vulnerable hit. An empty orbit fades during recovery.
+function drawHearthStars(c,stagger,y){
+ const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+ const ratio=fieldFxClamp(stagger.ttl/stagger.duration),phase=reduced?0:(1-ratio)*Math.PI*2.45;
+ c.save();c.translate(0,y);
+ c.globalAlpha=Math.min(1,ratio*5)*(stagger.open?1:.64);
+ c.lineWidth=3;c.strokeStyle='#623c27';
+ c.beginPath();c.ellipse(0,0,13,4,-.13,0,2*Math.PI);c.stroke();
+ c.strokeStyle=stagger.open?'#ffda63':'#fff1c0';c.lineWidth=1.3;c.stroke();
+ const after=stagger.open?0:fieldFxClamp((stagger.spark||0)/.28);
+ if(!stagger.open)c.globalAlpha*=after;
+ if(stagger.open||after>0)for(let i=0;i<3;i++){
+  const a=phase+i*Math.PI*2/3;
+  const retreat=after&&!reduced?1+(1-after)*.56:1;
+  c.save();c.translate(Math.cos(a)*13*retreat,(Math.sin(a)*4-Math.cos(a)*1.5)*retreat);
+  c.rotate(.18+Math.cos(a)*.28);c.beginPath();
+  for(let j=0;j<10;j++){
+   const u=j*Math.PI/5,r=j%2?2.7:5.2;
+   c.lineTo(Math.sin(u)*r,-Math.cos(u)*r);
+  }
+  c.closePath();c.lineWidth=2;c.lineJoin='round';c.strokeStyle='#7d4921';c.stroke();
+  c.fillStyle=i===0?'#fff4ae':'#ffc835';c.fill();c.restore();
+ }
+ c.restore();
+}
 // Indicators use screen pixels, so they do not shrink when the map expands.
-export function drawFieldActorIndicators(c,e,sc){
+export function drawFieldActorIndicators(c,e,sc,hasRitualHud=false){
  if(e.hp<=0)return;
  c.save();c.translate(e.x,e.y);c.scale(1/sc,1/sc);
  const barW=e.isBoss?52:e.art16Leader?32:25;
- const barY=e.isBoss?-54:-Math.max(25,Math.min(45,sc*(e.kind==='boar'?.90:.69)));
+ const barY=e.indicatorHeight?-Math.max(30,Math.min(62,sc*e.indicatorHeight)):e.ruinBoss?-Math.max(55,sc*1.94):e.isBoss?-54:-Math.max(25,Math.min(45,sc*(e.kind==='boar'?.90:.69)));
+ if(hasRitualHud&&e.ruinBoss){
+  if(e.stagger?.ttl>0)drawHearthStars(c,e.stagger,barY);
+  c.restore();return;
+ }
  if(e.art16Leader){const x=-barW/2-6,y=barY+2;c.beginPath();c.moveTo(x,y-4);c.lineTo(x+4,y);c.lineTo(x,y+4);c.lineTo(x-4,y);c.closePath();c.fillStyle='#f5cc71';c.fill();}
  c.beginPath();c.roundRect(-barW/2,barY,barW,5,2.5);c.fillStyle='#322a24eb';c.fill();
  const width=(barW-2)*fieldFxClamp(e.hp/Math.max(1,e.maxHp||e.hp));
@@ -206,6 +341,7 @@ export function drawFieldActorIndicators(c,e,sc){
    c.beginPath();c.moveTo(x,barY+1);c.lineTo(x,barY+4);c.lineWidth=1;c.strokeStyle='#5d382d';c.stroke();
   }
  }
+ if(e.stagger?.ttl>0)drawHearthStars(c,e.stagger,barY-10);
  if(e.warning>0){
   const q=fieldFxClamp(1-e.warning/(e.windupTotal||.7));
   const y=barY-10;

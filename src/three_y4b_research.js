@@ -3,7 +3,9 @@ import {oddpotRoomLight} from './celestial_clock.js?v=cb3-art14b';
 import {automaticGrillState} from './grill_cooking_v014b.js?v=cb2r1c';
 import {createRecovery,sharedThree,visibleHost} from './three_y6a_recovery.js?v=art21-r170';
 // Y4b read-only research presentation. All adjudication remains in the engine.
-import {makeKitchenArt} from './cb2_kitchen_art.js?v=hl1';
+import {stoveWindAt} from './hearth_cooking.js?v=hl8';
+import {planeWood,rangeInlay} from './three_artisan.js?v=hl8';
+import {makeKitchenArt} from './cb2_kitchen_art.js?v=hl8';
 import {roundedFactory} from './three_y1_models.js?v=y1';
 const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
 // ART17B: presentation only; actual cooking time and inventory never use this clock.
@@ -64,6 +66,32 @@ export function hearthFoodPose(frame,item,i,reduced=false){
   y:arc*(.90-.08*i)+stroke*(pot?.02:.12),rot:action==='toss'?phase*Math.PI*2:stroke*.62
  };
 }
+// Each knife cut has its own angular velocity, take-off and landing. Keep
+// those centres inside the vessel so the actual edges cannot clip the lip.
+export function hearthCutPose(f,item,k,count){
+ const pot=f.type==='POT',steam=f.type==='STEAM',still=f.reduced||steam;
+ const age=still?0:Math.max(0,item.age||0),motion=f.contacts?.includes(item.id)&&!still?f.action:null;
+ const phase=clamp((f.p-.095-.019*(k%6))/.67);
+ const arc=motion==='toss'?4*phase*(1-phase):0;
+ const stir=motion==='gentle'||motion==='flip'?Math.sin(phase*Math.PI):0;
+ const spin=age*(.16+.028*(k%5))*(pot?1.6:1);
+ const angle=k*2.39996+spin+stir*(.8+.3*(k%4));
+ const spread=.09+Math.sqrt((k+.5)/count)*(steam?.27:.37+.07*stir+.09*arc);
+ // With each pass of the ladle the original piles are folded together.
+ // Keep the new distribution after the gesture, including a restored pot.
+ const mix=still?0:smooth((item.foldAge||0)/.8);
+ const index=k*f.items.length+(item.order||0),mixedAngle=index*2.39996+age*(pot?.39:.18)+stir*1.45;
+ const ring=.12+Math.sqrt((index+.5)/(count*f.items.length))*(pot?.49:.54);
+ const x=(1-mix)*(item.x+Math.cos(angle)*spread)+mix*ring*Math.cos(mixedAngle);
+ const z=(1-mix)*(item.z+Math.sin(angle)*spread)+mix*ring*Math.sin(mixedAngle);
+ const radius=Math.hypot(x,z),factor=Math.min(1,(pot||steam?.60:.665)/Math.max(.01,radius));
+ const bob=pot&&!still?Math.sin(age*2.7+k*1.82)*.024:0;
+ const floor=pot?.018:steam?.022:-.136+Math.max(0,radius*factor-.4)*.36;
+ return {x:x*factor-item.x,z:z*factor-item.z,
+  y:floor+.012*(k%3)+bob+arc*(.08+.046*(k%4))+stir*(k%3)*.042,
+  pitch:motion==='toss'?phase*Math.PI*2*(k%3===0?-1:1):bob*4,
+  yaw:angle+.35+spin*.24,roll:stir*Math.sin(k*1.8)*.92+arc*(k%2?.68:-.65)};
+}
 export function hearthUtensilPose(f,reduced=false){
  const p=reduced?.47:clamp(f.p),phase=smooth((p-.15)/.70);
  const approach=reduced?0:1-smooth(Math.min(p,1-p)/.22);
@@ -79,6 +107,30 @@ export function hearthUtensilPose(f,reduced=false){
 // Keep the plated recipe and portion counts intact. Thin seasoning rests on
 // a real piece below it rather than on the same fixed plane above the plate.
 export function hearthPlatePieces(plan){
+ if(plan.type==='STEAM'){
+  const rice=plan.ids.includes('cloud_rice');
+  return plan.parts.map(p=>{
+   const grain=p.shape==='grain',spread=grain?1.58:rice?1.37:1.15;
+   const x=p.x*spread,z=p.z*spread;
+   const mound=.18*Math.sqrt(Math.max(0,1-(x/.98)**2-(z/.87)**2));
+   return {...p,x,z,y:rice?.30+mound+(grain?-.003:.032):p.y,scale:p.scale*(grain?1.42:1.15)};
+  });
+ }
+ if(plan.type==='POT'){
+  // Leave an open patch of stock between irregular, submerged chunks.
+  // A fixed angular sequence alone piles several cuts at opposite poles.
+  const inner=5,outer=plan.parts.length-inner;
+  return plan.parts.map((p,i)=>{
+   const j=i<inner?i:i-inner,n=i<inner?inner:outer;
+   const angle=j*2*Math.PI/n+(i<inner?.63:.26)+.073*Math.sin(p.angle);
+   const radius=(i<inner?.37:.808)+.026*Math.cos(i*2.34);
+   const y=p.id==='beef'?.356:p.id==='chicken'?.355:.38;
+   return {...p,x:Math.cos(angle)*radius,z:Math.sin(angle)*radius,y:y+.012*Math.sin(i*1.27),
+    scale:p.scale*.48+.52,tilt:.17*Math.sin(i*1.4)};
+  });
+ }
+ if(plan.type==='GRILL')return plan.parts.map((p,i)=>({...p,
+  x:(i%plan.ids.length-(plan.ids.length-1)/2)*(plan.ids.length===2?.61:.52),y:.29,scale:plan.ids.length===2?1:.87}));
  if(plan.type!=='WOK')return plan.parts;
  const garnish=p=>['pepper','chip','nectar','fruit'].includes(p.shape);
  const pieces=plan.parts.map(p=>({...p})),base=pieces.filter(p=>!garnish(p));
@@ -113,13 +165,14 @@ export function researchFrame(c,preview){
  else{let angle=i*2.39996+t*(type==='POT'?.45:.72);if(applies&&['flip','gentle'].includes(latest.type))angle+=p*4.8;const radius=.41+i*.18;x=Math.cos(angle)*radius;z=Math.sin(angle)*radius*.84;
  if(applies&&latest.type==='toss'){y+=beat*.93;rot=p*Math.PI*2;}if(age<.52)y+=(1-clamp(age/.52))**2*1.18;
  }
- return {id:d.id,x,y,z,rot,tone:h?.tone||'idle',progress:h?.progress??Math.min(h?.frontProgress||0,h?.backProgress||0),brushed:grill&&actions.some(a=>a.type==='brush'&&(!a.with||a.with.includes(d.id)))};
+ const folded=actions.find(a=>['gentle','flip','toss'].includes(a.type)&&a.with?.includes(d.id));
+ return {id:d.id,x,y,z,rot,age,order:i,foldAge:folded?Math.max(0,t-folded.t):0,tone:h?.tone||'idle',progress:h?.progress??Math.min(h?.frontProgress||0,h?.backProgress||0),brushed:grill&&actions.some(a=>a.type==='brush'&&(!a.with||a.with.includes(d.id)))};
  });
  const turns=actions.filter(a=>a.type==='turn'),lastTurn=turns.at(-1),turned=turns.length>0;
  const auto=grill&&c.cbTiming&&c.lane?automaticGrillState(t):null;
  const turnAngle=auto?Math.PI*(Math.max(0,auto.turnCount-1)+(auto.turnCount?clamp(auto.sinceTurn/durations.turn):0)):(latest?.type==='turn'?Math.PI*p:turned?Math.PI:0);
  const sealed=c.cbTiming&&type==='STEAM'?raw.length>0:actions.some(a=>a.type==='seal')&&!actions.some(a=>a.type==='vent');
- return {type,t,items,action:latest?.type||null,contacts:latest?.with,beat,p,lit:grill?!!c.lane:items.length>0,lane:c.lane||null,
+ return {type,t,items,wind:stoveWindAt(c,t),action:latest?.type||null,contacts:latest?.with,beat,p,lit:grill?!!c.lane:items.length>0,lane:c.lane||null,
  turn:turnAngle,sealed,vent:latest?.type==='vent'?beat:0,smoke:latest?.type==='smoke'?beat:0,baseOnly:!!c.cbTiming,
  reduction:actions.some(a=>a.type==='reduce')?.66:1,tilt:latest?.type==='toss'?Math.sin(p*Math.PI*2)*.19:latest?.type==='flip'?Math.sin(p*Math.PI*3)*.06:0};
 }
@@ -155,7 +208,7 @@ export function preparationFrame(prep){
  if(!prep||!['WOK','POT','GRILL','STEAM'].includes(prep.type))return null;
  return {type:prep.type,preparing:true,t:0,items:(prep.ids||[]).slice(0,3).map((id,i)=>({id,x:(i-1)*.62,y:0,z:0,rot:0,tone:'idle',progress:0})),action:null,beat:0,p:1,lit:false,lane:null,turn:0,sealed:false,vent:0,smoke:0,baseOnly:true,reduction:1,tilt:0,workbench:{z:1.35,lift:0,clock:0,firstAge:0}};
 }
-import {platedDishPlan} from './plated_dish_art22a.js?v=art22a';
+import {platedDishPlan} from './plated_dish_art22a.js?v=hl8';
 export {platedDishPlan};
 export function receiptFrame(result){
  if(!result?.events)return null;
@@ -181,7 +234,7 @@ export function enableY4b(){
   if(room&&live&&frame){
    frame.hearth=!!cook.hearthSpoon;
    frame.reduced=!!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-   frame.focused=Number.isFinite(cook.hearthSpoon?.focusAt)&&frame.t<cook.hearthSpoon.focusAt+1.1;
+   frame.focused=Number.isFinite(cook.hearthSpoon?.focusAt)&&frame.t<(cook.hearthSpoon.focusUntil??cook.hearthSpoon.focusAt+1.1);
    if(frame.reduced&&frame.hearth){
     frame.p=frame.action?.5:1;frame.beat=frame.action?1:0;
     frame.smoke=frame.action==='smoke'?1:0;
@@ -306,18 +359,94 @@ function makeWorkbench(T,enhanced=false,room=false){
  for(const g of [portionGeo,sliceGeo,leafGeo,pepperGeo])geos.add(g);
  const foodMats=new Map();function cookedMat(color){if(!foodMats.has(color)){const m=mat(color);m.roughness=.47;foodMats.set(color,m);}return foodMats.get(color);}
  function shapePart(parent,g,c,x,y,z,sx,sy,sz,angle=0){const o=mesh(parent,g,cookedMat(c),x,y,z);o.scale.set(sx,sy,sz);o.rotation.y=angle;return o;}
+ // Same cuts on the live spit and on the board. Dark stripes ride each face,
+ // including the underside, so a half turn never exposes a raw whole bulb.
+ function skewerCuts(parent,id,base,trim,marks){
+  const root=group(parent),meat=['chicken','beef','potato'].includes(id);
+  for(const k of [-1,1]){
+   const part=group(root,k*.141,0,0);
+   part.rotation.x=.08*k;
+   if(meat){
+    const o=mesh(part,meatGeos[k+1],base,0,-.066,0);
+    o.scale.set(.598,2.30,1.17);
+    ball(part,trim,-.049,.095,-.046,.059,.012,.02).rotation.y=.36;
+    ball(part,trim,.01,-.104,.076,.067,.009,.015);
+   }else if(id==='garlic'){
+    for(const j of [-1,1]){
+     const clove=ball(part,base,j*.039,0,j*.061,.084,.091,.12);
+     clove.rotation.y=.35*k;
+     ball(part,trim,j*.039,.084,j*.061,.023,.01,.057).rotation.y=.35*k;
+    }
+   }else if(id==='mushroom'){
+    ball(part,base,0,0,-.05,.13,.108,.122);
+    ball(part,trim,0,0,.094,.059,.062,.083);
+   }else if(id==='chili'||id==='onion'){
+    for(const j of [-1,1]){
+     const arc=mesh(part,pepperGeo,j<0?trim:base,j*.047,0,0);
+     arc.scale.set(.15,.16,.18);arc.rotation.set(j*.35,Math.PI/2,.94);
+    }
+   }else{
+    for(const j of [-1,0,1])ball(part,j?base:trim,j*.062,0,0,.057,.096,.155).rotation.x=j*.42;
+   }
+   if(meat||id==='garlic')for(let face=0;face<2;face++)for(const j of [-1,1]){
+    const strip=mesh(part,leafGeo,marks[face],j*(meat?.048:.036),face===0?(meat?.099:.087):-(meat?.105:.087),id==='garlic'?j*.059:0);
+    strip.scale.set(meat?.016:.014,.006,meat?.103:.051);
+    strip.rotation.y=.29*k;
+   }
+  }
+  return root;
+ }
  function assemblePlate(plan){
   portions.clear();for(const [k,g] of Object.entries(serving))g.visible=k===plan.type;
   sauceMat.color.set(plan.sauce);brothSurface.visible=plan.liquidSurface;premiumRim.visible=plan.rarity>=4&&plan.type!=='GRILL'&&plan.type!=='POT';
   // Rice is an actual visible ingredient, not a row of almost invisible grains on the steamer slats.
-  if(plan.type==='STEAM'&&plan.ids.includes('cloud_rice'))shapePart(portions,leafGeo,'#ddcba0',0,.29,0,.66,.075,.54);
+  if(plan.type==='STEAM'&&plan.ids.includes('cloud_rice')){
+   if(room)shapePart(portions,leafGeo,'#ead3a0',0,.30,0,.98,.18,.87);
+   else shapePart(portions,leafGeo,'#ddcba0',0,.29,0,.66,.075,.54);
+  }
   for(const [i,p] of (room?hearthPlatePieces(plan):plan.parts).entries()){const g=group(portions,p.x,p.y,p.z),a=p.scale;g.rotation.y=p.angle;g.rotation.z=p.tilt||0;g.scale.setScalar(a);
+   if(room&&plan.type==='GRILL'){
+    const garlic=p.id==='garlic',edge=garlic?'#fce1a4':p.id==='beef'?'#df864c':p.edge;
+    skewerCuts(g,p.id,cookedMat(garlic?'#d9934a':p.id==='beef'?'#a74525':p.color),cookedMat(edge),[cookedMat(garlic?'#a3542a':'#53291e'),cookedMat('#7e4021')]);
+    continue;
+   }
+   if(room&&plan.type==='POT'&&['beef','chicken','potato','mushroom'].includes(p.id)){
+    // A small crescent of oil at the waterline fixes the contact visually.
+    const glint=shapePart(portions,pepperGeo,'#e49e4f',p.x,.382,p.z,.253,.189,.012);
+    glint.rotation.set(Math.PI/2,0,p.angle);
+   }
+   if(room&&plan.type==='POT'&&p.id==='beef'){
+    // Thick braised pieces sit partly below the surface at y=.38. Rounded
+    // edges catch the light. Short streaks follow the actual top face.
+    const w=.303+.025*(i%3),h=.212+.016*(i%3);
+    const block=box(g,cookedMat(i%3?'#914022':'#ac5231'),0,0,0,w,h,.242);
+    block.material.roughness=.27;
+    shapePart(g,leafGeo,'#b45427',-.016,h*.5-.005,0,w*.43,.022,.089,.06);
+    shapePart(g,leafGeo,'#ffb258',-.046,h*.5+.014,-.022,.074,.006,.016,-.24);
+    shapePart(g,leafGeo,'#80351f',.023,h*.5+.014,.023,.059,.006,.01,-.24);
+    shapePart(g,leafGeo,'#f0a253',.064,h*.5+.005,.062,.029,.005,.012,.25);
+    continue;
+   }
+   if(room&&plan.type==='POT'&&p.id==='onion'){
+    // A yielding, layered onion petal. The broad cut face breaks the surface.
+    shapePart(g,leafGeo,'#d99343',0,.002,0,.166,.047,.093);
+    for(let k=0;k<3;k++)shapePart(g,leafGeo,k===1?'#ffd382':'#ffe7ac',0,.038-k*.003,(k-1)*.046,.139-k*.013,.017,.019,.04*k);
+    continue;
+   }
+   if(room&&p.shape==='cap'){
+    shapePart(g,leafGeo,'#f0d19b',0,.009,.075,.067,.04,.099);
+    shapePart(g,leafGeo,p.edge,0,.013,-.045,.182,.046,.123);
+    shapePart(g,leafGeo,p.id==='mushroom'?'#90522b':p.color,0,.04,-.047,.177,.078,.116);
+    for(const d of [-1,1])shapePart(g,leafGeo,'#ebbd86',0,.115,-.05,.081,.007,.014,d*.67);
+    continue;
+   }
    if(p.shape==='slice'){shapePart(g,meatGeos[i%3],p.color,0,0,0,1,1,1);if(p.id==='beef')shapePart(g,leafGeo,p.edge,.045,.071,-.02,.10,.009,.024,.4);}
-   else if(plan.type==='WOK'&&p.shape==='chunk'){
+   else if((room||plan.type==='WOK')&&p.shape==='chunk'){
     // Rounded, glazed pieces of the same ingredient, with distinct seared edges.
     shapePart(g,meatGeos[(i+1)%3],p.edge,0,-.009,0,.70,1.1,.93);
-    shapePart(g,leafGeo,i%3?p.color:'#d48b46',0,.072,0,.155,.082,.122,.15);
-    shapePart(g,leafGeo,'#f6bc69',-.035,.149,-.012,.061,.009,.019,.3);
+    shapePart(g,leafGeo,plan.type==='POT'?'#ffcf80':i%3?p.color:'#d48b46',0,.072,0,.155,.082,.122,.15);
+    shapePart(g,leafGeo,plan.type==='POT'?'#ffebc1':'#f6bc69',-.035,.149,-.012,.061,.009,.019,.3);
+    if(room)shapePart(g,leafGeo,'#a85a30',.071,.139,.017,.014,.008,.053,.27);
    }
    else if(p.shape==='chunk'){shapePart(g,leafGeo,p.color,0,0,0,.17,.105,.135);shapePart(g,leafGeo,p.edge,.015,.066,0,.125,.025,.095);}
    else if(p.shape==='cap'){shapePart(g,sliceGeo,p.color,0,0,0,.17,.07,.13);shapePart(g,leafGeo,p.edge,0,.035,0,.11,.028,.095);}
@@ -330,11 +459,27 @@ function makeWorkbench(T,enhanced=false,room=false){
    else if(p.shape==='fruit'){shapePart(g,meatGeos[i%3],p.color,0,0,0,.62,.70,.72);shapePart(g,leafGeo,p.edge,.015,.046,0,.083,.014,.049);}
    else if(p.shape==='nectar'){shapePart(g,leafGeo,p.color,0,.012,0,.11,.028,.081);shapePart(g,leafGeo,p.edge,0,.034,0,.051,.008,.046);}
    else if(p.shape==='crystal'){const o=shapePart(g,crystalPortion,p.color,0,.052,0,.10,.11,.08);o.rotation.z=.45;}
+   else if(p.shape==='grain'&&room){
+    for(let k=0;k<5;k++){
+     const theta=k*2.39996+i*.77,r=k*.054;
+     const x=p.x+Math.cos(theta)*r,z=p.z+Math.sin(theta)*r;
+     const h=1-(x/.97)**2-(z/.86)**2;
+     if(h>0)shapePart(portions,leafGeo,k%2?'#fae8b7':'#f7dc98',x,.31+.18*Math.sqrt(h),z,.075,.034,.042,theta);
+    }
+   }
    else if(p.shape==='grain'){for(let k=0;k<4;k++)shapePart(g,leafGeo,p.color,(k%2-.5)*.083,.012,Math.floor(k/2)*.075-.04,.065,.03,.037,k);}
    else shapePart(g,leafGeo,p.color,0,.005,0,.12,.028,.085);
    if(plan.type==='GRILL'&&['slice','chunk','cap'].includes(p.shape))for(let k=0;k<2;k++){const o=shapePart(g,portionGeo,'#543326',(k-.5)*.10,.081,0,.025,.012,.15);o.rotation.y=.24;}
   }
-  if(plan.type==='POT')for(let k=0;k<9;k++){const a=k*2.39996,r=.30+(k%3)*.22;shapePart(portions,leafGeo,'#dca45f',Math.cos(a)*r,.385,Math.sin(a)*r,.047,.008,.032);}
+  if(plan.type==='POT'){
+   for(let k=0;k<9;k++){const a=k*2.39996,r=.30+(k%3)*.22;shapePart(portions,leafGeo,'#dca45f',Math.cos(a)*r,.385,Math.sin(a)*r,.047,.008,.032);}
+   if(room){
+    for(let k=0;k<18;k++){
+     const angle=2*Math.PI*k/18,r=.975+.055*Math.cos(angle*6);
+     shapePart(portions,leafGeo,k%3?'#fbc364':'#ffe0a0',Math.cos(angle)*r,.382,Math.sin(angle)*r,.032+.011*(k%4),.006,.019,-angle-.85);
+    }
+   }
+  }
   if(room)portions.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
  }
  const resultTable=group(scene);resultTable.visible=false;
@@ -360,6 +505,11 @@ function makeWorkbench(T,enhanced=false,room=false){
  const bubbles=Array.from({length:10},()=>ball(cook,gloss,0,0,0,.05,.035,.05));
  const glaze=Array.from({length:8},()=>ball(cook,gloss,0,0,0,.04,.025,.04));
  const colors={beef:'#a94738',chicken:'#e4b284',chili:'#c44730',garlic:'#f0dcb4',mushroom:'#9a7ba9',cabbage:'#86ae5c',onion:'#ddad77',potato:'#bd945d',mushroom_heart:'#b68bdc',ember_pepper:'#e96e37',tide_sour_pulp:'#a681b7',starlit_nectar:'#e8bf62',cloud_rice:'#f4e8c7',sky_moss:'#79b9a0',storm_egg:'#d4ddeb',sour_bell:'#99b55e',gale_core:'#91c4d6'};
+ const woodMaps=[];
+ if(room){
+  woodMaps.push(...planeWood(T,[wood,dark,...counterColors],{repeat:.34,seed:82}));
+  for(const part of rangeInlay(T,range,work)){geos.add(part.geometry);mats.add(part.material);}
+ }
  const art=enhanced?makeKitchenArt(T,{work,range,cook,mat,group,box,cyl,lathe,ring,mesh,geos,mats,room}):null;
  if(room){renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-5,right:5,top:5,bottom:-5,near:.5,far:20});sun.shadow.camera.updateProjectionMatrix();sun.shadow.bias=-.00025;sun.shadow.normalBias=.018;sun.shadow.radius=4;range.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});work.traverse(o=>{if(o.isMesh)o.receiveShadow=true;});prepTray.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
  // Keep the existing cookware geometry, but remove coarse shadow-map self-intersections on curved interiors.
@@ -384,12 +534,20 @@ function makeWorkbench(T,enhanced=false,room=false){
    const n=id==='cloud_rice'?14:id==='garlic'||id.includes('pepper')||id==='chili'?9:8;
    for(let k=0;k<n;k++){
     const angle=k*2.39996,r=.09+.22*Math.sqrt((k+.5)/n),g=group(cut,Math.cos(angle)*r,.025+(k%3)*.014,Math.sin(angle)*r);g.rotation.y=angle+.35;
-    if(id==='beef'){const o=mesh(g,meatGeos[k%3],base,0,0,0);o.scale.set(.64,.68,.57);const h=ball(g,accent,.023,.052,-.018,.065,.009,.026);h.rotation.y=.35;}
-    else if(id==='chicken'){const o=mesh(g,meatGeos[k%3],base,0,0,0);o.scale.set(.53,1.24,.49);for(let j=0;j<3;j++){const fiber=ball(g,accent,-.047+j*.042,.075,-.016,.010,.006,.045);fiber.rotation.y=.28;}}
+    if(id==='beef'){
+     g.userData.beefCut=true;
+     box(g,base,0,0,0,.225+.011*(k%3),.142,.162);
+     ball(g,accent,-.021,.071,-.015,.052,.008,.013).rotation.y=-.24;
+     ball(g,accent,.04,.071,.02,.033,.008,.008).rotation.y=-.24;
+    }
+    else if(id==='chicken'){const o=mesh(g,meatGeos[k%3],base,0,0,0);o.scale.set(.56,1.24,.55);for(let j=0;j<3;j++){const fiber=ball(g,accent,-.047+j*.042,.088,-.01,.011,.006,.047);fiber.rotation.y=.28;}}
     else if(id.includes('mushroom')){const o=mesh(g,sliceGeo,base,0,.032,0);o.scale.set(.10,.065,.072);ball(g,accent,.012,.069,0,.070,.014,.051);ball(g,accent,-.078,.032,0,.055,.027,.036);}
     else if(id==='cabbage'||id==='sky_moss'){const o=ball(g,base,0,.029,0,.095,.027,.11);o.rotation.z=.23*Math.sin(k);ball(g,accent,.012,.048,0,.014,.006,.073);}
     else if(id==='chili'||id.includes('pepper')){const o=mesh(g,pepperGeo,base,0,.028,0);o.scale.set(.13,.10,.083);o.rotation.x=Math.PI/2;ball(g,accent,.04,.035,0,.025,.012,.018);}
-    else if(id==='onion'){for(let j=0;j<3;j++){const arc=mesh(g,pepperGeo,j===1?accent:base,0,.021+j*.006,0);arc.scale.set(.145-j*.026,.055,.084-j*.013);arc.rotation.x=Math.PI/2;arc.rotation.z=.35+j*.18;}}
+    else if(id==='onion'){
+     ball(g,base,0,.006,0,.127,.037,.068);
+     for(let j=-1;j<=1;j++)ball(g,j?accent:base,0,.04-Math.abs(j)*.006,j*.032,.103,.011,.014).rotation.y=.035*j;
+    }
     else if(id==='potato'){const o=mesh(g,meatGeos[k%3],accent,0,0,0);o.scale.set(.52,1.05,.58);ball(g,base,-.057,.031,.032,.039,.014,.042);}
     else if(id==='garlic'){const o=ball(g,base,0,.027,0,.074,.022,.044);o.rotation.y=.28;ball(g,accent,.008,.047,0,.018,.006,.028);}
     else if(id==='storm_egg'){ball(g,base,0,.022,0,.090,.032,.068);ball(g,accent,0,.048,0,.042,.016,.035);}
@@ -402,6 +560,43 @@ function makeWorkbench(T,enhanced=false,room=false){
    }
   }
   const faceMats=[mat('#9b6238'),mat('#9b6238')],faces=faceMats.map((m,i)=>ball(root,m,0,(id==='beef'?.09:id==='chicken'?.12:.105)+(i===0?1:-1)*(id==='beef'?.092:.128),0,.13,.012,.085));for(const o of faces)o.visible=false;if(room)root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=false;}});const v={root,whole,cut,base,raw,cutAccent,cutAccentRaw,faceMats,faces};foodPool.set(id,v);return v;}
+ // The board, transfer and cooked portions reuse one pool. Reset all local
+ // transforms on a new tray, including a second pot with the same recipe.
+ function arrangeCuts(o,f=null,v=null){
+  if(o.skewered)o.skewered.visible=false;
+  for(const [k,g] of o.cut.children.entries()){
+   const n=o.cut.children.length;
+   if(f&&v){
+    const q=hearthCutPose(f,v,k,n);
+    g.position.set(q.x,q.y,q.z);g.rotation.set(q.pitch,q.yaw,q.roll);
+   }else{
+    const a=k*2.39996,r=.09+.22*Math.sqrt((k+.5)/n);
+    g.position.set(Math.cos(a)*r,.025+(k%3)*.014,Math.sin(a)*r);g.rotation.set(0,a+.35,0);
+   }
+   if(g.userData.beefCut){
+    // The same cut stretches into a stew chunk or flattens into a wok slice.
+    g.scale.y=f?.type==='POT'?1:.44;
+    g.position.y+=v&&f.type==='POT'?-.018:.021;
+   }
+  }
+ }
+ const roast=new T.Color('#512317'),saffron=new T.Color('#c97629'),steeped=new T.Color('#fcca87'),pepperRed=new T.Color('#e53819');
+ function showSkewer(o,v){
+  if(!o.skewered){
+   o.skewered=skewerCuts(o.root,v.id,o.base,o.cutAccent,o.faceMats);
+   o.skewered.traverse(m=>{if(m.isMesh)m.castShadow=true;});
+  }
+  o.whole.visible=false;o.skewered.visible=true;
+  o.root.position.y=v.y;
+  const burnt=v.tone==='bad',sear=clamp((v.progress||0)/100);
+  o.base.color.copy(o.raw).lerp(burnt?burn:v.id==='beef'?roast:saffron,burnt?.88:.63*sear);
+  o.cutAccent.color.copy(o.cutAccentRaw).lerp(burnt?burn:steeped,burnt?.85:.55*sear);
+  for(let face=0;face<2;face++){
+   o.faces[face].visible=false;
+   const intensity=clamp((face?v.frontProgress||0:v.backProgress||0)/100);
+   o.faceMats[face].color.copy(o.raw).lerp(burnt?burn:roast,burnt?.94:Math.pow(intensity,1.65));
+  }
+ }
  const warm=new T.Color('#a76b35'),burn=new T.Color('#3d2d26');let host=null,hostStyle=null,hint=null,lastW=0,lastH=0,lastAt=-Infinity,lastReceipt=null,revealAt=0,cameraMotion=null,prepMotion=new Map(),trayContinuity=null;
  function detach(){if(host){host.style.position=hostStyle.position;host.style.minHeight=hostStyle.minHeight;host.style.color=hostStyle.color;host.removeAttribute('data-y4b-active');for(const child of host.children)if(child.dataset.y4bHidden==='1'){child.style.visibility=child.dataset.y4bOldVisibility||'';delete child.dataset.y4bHidden;delete child.dataset.y4bOldVisibility;}}hint?.remove();hint=null;canvas.remove();host=null;}
  function attach(next,receipt){if(host===next)return;detach();host=next;hostStyle={position:host.style.position,minHeight:host.style.minHeight,color:host.style.color};host.style.position='relative';if(receipt&&!host.closest('.r43-hero')){host.style.minHeight='92px';}host.append(canvas);if(!receipt){hint=document.createElement('span');hint.setAttribute('aria-hidden','true');Object.assign(hint.style,{position:'absolute',bottom:'8px',left:'0',right:'0',textAlign:'center',font:'600 12px system-ui',color:'#fff0cf',textShadow:'0 1px 3px #000',zIndex:'10',pointerEvents:'none'});host.append(hint);}}
@@ -462,9 +657,20 @@ function makeWorkbench(T,enhanced=false,room=false){
    for(let i=0;i<steamPuffs.length;i++){const o=steamPuffs[i],t=(q+i*.19)%1; o.visible=!!plan&&q<1&&!reduced;o.position.set(Math.sin(i*2.4)*.45,.55+t*.65,Math.cos(i*2.4)*.30);o.scale.set(.07+t*.07,.12+t*.12,.07+t*.07);}
   }
   for(const [i,v] of (f?.items||(r?.plated?[]:r?.items)||[]).entries()){const o=food(v.id);o.root.visible=true;const cut=!!(room&&f&&['WOK','POT','STEAM'].includes(f.type));o.cut.visible=cut;o.whole.visible=!cut;const parent=r?plateRoot:f.preparing?prepTray:f.type==='GRILL'?stick:foodRoot;if(o.root.parent!==parent)parent.add(o.root);
-   const height=r?.24:f.type==='POT'?.36+.17*f.reduction:f.type==='STEAM'?.56:f.type==='GRILL'?.06:room?.24:.14;
+   const height=r?.24:f.type==='POT'?soup.position.y:f.type==='STEAM'?.56:f.type==='GRILL'?.06:room?.24:.14;
    o.root.position.set(f?.type==='GRILL'?v.x:r?.type==='GRILL'?(i-((r.items.length-1)/2))*.62:v.x,(f?.type==='GRILL'&&f.workbench?-(v.id==='beef'?.09:v.id==='chicken'?.12:v.id.includes('mushroom')?.16:v.id==='onion'?.13:.105)+v.y:height+v.y),f?.type==='GRILL'||r?.type==='GRILL'?0:v.z);
    o.root.scale.setScalar(cut&&!f.preparing?.80:1);if(f?.preparing){const p=room?advancePrepItem(prepMotion.get(v.id),v.x,now,reduced):{x:v.x,scale:1};if(room)prepMotion.set(v.id,p);o.root.position.set(p.x,.21,0);o.root.scale.setScalar(p.scale*(cut?.64:1));}o.root.rotation.set(v.rot||0,0,0);o.base.color.copy(o.raw).lerp(v.tone==='bad'?burn:warm,v.tone==='bad'?.86:v.tone==='good'?(cut?.48:.26):v.tone==='warning'?.53:f?.workbench?clamp((v.progress||0)/100)*(cut?.38:.24):0);if(o.cutAccent)o.cutAccent.color.copy(o.cutAccentRaw).lerp(v.tone==='bad'?burn:warm,v.tone==='bad'?.74:v.tone==='good'?.24:v.tone==='warning'?.27:f?.workbench?clamp((v.progress||0)/100)*.15:0);o.base.roughness=f?.workbench?(v.tone==='bad'?.94:f.type==='GRILL'&&(f.action==='brush'||v.brushed)?.22:f.type==='WOK'?.34:f.type==='POT'||f.type==='STEAM'?.42:.64):.83;
+   if(f?.hearth&&f.type==='GRILL'){showSkewer(o,v);continue;}
+   if(cut&&f.hearth){
+    o.root.rotation.set(0,0,0);o.root.scale.setScalar(1);
+    arrangeCuts(o,f,v);
+    const heat=clamp((v.progress||0)/100);
+    if(v.tone!=='bad'){
+     if(v.id==='chicken')o.base.color.copy(o.raw).lerp(f.type==='POT'?steeped:saffron,heat*.86);
+     else if(v.id==='chili'||v.id==='ember_pepper')o.base.color.copy(o.raw).lerp(pepperRed,heat*.7);
+     else if(v.id==='mushroom')o.base.color.copy(o.raw).lerp(roast,heat*.58);
+    }
+   }else if(room)arrangeCuts(o,f);
    for(let face=0;face<2;face++){const show=!!(!f?.preparing&&f?.workbench&&f.type==='GRILL'&&['beef','chicken'].includes(v.id));o.faces[face].visible=show;if(show){const heat=clamp((face===0?v.backProgress||0:v.frontProgress||0)/100);o.faceMats[face].color.copy(o.raw).lerp(v.tone==='bad'?burn:warm,v.tone==='bad'?.85:heat*.7);}}}
   // Use the same pooled food mesh on tray and in cookware; never render a duplicate.
   if(room&&f){
@@ -472,11 +678,22 @@ function makeWorkbench(T,enhanced=false,room=false){
    trayContinuity=advanceTrayContinuity(trayContinuity,pending,f.preparing?[]:f.items.map(v=>v.id),now,reduced);
    if(!f.preparing){
     for(const v of pending){const o=food(v.id);o.root.visible=true;const cut=['WOK','POT','STEAM'].includes(f.type);o.cut.visible=cut;o.whole.visible=!cut;if(o.root.parent!==prepTray)prepTray.add(o.root);
+     arrangeCuts(o,f);
      o.root.position.set(v.x,.21,0);o.root.rotation.set(0,0,0);o.root.scale.setScalar(cut?.64:1);o.base.color.copy(o.raw);if(o.cutAccent)o.cutAccent.color.copy(o.cutAccentRaw);o.base.roughness=.83;for(const face of o.faces)face.visible=false;}
     for(const flight of trayContinuity.flights){const o=foodPool.get(flight.id);if(!o||!o.root.parent)continue;
      const source=prepTray.localToWorld(new T.Vector3(flight.x,.21,0));
      const local=o.root.parent.worldToLocal(source),destination=o.root.position;
-     o.root.position.set(...trayTransferPose([local.x,local.y,local.z],[destination.x,destination.y,destination.z],flight.progress));}
+     o.root.position.set(...trayTransferPose([local.x,local.y,local.z],[destination.x,destination.y,destination.z],flight.progress));
+     if(f.hearth){
+      const phase=smooth(flight.progress);
+      o.root.rotation.z+=(1-phase)*-.38;
+      o.root.scale.setScalar(.64+.36*phase);
+      // A slight outward fan as slices slide down the lip of the little bowl.
+      if(o.cut.visible)for(const [i,g] of o.cut.children.entries()){
+       g.position.y+=Math.sin(Math.PI*phase)*.077*(i%3);
+       g.rotation.x+=Math.sin(Math.PI*phase)*(.45+(i%4)*.52);
+      }
+     }}
    }
    const trayBounds=[[-1.175,.20,-.35],[1.175,.20,-.35],[-1.175,.20,.35],[1.175,.20,.35],...pending.map(v=>[v.x,.50,0])];
    camera.updateMatrixWorld();
@@ -498,5 +715,5 @@ function makeWorkbench(T,enhanced=false,room=false){
    if(f.type==='STEAM'&&!f.preparing)canvas.dataset.researchSteamLidOpen=String(lid.position.z<-.10||lid.position.y>.75);else delete canvas.dataset.researchSteamLidOpen;
   }else{trayContinuity=null;delete canvas.dataset.researchTray;delete canvas.dataset.researchTrayFlights;delete canvas.dataset.researchTrayFramed;delete canvas.dataset.researchFoodRadius;delete canvas.dataset.researchSteamLidOpen;}
   renderer.render(scene,camera);if(r?.plated){canvas.dataset.platedType=r.plated.type;canvas.dataset.platedPieces=String(r.plated.parts.length);canvas.dataset.platedLiquid=String(serving.POT.visible&&brothSurface.visible);canvas.dataset.platedRarity=String(r.plated.rarity);canvas.dataset.platedRecipe=receiptKey.cbCandidate.recipeId;}else{delete canvas.dataset.platedType;delete canvas.dataset.platedPieces;delete canvas.dataset.platedLiquid;delete canvas.dataset.platedRarity;delete canvas.dataset.platedRecipe;}if(room&&art){canvas.dataset.researchRoom='art17';canvas.dataset.researchFlow='art17c';if(f?.preparing){const points=[[-2.73,1.41,-2.45],[-2.73,2.79,-2.45],[-1.57,1.41,-2.45],[-1.57,2.79,-2.45],[-.62,.31,1.86],[.62,.31,1.86]].map(v=>new T.Vector3(...v).project(camera));canvas.dataset.researchWindowFramed=String(points.every(p=>Math.abs(p.x)<.98&&Math.abs(p.y)<.98));}else delete canvas.dataset.researchWindowFramed;}else{delete canvas.dataset.researchRoom;delete canvas.dataset.researchFlow;delete canvas.dataset.researchWindowFramed;}canvas.dataset.workbench=art?'cb2-r2b':'legacy';canvas.dataset.cookware=f?.type||r?.type||'';canvas.dataset.researchStage=f?.preparing?'prep':r?'receipt':'live';if(r)host.style.color='transparent';else for(const child of host.children)if(child!==canvas&&child!==hint&&child.dataset.y4bHidden!=='1'){child.dataset.y4bOldVisibility=child.style.visibility;child.dataset.y4bHidden='1';child.style.visibility='hidden';}host.dataset.y4bActive='1';
- },dispose(){disposed=true;detach();for(const g of geos)g.dispose();for(const m of mats)m.dispose();renderer.dispose();renderer.forceContextLoss();}};
+ },dispose(){disposed=true;detach();for(const m of woodMaps)m.dispose();for(const g of geos)g.dispose();for(const m of mats)m.dispose();renderer.dispose();renderer.forceContextLoss();}};
 }

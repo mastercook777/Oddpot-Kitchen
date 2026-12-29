@@ -157,3 +157,130 @@ html[data-hearth] #app .ui2-shell.t3b-hearthcraft[data-ui2-scene=departure] .z2c
  html[data-hearth] #app .ui2-shell.t3b-hearthcraft[data-ui2-scene=departure] .z2c4-route-food>.hl-stock-label{display:none}
 }
 html[data-hearth] #app .ui2-shell.t3b-hearthcraft[data-ui2-scene=departure] .z2c4-route-food:has(b[data-large])>.hl-stock-label{display:none}
+
+/* Keep the opponent and its timing marks visible on the north edge. */
+html[data-hearth] #app .t3b-hearthcraft .action-forest #field-action-notice{
+ top:auto!important;bottom:clamp(12px,4%,30px)!important;left:calc(50% - 38px)!important;
+ max-width:calc(100% - 99px)!important;text-align:center;white-space:normal!important;
+ transform:translateX(-50%)!important;pointer-events:none;line-height:1.4;
+}
+html[data-hearth] #app .z2ed3-branch-scene .z2ed3-field-body .v082-bag-reminder{
+ color:#654126!important;opacity:1!important;margin:8px 0 0!important;font-size:13px!important;
+}
+html[data-hearth] #app .z2ed3-branch-scene button.v08-branch-card{
+ background:linear-gradient(150deg,#316247,#204238)!important;color:#fff6d7!important;
+ border:1px solid #8f5f37!important;box-shadow:inset 0 0 0 2px #e9b76b66!important;
+}
+html[data-hearth] #app .z2ed3-branch-scene button.v08-branch-card:active{filter:brightness(1.2)}
+html[data-hearth] #app .z2ed3-branch-scene button.v08-branch-card strong{color:#ffdd93!important;font-size:15px}
+html[data-hearth] #app .z2ed3-branch-scene button.v08-branch-card span{color:#fff8dd!important;}
+
+html[data-hearth] #app .hl-supper{
+ background:#244d3e;color:#fff1d7;border-radius:12px;padding:6px 10px;margin:0 0 8px;
+ box-shadow:inset 0 0 0 2px #80613b,inset 0 0 0 3px #f4cb82
+}
+html[data-hearth] #app .hl-supper summary{display:flex;gap:9px;align-items:center;cursor:pointer;min-height:46px;list-style:none}
+.hl-supper summary::-webkit-details-marker{display:none}
+.hl-supper summary>svg{width:32px;height:32px;flex:none}
+.hl-supper summary>span{flex:1;min-width:0}
+html[data-hearth] #app .hl-supper b{font-size:15px;color:#fff0ce}
+html[data-hearth] #app .hl-supper summary small{display:block;color:#f6da9c;font-size:13px}
+.hl-supper strong{font-size:14px;color:#4f301c;line-height:30px;padding:0 10px;background:#f9d68a;border-radius:18px}
+.hl-supper strong:after{content:' ▾'}
+.hl-supper[open] strong:after{content:' ▴'}
+html[data-hearth] #app .hl-supper p{color:#ffdfaa;font-size:14px;margin:5px 0}
+.hl-supper>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding-bottom:5px}
+html[data-hearth] #app .hl-supper button{font:700 13px/1.4 system-ui;min-width:0;min-height:51px;white-space:normal;padding:5px 1px;background:#fae8bf;color:#432c17;border:1px solid #c29355;border-radius:8px}
+html[data-hearth] #app .hl-supper button small{display:block;font-size:12px;color:#754522}
+html[data-hearth] #app .hl-supper button:disabled{opacity:.68}
+
+#app .outfit-room:not([hidden]){
+ display:block;position:relative;overflow:hidden;margin:0 auto 9px;
+ border-radius:12px;background:#58412c;border:2px solid #77492d;
+ width:100%;max-width:430px;height:clamp(142px,24svh,228px);
+}
+#app .outfit-room canvas{display:block;pointer-events:auto!important;width:100%;height:100%;touch-action:pan-y;cursor:grab}
+#app .outfit-room canvas:active{cursor:grabbing}
+#app .outfit-room canvas:focus-visible{outline:3px solid #ffe6a4;outline-offset:-4px}
+#app .outfit-room span{
+ pointer-events:none;position:absolute;bottom:5px;right:6px;border-radius:8px;
+ background:#281b14c4;padding:3px 7px;font:600 11px/1.35 system-ui;color:#ffebbf
+}
+@media(max-height:520px){#app .outfit-room:not([hidden]){height:125px;max-width:255px}}
+
+/* Supper album: use the same copper, ink and rice paper as the kitchen. */
+#app .street-invite,#app .street-page .street-tool {
+ width:100%;border:1px solid #b68a4f;box-shadow:inset 0 0 0 3px #ffffff16;
+ display:flex;align-items:center;justify-content:space-between;text-align:left;
+ gap:6px;background:linear-gradient(108deg,#25574c,#193b35);color:#fff1c9;
+ padding:10px 12px;min-height:54px;border-radius:10px;margin:8px 0;white-space:normal;
+}
+#app .street-invite b,#app .street-page b,#app .street-note b{font-size:15px;letter-spacing:.04em;color:inherit}
+#app .street-invite small,#app .street-page .street-tool small {display:block;color:#f3ddaf;font-size:12px;line-height:1.5;margin-top:2px}
+#app .street-invite strong,#app .street-tool strong{flex:none;font-size:13px;color:#ffda91}
+#app .street-page {color:#422a1c;line-height:1.5}
+#app .street-page h3 {font-size:15px;margin:16px 0 6px;color:#284938}
+#app .street-page p {font-size:13px;line-height:1.55;margin:4px 0 7px}
+#app .street-page button {color:#ffeac3;font-size:13px;font-weight:700;padding:6px 14px;min-height:40px;border-radius:8px;border:1px solid #8e6226;background:#285546;margin-top:7px;touch-action:manipulation}
+#app .street-page .street-tool[aria-pressed=true] {border:2px solid #ffcf73;outline:1px solid #815b22}
+#app .street-note small {clear:both;margin-top:5px}
+#app .street-note {flex:none;overflow-wrap:anywhere}
+
+/* Near the spring entrance the player spawns in the bottom quarter. */
+@media (max-height:650px) and (max-width:460px){
+ html[data-hearth] #app .t3b-hearthcraft .action-forest #field-action-notice {
+  top:106px!important;bottom:auto!important;left:50%!important;
+  width:max-content!important;max-width:calc(100% - 24px)!important;
+  font-size:12px!important;padding:5px 9px!important;
+ }
+}
+
+#app .judge-shelf{padding:10px 12px;background:#f9e6bf;color:#58371e;border:1px solid #b57a4c;border-left:4px solid #a9412b;border-radius:8px;margin:9px 0;font-size:13px;line-height:1.5}
+#app .judge-shelf b{color:#933925;display:block}
+#app .judge-shelf button{display:block;width:100%;background:#973b25;color:#fff1c9;border:1px solid #762e16;border-radius:7px;font-size:13px;padding:6px;min-height:40px;margin-top:7px}
+#app .judge-shelf button[aria-pressed=true]{background:#225141;border-color:#1f4637}
+#app .judge-shelf button:disabled{background:#e4c899;border-color:#bba06c;color:#674226;opacity:1}
+
+#app .supper-board,#app .supper-story,#app .street-note,#app .supper-reply {
+ display:block;text-align:left;line-height:1.5;background:#fff0cf;color:#462d1c;
+ border:1px solid #c9a66e;border-radius:10px;box-shadow:0 2px 0 #84492517;
+ padding:11px 13px;margin:8px 0;font-size:14px;white-space:normal;overflow-wrap:anywhere;
+}
+#app .supper-board h3{margin:0;color:#234b3d;font-size:18px}
+#app .supper-board>p{font-size:13px;color:#7a5332}
+#app .supper-letter {border-top:1px dashed #bf9a59;padding-top:9px;margin-top:9px}
+#app .supper-letter b,#app .supper-story small{color:#95422b}
+#app .supper-board p,#app .supper-reply p,#app .supper-mail p,#app .supper-story p{margin:4px 0 0;font:inherit;line-height:1.6;color:inherit}
+#app .supper-mail{border-radius:7px;padding:9px 12px;border-left:4px solid #dfac52;background:#304e3b;color:#fff2d3;font-size:13px;line-height:1.55;text-align:left;margin:8px 0}
+#app .supper-mail b,#app .supper-mail small{color:#ffdf95;font-size:14px}
+#app .supper-mail small,#app .supper-story small{display:block;margin-top:5px;font-size:13px;font-weight:bold}
+#app .supper-story{display:flex;align-items:center;gap:8px;padding:10px;flex:none;font-size:13px}
+#app .supper-story b{color:#245241;font-size:14px}
+#app .supper-story time{font-size:11px;padding:2px 6px;background:#a64830;color:#fff7da;border-radius:4px;margin-right:6px;display:inline-block;vertical-align:2px}
+#app .supper-story .supper-dish{flex:0 0 54px;display:grid;place-items:center;pointer-events:none}
+#app .supper-dish .art22d-thumb,#app .supper-dish img,#app .supper-dish svg{width:54px;height:54px;object-fit:contain}
+#app .street-tool[aria-pressed=true]{background:#714323}
+@media(max-width:350px){#app .supper-story .supper-dish{display:none}}
+
+#app .ui2-shell .z2ed1-result .supper-ledger .z2c10-eyebrow,
+#app .ui2-shell .z2ed1-result .supper-ordinary .report-header{display:none}
+#app .ui2-shell .z2ed1-result .supper-ledger .z2c10-paper {padding:3px 6px 0;flex:none}
+#app .supper-ledger .supper-loss{text-align:center;color:#8a3f23;font-size:13px;margin-top:4px}
+#app .supper-ledger .supper-story{margin:2px 0 4px}
+#app .ui2-shell .z2ed1-result .supper-ledger .report-stats>div:first-child b{font-size:30px}
+#app .supper-ledger .v014-report-more {margin-top:3px}
+@media(max-height:740px){
+ #app .ui2-shell .z2ed1-result:has(.supper-ledger){max-height:81%!important}
+ #app .ui2-shell .z2ed1-result .supper-ledger .report-stats{grid-template-columns:repeat(4,minmax(0,1fr));gap:2px}
+ #app .ui2-shell .z2ed1-result .supper-ledger .report-stats>div:first-child{grid-column:auto;border-bottom:0}
+ #app .ui2-shell .z2ed1-result .supper-ledger .report-stats>div:first-child b{font-size:20px}
+ #app .supper-ledger .report-stats small{font-size:11px}
+}
+
+@media(max-height:740px) and (max-width:409px){
+ #app .ui2-shell .z2ed1-result .supper-ledger .report-stats>div{padding:4px 0;align-content:start}
+ #app .ui2-shell .z2ed1-result .supper-ledger .report-stats small{white-space:nowrap;font-size:11px;line-height:18px}
+ #app .ui2-shell .z2ed1-result .supper-ledger .report-stats small>*{display:none!important}
+}
+#app .ui2-shell .supper-ledger .street-note small{margin-left:.35em}
+#app .supper-dish :is(.art22b-steam,.art22b-glint){display:none!important}

@@ -20,6 +20,6 @@ test('Z2a live HUD structure, ledger and offline shared presentation',()=>{
  const hud=app.slice(app.indexOf('function hud(){'),app.indexOf('function toast()')),service=app.slice(app.indexOf('function service(){'),app.indexOf('function report(){'));
  assert.match(hud,/z2a-service-hud/);assert.match(hud,/z2a-field-hud/);assert.match(hud,/data-act="service-ledger"/);assert.doesNotMatch(service,/class="v075-status"/);
  assert.match(app,/overlay==='service-ledger'/);assert.match(app,/z2aOrderStatus\(o,t\)/);assert.match(app,/warn.shortages.flatMap/);
- assert.match(scene,/z2aDrawMark\(c,X,Y-43,z2aOrderMark\(o,t\),w,h\)/);assert.match(three,/element.dataset.statusMarks/);
+ assert.match(scene,/if\(!speaking\.has\(o\.id\)\)z2aDrawMark\(c,X,Y-43,hearthGuestMark\(s,z2aOrderMark\(o,t\)\),w,h\)/);assert.match(three,/hearthGuestMark\(s,z2aOrderMark\(a\.order,t\)\)/);assert.match(three,/element.dataset.statusMarks/);
  assert.match(css,/\.z2a-hud/);assert.match(css,/min-height:44px/);assert.match(build,/'scene_hud_z2a.js'/);
 });

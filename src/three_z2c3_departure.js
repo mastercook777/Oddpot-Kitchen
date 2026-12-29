@@ -1,16 +1,17 @@
-import {makeHearthTrailhead} from './three_hearth_trailhead.js?v=hl1';
+import {makeHearthTrailhead} from './three_hearth_trailhead.js?v=hl8';
 import {makeLD02Weather} from './three_ld02_weather.js?v=cb3-ld02d';
-import {ldWeatherId} from './restaurant_scene_v075.js?v=y4d-ld02d';
-import {makeChefY2} from './three_y2b_chef.js?v=z2c12-nf04d4';
-import {makeLivingCrew} from './three_ld01_crew.js?v=nf04d2';
-import {applyArm} from './three_y3d_pose.js?v=y5c3';
-import {nfBoarThrustPose,nfBoarGait} from './field_v04.js?v=hl1';
+import {ldWeatherId} from './restaurant_scene_v075.js?v=y4d-ld02d-hl8';
+import {planeWood} from './three_artisan.js?v=hl8';
+import {makeChefY2} from './three_y2b_chef.js?v=z2c12-nf04d4-hl8';
+import {makeLivingCrew} from './three_ld01_crew.js?v=nf04d2-hl8';
+import {applyArm} from './three_y3d_pose.js?v=y5c3-hl8';
+import {nfBoarThrustPose,nfBoarGait} from './field_v04.js?v=cb3-art37';
 import {previewCadence,previewAtlas,ecologyIdle} from './three_z2c5_preview_motion.js?v=z2c5';
-import {createWeaponRig} from './three_y3b_weapon_pose.js?v=z2c4-nf04d4';
-import {createFieldEnemyModel} from './three_y3_enemy_models.js?v=art23';
-import {departureEcologyZ2c4} from './field_ecology_v011b2.js?v=hl1';
+import {createWeaponRig} from './three_y3b_weapon_pose.js?v=z2c4-nf04d4-hl8';
+import {createFieldEnemyModel} from './three_y3_enemy_models.js?v=art23-hl8';
+import {departureEcologyZ2c4} from './field_ecology_v011b2.js?v=hl8';
 import {createRecovery,sharedThree,visibleHost} from './three_y6a_recovery.js?v=art21-r170';
-import {makeLandscapeY5d,makeOrganicCanopy,makeArtRock,makeArtShrub,makeArtGrass,makeNeedleCanopy,vegetationPocketPlan} from './three_y5d_landscape.js?v=hl1';
+import {makeLandscapeY5d,makeOrganicCanopy,makeArtRock,makeArtShrub,makeArtGrass,makeNeedleCanopy,vegetationPocketPlan} from './three_y5d_landscape.js?v=hl8';
 import {roundedFactory} from './three_y1_models.js?v=y1';
 // Art-only scene: the existing DOM buttons remain authoritative for every action.
 let instance=null,entered=false,lastAt=-Infinity,cadence=previewCadence();
@@ -86,12 +87,44 @@ function makeDiorama(T){
   const shadowTex=new T.DataTexture(shadowPixels,32,32,T.RGBAFormat);shadowTex.needsUpdate=true;
   const contact=new T.MeshBasicMaterial({map:shadowTex,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1});
   mats.add(contact);
+  // The expedition map reveals the exterior only. This is an old, sealed
+  // arch, with the incomplete guild emblem from the expedition dialogue.
+  const arch=group(root,5,0,4.84);arch.visible=false;
+  if(r==='forest'){
+   const stone=mat('#968464'),light=mat('#cdad79'),patina=mat('#397469'),brass=mat('#e6a13b'),dark=mat('#28423b'),cap=mat('#7a4831'),leaf=mat('#608f40'),bud=mat('#ffbe52');
+   for(let k=-1;k<=1;k+=2){
+    const x=k*1.49;
+    for(let h=0;h<4;h++)box(arch,h===3?light:stone,x,.26+h*.53,0,h===0?1.03:.78,.53,.87);
+    box(arch,patina,x,1.67,.05,.96,.19,1.04);
+    box(arch,brass,x,1.52,.07,.86,.12,.97);
+    box(arch,dark,k*.542,1.10,0,1.078,2.18,.24);
+    for(let i=0;i<4;i++)box(arch,patina,k*(.2+i*.23),1.03,.16,.18,2.04,.13);
+    for(let h of [.46,1.62])box(arch,brass,k*.73,h,.29,.73,.11,.065);
+    for(let i=0;i<4;i++)box(arch,stone,k*1.87,.15,.1+i*.99,.48,.34,.93);
+    for(let i=0;i<13;i++){
+     const xx=k*(1.68+.38*Math.sin(i*4.3)),z=.45+.29*Math.cos(i);
+     ell(arch,i%4?leaf:patina,xx,2.58-i*.165,z,.22,.2,.26);
+     if(i%3===0)ell(arch,bud,xx,2.67-i*.165,z+.21,.079,.08,.079);
+    }
+   }
+   for(let i=0;i<11;i++){
+    let a=(i-5)*.254;
+    box(arch,i%2?light:stone,1.55*Math.sin(a),1.75+1.3*Math.cos(a),.02,.52,.60,.89).rotation.z=-a;
+   }
+   for(let i=0;i<5;i++)box(arch,i%2?light:stone,0,.061,1.03+i*.57,2.9-i*.123,.125,.535);
+   for(const [r,z,m] of [[.54,.26,cap],[.48,.32,brass],[.4,.39,dark]])cyl(arch,m,0,1.37,z,r,r,.129,30).rotation.x=Math.PI/2;
+   for(const d of [0,1,2,3]){
+    let a=d*Math.PI/2+.42;
+    ell(arch,brass,.158*Math.sin(a),1.37+.158*Math.cos(a),.49,.08,.159,.055).rotation.z=-a;
+   }
+   for(let i=0;i<10;i++)ell(arch,leaf,Math.sin(i*1.8)*1.58,2.98+.39*Math.cos(i*.35),-.23,.5,.28,.32);
+  }
   const homes=r==='forest'?[[2.3,4.15],[7.65,5.05],[4.55,5.25]]:[[2.35,4.25],[7.25,4.85],[5.05,5.35]],critters=ecology.enemies.map((kind,i)=>{const model=createFieldEnemyModel(T,actors,{kind},{group,ball:ell,cyl,box,branch},enemyMats);model.scale.setScalar(kind==='boar'?1.5:1.85);model.traverse(o=>{if(o.isMesh)o.castShadow=false;});const shadow=mesh(root,new T.PlaneGeometry(kind==='boar'?2.2:1.55,kind==='boar'?2.0:1.55),contact,0,.021,0);shadow.rotation.x=-Math.PI/2;shadow.castShadow=false;shadow.receiveShadow=false;return {kind,model,shadow,x:homes[i%3][0],z:homes[i%3][1]};});
   for(let i=0;i<14;i++){const a=i*2.399,x=(i%2?7.9:2.1)+Math.sin(a)*1.1,z=3.3+Math.cos(a)*.95;if(spring)artRock(x,.17,z,.24,.20,.30,i);else {cyl(root,woodLight,x,.08,z,.035,.045,.16,8);ell(root,i%3?red:cream,x,.19,z,.13,.07,.12);}}
 
   const trail=cloud?null:makeHearthTrailhead(T,root,spring);
   const camera=new T.OrthographicCamera(-6,6,5,-5,.1,70);camera.position.set(5,14,17);camera.lookAt(5,0,5.55);
-  return {scene,root,camera,sun,landscape,critters,ecology,weatherFx,motion:()=>[windCrowns[0]?.rotation.z??0,windGrass[0]?.rotation.z??0,ripples[0]?.position.x??0],update(t,weather){const wet=weather==='rain',fog=weather==='mist';sun.intensity=wet?1.25:fog?1.75:3.1;sun.color.set(wet?'#b3cfe0':fog?'#d9e3c8':'#ffe0ac');scene.background.copy(sky);if(wet)scene.background.lerp(new T.Color('#71899a'),.6);scene.fog.color.copy(scene.background);scene.fog.near=fog?12:20;scene.fog.far=fog?30:37;weatherFx.update(weather,t,{x:0,z:0,w:10,d:10},{reduced:globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches||false,density:.85,maxDrops:140});const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches||false,clock=reduced?0:t;landscape.update(clock);trail?.animate(clock,reduced);
+  return {scene,root,camera,sun,landscape,critters,ecology,weatherFx,arch,actors,motion:()=>[windCrowns[0]?.rotation.z??0,windGrass[0]?.rotation.z??0,ripples[0]?.position.x??0],update(t,weather){const wet=weather==='rain',fog=weather==='mist';sun.intensity=wet?1.25:fog?1.75:3.1;sun.color.set(wet?'#b3cfe0':fog?'#d9e3c8':'#ffe0ac');scene.background.copy(sky);if(wet)scene.background.lerp(new T.Color('#71899a'),.6);scene.fog.color.copy(scene.background);scene.fog.near=fog?12:20;scene.fog.far=fog?30:37;weatherFx.update(weather,t,{x:0,z:0,w:10,d:10},{reduced:globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches||false,density:.85,maxDrops:140});const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches||false,clock=reduced?0:t;landscape.update(clock);trail?.animate(clock,reduced);
    for(const [i,o] of windCrowns.entries()){o.rotation.z=reduced?0:Math.sin(clock*.85+i*.7)*.021;o.rotation.x=reduced?0:Math.cos(clock*.66+i*.55)*.012;}
    for(const [i,o] of windGrass.entries())o.rotation.z=reduced?0:Math.sin(clock*1.6+i*.8)*.14;
    if(streamCurve)for(const [i,o] of ripples.entries()){const u=((i/9+clock*.026)%1+1)%1,p=streamCurve.getPoint(u),dir=streamCurve.getTangent(u);o.position.set(p.x,.145,p.z+(i%3-1)*.085);o.rotation.set(-Math.PI/2,0,Math.atan2(-dir.z,dir.x));o.visible=Math.abs(p.x-5)>.75;}
@@ -105,11 +138,14 @@ function makeDiorama(T){
   }},dispose(){trail?.dispose();for(const fx of [weatherFx.lines,weatherFx.splashes,weatherFx.leaves,weatherFx.mist]){fx.geometry.dispose();fx.material.dispose();fx.dispose?.();scene.remove(fx);}shadowTex.dispose();sun.shadow.map?.dispose();for(const o of landscape.resources)o.dispose?.();for(const g of [leafCrown,needleGeo,shrubGeo,...rockGeo])if(!geo.has(g))g.dispose();for(const v of critters)for(const mat of v.model.userData.flashMats||[])mat.dispose();}};
  }
  function buildBench(){
-  const scene=new T.Scene();scene.background=new T.Color('#394d3d');lights(scene,{x:0,z:0},false);const root=group(scene);
+  const scene=new T.Scene();scene.background=new T.Color('#394d3d');const portraitKey=lights(scene,{x:0,z:0},false);const root=group(scene);
+  Object.assign(portraitKey.shadow.camera,{left:-2.8,right:2.8,top:2.8,bottom:-2.8});portraitKey.shadow.camera.updateProjectionMatrix();
+  portraitKey.shadow.mapSize.set(512,512);portraitKey.shadow.normalBias=.017;
   // A small cutaway travelling-chef equipment nook, not a character pedestal.
-  const room=group(root),wall=mat('#b59b6e'),linen=mat('#b99a65'),leather=mat('#79513a'),stoneFloor=mat('#807764');
+  const benchWood=mat('#895831'),floorTimber=mat('#b07a48'),benchMaps=planeWood(T,[benchWood,floorTimber],{repeat:.58});
+  const room=group(root),wall=mat('#9a825d'),linen=mat('#b99a65'),leather=mat('#79513a'),stoneFloor=mat('#807764');
   box(room,woodDark,0,-.12,0,3.4,.22,2.65);
-  for(let i=0;i<13;i++)box(room,i%3?wood:woodLight,0,-.006,-1.22+i*.197,3.28,.055,.19);
+  for(let i=0;i<13;i++)box(room,i%3?benchWood:floorTimber,0,-.006,-1.22+i*.197,3.28,.055,.19);
   box(room,wall,0,1.05,-1.23,3.35,2.20,.16);
   box(room,woodDark,0,.12,-1.11,3.4,.22,.16);
   box(room,woodDark,0,2.04,-1.11,3.4,.18,.18);
@@ -133,6 +169,23 @@ function makeDiorama(T){
   box(bag,brass,0,.25,.205,.12,.085,.025);
   box(room,stoneFloor,0,.03,.74,1.65,.045,.38);
   scene.background=new T.Color('#67543e');
+  // Close view only. Three spice jars, a hung tasting spoon, and a parcel
+  // on the bench behind the chef. Keep the centre clear of small details.
+  const pantry=group(room);
+  for(const [x,size,tint] of [[-1.29,.92,teal],[-1.05,.68,red],[-.82,.86,cream]]){
+   const jar=group(pantry,x,1.412,-.995);jar.scale.setScalar(size);
+   const v=lathe(jar,tint,[[0,0],[.07,0],[.087,.03],[.09,.166],[.052,.207],[.046,.25],[0,.25]]);
+   v.material=tint;
+   cyl(jar,woodDark,0,.26,0,.045,.053,.05,10);
+   cyl(jar,brass,0,.20,0,.066,.067,.021,12);
+  }
+  box(pantry,benchWood,-1.04,1.39,-.89,.9,.069,.047);
+  cyl(pantry,brass,-1.33,1.06,-.80,.016,.013,.38,10);
+  ell(pantry,brass,-1.33,.833,-.80,.06,.091,.032);
+  for(const x of [-1.22,-.96])box(pantry,leather,x,.603,-.79,.041,.17,.398);
+  for(const x of [.94,1.25])for(const z of [-.76,-.62]){
+   ell(pantry,brass,x,.442,z,.023,.024,.023);
+  }
   const hero=makeChefY2(T,rounded,true);root.add(hero.root);const rig=createWeaponRig(T,hero,rounded);
   const camera=new T.OrthographicCamera(-1,1,1,-1,.1,40);camera.position.set(.12,2.48,6.25);camera.lookAt(0,.88,0);
   // Same production crew factory, one shared scene and atlas, pre-built actors
@@ -227,11 +280,27 @@ function makeDiorama(T){
    return walkers.filter(q=>q.actor.root.visible).length+1;
   }
   function leaveScene(){if(sceneLand){scene.add(root);root.position.set(0,0,0);root.scale.setScalar(1);for(const a of [hero,raccoon,boar]){a.root.rotation.z=0;a.rig.head.rotation.y=0;}sceneLand=null;sceneTime=null;}}
-  return {scene,camera,hero,rig,scenePose,leaveScene,scenePartyRoots:()=>[hero.root,...walkers.filter(q=>q.actor.root.visible).map(q=>q.actor.root)],sceneIdle:()=>[hero,...walkers.filter(q=>q.actor.root.visible).map(q=>q.actor)].map(a=>[a.root.rotation.z,a.rig.head.rotation.y]),update(type,level,t,party='',compact=false){
+  function outfit(type,level,t,party,yaw){
+   leaveScene();pose(type,level,t,party,false);
+   const mate=party==='raccoon'?raccoon:party==='boar'?boar:null;
+   // Keep the room fixed, turn the actual equipped rigs on their feet.
+   hero.root.rotation.y+=yaw;
+   // Present the blade above the counter, keeping its grip inside the palm.
+   if(type==='WOK')applyArm(T,hero.rig,0,[-.413,.612,.19],[-1,-.44,-.28],[-.46,.76,.24]);
+   if(mate){mate.root.rotation.y+=yaw;mate.root.position.set(.695,0,-.06);hero.root.position.x=-.63;}
+   for(const [i,a] of [hero,mate].entries()){
+    const plane=contactShadows[i];plane.visible=!!a;
+    if(a)plane.position.set(a.root.position.x,.028,a.root.position.z);
+   }
+   room.scale.x=1.27;fill.visible=true;fill.intensity=.47;
+   portraitKey.castShadow=true;portraitKey.shadow.autoUpdate=true;
+   camera.position.set(.04,2.03,6.25);camera.lookAt(0,.81,0);
+  }
+  return {scene,camera,hero,rig,outfit,scenePose,leaveScene,scenePartyRoots:()=>[hero.root,...walkers.filter(q=>q.actor.root.visible).map(q=>q.actor.root)],sceneIdle:()=>[hero,...walkers.filter(q=>q.actor.root.visible).map(q=>q.actor)].map(a=>[a.root.rotation.z,a.rig.head.rotation.y]),update(type,level,t,party='',compact=false){
    leaveScene();
    if(compact&&!fixedFrame)fixedFrame=calibrate();
    pose(type,level,t,party,compact);frame=compact?fixedFrame:null;
-  },frame:()=>frame,gripError:()=>gripError,dispose(){shadowTex.dispose();const gs=new Set(),ms=new Set();for(const actor of [hero,raccoon,boar])actor.root.traverse(o=>{if(o.geometry)gs.add(o.geometry);if(o.material)for(const v of Array.isArray(o.material)?o.material:[o.material])ms.add(v);});for(const g of gs)if(!geo.has(g))g.dispose();for(const v of ms)if(!mats.has(v))v.dispose();}};
+  },frame:()=>frame,gripError:()=>gripError,dispose(){portraitKey.shadow.dispose();for(const texture of benchMaps)texture.dispose();shadowTex.dispose();const gs=new Set(),ms=new Set();for(const actor of [hero,raccoon,boar])actor.root.traverse(o=>{if(o.geometry)gs.add(o.geometry);if(o.material)for(const v of Array.isArray(o.material)?o.material:[o.material])ms.add(v);});for(const g of gs)if(!geo.has(g))g.dispose();for(const v of ms)if(!mats.has(v))v.dispose();}};
  }
 
  function clearHost(host,canvas){canvas?.remove();if(host)host.removeAttribute('data-z2c3-active');}
@@ -254,11 +323,45 @@ function makeDiorama(T){
    const next=a.dataset.departureRegion||'forest',selected=a.dataset.nf04d2Weapon||'WOK',level=Number(a.dataset.nf04d2Level)||1,party=a.dataset.nf04d2Companion||'';
    if(next!==region){if(!lands.has(next))lands.set(next,buildLand(next));land=lands.get(next);region=next;}
    if(!bench)bench=buildBench();
+   const fitting=a.closest('#app')?.querySelector('.outfit-room');
+   if(fitting&&mapCanvas.dataset.drawCalls){
+    const view=fitting.querySelector('canvas');
+    if(fitting.hidden){
+     fitting.hidden=false;view.turn=-.21;
+     let grip=null;
+     view.addEventListener('pointerdown',e=>{
+      if(grip||e.button!==0)return;
+      grip={x:e.clientX,yaw:view.turn,id:e.pointerId};view.setPointerCapture(e.pointerId);
+     });
+     view.addEventListener('pointermove',e=>{
+      if(grip?.id===e.pointerId)view.turn=grip.yaw+(e.clientX-grip.x)*.024;
+     });
+     view.addEventListener('lostpointercapture',()=>{grip=null;});
+     view.addEventListener('keydown',e=>{
+      if(e.key!=='ArrowRight'&&e.key!=='ArrowLeft')return;
+      e.preventDefault();view.turn+=e.key==='ArrowLeft'?-.39:.39;
+     });
+    }
+    if(view.clientHeight>0){
+     const {outfit,fittingId:choice}=fitting.dataset,gear=outfit==='weapon';
+     const companion=gear?party:choice==='solo'?'':choice;
+     bench.outfit(gear?choice:selected,gear?Number(fitting.dataset.level):level,t,companion,view.turn);
+     const ratio=view.clientWidth/view.clientHeight;
+     const w=Math.min(atlasW,Math.round(atlasH*ratio),Math.round(view.clientWidth*2));
+     const h=Math.min(atlasH,Math.round(w/ratio));
+     if(w>0&&h>0){
+      paint(view,bench.scene,bench.camera,{x:0,y:0,w,h},companion?1.69:1.08,1.0,null,ratio);
+      view.dataset.equipped=gear?choice:selected;view.dataset.fittingCompanion=companion;return;
+     }
+    }
+   }
    const atlas=previewAtlas(a.clientWidth,a.clientHeight,1,1,quality),rect=atlas.land;
    if(rect.w!==atlasW||rect.h!==atlasH){atlasW=rect.w;atlasH=rect.h;renderer.setSize(atlasW,atlasH,false);atlasResizes++;}
+   const hiddenRoute=a.dataset.hlRoute==='ruins'&&next==='forest';
+   if(land.arch.visible!==hiddenRoute){land.arch.visible=hiddenRoute;land.actors.visible=!hiddenRoute;for(const v of land.critters)v.shadow.visible=!hiddenRoute;land.sun.shadow.needsUpdate=true;}
    land.update(t,weather);const actors=bench.scenePose(land,selected,level,t,party,a.dataset.hlRoute||'');
    const calls=paint(mapCanvas,land.scene,land.camera,{...rect,x:0,y:0},5.55,4.4,null,a.clientWidth/Math.max(1,a.clientHeight));
-   mapCanvas.dataset.region=region;mapCanvas.dataset.drawCalls=String(calls);mapCanvas.dataset.landscape='y5d';mapCanvas.dataset.enemies=land.ecology.enemies.join(',');
+   mapCanvas.dataset.region=region;mapCanvas.dataset.drawCalls=String(calls);mapCanvas.dataset.landscape='y5d';mapCanvas.dataset.enemies=hiddenRoute?'':land.ecology.enemies.join(',');
    mapCanvas.dataset.ldWeather=weather||'';mapCanvas.dataset.ldWeatherFx=land.weatherFx.lines.visible?'rain':land.weatherFx.mist.visible?'mist':land.weatherFx.leaves.visible?'breeze':'clear';mapCanvas.dataset.ldSplashCount=String(land.weatherFx.splashes.count);mapCanvas.dataset.ldWeatherParticles=String(weather==='rain'?land.weatherFx.lines.geometry.drawRange.count:weather==='mist'?land.weatherFx.mist.count:weather==='breeze'?land.weatherFx.leaves.count:0);mapCanvas.dataset.ldRainSample=land.weatherFx.lines.visible?Array.from(land.weatherFx.lines.geometry.attributes.position.array.slice(0,6),x=>x.toFixed(3)).join(','):'';
    mapCanvas.dataset.frames=String((Number(mapCanvas.dataset.frames)||0)+1);mapCanvas.dataset.targetFps=String(target);mapCanvas.dataset.atlasResizes=String(atlasResizes);
    mapCanvas.dataset.selected=selected;mapCanvas.dataset.level=String(level);mapCanvas.dataset.upgradeParts=String(bench.rig.masteryParts());mapCanvas.dataset.models=a.dataset.nf04d2WeaponCount||'1';mapCanvas.dataset.companion=party;mapCanvas.dataset.partyActors=String(actors);mapCanvas.dataset.nf04d4Projection=JSON.stringify(land.camera.projectionMatrix.elements);const project=o=>{const p=o.getWorldPosition(new T.Vector3()).project(land.camera);return [p.x,p.y];};mapCanvas.dataset.nf04d4Anchors=JSON.stringify([project(bench.hero.root)]);mapCanvas.dataset.nf04d4Actors=JSON.stringify(bench.scenePartyRoots().map(project));mapCanvas.dataset.nf04d5Idle=JSON.stringify(bench.sceneIdle());mapCanvas.dataset.nf04d6Motion=JSON.stringify(land.motion());mapCanvas.dataset.nf04d6Facing=JSON.stringify(bench.scenePartyRoots().map(o=>o.rotation.y));const partyPoints=bench.scenePartyRoots().map(o=>o.getWorldPosition(new T.Vector3()));const enemyPoints=land.critters.map(v=>v.model.getWorldPosition(new T.Vector3()));mapCanvas.dataset.nf04d5Clearance=JSON.stringify({party:partyPoints.length>1?Math.hypot(partyPoints[0].x-partyPoints[1].x,partyPoints[0].z-partyPoints[1].z):null,enemy:Math.min(...partyPoints.flatMap(p=>enemyPoints.map(e=>Math.hypot(p.x-e.x,p.z-e.z))))});mapCanvas.dataset.companionGripError=party==='boar'?String(bench.gripError()):'';a.dataset.z2c3Active='1';return;
@@ -275,5 +378,5 @@ function makeDiorama(T){
   frames++;mapCanvas.dataset.targetFps=String(target);mapCanvas.dataset.atlasResizes=String(atlasResizes);rackCanvas.dataset.portrait='z2c12';rackCanvas.dataset.room='z2ed3a';
   mapCanvas.dataset.region=region;mapCanvas.dataset.drawCalls=String(landCalls);mapCanvas.dataset.landscape='y5d';mapCanvas.dataset.enemies=land.ecology.enemies.join(',');rackCanvas.dataset.drawCalls=String(benchCalls);rackCanvas.dataset.selected=selected;rackCanvas.dataset.level=String(level);rackCanvas.dataset.upgradeParts=String(bench.rig.masteryParts());rackCanvas.dataset.models=b.dataset.nf04d2WeaponCount||String(buttons.length);rackCanvas.dataset.companion=party;rackCanvas.dataset.partyActors=party?'2':'1';rackCanvas.dataset.companionGripError=party==='boar'?String(bench.gripError()):'';rackCanvas.dataset.partyFrame=compact?JSON.stringify(bench.frame()):'';
   a.dataset.z2c3Active='1';b.dataset.z2c3Active='1';
- },dispose(){disposed=true;clearHost(map,mapCanvas);clearHost(rack,rackCanvas);bench?.leaveScene();bench?.leaveScene();for(const v of lands.values())releaseScene(v);lands.clear();bench?.dispose();for(const g of geo)g.dispose();for(const mat of mats)mat.dispose();renderer.dispose();renderer.forceContextLoss();}};
+ },dispose(){disposed=true;clearHost(map,mapCanvas);clearHost(rack,rackCanvas);bench?.leaveScene();for(const v of lands.values())releaseScene(v);lands.clear();bench?.dispose();for(const g of geo)g.dispose();for(const mat of mats)mat.dispose();renderer.dispose();renderer.forceContextLoss();}};
 }

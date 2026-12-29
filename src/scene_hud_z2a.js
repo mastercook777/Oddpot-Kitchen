@@ -1,4 +1,4 @@
-import {z2a2DrawIcon} from './ui_icons_z2a2.js?v=z2a3';
+import {z2a2DrawIcon} from './ui_icons_z2a2.js?v=art32';
 // Read-only Z2a status language shared by Canvas and WebGL.
 export function z2aOrderMark(o,t=0){
  if(!o)return null;const st=o.status;

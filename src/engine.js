@@ -1,11 +1,13 @@
-import {ldWeatherId,ldWeatherActive,ldWeatherStock,ldWeatherNodes,ldWeatherFit} from './restaurant_scene_v075.js?v=y4d-ld02-nf08';
+import {startPledgeShift,streetRecommendation,streetWelcome,streetStove,settlePledge} from './street_pledges.js?v=hl8';
+import {cloudDinerEnabled,cloudDinerCapacity,cloudSeatPlan,cloudCourseFits,settleCloudVoyage,settleCloudReview,takeCloudBasket,repayCloudBasket} from './cloud_diner.js?v=cb3-cloud01';
+import {ldWeatherId,ldWeatherActive,ldWeatherStock,ldWeatherNodes,ldWeatherFit} from './restaurant_scene_v075.js?v=y4d-ld02-nf08-hl8';
 import {identify,evaluateCBDeck,compileCBDeck} from './cb_build_rules.js?v=ld04bc';
 import {cb3SafeBoundary} from './cb3_migration_a1.js?v=cb3a1';
 import {createCB3Staging,cb3MigrationCurrent,discardCB3Migration} from './cb3_formal_data.js?v=cb3a2';
 export {cb3MigrationCurrent,discardCB3Migration};
 import {cb3MigrationPlan} from './cb3_migration_a1.js?v=cb3a1';
 import {resolveCBFormula,cbFormulaIngredientsAllowed} from './cooking_formulas_p1.js?v=cb2p1';
-import {judgeCooking} from './cooking_quality_r1.js?v=hl1';
+import {judgeCooking} from './cooking_quality_r1.js?v=hl8';
 import {fieldHarvestTargetSuffix} from './field_target_v012f.js?v=0.13.0-alpha.9';
 import {craftedPrice} from './recipe_value_v013j.js';
 import {makeSpecialEncounterPlan,previewSpecialEncounter,SPECIAL_ENCOUNTER_KINDS} from './field_encounters_v011c.js?v=art16';
@@ -15,7 +17,10 @@ import {GRILL_LANES,grillPreview,evaluatePlacedGrill} from './grill_cooking_v014
 import {RECIPE_PROFILES} from './recipe_profiles_v063.js?v=0.13.0-alpha.9';
 import {generateBiomeMap,getFieldBiome} from './field_biomes_v081.js?v=0.13.0-alpha.9';
 import {makeFieldEncounterPlan,insertPlannedFieldEncounter} from './field_encounter_plan_v011b.js?v=art16';
-import {expandFieldMap} from './field_world_v011b1.js?v=hl1';
+import {expandFieldMap} from './field_world_v011b1.js?v=hl8';
+import {chapterFinished,canEnterHearthRuin,recordHearthGuardian} from './chapter_one.js?v=cb3-art37';
+import {mazeRoom} from './kiln_maze.js?v=cb3-art37';
+import {ruinRoomMap,ruinBranchChoices,ruinWon} from './hearth_ruin.js?v=cb3-art37';
 import {newServiceHero,heroZone} from './walkable_restaurant_v07.js?v=y4d-ld02';
 import {CAMPAIGNS,CREW_GROWTH,CREW_XP_THRESHOLDS,ensureManagement,selectedCampaign,chooseCampaign,crewWage,ensureStaffProgress,setCrewDuty,crewPromotion,applyCrewPromotion,payroll,settleCrewExperience} from './restaurant_management_v012c.js?v=ld01';
 export {CAMPAIGNS,CREW_GROWTH,CREW_XP_THRESHOLDS,ensureManagement,selectedCampaign,chooseCampaign,crewWage,setCrewDuty,crewPromotion};
@@ -93,9 +98,10 @@ function hearthForFreight(s){return activeWorld(s)==='cloud'?s.worlds?.hearth:nu
 function hasHearthKeeper(hearth){return !!['helper','waiter','helper2'].find(role=>hearth?.crew?.[role]?.hired)}
 export function managedFreightStatus(s){
  const f=managedFreightState(s),old=hearthForFreight(s);
- const canConfigure=activeWorld(s)==='cloud'&&!!old&&hasHearthKeeper(old)&&
+ const unlocked=!cloudDinerEnabled(s)||s.cloudProgress.flags?.freight;
+ const canConfigure=!!unlocked&&activeWorld(s)==='cloud'&&!!old&&hasHearthKeeper(old)&&
   ['forecast','field','research','menu','prep','upgrade'].includes(s.phase)&&(!s.field||s.field.settled);
- const open=activeWorld(s)==='cloud'&&['forecast','field','research','menu','prep'].includes(s.phase)&&(!s.field||s.field.settled);
+ const open=!!unlocked&&activeWorld(s)==='cloud'&&['forecast','field','research','menu','prep'].includes(s.phase)&&(!s.field||s.field.settled);
  return {enabled:!!f.enabled,focus:f.focus,days:Math.min(MANAGED_FREIGHT_DAYS,f.days||0),
   pending:f.pending?clone(f.pending):null,canConfigure,canClaim:open&&!!f.pending,
   keeper:hasHearthKeeper(old),oldCoins:old?.coins||0,
@@ -150,6 +156,7 @@ export function claimManagedFreight(s){
 }
 
 export function ferrySupplyAvailable(s){
+ if(cloudDinerEnabled(s)&&!s.cloudProgress.flags?.freight)return false;
  return activeWorld(s)==='cloud'&&['forecast','field','research','menu','prep'].includes(s.phase)&&
   (!s.field||s.field.settled)&&(s.ferryCredits||0)>=1&&
   !s.ledger?.some(x=>x.id===`ferry-supply-${s.cycle}-${s.day}`);
@@ -180,13 +187,34 @@ function settleCloudRoster(s){
  if(s.phase==='prep'&&!canMenu(s))s.phase='research';
 }
 export function localStars(s){return activeWorld(s)==='cloud'?(s.cloudProgress?.stars||0):(s.chapterProgress?.stars||0)}
-export function portalAvailable(s){return !s.cb3Trial&&(s.chapterProgress?.stars||0)>=3&&['forecast','upgrade'].includes(s.phase)&&(!s.field||s.field.settled)&&(!s.service||s.service.reportBuilt)}
+// A CB3 transit saves both counters at their own safe checkpoint. The old
+// portal used chapter stars alone, before there was a playable crossing.
+const HARBOR_LOCAL=[...LOCAL_CHAPTER_FIELDS,'selectedWeaponType','guestRelationships','onboarding','prepReachedDay','nfVisit','nfDialogue','ldLifePending','ldCrew','nfStory','ldWeather','dayPlan','servicePlan'];
+export function portalAvailable(s){
+ if(s.cb3Trial){
+  if(s.encore35||s.finale35?.page||s.nfStory?.active||s.nfDialogue||s.cloudProgress?.scene||s.cook||s.service&&!s.service.reportBuilt||s.field&&!s.field.settled)return false;
+  const atPort=activeWorld(s)==='cloud';
+  if(atPort?!(s.cloudProgress?.harbor===1&&s.worlds?.hearth&&s.cloudProgress.flags?.stove):!chapterFinished(s))return false;
+  return ['forecast','upgrade'].includes(s.phase)||(!atPort&&s.phase==='research'&&s.field?.settled&&!s.researchReceipt);
+ }
+ return (s.chapterProgress?.stars||0)>=3&&['forecast','upgrade'].includes(s.phase)&&(!s.field||s.field.settled)&&(!s.service||s.service.reportBuilt)}
 export function travelPortal(s,destination,selection={}){
  if(!['hearth','cloud'].includes(destination)||!portalAvailable(s)||destination===activeWorld(s))return false;
+ if(s.cb3Trial){
+  // Validate deck migration on an isolated draft, before changing either save.
+  const draft=clone(s);
+  if(!transferRestaurant(draft,destination,selection))return false;
+  Object.assign(s,draft);
+  return true;
+ }
+ return transferRestaurant(s,destination,selection);
+}
+function transferRestaurant(s,destination,selection){
  s.worlds??={};
+ const fields=s.cb3Trial?HARBOR_LOCAL:LOCAL_CHAPTER_FIELDS;
  const source=activeWorld(s);
  ensureCrew(s);
- s.worlds[source]=Object.fromEntries(LOCAL_CHAPTER_FIELDS.map(key=>[key,clone(s[key])]));
+ s.worlds[source]=Object.fromEntries(fields.map(key=>[key,clone(s[key])]));
  if(!s.worlds.cloud&&destination==='cloud'){
   const fresh=newGame((s.seed^0x51ad)>>>0);
   fresh.inventory={chicken:6,onion:4,cloud_rice:4,sky_moss:4,storm_egg:1};
@@ -200,14 +228,40 @@ export function travelPortal(s,destination,selection={}){
   const role=['helper','waiter','helper2'].includes(selection.crew)&&s.crew?.[selection.crew]?.hired?selection.crew:['helper','waiter','helper2'].find(candidate=>s.crew?.[candidate]?.hired);
   fresh.crew.helper={hired:true,onDuty:true,station:0,meals:0,feed:null,xp:0,level:1};
   fresh.menu=['','',''];
-  s.worlds.cloud=Object.fromEntries(LOCAL_CHAPTER_FIELDS.map(key=>[key,clone(fresh[key])]));
+  if(s.cb3Trial){
+   fresh.cloudProgress={...fresh.cloudProgress,harbor:1,stars:0,tier:1,flags:{},charts:[],keepsakes:[],visits:[],choices:{}};
+   fresh.inventory={chicken:6,onion:6,cloud_rice:6,sky_moss:4,storm_egg:3,sour_bell:3};
+   fresh.onboarding={enabled:false};
+   fresh.menu=['cloud_rice_chicken','moss_soup','sour_rice'];
+   for(const id of fresh.menu)s.recipes[id]=Math.max(72,s.recipes[id]||0);
+  }
+  s.worlds.cloud=Object.fromEntries(fields.map(key=>[key,clone(fresh[key])]));
   s.portalCarry={tool,mentor:s.crew?.[role]?.hired?role:null};
  }
  const target=s.worlds[destination];if(!target)return false;
- for(const key of LOCAL_CHAPTER_FIELDS)s[key]=clone(target[key]);
+ if(s.cb3Trial){
+  if(!target.inventory||!target.kitchen||!target.crew||!Array.isArray(target.menu)||!Number.isFinite(target.coins))return false;
+  if(destination==='cloud'){
+   const p=target.cloudProgress;
+   if(p?.harbor!==1||!p.flags||!p.choices||![p.visits,p.keepsakes,p.charts].every(Array.isArray))return false;
+  }
+ }
+ for(const key of fields)s[key]=clone(target[key]);
  s.activeWorld=destination;
  settleCloudRoster(s);
  ensureKitchen(s);ensureCrew(s);ensureManagement(s);
+ if(s.cb3Trial&&destination==='cloud'&&!formalCBChapter(s)){
+  if(!activateCB3(s,true)||!canMenu(s))return false;
+  // The three watch recipes come from the old booth. Record them once,
+  // without crediting a research roll or collecting a fresh batch.
+  const b=s.cbBuild;
+  for(const id of formalCBChapter(s).deck){
+   const v=b.collection.find(x=>x.variantId===id);
+   if(!v)continue;
+   if(!b.discoveredRecipes.includes(v.recipeId))b.discoveredRecipes.push(v.recipeId);
+   if(!b.discoveredFormulas.includes(v.formulaId))b.discoveredFormulas.push(v.formulaId);
+  }
+ }
  return true;
 }
 // Kitchen station IDs remain WOK/POT for compatibility with 0.4 saves,
@@ -270,7 +324,7 @@ export function ldDailyRequest(s,naturalGuests){
 // Read status is presentation-only, never a fulfillment or reward condition.
 export function ldMailboxState(s){
  if(!ldMemoryEnabled(s))return null;
- const request=serviceDayPlan(s).dailyRequest||null;
+ const request=serviceDayPlan(s,{walkable:true}).dailyRequest||null;
  return {request,unread:!!request&&s.ldReadLetterId!==request.id};
 }
 export function readLDMailbox(s){
@@ -493,7 +547,7 @@ export function reassignIdleCooks(v,s=null){
   v.events?.push({type:'crew_move',role,from:key,to:stationId(next),t:v.time});
  }
 }
-export function thirdKitchenBundleAvailable(s){return s.phase==='upgrade'&&nfBoarKnown(s)&&!s.kitchen?.thirdUnlocked&&localStars(s)>=1&&(s.dining?.tableCount||2)>=4&&s.coins>=THIRD_KITCHEN_BUNDLE_COST;}
+export function thirdKitchenBundleAvailable(s){return s.phase==='upgrade'&&nfBoarKnown(s)&&(!cloudDinerEnabled(s)||!!s.cloudProgress.flags?.helper2)&&!s.kitchen?.thirdUnlocked&&localStars(s)>=1&&(s.dining?.tableCount||2)>=4&&s.coins>=THIRD_KITCHEN_BUNDLE_COST;}
 export function buyThirdKitchenBundle(s){
  if(!thirdKitchenBundleAvailable(s))return false;
  if(!transact(s,'third-kitchen-crew-bundle','room_staff_upgrade',{},-THIRD_KITCHEN_BUNDLE_COST))return false;
@@ -523,11 +577,14 @@ export function configureKitchenSlot(s,index,type){
  if(s.phase!=='prep'||index<0||index>=ensureKitchen(s).slots.length||!['WOK','POT','GRILL','STEAM'].includes(type)||type==='GRILL'&&!ensureKitchen(s).grillOwned||type==='STEAM'&&!ensureKitchen(s).steamerOwned)return false;
  const k=ensureKitchen(s);if(k.slots[index].type===type)return false;
  const today=kitchenDayKey(s),normalFee=kitchenRefitCost(s);
- // Never soft-lock a player who experimented with a free refit. If the
- // kitchen is currently incompatible and this change restores coverage,
- // allow an emergency zero-cost correction when money is insufficient.
- const coverageAfter=(()=>{const types=k.slots.map((x,i)=>i===index?type:x.type);return s.menu.every(id=>!s.recipes[id]||!RECIPES[id]||types.includes(recipeCookware(RECIPES[id])))})();
- const fee=normalFee>s.coins&&!kitchenHasMenuCoverage(s)&&coverageAfter?0:normalFee;
+ // A three-course ferry may need two separate repairs. When cash is short,
+ // waive only a step that actually restores a missing vessel without losing
+ // another required type. Other worlds retain their one-step rescue.
+ const required=new Set(s.menu.filter(id=>s.recipes[id]&&RECIPES[id]).map(id=>recipeCookware(RECIPES[id])));
+ const missing=types=>[...required].filter(vessel=>!types.includes(vessel)).length;
+ const after=missing(k.slots.map((x,i)=>i===index?type:x.type));
+ const restores=after===0||cloudDinerEnabled(s)&&after<missing(k.slots.map(x=>x.type));
+ const fee=normalFee>s.coins&&!kitchenHasMenuCoverage(s)&&restores?0:normalFee;
  if(s.coins<fee)return false;
  const seq=k.extraRefits||0;
  if(fee&&!transact(s,`kitchen-refit-${today}-${seq}`,'kitchen_refit',{},-fee))return false;
@@ -551,12 +608,12 @@ export function kitchenPreview(s){
 }
 export const GRILL_COST=180;
 export const STEAMER_COST=85;
-export function steamerAvailable(s){return activeWorld(s)==='cloud'&&s.phase==='upgrade'&&!ensureKitchen(s).steamerOwned&&s.coins>=STEAMER_COST&&!!s.cloudProgress?.explored}
+export function steamerAvailable(s){return activeWorld(s)==='cloud'&&(!cloudDinerEnabled(s)||!!s.cloudProgress.flags?.steam)&&s.phase==='upgrade'&&!ensureKitchen(s).steamerOwned&&s.coins>=STEAMER_COST&&!!s.cloudProgress?.explored}
 export function buySteamer(s){
  if(!steamerAvailable(s)||!transact(s,'cloud-steamer','upgrade',{},-STEAMER_COST))return false;
  ensureKitchen(s).steamerOwned=true;return true;
 }
-export function grillAvailable(s){return s.phase==='upgrade'&&nfBoarKnown(s)&&localStars(s)>=2&&ensureKitchen(s).thirdUnlocked&&!s.kitchen.grillOwned&&s.coins>=GRILL_COST}
+export function grillAvailable(s){return !cloudDinerEnabled(s)&&s.phase==='upgrade'&&nfBoarKnown(s)&&localStars(s)>=2&&ensureKitchen(s).thirdUnlocked&&!s.kitchen.grillOwned&&s.coins>=GRILL_COST}
 export function buyGrill(s){
  if(!grillAvailable(s)||!transact(s,'grill-fork-bundle','upgrade',{},-GRILL_COST))return false;
  s.kitchen.grillOwned=true;s.kitchen.grillPurchasedDay=totalBusinessDay(s);return true;
@@ -609,7 +666,8 @@ export function stationDuration(s,position,recipe,v,order=null){
  const role=shiftHelperAt(v?.crew,i),staff=role?v.crew[role]:null;
  const bonus=(slot.level-1)*2,delta=order?.craft?.timeDelta||0;
  const rush=staff?.level>=3&&v?.time>=30&&v?.time<=70?1:0;
- return Math.max(1,base+delta-bonus-Math.min(4,(staff?.seconds||0)+rush+(staff?.ldSpecialty===slot.type?1:0)+(staff?.ldMastery?.[slot.type]>=12?1:0))-(v?.eventEffects?.[slot.type]||0));
+ const steamBonus=slot.type==='STEAM'&&(v?v.cloudKeepsakes:cloudDinerEnabled(s)?s.cloudProgress.keepsakes:null)?.includes('helper2')?1:0;
+ return Math.max(1,base+delta-bonus-steamBonus-Math.min(4,(staff?.seconds||0)+rush+(staff?.ldSpecialty===slot.type?1:0)+(staff?.ldMastery?.[slot.type]>=12?1:0))-(v?.eventEffects?.[slot.type]||0));
 }
 
 // A two-person restaurant team. Feed uses real standard-recipe ingredients;
@@ -736,6 +794,7 @@ export function ensureCrew(s){
  return s.crew;
 }
 export function hireCrew(s,role){
+ if(cloudDinerEnabled(s)&&!s.cloudProgress.flags?.[role])return false;
  if(nfProgressive(s)||!(['prep','upgrade'].includes(s.phase)||ldCrewEnabled(s)&&s.phase==='forecast')||!CREW_ROLES[role]||role==='helper2'||role==='waiter2'&&(activeWorld(s)!=='cloud'||localStars(s)<1))return false;
  const c=ensureCrew(s)[role],price=CREW_ROLES[role].hireCost;
  if(c.hired||s.coins<price||!transact(s,`crew-hire-${role}`,'crew_hire',{},-price))return false;
@@ -813,12 +872,13 @@ export function nextPhase(s,phase){if(s.cb3Trial&&phase==='prep')s.prepReachedDa
 // advance the transaction sequence or clear any chosen/crafted resources.
 // Before the first real preparation transaction, changing the menu is reversible.
 export function nfCanReturnToMenu(s){
- return nfProgressive(s)&&!!formalCBChapter(s)&&s.phase==='prep'&&!s.service&&!s.cook&&!s.researchReceipt&&!(s.prepCost>0)&&!Object.values(s.prep||{}).some(n=>n>0)&&!Object.values(s.prepVariants||{}).some(v=>Array.isArray(v)&&v.length);
+ return (nfProgressive(s)||cloudDinerEnabled(s))&&!!formalCBChapter(s)&&s.phase==='prep'&&!s.service&&!s.cook&&!s.researchReceipt&&!(s.prepCost>0)&&!Object.values(s.prep||{}).some(n=>n>0)&&!Object.values(s.prepVariants||{}).some(v=>Array.isArray(v)&&v.length);
 }
 export function switchWorkstation(s,target){
  const morning=!s.field&&!s.cook&&((s.phase==='forecast'&&target==='field')||(s.phase==='field'&&target==='forecast'));
  const midday=!s.cook&&!s.researchReceipt&&((s.phase==='research'&&target==='menu')||(s.phase==='menu'&&target==='research'));
  if(!morning&&!midday&&!(target==='menu'&&nfCanReturnToMenu(s)))return false;
+ if(s.phase==='research')dismissHearthRetry(s);
  if(s.cb3Trial&&s.phase==='prep')s.prepReachedDay=kitchenDayKey(s);
  s.phase=target;return true;
 }
@@ -963,7 +1023,10 @@ export function addFieldBag(f,id,count){
  }
  syncFieldBagStacks(f);if(f.ecologyStats)f.ecologyStats.collected+=gained;return gained;
 }
+import {portChoices,portFirst,portCourse,portLand} from './cloud_voyage.js?v=cb3-harbor';
 export function fieldBranchChoices(f){
+ if(f.voyage)return portChoices(f);
+ if(f.ruin)return ruinBranchChoices(f);
  if(f.region==='cloud'){
   if(f.segmentIndex===1)return f.dangerCommitment?
    [{id:'cloud_roost',name:'雷羽巢缘',description:'雷羽蛋与战斗掉落',danger:true},{id:'cloud_gust',name:'乱流侧道',description:'更多巢穴怪与酸铃果',danger:true}]:
@@ -992,9 +1055,25 @@ export function fieldBranchChoices(f){
    ]:zones.safe;
 }
 export function enterField(s,route,companionId=null){
- if(s.phase!=='field'||s.field||!(activeWorld(s)==='cloud'?['cloud_safe','cloud_risk']:['safe','risk','spring_safe','spring_risk']).includes(route))return false;
+ if(s.cb3Trial&&activeWorld(s)==='cloud'&&s.cloudProgress?.harbor===1){
+  if(s.phase!=='field'||s.field||companionId!==null)return false;
+  const entry=portFirst(s,route);
+  if(!entry)return false;
+  s.route=route;
+  s.field={...entry,weapon:fieldWeaponSnapshot(s),bento:s.bento?.day===kitchenDayKey(s)?clone(s.bento):null};
+  return true;
+ }
+ if(s.phase!=='field'||s.field||!(activeWorld(s)==='cloud'?['cloud_safe','cloud_risk']:['safe','risk','spring_safe','spring_risk','ruins']).includes(route))return false;
  if(route.startsWith('spring_')&&!nfSpringUnlocked(s))return false;
  if(companionId!==null&&!nfFieldCompanionAvailable(s,companionId))return false;
+ if(route==='ruins'){
+  if(!canEnterHearthRuin(s))return false;
+  s.route=route;
+  s.field={route,hp:3,node:0,dailyTarget:null,targetMode:'ruin',bag:{},bagStacks:[],capacity:s.bagSlots||8,sequence:[],
+   segmentIndex:1,segmentStatus:'active',dangerCommitment:true,selectedBranches:[],choices:[],weapon:fieldWeaponSnapshot(s),
+   finished:false,ruinNotes:[],...mazeRoom(),...(companionId?{companionId}:{}),bento:s.bento?.day===kitchenDayKey(s)?clone(s.bento):null};
+  return true;
+ }
  const risk=route==='risk'||route==='spring_risk'||route==='cloud_risk';
  const startZone=route.startsWith('cloud')?(risk?'cloud_roost':'cloud_dock'):route==='risk'?'old_tree_edge':route==='spring_risk'?'ember_edge':
   route==='spring_safe'?'hot_spring_shallows':'herb_path';
@@ -1017,6 +1096,7 @@ export function completeFieldSegment(s){
  const f=s.field;
  if(s.phase!=='field'||!f||f.settled||f.finished||f.segmentStatus!=='active')return false;
  if(!f.nodes?.some(n=>n.key==='target'&&n.claimed))return false;
+ if(f.ruin&&!(f.segmentIndex===3?ruinWon(f):f.ruin.passed))return false;
  if(f.segmentIndex===3){
   if(f.dangerCommitment&&f.enemies?.some(e=>e.isBoss&&e.hp>0))return false;
   return settleField(s,'completed');
@@ -1030,8 +1110,22 @@ export function chooseFieldBranch(s,choiceId){
  if(s.phase!=='field'||!f||f.settled||f.segmentStatus!=='choice'||f.segmentIndex>=3)return false;
  const branch=f.choices?.find(a=>a.choiceId===choiceId);
  if(!branch)return false;
+ if(f.voyage){
+  if(!portChoices(f).some(next=>next.id===branch.id))return false;
+  const history=[...f.voyage.history,f.zoneId];
+  f.selectedBranches.push(choiceId);f.segmentIndex++;f.segmentStatus='active';f.choices=[];
+  Object.assign(f,portCourse(s,branch.id,history));
+  return true;
+ }
  f.selectedBranches.push(branch.choiceId);f.dangerCommitment ||=branch.danger;
  f.segmentIndex++;f.zoneId=branch.id;f.zoneTitle=branch.name;f.segmentStatus='active';f.choices=[];
+ if(f.ruin){
+  Object.assign(f,ruinRoomMap(f.segmentIndex,branch.id,f.ruin.version??34));
+  if(f.ruin.version===35&&f.hp===3&&['rest','dew'].includes(branch.id))f.ruin.reserve=branch.id;
+  if(branch.id==='rest')f.hp=3;
+  if(branch.id==='dew')f.hp=Math.min(3,f.hp+1);
+  f.action=false;return true;
+ }
  f.route=f.region==='cloud'?(f.dangerCommitment?'cloud_risk':'cloud_safe'):f.region==='spring'?(f.dangerCommitment?'spring_risk':'spring_safe'):(f.dangerCommitment?'risk':'safe');
  const segmentSeed=(f.segmentIndex*1307+branch.id.split('').reduce((n,c)=>n+c.charCodeAt(0),0)*17);
  const ecologicalTarget=f.targetMode==='ecology'?getFieldBiome(branch.id,f.route).primary:branch.target;
@@ -1045,11 +1139,15 @@ export function chooseFieldBranch(s,choiceId){
 export function bagCount(bag){return Object.values(bag).reduce((a,n)=>a+n,0)}
 export function collectNode(s,choice='collect'){const f=s.field;if(!f||f.finished||f.node>=f.sequence.length)return {ok:false,message:'探索已结束'};const n=f.sequence[f.node];if(choice==='skip'){f.node++;return {ok:true,message:'绕过当前节点'};}if(n.type==='danger'){const hit=rand(s.seed+s.cycle*100+s.day*10+f.node)%3===0?2:1;f.hp-=hit;if(f.hp<=0){f.finished=true;return settleField(s,'faint')} }
 const gain=addFieldBag(f,n.id,n.n);if(!gain)return {ok:false,message:'野外背包已满，先整理或撤离'};f.node++;if(f.node>=f.sequence.length)f.finished=true;return {ok:true,message:`收获 ${ING[n.id].name} ×${gain}${n.type==='danger'?' · 遭遇受伤':''}`};}
-export function discardFieldStack(s,id){
+export function discardFieldStack(s,id,exactSlot=false){
  const f=s.field;if(s.phase!=='field'||!f||f.settled||f.finished)return false;
  const parts=String(id).split('-'),ingredient=ING[id]?id:parts.slice(0,-1).join('-');
  const n=f.bag?.[ingredient]||0;if(!n)return false;
- const removing=ING[id]?n:Math.min(3,n);
+ // The confirmation names a particular visible stack, including a partial last
+ // one. Keep the old bulk API for callers that do not select a slot.
+ const removing=exactSlot?syncFieldBagStacks(f).find(x=>x.stackId===id)?.quantity:
+  ING[id]?n:Math.min(3,n);
+ if(!removing)return false;
  if(n<=removing)delete f.bag[ingredient];else f.bag[ingredient]-=removing;
  syncFieldBagStacks(f);if(f.ecologyStats)f.ecologyStats.discarded+=removing;return true;
 }
@@ -1058,8 +1156,59 @@ function recordEcologySegment(f,reason){
  if(f.encounterHistory.some(x=>x.segment===f.segmentIndex))return;
  f.encounterHistory.push({segment:f.segmentIndex,zone:f.biome?.zoneId,seconds:f.elapsed,reason,...f.ecologyStats,discardRate:(f.ecologyStats.carriedIn+f.ecologyStats.collected)?f.ecologyStats.discarded/(f.ecologyStats.carriedIn+f.ecologyStats.collected):0});
 }
-export function settleField(s,reason='retreat'){const f=s.field;if(!f||f.settled)return false;let items={...f.bag};if(reason==='faint')for(const id of Object.keys(items)){items[id]=Math.ceil(items[id]/2);if(items[id]===0)delete items[id]};f.settled=true;f.reason=reason;f.winnings=items;const settled=transact(s,`field-${s.cycle}-${s.day}`,'exploration',items);
- if(activeWorld(s)==='cloud'&&settled){s.cloudProgress??={explored:false,servedLocal:0};s.cloudProgress.explored=true;}
+function fieldReceiptId(s){
+ // An encore may start from a shop that already explored on this very
+ // day. Its cloned ledger must retain that record without consuming it.
+ return (s.encore35?'field-encore35-':'field-')+kitchenDayKey(s);
+}
+function hearthFieldReceipt(s){
+ const id=fieldReceiptId(s);
+ return s.ledger.find(x=>x.id===id&&x.type==='exploration');
+}
+export function canRetryHearthGuardian(s){
+ const f=s?.field,offer=f?.ruin?.retryOffer;
+ return !!(offer&&offer.day===kitchenDayKey(s)&&offer.step===s.step&&
+  s.phase==='research'&&!s.cook&&!s.researchReceipt&&!s.service&&canEnterHearthRuin(s)&&
+  f.route==='ruins'&&f.ruin.room===3&&f.segmentIndex===3&&!f.ruin.retried&&!f.ruin.defeated&&
+  f.settled&&f.reason==='faint'&&f.hp===0&&f.finished&&
+  f.enemies?.some(e=>e.ruinBoss&&e.hp>0)&&hearthFieldReceipt(s));
+}
+export function dismissHearthRetry(s){
+ const r=s.field?.ruin;
+ if(!r?.retryOffer)return false;
+ delete r.retryOffer;
+ return true;
+}
+export function retryHearthGuardian(s){
+ if(!canRetryHearthGuardian(s))return false;
+ const f=s.field;
+ dismissHearthRetry(s);
+ // A new encounter, never a rewind. The first bag has already been settled.
+ // Carry only the equipped gear, companion, chosen blessing and actual meal.
+ const room=ruinRoomMap(3,f.ruin.choice,f.ruin.version??34);
+ room.ruin.retried=true;
+ if(f.maze?.id==='boss')room.maze=clone(f.maze);
+ s.field={route:'ruins',hp:3,node:0,dailyTarget:null,targetMode:'ruin',bag:{},bagStacks:[],capacity:f.capacity,sequence:[],
+  segmentIndex:3,segmentStatus:'active',dangerCommitment:true,selectedBranches:[...f.selectedBranches],choices:[],
+  weapon:clone(f.weapon),...(f.companionId?{companionId:f.companionId}:{}),bento:f.bento?clone(f.bento):null,
+  finished:false,action:false,...(f.ruinNotes?{ruinNotes:[...f.ruinNotes]}:{}),...room};
+ nextPhase(s,'field');return true;
+}
+export function settleField(s,reason='retreat'){
+ const f=s.field;if(!f||f.settled)return false;
+ const retry=f.ruin?.retried;
+ // On a rematch, display the immutable first receipt and do not even try to
+ // credit a second transaction, including on retreat or a second defeat.
+ const receipt=retry?hearthFieldReceipt(s):null;
+ const items=retry?{...receipt?.items}:{...f.bag};
+ if(!retry&&reason==='faint')for(const id of Object.keys(items)){items[id]=Math.ceil(items[id]/2);if(items[id]===0)delete items[id]}
+ f.settled=true;f.reason=reason;f.winnings=items;
+ const settled=!retry&&transact(s,fieldReceiptId(s),'exploration',items);
+ if((settled||receipt)&&ruinWon(f)&&reason!=='faint')recordHearthGuardian(s,f);
+ if(activeWorld(s)==='cloud'&&settled&&(!f.voyage||Object.values(items).some(n=>n>0))){
+  s.cloudProgress??={explored:false,servedLocal:0};s.cloudProgress.explored=true;
+ }
+ if(settled&&s.cb3Trial&&activeWorld(s)==='cloud'&&s.cloudProgress?.harbor===1)portLand(s,f,reason);
  if(settled&&nfBoarRescuePending(s)&&f.nfRescue?.status==='escort'&&f.hp>0&&['retreat','completed'].includes(reason))s.nfStory.boarRescued=true;
  if(settled){recordEcologySegment(f,reason);
   if(f.encounterPlan?.version==='0.11-C'){
@@ -1069,8 +1218,14 @@ export function settleField(s,reason='retreat'){const f=s.field;if(!f||f.settled
   }
  }
  if(settled&&f.bossDefeated&&(items.mushroom_heart||items.ember_pepper||items.gale_core)){s.bossCleared??={};s.bossCleared[f.bossDefeated]=true;}
- nextPhase(s,'research');return true}
+ nextPhase(s,'research');
+ if(settled&&reason==='faint'&&f.ruin?.room===3&&f.hp===0&&f.finished&&canEnterHearthRuin(s)){
+  f.ruin.retryOffer={day:kitchenDayKey(s),step:s.step};
+ }
+ return true;
+}
 export function skipField(s){if(s.phase!=='field'||s.field)return false;nextPhase(s,'research');return true}
+export function buyCloudBasket(s){return takeCloudBasket(s,transact)}
 export function purchase(s,id,n=1){
  if(!['forecast','field','research','menu','prep'].includes(s.phase)||(s.field&&!s.field.settled)||!ING[id]||!(activeWorld(s)==='cloud'?CLOUD_MARKET_STAPLES:MARKET_ROTATION_STAPLES).includes(id)||!Number.isInteger(n)||n<1||n>5)return false;
  const item=ensureDailyMarket(s).goods[id];
@@ -1126,7 +1281,7 @@ export function selectMenuRecipe(s,slot,id){
 // Pre-cooked meals count as already supplied; their ingredients are not needed
 // again. No material, gold, customer or save ledger mutations occur here.
 export function prepStockForecast(s){
- const plan=serviceDayPlan(s),guestCount=plan.count;
+ const plan=serviceDayPlan(s,{walkable:true}),guestCount=plan.count;
  const menu=Array.isArray(s.menu)?formalCBRegularMenu(s):[];
  const planned={};
  if(menu.length){
@@ -1154,6 +1309,36 @@ export function prepStockForecast(s){
  return {guestCount,portionsToCook:afterPrep,coveredByPrep,ingredients,shortages,
   shortageCount:shortages.length,purchasableShortages,purchasableCount:purchasableShortages.length,
   estimated:true};
+}
+// A marked serving is an existing portion, never an extra item. Seal only at opening.
+export function cookoffCandidates(s){
+ if(!s.cb3Trial||!firstChallenge(s)||!['prep','service'].includes(s.phase)||premiumMenuActive(s))return [];
+ return formalCBRegularMenu(s).flatMap(id=>{
+  const c=recipeCraftSnapshot(s,id);
+  if(!c?.variantId||!(c.recipeTags||RECIPES[id]?.tags||[]).some(t=>t==='辣'||t==='爆香'))return [];
+  const ready=(s.prep?.[id]||0)>0&&s.prepVariants?.[id]?.some(x=>x.variantId===c.variantId);
+  return [{id,variantId:c.variantId,ready:!!ready,selected:s.management?.judgeHold===c.variantId&&!!ready}];
+ });
+}
+export function markCookoffDish(s,id){
+ if(s.phase!=='prep'||s.service)return false;
+ const d=cookoffCandidates(s).find(c=>c.id===id&&c.ready);
+ if(!d)return false;
+ const m=ensureManagement(s);
+ if(d.selected)delete m.judgeHold;else m.judgeHold=d.variantId;
+ return true;
+}
+function prepMatch(v,list,variant,id){
+ if(v?.cloudTicket){
+  const held=list.findIndex(x=>x.variantId===variant&&x.cloudHold===id);
+  if(held>=0)return held;
+  // Unsigned seats release their remaining meal on cancellation or departure.
+  return list.findIndex(x=>x.variantId===variant&&(!x.cloudHold||!v.orders.some(o=>o.id===x.cloudHold&&!['left','served','rejected'].includes(o.status))));
+ }
+ const first=list.findIndex(x=>x.variantId===variant);
+ const hold=v?.judgePlate;
+ if(first<0||!hold||hold.taken||hold.variantId!==variant||hold.forOrder===id)return first;
+ return list.findIndex((x,i)=>i!==first&&x.variantId===variant);
 }
 export function prepDish(s,id){
  if(s.phase!=='prep'||!formalCBRegularMenu(s).includes(id)||!s.recipes[id])return false;
@@ -1186,7 +1371,7 @@ export function selectArrivalDish(s,o){
  const weather=s.service?.weatherActive&&!firstChallenge(s)&&!s.service.ratingAttempt&&!s.service.secondStarStage&&!s.service.thirdStarJudgeIds?.length?s.service.weatherId:null;
  const regularMenu=formalCBRegularMenu(s),syn=synergyFor(regularMenu,s.cbExperiment?.crafts||formalCBChapter(s)?.crafts),options=[...new Set(regularMenu)].filter(id=>s.recipes[id]&&chapterRecipeAvailable(s,id)&&RECIPES[id]).map(id=>{const craft=recipeCraftSnapshot(s,id);return {id,craft,score:clamp(customerFit(RECIPES[id],o.segment,syn,craft)+ldWeatherFit(weather,RECIPES[id],craft),0,100),price:craft.price}}).sort((a,b)=>b.score-a.score||a.price-b.price||a.id.localeCompare(b.id));
  const themed=firstChallenge(s)&&o.id===(s.service?.judgeOrderId||s.service?.orders?.[6]?.id)?options.filter(x=>(x.craft.recipeTags||RECIPES[x.id].tags).some(t=>['辣','爆香'].includes(t))):[];
- const stocked=(s.cbExperiment||formalCBChapter(s))?options.filter(x=>canUse(s,x.craft.ingredientIds)||(s.prepVariants?.[x.id]||[]).some(p=>p.variantId===x.craft.variantId)):options;
+ const stocked=(s.cbExperiment||formalCBChapter(s))?options.filter(x=>canUse(s,x.craft.ingredientIds)||prepMatch(s.service,s.prepVariants?.[x.id]||[],x.craft.variantId,o.id)>=0):options;
  const eligible=themed.length?themed:stocked.length?stocked:options,best=eligible[0];
  // Genuine favorite dishes still dominate. Similar-fit alternatives may be
  // chosen; menu duplicates must not multiply demand. No rerolls on UI refresh.
@@ -1226,12 +1411,19 @@ export function selectArrivalDish(s,o){
  }
  // A returning guest can ask for a remembered dish, but never overrides a real stocked premium order or an appraisal.
  const requested=!judged&&o.regularRequest&&o.regularRequest.guestId===o.guestId?stocked.find(x=>ldWishMatches(o.regularRequest,x.id,x.craft)&&x.score>=45&&(canUse(s,x.craft.ingredientIds)||(s.prep[x.id]||0)>0&&(!(s.prepVariants?.[x.id]||[]).length||(s.prepVariants[x.id]||[]).some(p=>p.variantId===x.craft.variantId)))):null;
- if(requested)chosen=requested;
+ const plate=s.service?.judgePlate;
+ if(plate&&plate.forOrder===o.id&&!plate.taken)chosen=themed.find(x=>x.craft.variantId===plate.variantId)||chosen;
+ else if(requested)chosen=requested;
+ else if(!judged&&s.service?.street)chosen=streetRecommendation(s.service,o,stocked)||chosen;
+ // Ticket holders ask for the right course first, then dine normally if
+ // the dish is missing. An unmatched sale never signs the waybill.
+ if(o.cloudCourse)chosen=stocked.find(x=>x.craft.variantId===o.cloudHeldVariant)||
+   stocked.find(x=>x.score>=45&&cloudCourseFits(o.cloudCourse,x.id,x.craft))||chosen;
  o.premium=false;o.recipeId=chosen?.id||null;o.fit=chosen?.score||0;o.craft=chosen?.craft?clone(chosen.craft):null;
  auditChoice(o.recipeId);return chosen;
 }
 // v0.5C: seeded nightly scenarios. Save/restore does not reroll guests or goals.
-export function serviceDayPlan(s){
+export function serviceDayPlan(s,{walkable=false}={}){
  const key=rand(s.seed+s.cycle*3109+s.day*701+Math.max(0,s.reputation)*11);
  // The LCG multiplier is divisible by 5, so key % 5 was CONSTANT.
  // Use mixed high bits or every night falsely advertises the same scenario.
@@ -1298,16 +1490,19 @@ export function serviceDayPlan(s){
  const campaign=selectedCampaign(s);
  if(!campaign.stars||localStars(s)>=campaign.stars)guests.push(...campaign.guests);
  const fullCount=guests.length;
- const goals=[
+ const sailing=cloudSeatPlan(s,guests,count);
+ if(sailing)for(const seat of sailing.seats)guests[seat.index]=seat.guest;
+ const retired=walkable&&s.cb3Trial&&activeWorld(s)==='hearth'||cloudDinerEnabled(s);
+ const goals=retired?null:[
   {kind:'served',target:Math.max(5,Math.ceil(fullCount*.75)),label:`完成 ${Math.max(5,Math.ceil(fullCount*.75))} 份上菜`},
   {kind:'comfort',target:72,label:'平均满意达到 72'},
   {kind:'pair',target:2,label:'服务至少 2 位同桌食客'},
   nfProgressive(s)?{kind:'variety',target:2,label:'卖出至少 2 种不同料理'}:{kind:'flavor',target:2,label:'卖出至少 2 道辛辣料理'}
  ];
- const goal=activeWorld(s)==='cloud'?{kind:'cloud_local',target:2,label:'卖出至少 2 份云港食材料理'}:goals[(key>>>9)%goals.length];
+ const goal=retired?null:activeWorld(s)==='cloud'?{kind:'cloud_local',target:2,label:'卖出至少 2 份云港食材料理'}:goals[(key>>>9)%goals.length];
  const weatherId=ldWeatherId(s),weatherActive=ldWeatherActive(s);
  const displayedPressure=weatherId?(pressure==='雨夜暖汤'&&weatherId!=='rain'?'街坊暖汤夜':pressure):pressure;
- return {seed:key,pressure:displayedPressure,...(dailyRequest?{dailyRequest}:{}),...(weatherId?{weatherId,weatherActive}:{}),count:fullCount,baseCount:count,starred,guests,goal,feastSeats:feast?feastSeats(count):[],arrivalSpacing:rule.spacing,campaignId:campaign.id,marketingCost:campaign.cost,marketingGuests:fullCount-count};
+ return {seed:key,pressure:displayedPressure,...(sailing?{sailing}:{}),...(dailyRequest?{dailyRequest}:{}),...(weatherId?{weatherId,weatherActive}:{}),count:fullCount,baseCount:count,starred,guests,goal,feastSeats:feast?feastSeats(count):[],arrivalSpacing:rule.spacing,campaignId:campaign.id,marketingCost:campaign.cost,marketingGuests:fullCount-count};
 }
 // A physical chair stays occupied until the guest has finished leaving.
 // This prevents a newly seated diner overlapping an exiting actor.
@@ -1322,10 +1517,10 @@ export function seatOccupiedAt(o,t){
 export function serviceSupplyStatus(s){
  const v=s.service;if(!v)return {queued:0,cooking:0,arrived:0,shortages:[],lastProblem:null};
  const queued=v.orders.filter(o=>o.status==='queued');
- const stock={...s.inventory},prep={...s.prep},prepVariants=clone(s.prepVariants||{}),shortages=[];
+ const stock={...s.inventory},prep={...s.prep},prepVariants=clone(s.prepVariants||{}),shortages=[],preview={orders:v.orders,cloudTicket:v.cloudTicket,judgePlate:v.judgePlate&&{...v.judgePlate}};
  for(const o of queued){const r=RECIPES[o.recipeId];if(!r)continue;
-  const existing=prepVariants[o.recipeId]||[],index=existing.findIndex(x=>x.variantId===o.craft?.variantId);
-  if((prep[o.recipeId]||0)>0&&(index>=0||!existing.length)){prep[o.recipeId]--;if(index>=0)existing.splice(index,1);continue}
+  const existing=prepVariants[o.recipeId]||[],index=prepMatch(preview,existing,o.craft?.variantId,o.id);
+  if((prep[o.recipeId]||0)>0&&(index>=0||!existing.length)){prep[o.recipeId]--;if(index>=0){const dish=existing.splice(index,1)[0];if(preview.judgePlate&&preview.judgePlate.forOrder===o.id&&dish.variantId===preview.judgePlate.variantId)preview.judgePlate.taken=true;}continue}
   const need={};for(const id of o.craft?.ingredientIds||r.ids)need[id]=(need[id]||0)+1;
   const missing=Object.entries(need).filter(([id,n])=>(stock[id]||0)<n).map(([id,n])=>({id,amount:n-(stock[id]||0)}));
   if(missing.length)shortages.push({orderId:o.id,recipeId:o.recipeId,tableId:o.tableId,seatId:o.seatId,missing});
@@ -1350,7 +1545,7 @@ export function serviceGoalResult(v){
  return {kind:goal.kind,label:goal.label,value,target:goal.target,success:value>=goal.target};
 }
 export function createService(s,options={}){if(s.phase!=='service'||s.service||!kitchenHasMenuCoverage(s)||((s.cbExperiment||formalCBChapter(s))&&!canMenu(s)))return false;
- const plan=s.cbExperiment?.plan||serviceDayPlan(s),size=plan.count;
+ const plan=s.cbExperiment?.plan||serviceDayPlan(s,options),size=plan.count;
  if(s.coins<plan.marketingCost)return false;
  if(plan.marketingCost&&!transact(s,`marketing-${kitchenDayKey(s)}`,'marketing',{},-plan.marketingCost))return false;
  const namedToday=new Set();
@@ -1371,7 +1566,7 @@ export function createService(s,options={}){if(s.phase!=='service'||s.service||!
  }
  const planEvents=activeWorld(s)==='cloud'?{...CLOUD_SERVICE_EVENTS}:{1:SERVICE_EVENT_POOL[1][(plan.seed>>>2)%SERVICE_EVENT_POOL[1].length],
                    2:SERVICE_EVENT_POOL[2][(plan.seed>>>4)%SERVICE_EVENT_POOL[2].length]};
- s.service={orders,time:0,scenario:plan.pressure,scenarioSeed:plan.seed,...(plan.dailyRequest?{dailyRequest:clone(plan.dailyRequest)}:{}),...(plan.weatherId?{weatherId:plan.weatherId,weatherActive:plan.weatherActive}:{}),goal:clone(plan.goal),eventPlan:planEvents,
+ s.service={orders,time:0,scenario:plan.pressure,scenarioSeed:plan.seed,...(plan.dailyRequest?{dailyRequest:clone(plan.dailyRequest)}:{}),...(plan.weatherId?{weatherId:plan.weatherId,weatherActive:plan.weatherActive}:{}),...(plan.goal?{goal:clone(plan.goal)}:{}),eventPlan:planEvents,
   judgeOrderId:firstChallenge(s)?[...orders].reverse().find(o=>o.segment==='critic')?.id:null,
   marketing:{id:plan.campaignId,cost:plan.marketingCost,guests:plan.marketingGuests},
   ratingAttempt:ensureChapterProgress(s).stars===0&&
@@ -1385,12 +1580,46 @@ export function createService(s,options={}){if(s.phase!=='service'||s.service||!
   eventEffects:{WOK:0,POT:0},eventExpense:0,guestMood:0,
   premiumConsumed:0,premiumOffered:premiumMenuActive(s)?{...s.premiumMenu,...(formalCBChapter(s)?{craft:clone(recipeCraftSnapshot(s,s.premiumMenu.recipeId))}:{})}:null,
   walkable:options.walkable===true,sceneVersion:options.walkable===true?'0.9.0':null,hero:options.walkable===true?newServiceHero():null};
+ if(cloudDinerEnabled(s)){
+  // Freeze the three passenger seats and keepsakes alongside the roster.
+  // Readback never rolls visitors or reapplies a keepsake.
+  s.service.cloudKeepsakes=[...(s.cloudProgress.keepsakes||[])];
+  if(plan.sailing){
+   s.service.cloudTicket=plan.sailing.ticket;
+   for(const seat of plan.sailing.seats){
+    const passenger=orders[seat.index];
+    passenger.cloudCourse=seat.course;
+    // Hold only physically prepared, matching portions, in boarding order.
+    // No extra food is created and diners may still order fresh servings.
+    const candidates=formalCBRegularMenu(s).map(id=>{
+     const craft=recipeCraftSnapshot(s,id);
+     if(!craft||!cloudCourseFits(seat.course,id,craft))return null;
+     const plate=s.prepVariants?.[id]?.find(x=>x.variantId===craft.variantId&&!x.cloudHold);
+     const score=customerFit(RECIPES[id],passenger.segment,null,craft);
+     return plate&&score>=45?{plate,score}:null;
+    }).filter(Boolean).sort((a,b)=>b.score-a.score);
+    const reserved=candidates[0]?.plate;
+    if(reserved){
+     reserved.cloudHold=passenger.id;
+     passenger.cloudHeldVariant=reserved.variantId;
+    }
+   }
+  }
+  delete s.service.eventPlan;
+ }
  if(ldFixedEventsRetired(s)){
   const special=totalBusinessDay(s)<=1||firstChallenge(s)||s.service.ratingAttempt||s.service.secondStarStage||s.service.thirdStarJudgeIds.length;
   s.service.ldEventSchedule=!special&&ldMemoryEnabled(s)?ldServiceEventSchedule(s):[];
   s.service.ldEventHistory=[];
   delete s.service.eventPlan;
  }
+ if(s.management?.judgeHold){
+  const held=cookoffCandidates(s).find(c=>c.selected);
+  const forOrder=s.service.judgeOrderId||orders[6]?.id;
+  if(held&&forOrder)s.service.judgePlate={id:held.id,variantId:held.variantId,forOrder,taken:false};
+  delete s.management.judgeHold;
+ }
+ startPledgeShift(s,firstChallenge(s)||s.service.ratingAttempt||s.service.secondStarStage||s.service.thirdStarJudgeIds?.length,options.walkable===true);
  spawnArrivals(s);return true;
 }
 
@@ -1668,18 +1897,69 @@ function finishOrder(s,o,quality){
  o.status='flying';o.flightAt=v.time;
  record(s,{type:'throw',order:o.id,recipeId:o.recipeId,quality});
 }
-function deliverWalkableOrder(s,o,by){
+function deliverWalkableOrder(s,o,by,elapsed=0){
  const v=s.service;
  if(!v.walkable||!['pickup','carried','delivering'].includes(o.status))return false;
  if(o.status==='carried'&&by!=='hero')return false;
  if(o.status==='delivering'&&!['waiter','waiter2'].includes(by))return false;
  if(o.status==='pickup'&&by!=='self')return false;
  if(v.hero?.carryOrderId===o.id)v.hero.carryOrderId=null;
+ // A hot handoff is a real hero delivery, not a pickup, press or preview.
+ // Missing timestamps on old saves do not retroactively qualify.
+ // The movement frame is applied just before the same delta enters the clock.
+ const at=v.time+(v.clockAccumulator||0)+elapsed;
+ if(by==='hero'&&s.cb3Trial&&activeWorld(s)==='hearth'&&formalCBChapter(s)&&
+    Number.isFinite(o.pickupAt)&&at>=o.pickupAt&&at-o.pickupAt<=5){
+  const last=v.events.slice().reverse().find(e=>e.type==='delivered');
+  o.hearthHot={at,chain:1+(last?.hotChain||0)};
+ }
  o.status='flying';o.deliveryMode=by;
  // The physical delivery is already complete. A one-tick landing closes
  // the same existing sale transaction, without an additional throw animation.
  o.flightAt=v.time-(DINER_TIMING.flight-1);
- record(s,{type:'delivered',order:o.id,recipeId:o.recipeId,by});
+ record(s,{type:'delivered',order:o.id,recipeId:o.recipeId,by,...(o.hearthHot?{hotChain:o.hearthHot.chain}:{})});
+ return true;
+}
+// A handoff is a real crew move. The cook stops working at the old stove
+// immediately, then normal production and reassignment resume on arrival.
+export function hearthRelayOffer(s){
+ const v=s?.service,h=v?.hero;
+ if(s?.phase!=='service'||!v?.walkable||!h||h.carryOrderId||v.paused||v.breakAt||v.done||s.cook||
+   !ldFixedEventsRetired(s)||!formalCBChapter(s)||!(totalBusinessDay(s)>=3)||!v.crew?.waiter?.hired||
+   v.ratingAttempt||v.secondStarStage||v.thirdStarJudgeIds?.length||!v.kitchenSnapshot||!v.stations)return null;
+ const to=heroZone(h,s),dest=stationIdx(to),job=v.stations[to];
+ if(dest<0||!v.kitchenSnapshot[dest]||!(job?.left>2.2)||stationTaken(v,dest,null))return null;
+ const o=v.orders.find(x=>x.id===job.orderId);
+ if(!o||o.status!=='cooking'||o.hearthRelay||h.assistIds?.includes(o.id))return null;
+ const now=v.time+(v.clockAccumulator||0),until=Math.ceil(now+1.4);
+ if(o.arrival+o.patience<=until)return null;
+ // Keep the button contextual. A lone quiet pot still uses normal staff AI.
+ const work=v.orders.some(x=>x!==o&&['queued','cooking','pickup','delivering'].includes(x.status));
+ if(!work)return null;
+ let best=null;
+ for(const role of helperRoles){
+  const w=v.crew[role];
+  if(!w?.hired||w.moveUntil>0||w.autoSupport===false||v.time-(w.lastMoveTime??-999)<4)continue;
+  const src=helperPosition(w),from=stationId(src);
+  if(!from||src===dest||!v.kitchenSnapshot[src])continue;
+  const old=v.stations[from],prior=old&&v.orders.find(x=>x.id===old.orderId);
+  if(old&&(!prior||prior.status!=='cooking'||prior.hearthRelay||prior.arrival+prior.patience<=until))continue;
+  const token=['hearth-relay',role,from,to,o.id,old?.orderId||''].join(':');
+  const offer={token,order:o.id,role,from,to,started:now,until,swap:!!old,energy:1,available:h.energy>=1};
+  if(!old)return offer;
+  best??=offer;
+ }
+ return best;
+}
+export function requestHearthRelay(s,token){
+ const offer=hearthRelayOffer(s);
+ if(!offer?.available||offer.token!==token)return false;
+ const v=s.service,{order,role,from,to,started,until}=offer,w=v.crew[role];
+ const o=v.orders.find(x=>x.id===order);
+ w.moveFrom=stationIdx(from);w.moveTo=stationIdx(to);w.moveStart=started;w.moveUntil=until;w.lastMoveTime=v.time;
+ v.hero.energy-=offer.energy;
+ o.hearthRelay={role,from,to,started,until};
+ record(s,{type:'crew_move',role,from,to,relayOrder:order});
  return true;
 }
 export function walkableSpecial(s){
@@ -1687,7 +1967,7 @@ export function walkableSpecial(s){
  const zone=heroZone(h,s);
  if(stationIdx(zone)>=0&&v.stations?.[zone]!==undefined){
   const job=v.stations[zone],o=v.orders.find(x=>x.id===job?.orderId);
-  if(!job||!o||o.status!=='cooking'||job.left<=2.2||h.assistIds.includes(o.id))return null;
+  if(!job||!o||o.status!=='cooking'||job.left<=2.2||h.assistIds.includes(o.id)||o.hearthRelay)return null;
   return {kind:'burst',zone,orderId:o.id,energy:2,available:h.energy>=2,icon:'🔥'};
  }
  if(zone?.startsWith('TABLE')){
@@ -1728,7 +2008,7 @@ export function advanceWalkableInteraction(s,dt){
  h.dwell+=dt;
  if(h.dwell<(delivery?.48:.36))return false;
  if(delivery){
-  if(!deliverWalkableOrder(s,delivery,'hero'))return false;
+  if(!deliverWalkableOrder(s,delivery,'hero',dt))return false;
   h.delivered++;h.dwell=0;h.dwellZone=null;
   return true;
  }
@@ -1816,6 +2096,10 @@ function advanceGuestMeals(s){
    const serviceScore=clamp(Math.round(100*(1-wait/o.patience)),0,100);
    o.sat=clamp(Math.round(.5*o.fit+.3*o.quality+.2*serviceScore+(v.guestMood||0)*(o.wave===v.eventMoodWave?1:0)+(o.ldEventMood||0)),0,100);
    if((s.cbExperiment||formalCBChapter(s))&&o.craft?.cb?.sat){const old=o.sat;o.sat=clamp(o.sat+o.craft.cb.sat,0,100);record(s,{type:'cb_affix',affix:'aftertaste',order:o.id,recipeId:o.recipeId,value:o.sat-old});}
+   if(o.hearthHot&&o.deliveryMode==='hero'){
+    o.hearthHot.bonus=Math.min(4,100-o.sat);
+    o.sat+=o.hearthHot.bonus;
+   }
    const review=guestReview(o);if(ldWishMatches(o.regularRequest,o.recipeId,o.craft)&&o.sat>=80)review.text=o.regularRequest.thanks;o.reviewText=review.text;o.reviewType=review.type;
    o.status='review';o.reviewAt=v.time;
    s.reputation+=o.sat>=70?1:o.sat<50?-1:0;
@@ -1848,7 +2132,9 @@ function advanceGuestOrders(s){
    // Outdoor waiting uses up real customer patience; reset at ordering must not be a free time bank.
    const queuePenalty=Math.min(24,Math.round((o.queueSeconds||0)*1.15));
    const cbWait=(s.cbExperiment||formalCBChapter(s))?Math.round(o.patience*(o.craft?.cb?.wait||0)/100):0;if(cbWait)record(s,{type:'cb_affix',affix:'wait',order:o.id,recipeId:o.recipeId,value:cbWait});
-   o.patience=Math.max(8,o.patience+bonus-queuePenalty+cbWait);v.staffStats.waiterBonus+=bonus;if(bonus)v.staffStats.waiterOrders++;
+   o.patience=Math.max(8,o.patience+bonus-queuePenalty+cbWait)+streetWelcome(v,o);v.staffStats.waiterBonus+=bonus;if(bonus)v.staffStats.waiterOrders++;
+   if(o.wave===0&&v.cloudKeepsakes?.includes('helper'))o.patience+=3;
+   if(o.cloudCourse&&v.cloudKeepsakes?.includes('waiter2'))o.patience+=4;
    o.status='queued';o.arrival=v.time; o.orderedAt=v.time;
    v.queued.push(o.id);record(s,{type:'ordered',order:o.id,recipeId:o.recipeId,table:o.tableId,seat:o.seatId});
   }
@@ -1895,7 +2181,7 @@ function expireOutdoorQueue(s){
 export function tick(s,seconds=1){retireLDLegacyServiceEvents(s);const v=s.service;if(!v||v.done||s.phase!=='service'||s.cook||v.paused||v.breakAt)return false;for(let t=0;t<seconds;t++){if(v.done)break;v.time++;
 if(v.ldLegacyEffectUntil&&v.time>=v.ldLegacyEffectUntil){v.eventEffects={WOK:0,POT:0};delete v.ldLegacyEffectUntil;}
 // 每波之后给一个真正可交互的停顿；停顿期间生产和耐心都不走时。
-if(!ldFixedEventsRetired(s)&&!Array.isArray(v.ldEventSchedule)&&(v.time===20||v.time===41)&&!v.breakSeen.includes(v.time)){
+if(!ldFixedEventsRetired(s)&&!v.cloudKeepsakes&&!Array.isArray(v.ldEventSchedule)&&(v.time===20||v.time===41)&&!v.breakSeen.includes(v.time)){
  v.breakAt=v.time===20?1:2;v.breakSeen.push(v.time);v.breakUsed=false;v.eventEffects={WOK:0,POT:0};
  record(s,{type:'wave_break',wave:v.breakAt});break;
 }
@@ -1929,9 +2215,11 @@ for(const st of Object.keys(v.stations)){if(v.stations[st])continue;
  }
  let i=v.queued.findIndex(id=>{const o=v.orders.find(x=>x.id===id);return o&&recipeCookware(RECIPES[o.recipeId])===slot.type});if(i<0)continue;const id=v.queued.splice(i,1)[0];const o=v.orders.find(x=>x.id===id);const r=RECIPES[o.recipeId];if(o.manual){o.status='cooking';v.stations[st]={orderId:id,left:stationDuration(s,st,r,v),quality:o.manual.sellable&&o.manual.recipeId===o.recipeId?o.manual.quality:0};if(!o.manual.sellable||o.manual.recipeId!==o.recipeId){o.status='left';o.leftReason='制作失败';o.leftAt=v.time;record(s,{type:'failed_cook',order:id})}continue;}
 const prepared=s.prepVariants?.[o.recipeId]||[];
-const match=prepared.findIndex(x=>x.variantId===(o.craft?.variantId||''));
+const match=prepMatch(v,prepared,o.craft?.variantId||'',o.id);
 if((s.prep[o.recipeId]||0)>0&&(match>=0||!prepared.length)){
- s.prep[o.recipeId]--;const cooked=match>=0?prepared.splice(match,1)[0]:null;
+  s.prep[o.recipeId]--;const cooked=match>=0?prepared.splice(match,1)[0]:null;
+  if(cooked?.cloudHold)delete cooked.cloudHold;
+ if(v.judgePlate&&o.id===v.judgePlate.forOrder&&cooked?.variantId===v.judgePlate.variantId)v.judgePlate.taken=true;
  if(cooked?.salvaged){
   // Do not grant a previous guest's craft price to a new one.
   v.salvageStats??={recovered:0,reused:0};
@@ -1948,8 +2236,36 @@ v.cost+=materialCost(materialIds);o.status='cooking';o.started=v.time;v.stations
  if((s.cbExperiment||formalCBChapter(s))&&o.craft?.cb?.discount){const base=stationDuration(s,st,r,v,{...o,craft:{...o.craft,timeDelta:0}});const saved=Math.max(0,base-v.stations[st].left);record(s,{type:'cb_affix',affix:o.craft.affixes.some(a=>a.id==='solo')?'solo':'quick',order:o.id,recipeId:o.recipeId,value:saved});}
  const role=shiftHelperAt(v.crew,ix);
  if(role){const withoutHelper=Math.max(1,(o.craft?.baseTime??r.time)+(o.craft?.timeDelta||0)-(slot.level-1)*2-(v.eventEffects?.[r.station]||0));const prefix=role==='helper2'?'helper2':'helper';v.staffStats[prefix+'Seconds']+=Math.max(0,withoutHelper-v.stations[st].left);v.staffStats[prefix+'Orders']++;}
+ streetStove(v,st,o);
  record(s,{type:'started',order:id,station:st,cookType:r.station,level:slot.level});}
-if(v.orders.every(o=>['served','left','rejected'].includes(o.status))&&Object.values(v.stations).every(x=>!x)&&v.time>=44){v.done=true;break}if(v.time>=100){for(const o of v.orders)if(!['served','left','rejected'].includes(o.status)){o.status='left';o.leftReason='营业结束';o.leftAt=v.time;record(s,{type:'left',order:o.id,reason:'营业结束'})}v.done=true;break}
+const settled=v.orders.every(o=>['served','left','rejected'].includes(o.status));
+if(settled&&v.time>=44){
+ // Once every guest has left there is no later order that could reuse a
+ // salvaged dish. Do not hold the room open for an abandoned, unstaffed pan.
+ if(v.walkable&&s.cb3Trial&&(activeWorld(s)==='hearth'||cloudDinerEnabled(s))){
+  for(const [st,job] of Object.entries(v.stations)){
+   if(!job||shiftHelperAt(v.crew,stationIdx(st))||heroZone(v.hero,s)===st)continue;
+   if(!v.orders.some(o=>o.id===job.orderId&&o.status==='left'))continue;
+   record(s,{type:'waste',order:job.orderId,reason:'已离席'});
+   v.stations[st]=null;
+  }
+ }
+ if(Object.values(v.stations).every(x=>!x)){v.done=true;break}
+}
+if(v.time>=100){
+ for(const o of v.orders)if(!['served','left','rejected'].includes(o.status)){
+  o.status='left';o.leftReason='营业结束';o.leftAt=v.time;
+  record(s,{type:'left',order:o.id,reason:'营业结束'});
+ }
+ if(v.walkable&&s.cb3Trial&&(activeWorld(s)==='hearth'||cloudDinerEnabled(s))){
+  for(const [st,job] of Object.entries(v.stations))if(job){
+   record(s,{type:'waste',order:job.orderId,reason:'营业结束'});
+   v.stations[st]=null;
+  }
+  if(v.hero)v.hero.carryOrderId=null;
+ }
+ v.done=true;break;
+}
 v.wave=v.time<21?0:v.time<42?1:2;
 if(Array.isArray(v.ldEventSchedule)&&!v.done&&ldTriggerServiceEvent(s,v))break;
  const goalNow=serviceGoalResult(v);
@@ -1969,7 +2285,9 @@ for(const o of served){
 const demandAudit={};for(const event of v.events.filter(e=>e.type==='dish_choice_audit'))for(const row of event.rows){const q=demandAudit[row.recipeId]??={};q[row.reason]=(q[row.reason]||0)+1;}
 const prev=s.report,cong=v.congestion.WOK>v.congestion.POT*1.5&&v.congestion.WOK>15;
 const suggested=rej.length?'存在无法接单的顾客：优先补料或调整菜单。':left.length?(cong?'炒锅排队太长：尝试增加焖煮菜或提前备餐。':'顾客等太久：提前备餐或调整紧急订单优先级。'):served.some(o=>o.sat<70)?'订单全部完成，但部分客群满意度低：尝试不同风味菜。': '这套菜单运行顺畅，下次可测试更高售价的招牌菜。';
+ const voyage=cloudDinerEnabled(s)?settleCloudVoyage(s,transact):null;
 const finance=payroll(s,v,transact),growth=settleCrewExperience(s,v);const revenue=v.income;let cost=v.cost+s.prepCost+s.manualCost+(s.staffFoodCost||0);const hospitalityCost=v.events.filter(e=>e.type==='guest_care').length*5;const eventExpense=v.eventExpense||0;const staffFoodCost=s.staffFoodCost||0;s.prep={};s.prepVariants={};s.prepCost=0;s.manualCost=0;s.staffFoodCost=0;
+ const repaid=cloudDinerEnabled(s)?repayCloudBasket(s,transact):0;
  const ferryEarned=activeWorld(s)==='hearth'&&!!s.worlds?.cloud&&served.length>0&&uniqueAdd(s.ledger,`ferry-commission-${s.cycle}-${s.day}`,'ferry_commission',{served:served.length});
  if(ferryEarned)s.ferryCredits=(s.ferryCredits||0)+1;
 const challenge=firstChallenge(s)?challengeScore(v):null;const won=!!challenge&&challenge.score>70;
@@ -1979,7 +2297,7 @@ const rating=v.ratingAttempt?scoreFirstStar(v.orders):null;
  if(activeWorld(s)==='cloud'){
   s.cloudProgress??={explored:false,servedLocal:0};
   s.cloudProgress.servedLocal+=served.filter(o=>RECIPES[o.recipeId]?.ids.some(id=>['cloud_rice','sky_moss','storm_egg','sour_bell'].includes(id))).length;
-  if(s.cloudProgress.explored&&s.cloudProgress.servedLocal>=6&&s.cloudProgress.stars!==1&&uniqueAdd(s.ledger,'chapter-cloud-first-service','restaurant_star',{chapterId:'cloud',stars:1}))s.cloudProgress.stars=1;
+  if(!cloudDinerEnabled(s)&&s.cloudProgress.explored&&s.cloudProgress.servedLocal>=6&&s.cloudProgress.stars!==1&&uniqueAdd(s.ledger,'chapter-cloud-first-service','restaurant_star',{chapterId:'cloud',stars:1}))s.cloudProgress.stars=1;
  }
  const secondRating=v.secondStarStage?scoreSecondStar(v,v.secondStarStage,operatingProfit,RECIPES):null;
  const thirdRating=v.thirdStarJudgeIds?.length?scoreThirdStar(v.orders,v.thirdStarJudgeIds,operatingProfit):null;
@@ -2009,6 +2327,8 @@ const salvageStats=v.salvageStats||{recovered:0,reused:0};
  const salvageExpired=Math.max(0,(salvageStats.recovered||0)-(salvageStats.reused||0));
 s.report={demandAudit,...(v.dailyRequest?{dailyRequest:ldRequestResult(v.dailyRequest,v.orders)}:{}),salvage:{recovered:salvageStats.recovered||0,reused:salvageStats.reused||0,expired:salvageExpired},ferryEarned,rating,secondRating,premium:premiumReport,regularGuests,day:s.day,absoluteDay:totalBusinessDay(s),tableCount:v.tableCount,unseated:v.orders.filter(o=>o.tableId==null).length,queuePeak:v.queuePeak||0,queue:queueServiceReport(v),goal,scenario:v.scenario||'常规晚餐',totalOrders:v.orders.length,revenue,cost,profit:revenue-cost-hospitalityCost-eventExpense-finance.wage-(v.marketing?.cost||0),finance:{...finance,marketingCost:v.marketing?.cost||0,campaignId:v.marketing?.id||'none',promotionGuests:v.marketing?.guests||0,marketingArrived:v.orders.filter(o=>o.promotionGuest&&o.arrival<=v.time).length,marketingSeated:v.orders.filter(o=>o.promotionGuest&&o.doorAt!==undefined).length,marketingServed:served.filter(o=>o.promotionGuest).length,marketingRevenue:served.filter(o=>o.promotionGuest).reduce((n,o)=>n+(o.craft?.price??RECIPES[o.recipeId]?.price??0),0),cashChange:s.coins-ensureManagement(s).openingCoins},growth,hospitalityCost,eventExpense,choices:v.events.filter(e=>e.type==='management_choice'||e.type==='menu_swap'),served:served.length,left:left.length,rejected:rej.length,sat:Math.round(served.reduce((a,o)=>a+o.sat,0)/Math.max(1,served.length)),byDish,byCraft,orderedByDish,guestReviews:v.events.filter(e=>e.type==='reviewed').map(e=>({recipeId:e.recipeId,sat:e.sat,text:e.text,reason:e.reason})),congestion:v.congestion,kitchen:{slots:clone(v.kitchenSnapshot||ensureKitchen(s).slots),stats:clone(v.stationStats||{})},staff:{crew:clone(v.crew||{}),stats:clone(v.staffStats||{}),foodCost:staffFoodCost},synergy:synergyFor(formalCBRegularMenu(s),s.cbExperiment?.crafts||formalCBChapter(s)?.crafts),...(formalCBChapter(s)?{cbAffixEvents:clone(v.events.filter(e=>e.type==='cb_affix'))}:{}),suggested,challenge,won};s.result=won?'win':challenge?'loss':null;
  s.report.thirdRating=thirdRating;
+ if(cloudDinerEnabled(s))s.report.cloud={voyage,review:settleCloudReview(s,served,operatingProfit,uniqueAdd),repaid};
+ settlePledge(s);
  if(Array.isArray(v.ldEventSchedule))s.report.ldEvents=clone(v.ldEventHistory||[]);
  s.history??=[];s.history.push({day:totalBusinessDay(s),revenue:s.report.revenue,profit:s.report.profit,
    served:s.report.served,arrivals:s.report.totalOrders,unseated:s.report.unseated,
@@ -2027,7 +2347,7 @@ export function buildFieldMap(s,route,target){
 }
 
 export function moveExplorer(s,dx,dy){
- const f=s.field;if(s.phase!=='field'||!f||f.settled||f.finished||!Number.isInteger(dx)||!Number.isInteger(dy)||Math.abs(dx)+Math.abs(dy)!==1)return {ok:false,message:'不能移动'};
+ const f=s.field;if(s.phase!=='field'||!f||f.ruin||f.settled||f.finished||!Number.isInteger(dx)||!Number.isInteger(dy)||Math.abs(dx)+Math.abs(dy)!==1)return {ok:false,message:'不能移动'};
  const x=f.x+dx,y=f.y+dy;
  if(x<0||y<0||x>=f.worldW||y>=f.worldH||f.obstacles.some(o=>o.x===x&&o.y===y))return {ok:false,message:'前方有树木或岩石'};
  f.x=x;f.y=y;f.steps++;
@@ -2042,7 +2362,7 @@ export function moveExplorer(s,dx,dy){
  return {ok:true,message:'继续寻找食材，靠近闪光采集点。'};
 }
 export function interactExplorer(s){
- const f=s.field;if(s.phase!=='field'||!f||f.settled||f.finished)return {ok:false,message:'探索已结束'};
+ const f=s.field;if(s.phase!=='field'||!f||f.ruin||f.settled||f.finished)return {ok:false,message:'探索已结束'};
  const node=f.nodes.find(n=>!n.claimed&&Math.abs(n.x-f.x)+Math.abs(n.y-f.y)<=1);
  if(!node)return {ok:false,message:'请靠近可采集的食材'};
  if(node.type==='event'&&node.offer)return {ok:false,message:'请在场内靠近奇遇后选择交易，不能直接采集奇遇货品'};
@@ -2101,7 +2421,7 @@ export function chooseRecipeVariant(s,id,variantId){
     !s.recipeVariants[id].some(v=>v.valid&&v.variantId===variantId))return false;
  s.activeVariantIds[id]=variantId;return true;
 }
-export function beginLiveResearch(s,ids,vessel='WOK'){
+export function beginLiveResearch(s,ids,vessel='WOK',{autoGuide=false}={}){
  const formal=formalCBChapter(s);if(formal&&(!resolveCBFormula(ids,vessel,activeWorld(s))||s.researchReceipt&&s.lastCook?.cbCandidate&&!s.lastCook.cbCollected))return false;
  if(s.phase!=='research'||s.cook||!['WOK','POT','GRILL','STEAM'].includes(vessel)||vessel==='GRILL'&&!ensureKitchen(s).grillOwned||vessel==='STEAM'&&(activeWorld(s)!=='cloud'||!ensureKitchen(s).steamerOwned)||
   !Array.isArray(ids)||ids.length<2||ids.length>3||new Set(ids).size!==ids.length||
@@ -2111,7 +2431,12 @@ export function beginLiveResearch(s,ids,vessel='WOK'){
  const txn='live-research-'+s.cycle+'-'+s.day+'-'+s.step++;
  s.cook={mode:vessel==='GRILL'?'v014c-grill':'v063-live',context:'research',vessel,ids:[...ids],
    dropped:[],skewer:[],lane:null,actions:[],elapsed:0,live:false,txn,...((s.cbExperiment||formal)?{cbTiming:true}:{})};
- if(formal)s.cook.hearthSpoon={enabled:false};
+ if(formal){
+  // The playable workbench opens with timing visible. Older callers and
+  // saved pots keep their opt-in controls and original heat-based focus.
+  s.cook.hearthSpoon=autoGuide?{autoGuide:true,enabled:true}:{enabled:false};
+  if(s.cb3Trial&&activeWorld(s)!=='cloud'&&(vessel==='WOK'||vessel==='POT'))s.cook.hearthSpoon.damper=true;
+ }
  s.lastCook=null;s.researchReceipt=false;return true;
 }
 export function threadGrillIngredient(s,id){
@@ -2248,7 +2573,7 @@ export function ldChapterCost(s){
 }
 function cb3ChapterDeck(s,collection,deck,level){
  const eligible=v=>(!v.world||v.world===activeWorld(s))&&chapterRecipeAvailable(s,v.recipeId)&&cookwareOwned(s,RECIPES[v.recipeId])&&resolveCBFormula(v.ingredientIds,v.vessel,activeWorld(s))?.formulaId===v.formulaId;
- const limit=ldChapterCost(s),effectiveLevel=limit===null?level:1;
+ const limit=cloudDinerEnabled(s)?cloudDinerCapacity(s):ldChapterCost(s),effectiveLevel=limit===null?level:1;
  const b=evaluateCBDeck(collection,deck,effectiveLevel,eligible,limit),selected=b.variants.filter(Boolean),fits=new Set(selected.map(v=>v.vessel)).size<=ensureKitchen(s).slots.length;
  if(!fits){b.valid=false;b.reasons.push('超出厨位种类');}
  const partial=evaluateCBDeck(collection,deck.filter(id=>id!==null),effectiveLevel,eligible,limit);

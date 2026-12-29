@@ -1,13 +1,13 @@
-import {makeOrganicCanopy,makeArtRock,makeArtShrub,makeArtGrass,makeNeedleCanopy,vegetationPocketPlan} from './three_y5d_landscape.js?v=hl1';
+import {makeOrganicCanopy,makeArtRock,makeArtShrub,makeArtGrass,makeNeedleCanopy,vegetationPocketPlan} from './three_y5d_landscape.js?v=hl8';
 import {makeLD02Weather} from './three_ld02_weather.js?v=cb3-ld02d';
 import {oddpotCelestialAt} from './celestial_clock.js?v=cb3-art14b';
 import {sharedThree,createRecovery,visibleHost} from './three_y6a_recovery.js?v=art21-r170';
 import {roundedFactory} from './three_y1_models.js?v=y1';
-import {makeChefY2} from './three_y2b_chef.js?v=z2c12-nf04d4';
-import {makeLivingCrew} from './three_ld01_crew.js?v=nf04d2';
-import {createWeaponRig} from './three_y3b_weapon_pose.js?v=z2c4-nf04d4';
-import {applyArm} from './three_y3d_pose.js?v=y5c3';
-import {nfBoarThrustPose,nfBoarGait} from './field_v04.js?v=hl1';
+import {makeChefY2} from './three_y2b_chef.js?v=z2c12-nf04d4-hl8';
+import {makeLivingCrew} from './three_ld01_crew.js?v=nf04d2-hl8';
+import {createWeaponRig} from './three_y3b_weapon_pose.js?v=z2c4-nf04d4-hl8';
+import {applyArm} from './three_y3d_pose.js?v=y5c3-hl8';
+import {nfBoarThrustPose,nfBoarGait} from './field_v04.js?v=cb3-cloud01';
 // T2.3: T2.1 canopy language; chapter-scale forest and thermal canyon; authored day/door performances.
 // ART03: local vertex shading, no repeated surface texture.
 // Preserve the shared leaf topology and bake a soft interior-to-tip occlusion gradient.
@@ -454,7 +454,7 @@ export function makeT1World(T){
  const sunOrb=skyDisc(false),moonOrb=skyDisc(true);
  const weatherFx=makeLD02Weather(T,scene);
  const bgDay=new T.Color('#a3d5e5'),bgDusk=new T.Color('#d8a583'),bgNight=new T.Color('#283a59'),bg=new T.Color();
- const colorA=new T.Color(),colorB=new T.Color();let modeBefore='',entryX=0,entryZ=2.95;
+ const colorA=new T.Color(),colorB=new T.Color();let modeBefore='',entryX=0,entryZ=2.95,entryYaw=0;
  const clamp=x=>Math.max(0,Math.min(1,x)),smooth=x=>{x=clamp(x);return x*x*(3-2*x);};
  // ART24. A morning service in the clearing. Authored in camera-across /
  // ground-depth coordinates using the same surface as the kitchen and paths.
@@ -468,6 +468,65 @@ export function makeT1World(T){
   const shift=.31*amount;
   camera.position.set(6.6,5.9-shift,12.3).addScaledVector(new T.Vector3(6.25,3.25,12.05).normalize(),42);
   camera.zoom=1+.049*amount;camera.updateProjectionMatrix();camera.updateMatrixWorld();
+ }
+ // ART40. The first visit tracks the cook through the actual T1 arch.
+ // Recess the image behind the jambs and the actor, just ahead of the dark
+ // back wall. Screen coordinates keep the interior fixed as the frame opens
+ // out of view. Its source is the already tone-mapped first story frame.
+ let threshold=null;
+ function makeThreshold(){
+  const uniforms={room:{value:null},reveal:{value:0}};
+  const paint=new T.ShaderMaterial({uniforms,toneMapped:false,
+   vertexShader:`varying vec2 surface,screen;
+    void main(){
+     surface=uv;
+     gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+     screen=.5+.5*gl_Position.xy/gl_Position.w;
+    }`,
+   fragmentShader:`uniform sampler2D room;uniform float reveal;
+    varying vec2 surface,screen;
+    void main(){
+     vec2 q=(surface-vec2(.48,.61))*vec2(1.48,1.12);
+     vec3 light=mix(vec3(1.,.85,.52),vec3(.63,.23,.067),smoothstep(.15,1.,length(q)));
+     gl_FragColor=vec4(mix(light,texture2D(room,screen).rgb,reveal),1.);
+     #include <colorspace_fragment>
+    }`});
+  const pane=new T.Mesh(new T.PlaneGeometry(1.30,1.72),paint);
+  pane.position.set(0,1.05,-.29);pane.name='art40-threshold';scene.add(pane);
+  paint.addEventListener('dispose',()=>uniforms.room.value?.dispose());
+  return pane;
+ }
+ function followDoor(progress,inside){
+  const pane=threshold??=makeThreshold(),{room,reveal}=pane.material.uniforms;
+  pane.visible=true;
+  if(inside?.width&&inside.height&&room.value?.image!==inside){
+   room.value?.dispose();
+   const texture=new T.CanvasTexture(inside);texture.colorSpace=T.SRGBColorSpace;
+   texture.generateMipmaps=false;texture.minFilter=T.LinearFilter;room.value=texture;
+  }
+  // The hat clears the right jamb before the interior cook appears.
+  reveal.value=room.value?smooth((progress-.755)/.18):0;
+  const steer=smooth((progress-.16)/.50),push=smooth(progress*(.68+.32*progress));
+  const start=new T.Vector3(6.25,3.25,12.05),distance=start.length()+42;
+  const aim=new T.Vector3(.35,2.34,.25).lerp(new T.Vector3(.055,1.02,1.34),steer);
+  const axis=start.normalize(),pitch=axis.y;
+  axis.lerp(new T.Vector3(0,0,1),steer);
+  axis.y=pitch*(1-smooth((progress-.28)/.57));
+  camera.position.copy(aim).addScaledVector(axis.normalize(),distance-(distance-3)*smooth(progress/.90));
+  const endZoom=Math.max(2*camera.right/.65,2*camera.top/1.15);
+  camera.zoom=1.049*Math.pow(endZoom/1.049,push);
+  // On the tall phones the lower rays still need ground until the sill
+  // clears the bottom of frame. Pitch down before levelling with the arch.
+  camera.position.y=Math.max(camera.position.y,camera.top/camera.zoom+.54-.39*smooth((progress-.64)/.13));
+  camera.lookAt(aim);
+  camera.updateProjectionMatrix();camera.updateMatrixWorld();
+ }
+ function leaveThreshold(){
+  threshold.visible=false;framing=-1;
+  if(rim.parent===scene)valleyMotion.add(rim,warmKey);
+  const room=threshold.material.uniforms.room;
+  room.value?.dispose();room.value=null;
+  camera.position.set(6.6,5.9,12.3);camera.lookAt(.35,2.65,.25);
  }
  // Deepest layer is an analytic sky. Its crags, sun halo and changing tint
  // share the chapter clock. The actual sun, clouds, mill and falls are meshes.
@@ -832,8 +891,10 @@ export function makeT1World(T){
 
  function update(t,night,reduced=false,presentation={}){const time=reduced?0:t,mode=presentation.mode||'title',hour=presentation.hour??(night?20.5:8.5),progress=presentation.progress||0;
   const title=mode==='title',amount=title?1:mode==='enter'?1-smooth(progress/.42):0;
-  frameValley(amount);
-  if(mode!==modeBefore&&mode==='enter'){entryX=chef.root.position.x;entryZ=chef.root.position.z||2.95;}modeBefore=mode;
+  const follow=mode==='enter'&&presentation.followInside===true&&!reduced;
+  if(follow)followDoor(progress,presentation.insideCanvas);
+  else{if(threshold?.visible)leaveThreshold();frameValley(amount);}
+  if(mode!==modeBefore&&mode==='enter'){entryX=chef.root.position.x;entryZ=chef.root.position.z||2.95;entryYaw=chef.root.rotation.y;}modeBefore=mode;
   const partyId=mode==='depart'&&['raccoon','boar'].includes(presentation.companionId)?presentation.companionId:'';
   for(const q of departureMates.values())q.actor.root.visible=false;
   if(departureRig)departureRig.hide();
@@ -842,6 +903,16 @@ export function makeT1World(T){
    const approach=smooth(progress/.42),cross=smooth((progress-.52)/.35);chef.root.position.set(x*(1-approach),.12,z+(1.96-z)*approach-1.28*cross);
    door.rotation.y=Math.PI*.57*smooth((progress-.30)/.25)*(1-smooth((progress-.82)/.13));chef.update(time,{moving:progress<.42||progress>.52&&progress<.87,facing:'back',working:progress>.35&&progress<.52,carrying:false});
    if(progress>.35&&progress<.52)chef.rig.arms[0].rotation.x=-1.25;chef.root.visible=progress<.84;
+   if(follow){
+    // Step up and turn into the kitchen once the shoulders have passed the door.
+    door.rotation.y=Math.PI*.57*smooth((progress-.38)/.18);
+    chef.root.position.y=.014+.22*smooth((progress-.336)/.06)+.106*smooth((progress-.52)/.09);
+    chef.root.position.z=z+(1.73-z)*approach-1.15*smooth((progress-.50)/.205);
+    chef.root.position.x+=.065*approach+1.02*smooth((progress-.626)/.164);
+    const walkYaw=Math.PI+Math.atan2(x,z-1.73)*(1-smooth((progress-.26)/.15));
+    chef.root.rotation.y=entryYaw+(walkYaw-entryYaw)*smooth(progress/.11)-Math.PI*.5*smooth((progress-.60)/.11);
+    chef.root.visible=progress<.755;
+   }
   }else if(mode==='depart'){
    const cross=smooth((progress-.20)/.30),walk=smooth((progress-.50)/.42);chef.root.position.set(.38*walk,.12*(1-walk),.68+1.32*cross+5.2*walk);
    door.rotation.y=Math.PI*.57*smooth((progress-.09)/.20)*(1-smooth((progress-(partyId?.67:.53))/.15));chef.root.visible=progress>.18;
@@ -897,7 +968,7 @@ export function makeT1World(T){
    orb.position.copy(center).addScaledVector(right,body.x*w).addScaledVector(up,h*body.y);
    orb.quaternion.copy(camera.quaternion);orb.scale.setScalar(w*size);orb.material.opacity=body.opacity;orb.visible=body.opacity>0;
   }
-  const weatherId=presentation.weatherId,weatherStrength=presentation.weatherStrength??1,wet=weatherId==='rain',fog=weatherId==='mist';
+  const weatherId=presentation.weatherId,weatherStrength=(presentation.weatherStrength??1)*(follow?1-smooth((progress-.50)/.23):1),wet=weatherId==='rain',fog=weatherId==='mist';
    clouds.forEach((c,i)=>{const [u,d,y]=cloudSites[i],[x,z]=landPoint(u+Math.sin(time*(.065-i*.009)+i*.25)*(1.55-i*.25),d+Math.sin(time*.018+i)*.08);c.position.set(x,y+.035*Math.sin(time*.05+i),z);});
    cloudMat.color.copy(colorA.set('#71839d').lerp(colorB.set('#e9e4d6'),day)).lerp(new T.Color('#9aaab3'),(wet?.42:fog?.20:0)*weatherStrength);cloudMat.emissive.set('#62768f');cloudMat.emissiveIntensity=.16*(1-day);
   weatherFx.update(weatherId,time,wet?{x:-13,z:-13,w:26,d:24,height:6.8}:{x:-8,z:-5,w:16,d:15},{reduced,ground:(x,z)=>surfaceY(landAcross(x,z),landDepth(x,z)),allowed:(x,z)=>Math.abs(x)>3.8||z>2.8||z<-2.9,strength:weatherStrength,maxDrops:360});
@@ -905,6 +976,16 @@ export function makeT1World(T){
   bg.copy(bgNight).lerp(bgDay,day).lerp(bgDusk,evening*.75);if(wet||fog)bg.lerp(colorA.set(wet?'#758e9c':'#a7b7ad'),(.22+.28*day)*weatherStrength);
   scene.background=null;if(!scene.fog)scene.fog=new T.Fog(bg,67,113);else scene.fog.color.copy(bg);scene.fog.near=fog?48:56;scene.fog.far=fog?82:98;scene.userData.sky='linear-gradient(180deg,#'+bg.clone().lerp(new T.Color('#72b9df'),day*.36).getHexString()+' 0%,#'+bg.getHexString()+' 45%,#'+bg.clone().lerp(new T.Color('#e8d7a4'),day*.18).getHexString()+' 100%)';
   shadeValley(time,amount,clock,wet||fog?weatherStrength:0);
+  if(follow){
+   // Keep the same light count when the flowers leave the frame. Changing
+   // it halfway through the walk recompiles every lit material on mobile.
+   if(!valleyMotion.visible){
+    if(rim.parent!==scene)scene.add(rim,warmKey);
+    rim.intensity=warmKey.intensity=0;
+   }
+   warm.intensity+=2.8*smooth((progress-.31)/.32);
+   moteMat.opacity*=1-smooth((progress-.38)/.30);
+  }
  }
  function resize(w,h){const aspect=w/Math.max(1,h),v=Math.max(9.4,10.0/aspect);camera.left=-v*aspect/2;camera.right=v*aspect/2;camera.top=v/2;camera.bottom=-v/2;framing=-1;const aim=new T.Vector3(.35,2.65,.25),original=new T.Vector3(6.6,5.9,12.3);camera.position.copy(original).addScaledVector(original.clone().sub(aim).normalize(),42);camera.lookAt(aim);camera.updateProjectionMatrix();camera.updateMatrixWorld(true);}
 
@@ -937,7 +1018,7 @@ export function makeT1World(T){
  }
  return {scene,camera,update,resize,weatherFx,door,chef,departureMates,sun,sunOrb,moonOrb,crown,chimney,smoke,smokeOrigin,trees,roofPlanes,ridgeLayers,groves,forest,canyon,canyonWalls,pool,waterfall,splashRings,slime,mushroom,slimeRoute,mushroomRoute,patrolSafe,patrolAt,fallStart,fallEnd,waterSections,waterTime,riverLevel,riverHalf,terrainGrade,clouds,rockDetails,canyonSteam,ventOrigins,surfaceY,canopyGeo,farCanopyGeo,ground,terrainHeight,ridgeHeight,landDepth,landAcross,pathMask,meadowPockets,understory,forestOccluders,forestShade,slimeRig,slimeBody,sky,compactStatic};
 }
-export const T1_RENDERER_REVISION='cb3-art25';
+export const T1_RENDERER_REVISION='cb3-cloud01';
 export function enableT1(){
  let state=null,pending=false,lastError='';const recovery=createRecovery();
  function leave(){if(!state)return;const {renderer,world,host}=state;state=null;const gs=new Set(),ms=new Set();world.scene.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.geometry)gs.add(o.geometry);for(const m of [].concat(o.material||[]))ms.add(m)});gs.forEach(g=>g.dispose());const textures=new Set();ms.forEach(m=>{if(m.map)textures.add(m.map);m.dispose();});textures.forEach(t=>t.dispose());renderer.dispose();renderer.forceContextLoss();renderer.domElement.remove();host.dataset.t1Renderer='2d';host.style.background='';}

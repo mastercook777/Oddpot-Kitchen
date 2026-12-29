@@ -1,6 +1,6 @@
 // v0.11-B1: expand freshly generated 9x11 ecology maps without migrating
 // already-running 0.11-A/B0 saves. All simulation entities share tile space.
-import {fieldTilePath} from './field_rules_v011a.js?v=hl1';
+import {fieldTilePath} from './field_rules_v011a.js?v=hl8';
 const seedNext=n=>(Math.imul(1664525,n>>>0)+1013904223)>>>0;
 const worldKey=(x,y)=>x+','+y;
 const worldTileX=x=>Math.max(1,Math.min(10,Math.round(x*1.29+.2)));
@@ -115,6 +115,52 @@ const HEARTH_FORMATIONS=[
  [[-2,0],[-1,0],[1,0],[2,0]],             // centre passage
  [[-1,-1],[-1,0],[1,0],[1,1]]             // staggered channel
 ];
+// The first cell carries the recognisable silhouette. Paired lines are
+// openings at floor level, never imaginary walk-through arches. The second
+// list is the space a runner needs to get around the corner or across a cut.
+const TRAIL_WORKS={
+ wheel:[[[0,0],[-1,0],[1,0],[1,-1]],[[0,1],[0,-1],[-2,0],[2,0]]],
+ canopy:[[[-1,0],[-1,-1],[1,0],[1,1]],[[0,-1],[0,0],[0,1]]],
+ hollow:[[[0,0],[-1,0],[0,-1],[1,-1]],[[0,1],[-1,-1],[1,0]]],
+ orchard:[[[0,0],[-1,0],[-1,1],[1,0],[1,1]],[[0,1],[0,2],[-2,1],[2,1]]],
+ baths:[[[0,0],[0,-1],[1,-1],[1,-2]],[[0,1],[1,0],[-1,0],[-1,-1]]],
+ lotus:[[[-1,0],[-1,-1],[1,-1],[1,0]],[[0,-1],[0,0],[0,1],[0,-2]]],
+ still:[[[0,0],[0,-1],[0,1],[1,-1]],[[1,0],[1,1],[-1,0],[-1,1]]],
+ kiln:[[[-1,0],[-2,0],[1,0],[2,0]],[[0,-1],[0,0],[0,1]]],
+ grotto:[[[-1,-1],[-2,-1],[1,0],[2,0]],[[0,-1],[0,0],[-1,0],[1,-1]]],
+ arch:[[[-1,0],[-2,0],[-1,-1],[1,0],[1,-1]],[[0,1],[0,0],[0,-1]]],
+ market:[[[0,0],[-1,0],[1,0],[0,-1]],[[-1,-1],[1,-1],[0,1]]],
+ flue:[[[-1,0],[-1,1],[1,-1],[1,0],[2,-1]],[[0,1],[0,0],[0,-1]]],
+ carts:[[[0,0],[-1,0],[1,-2],[0,-2]],[[0,-1],[-1,-1],[1,-1],[1,0]]]
+};
+const TRAIL_PLACES={meadow:'wheel',glow:'canopy',roots:'hollow',garden:'orchard',spring:'baths',oasis:'lotus',steam:'still',ember:'kiln'};
+const TRAIL_SUBZONES={forest_secret:'grotto',spore_gate:'arch',spring_market:'market',ember_gate:'flue',ember_side:'carts'};
+const TRAIL_SIDES=[[1,0,1],[0,1,2],[-1,0,4],[0,-1,8]];
+
+function trailPlacement(map,sites,free,reserved,checkpoints,target,place){
+ const [solid,lane]=TRAIL_WORKS[place];
+ const {spawn}=map;
+ const score=p=>Math.abs(p.x+.5-spawn.x)*.84+Math.abs(p.y+.5-spawn.y+3.84)+p.score/4294967296*1.26;
+ const order=[...sites].sort((a,b)=>score(a)-score(b));
+ const vacant=(x,y)=>free.has(worldKey(x,y))&&map.obstacles.every(o=>Math.hypot(o.x-x,o.y-y)>1.05);
+ const open=(x,y)=>x>=1&&y>=1&&x<map.worldW-1&&y<map.worldH-1&&
+  !map.obstacles.some(o=>o.x===x&&o.y===y)&&!map.hazards.some(h=>h.x===x&&h.y===y);
+ for(const p of order){
+  if(score(p)>6)break;
+  const sign=p.score%2?1:-1;
+  for(const side of [sign,-sign]){
+   const tile=([x,y])=>({x:p.x+x*side,y:p.y+y});
+   const cells=solid.map(tile),space=lane.map(tile);
+   if(!cells.every(q=>vacant(q.x,q.y))||!space.every(q=>open(q.x,q.y)))continue;
+   const trial={...map,obstacles:map.obstacles.concat(cells)};
+   const safe=c=>fieldTilePath(trial,spawn,c,{avoidHazards:true}).length;
+   if((target&&safe(target)>12)||checkpoints.some(c=>!safe(c))||space.some(c=>!safe(c)))continue;
+   for(const c of space)reserved.add(worldKey(c.x,c.y));
+   return cells;
+  }
+ }
+ return null;
+}
 function placeHearthCover(map,sites,entropy,checkpoints,reserved){
  const {style}=map.biome;
  const kind=({glow:'fungus',roots:'fungus',spring:'quartz',oasis:'quartz',steam:'quartz',ember:'cinder'})[style]||'timber';
@@ -125,31 +171,45 @@ function placeHearthCover(map,sites,entropy,checkpoints,reserved){
  const far=guard?{x:guard.x+.5,y:guard.y+.5}:map.bossSpawn;
  const target=checkpoints[map.nodes.findIndex(n=>n.key==='target')];
  const away=p=>map.obstacles.every(o=>art16TileDist(o,p)>1.05);
+ const place=TRAIL_SUBZONES[map.biome.zoneId]||TRAIL_PLACES[style];
  let added=0;
  for(let group=0;group<2;group++){
   const anchor=group?far:map.spawn,shape=(entropy+group*3)%4;
   const score=p=>Math.abs(byDistance(p,anchor)-(group?2.6:3.4))+p.score/4294967296*1.7;
   const candidates=[...sites].sort((a,b)=>score(a)-score(b));
+  // Keep the established first bull encounter's charge and sidestep intact.
+  // In a crowded layout, dress the ordinary safe formation instead.
+  const custom=!group&&place&&map.biome.zoneId!=='old_tree_edge'&&
+   trailPlacement(map,sites,free,reserved,checkpoints,target,place);
   for(const p of candidates){
    const turn=p.score&1,s=(p.score&2)?1:-1;
-   const batch=HEARTH_FORMATIONS[shape].map(([a,b])=>({
-    x:p.x+(turn?b*s:a),y:p.y+(turn?a:b*s),coverKind:kind,coverGroup:group
+   const cells=custom||HEARTH_FORMATIONS[shape].map(([a,b])=>({
+    x:p.x+(turn?b*s:a),y:p.y+(turn?a:b*s)
    }));
+   const batch=cells.map(o=>({...o,coverKind:kind,coverGroup:group}));
    if(!batch.every(q=>free.has(cell(q.x,q.y))&&!reserved.has(cell(q.x,q.y))&&away(q)))continue;
    // Preserve both entrances to a channel and leave the inner corner open.
-   if(shape>=2&&(!away(p)||![-1,1].every(d=>free.has(cell(p.x+(turn?d:0),p.y+(turn?0:d))))))continue;
-   const trial={...map,obstacles:map.obstacles.concat(batch)};
-   if(checkpoints.some(c=>!fieldTilePath(trial,map.spawn,c,{avoidHazards:true}).length))continue;
-   if(target&&fieldTilePath(trial,map.spawn,target,{avoidHazards:true}).length>12)continue;
+   if(!custom&&shape>=2&&(!away(p)||![-1,1].every(d=>free.has(cell(p.x+(turn?d:0),p.y+(turn?0:d))))))continue;
+   if(!custom){
+    const trial={...map,obstacles:map.obstacles.concat(batch)};
+    if(checkpoints.some(c=>!fieldTilePath(trial,map.spawn,c,{avoidHazards:true}).length))continue;
+    if(target&&fieldTilePath(trial,map.spawn,target,{avoidHazards:true}).length>12)continue;
+   }
    for(const q of batch){
     // Bit mask stores joined ends in E/S/W/N order; the *same* ends
     // extend the projectile collider and connect the rendered pieces.
     q.joins=0;
-    for(const [dx,dy,bit] of [[1,0,1],[0,1,2],[-1,0,4],[0,-1,8]])
+    for(const [dx,dy,bit] of TRAIL_SIDES)
      if(batch.some(r=>r.x===q.x+dx&&r.y===q.y+dy))q.joins|=bit;
    }
-   if(shape>=2)for(const d of [-1,0,1])reserved.add(cell(p.x+(turn?d:0),p.y+(turn?0:d)));
-   map.obstacles=trial.obstacles;added+=batch.length;break;
+   if(!group&&place){
+    for(const [i,q] of batch.entries()){
+     q.landmark=place;q.landmarkOrder=i;
+    }
+    if(custom)batch.sort((a,b)=>a.y-b.y);
+   }
+   if(!custom&&shape>=2)for(const d of [-1,0,1])reserved.add(cell(p.x+(turn?d:0),p.y+(turn?0:d)));
+   map.obstacles.push(...batch);added+=batch.length;break;
   }
  }
  map.biome.hearthCover=kind;
@@ -198,6 +258,7 @@ export function art16ExpandFieldMap(source,seed=0){
  const checkpoints=[...map.nodes.map(n=>({x:n.x+.5,y:n.y+.5})),map.bossSpawn],target=map.nodes.find(n=>n.key==='target');
  const reserved=new Set();
  let added=placeHearthCover(map,coverSites,entropy,checkpoints,reserved);
+ if(map.obstacles.some(o=>o.landmark))map.biome.landmarkVersion=1;
  for(const p of candidates){
   if(added>=9+layout)break;
   if(reserved.has(worldKey(p.x,p.y)))continue;
@@ -207,8 +268,19 @@ export function art16ExpandFieldMap(source,seed=0){
   if(target&&fieldTilePath(trial,map.spawn,{x:target.x+.5,y:target.y+.5},{avoidHazards:true}).length>12)continue;
   map.obstacles=trial.obstacles;added++;
  }
+ // Mark the sheltered bend or central cut, leaving the open approaches bare.
+ // A later encounter node can sit on a plank without closing the lane.
+ const thresholds=new Set();
+ for(const o of map.obstacles)if(o.landmark)for(const [dx,dy,bit] of TRAIL_SIDES){
+  const key=worldKey(o.x+dx,o.y+dy);
+  if(!reserved.has(key)||occupied.has(key)||thresholds.has(key))continue;
+  const walls=map.obstacles.filter(q=>q.landmark&&Math.abs(q.x-o.x-dx)+Math.abs(q.y-o.y-dy)===1);
+  if(walls.length<2&&!(o.landmark==='wheel'&&o.landmarkOrder===0&&dy===1))continue;
+  thresholds.add(key);o.thresholds=(o.thresholds||0)|bit;
+ }
  // Visual ground cover follows coherent patches rather than a uniform spray.
  const phase=entropy/4294967296*Math.PI*2;
- map.scenery=buildFieldScenery(map,entropy).filter(p=>Math.sin(p.x*.83+p.y*.46+phase)+.65*Math.cos(p.y*.77-p.x*.32-phase)>-.38);
+ map.scenery=buildFieldScenery(map,entropy).filter(p=>!thresholds.has(worldKey(Math.floor(p.x),Math.floor(p.y)))&&
+  Math.sin(p.x*.83+p.y*.46+phase)+.65*Math.cos(p.y*.77-p.x*.32-phase)>-.38);
  return map;
 }

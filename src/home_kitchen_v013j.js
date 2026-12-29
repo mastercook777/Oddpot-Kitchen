@@ -1,4 +1,4 @@
-import {ldWeatherId,ldWeatherActive} from './restaurant_scene_v075.js?v=y4d-ld02d-nf09';
+import {ldWeatherId,ldWeatherActive} from './restaurant_scene_v075.js?v=y4d-ld02d-nf09-hl8';
 // Visual idle choreography only. Positions are normalized restaurant floor
 // coordinates; the real service actors take over as soon as a shift starts.
 export function homeKitchenActors(s,time,reducedMotion=false){
@@ -87,7 +87,11 @@ export function ldHomeActors(s,time,reduced=false){
   const pose=ldHomeRoutine(route,time+offset+phase,1.05,reduced);
   actors.push({id:'home-'+role,kind:role,level:person.level||1,...pose,homeStation:slot});
  }
- if(crew.waiter?.hired){
+ // After the third-night goodbye, keep the empty doorway until dawn.
+ // A pending conversation from an older save must retain its actor.
+ const wentHome=s.phase==='upgrade'&&s.cycle===1&&s.day===3&&crew.waiter?.ldId==='rabbit'&&
+  s.nfStory?.completed?.includes('hearth.crew.goodnight')&&s.ldLifePending?.actor?.sprite!=='rabbit';
+ if(crew.waiter?.hired&&!wentHome){
   const front=evening?'wipe':'arrange',route=[],count=s.dining?.tableCount||2;
   // Each table is visited from its clear lower edge, via the central aisle.
   for(const [x,y] of [[.255,.813],[.745,.813],...(count>=3?[[.255,.623]]:[]),...(count>=4?[[.745,.623]]:[])]){
@@ -148,7 +152,7 @@ export function ldMorningThought(s,time,actors=ldHomeActors(s,time,false)){
  return {actor:'home-chef',text,kind:'thought'};
 }
 export function homeKitchenChatter(s,time,reducedMotion=false){
- if(reducedMotion||s?.nfDialogue||s?.nfVisit)return null;
+ if(reducedMotion||s?.nfDialogue||s?.nfVisit||s?.finale35?.page)return null;
  if(s.cb3Trial&&s.activeWorld!=='cloud'){
   // Bubbles derive from visible activity, never from an unrelated clock.
   const actors=ldHomeActors(s,time,false),partner=actors.find(a=>a.kind.startsWith('helper')&&a.activity==='chat');

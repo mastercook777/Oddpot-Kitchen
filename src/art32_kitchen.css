@@ -1,0 +1,446 @@
+/* ART32 · The stove, pantry and tasting plate share the same paper.
+   Earlier releases inject !important rules at runtime. Keep overrides in this
+   named layer, scoped to chapter research. No changes to the scene geometry. */
+@layer stove {
+ #app :is(.art18-research,.r42a-prep-shell,.cb3-result-world) {
+   --egg:#ffca58; --paper:#fff5d9; --bakery:#503624; --fennel:#176659;
+   --dish:#fffdf1; --tab:#f5e4ba; --press:0 3px #70421d29;
+   --sunny:linear-gradient(170deg,#ffe997,#ffca58 65%,#ffb440);
+   --twig:linear-gradient(165deg,#307e66,#176659 68%);
+ }
+ .art18-research :is(.stage,.dock) button:focus-visible {
+   outline:3px solid #2baea0!important;outline-offset:-3px!important
+ }
+
+ /* Beside the actual workbench. */
+ .r42a-world :is(.r42a-scene-label,.hl-stock) {
+   top:14px!important;color:#fff9e3!important;background:#174f44f5!important;
+   border:none!important;border-radius:18px!important;
+   box-shadow:0 2px 5px #47260542!important;font-size:12px!important;
+   padding:6px 9px!important;line-height:1.25!important
+ }
+ .r42a-world .hl-stock {
+   background:#fff8e0fa!important;color:var(--bakery)!important;
+   font-variant-numeric:tabular-nums
+ }
+ .r42a-world .r42b-tools {
+   align-items:flex-end!important;gap:4px!important;
+   filter:drop-shadow(0 2px 2px #35160254)
+ }
+ .r42b-tools .r42b-tool-list {
+   gap:4px!important;align-items:flex-end!important;
+   padding:2px!important;border-radius:22px!important;touch-action:pan-y
+ }
+ .r42b-tools button {
+   width:48px!important;height:48px!important;
+   background:var(--dish)!important;color:var(--bakery)!important;
+   border:2px solid #fff8dc!important;
+   box-shadow:inset 0 -2px #b4722730!important
+ }
+ .r42b-tools .r42b-tool-list button {
+   width:auto!important;padding:2px 6px 2px 12px!important;
+   border-radius:22px!important;display:flex!important;gap:4px!important
+ }
+ .r42b-tool-list button::before {content:attr(aria-label);font-size:13px;font-weight:700}
+ .r42b-tools button:is([aria-pressed=true],.r42a-switch) {
+   background:var(--sunny)!important
+ }
+ .r42b-tools .r42a-switch[aria-expanded=true] {
+   background:var(--twig)!important
+ }
+ .r42b-tools button .z2a2-icon {width:32px!important;height:32px!important}
+ .r42b-tools .r42b-expand {
+   color:#fffbe1!important;background:var(--fennel)!important;
+   width:18px!important;height:18px!important;font-size:14px!important
+ }
+
+ /* The selected ingredients stay on the same tray when the shelf is filtered. */
+ .r42a-prep-shell .r42a-prep,.r42a-prep-shell>.dock {
+   background:var(--paper)!important;border:none!important
+ }
+ .r42a-prep .r42a-tray {
+   border:0!important;padding:6px 8px 2px!important;
+   background:var(--fennel)!important;
+   box-shadow:inset 0 2px #0b4e4459!important
+ }
+ .r42a-tray .z2b-selected-tray {gap:6px!important}
+ .r42a-tray .z2b-tray-slot {
+   display:flex!important;position:relative!important;
+   background:var(--paper)!important;border-radius:16px!important;
+   border:none!important;padding:2px 6px!important;gap:2px!important;
+   color:var(--bakery)!important;
+   box-shadow:inset 0 -2px #86440d1f,0 2px #0338307a!important
+ }
+ .r42a-tray .z2b-tray-slot .r18r-food-art {
+   width:26px!important;height:26px!important
+ }
+ .r42a-tray .z2b-tray-slot b {
+   font-size:12px!important;text-wrap:balance
+ }
+ .r42a-tray .z2b-tray-slot.filled i {
+   width:16px!important;height:16px!important;
+   border-radius:50%!important;background:#e7d5ad!important;
+   font:800 15px/16px system-ui,sans-serif!important
+ }
+ .r42a-tray .z2b-tray-slot.empty {
+   background:#124e43!important;color:#f6eec9!important;
+   box-shadow:inset 0 0 0 2px #87b89875!important
+ }
+ .r42a-tray .r42a-clue {
+   font-size:13px!important;color:#fff6cf!important;min-height:25px!important
+ }
+ .r42a-tray .r42a-clue:is([data-state=short],[data-state=invalid]) {color:#ffdea6!important}
+ .r42a-tray .r42a-clue .z2a2-icon {width:18px!important;height:18px!important}
+
+ /* Match the 4-column pantry to real viewport height. */
+ .r42a-prep .r42a-shelf-head {
+   background:var(--paper)!important;color:var(--bakery)!important;
+   border:0!important;gap:10px!important;padding-inline:10px!important
+ }
+ .r42a-shelf-head>b {font-size:14px!important}
+ .r42a-shelf-head .r42a-filters {
+   display:grid!important;grid-template-columns:repeat(5,1fr)!important;
+   align-items:center!important
+ }
+ .r42a-filters button {
+   position:relative!important;min-width:44px!important;height:44px!important;
+   font-size:13px!important;font-weight:650!important;
+   background:none!important;border:0!important;
+   padding:0!important;color:#725439!important;
+   box-shadow:none!important;isolation:isolate
+ }
+ .r42a-filters button[aria-pressed=true]{color:white!important}
+ .r42a-filters button[aria-pressed=true]::before {
+   content:'';position:absolute;inset:6px 1px;
+   background:var(--fennel);border-radius:18px;z-index:-1
+ }
+ .r42a-prep .r42a-shelf {
+   --rows:68px;--seam:6px;
+   background:var(--paper)!important;box-shadow:none!important;
+   grid-auto-rows:var(--rows)!important;
+   padding:1px 8px 7px!important;gap:var(--seam)!important;
+   height:calc(2 * var(--rows) + var(--seam) + 8px)!important;
+   scrollbar-color:#bf9a61 transparent!important
+ }
+ .r42a-prep .r42a-shelf>button {
+   padding:3px 1px!important;background:var(--dish)!important;
+   border:0!important;border-radius:16px!important;
+   box-shadow:inset 0 0 0 1px #c2974e26,0 2px #b5843f33!important;
+   grid-template-rows:minmax(0,1fr) auto!important;
+   color:var(--bakery)!important;overflow:visible!important
+ }
+ .r42a-prep .r42a-shelf>button:disabled {
+   background:#f3e8c9!important;opacity:1!important;
+   color:#7a6147!important;filter:none!important;box-shadow:none!important
+ }
+ .r42a-prep .r42a-shelf>button:disabled>span {filter:grayscale(.55);opacity:.54}
+ .r42a-prep .r42a-shelf>button>span {
+   display:grid!important;place-items:center!important;
+   min-height:0!important;height:100%!important;padding:0!important
+ }
+ .r42a-shelf .r18r-food-art {
+   height:calc(var(--rows) - 25px)!important;width:auto!important;max-height:44px!important;
+   filter:drop-shadow(0 2px 1px #6a420d22)
+ }
+ .r42a-prep .r42a-shelf>button b {
+   font-size:13px!important;line-height:1.18!important;
+   padding-bottom:2px!important;white-space:nowrap!important
+ }
+ .r42a-prep .r42a-shelf>button small {
+   font-size:11px!important;text-align:center!important;
+   background:#f7e9c6!important;color:#6d4b23!important;border-radius:10px!important;
+   right:2px!important;top:2px!important;
+   padding:1px 4px!important;font-variant-numeric:tabular-nums
+ }
+ .r42a-prep .r42a-shelf>button.picked {
+   background:#d5f2d5!important;color:#174c3a!important;
+   box-shadow:inset 0 0 0 2px var(--fennel),0 2px #0a492523!important
+ }
+ .r42a-prep .r42a-shelf>button.picked small {background:#d5f2d5!important;color:#174c3a!important}
+ .r42a-prep .r42a-shelf>button.picked::after {
+   top:2px!important;left:2px!important;
+   background:var(--fennel)!important;color:white!important;
+   font-weight:800!important;font-size:12px!important
+ }
+ .r42a-shelf>small {grid-column:1/-1;color:var(--bakery)}
+ @media(max-height:700px) {
+   .r42a-prep .r42a-shelf {--rows:56px;--seam:5px}
+ }
+ @media(max-height:605px) {
+   .r42a-prep .r42a-shelf {--rows:52px;--seam:4px}
+ }
+ @media(max-width:360px) {
+   .r42a-prep .r42a-shelf>button b {font-size:12px!important}
+   .r42a-tray .z2b-tray-slot {padding-inline:3px!important;gap:1px!important}
+   .r42a-tray .z2b-tray-slot .r18r-food-art {width:21px!important;height:21px!important}
+   .r42a-tray .z2b-tray-slot.filled i {width:14px!important;height:14px!important;line-height:14px!important}
+ }
+}
+
+@layer stove {
+ /* Keep the two tracks in a single calm reading area. Copper is the hit
+    window. Only the ready technique and focus charge use the same accent. */
+ .art18-research .cb3-live-workbench :is(.v063-live-head,.v014c-grill-head) {
+   color:var(--bakery)!important;background:var(--paper)!important;
+   border:none!important;box-shadow:none!important;padding-inline:10px!important;
+   text-shadow:none!important;font-variant-numeric:tabular-nums
+ }
+ .cb3-live-workbench :is(.v063-live-head,.v014c-grill-head) :is(b,small,strong,[data-wind-meter]) {
+   color:var(--bakery)!important
+ }
+ .cb3-live-workbench .v063-live-head [data-wind-meter=high]{color:#a83b18!important}
+ .art18-research :is(#v063-clock,#v014c-clock) {
+   color:#603b19!important;border-radius:18px!important;
+   background:var(--tab)!important;border:0!important;
+   box-shadow:none!important;padding:3px 9px!important;font-weight:800!important
+ }
+ .art18-research .cb3-live-workbench .hl-listen {
+   background:#155d51!important;border:0!important;
+   box-shadow:inset 0 1px #16443255!important;
+   border-radius:0!important;position:relative;z-index:3
+ }
+ .art18-research .cb3-live-workbench .hl-listen[data-focus=true] {
+   background:#155166!important
+ }
+ .hl-listen .hl-maxim>span {color:#fff1cf!important}
+ .art18-research .hl-listen button {
+   border:0!important;border-radius:15px!important;height:44px!important;
+   background:#0c423b!important;color:#fff9e3!important;
+   box-shadow:inset 0 0 0 1px #fffac259!important;
+   opacity:1!important;line-height:1.14!important
+ }
+ .art18-research .hl-listen button small {
+   color:inherit!important;font-size:12px!important
+ }
+ .art18-research .hl-listen :is([aria-pressed=true],[data-act=hearth-taste]) {
+   background:#d2f1d3!important;color:#174b3c!important;
+   box-shadow:inset 0 -2px #49896255,0 1px #093b30!important
+ }
+ .art18-research .hl-listen [data-act=wind-stove][aria-pressed=true] {
+   background:#ffd597!important;color:#743511!important
+ }
+ .art18-research .hl-listen [data-charge=ready] {
+   background:var(--sunny)!important;color:#503624!important;
+   box-shadow:inset 0 -2px #a6581c4a,0 1px #093b30!important
+ }
+ .art18-research .hl-listen [data-charge=slow] {
+   background:#d9f6ff!important;color:#154259!important
+ }
+ .art18-research .hl-listen [data-charge=spent] {
+   background:#16473f!important;color:#d5e6dd!important;box-shadow:none!important
+ }
+ .hl-listen .hl-beat {column-gap:6px!important;font-weight:700!important}
+ .hl-listen .hl-beat>i {
+   height:11px!important;border-radius:12px!important;border:0!important;
+   background:linear-gradient(90deg,#103d36 68%,#ffdd68 68%,#ffae37)!important;
+   box-shadow:0 0 0 1px #ffffff58!important
+ }
+ .hl-listen .hl-beat>i::after {background:#fff2ae!important}
+ .hl-listen .hl-beat s {
+   width:9px!important;height:16px!important;background:white!important;
+   border-radius:10px!important;border:1px solid #644529!important;
+ }
+ .hl-listen .hl-beat>span {color:#f5efdc!important}
+ .hl-listen .hl-beat[data-moment=gold] span {color:#ffea80!important}
+ .hl-listen .hl-beat[data-moment=gold] i {box-shadow:0 0 0 2px #ffec84,0 0 8px #ffda4c!important}
+ .hl-listen .hl-beat:is([data-moment=late],[data-moment=burnt]) span {color:#ffcca7!important}
+
+ /* The stove is the stage. Each pan can receive two or three ingredients. */
+ .art18-research .cb3-live-workbench :is(.v103-heat-status,.v014c-status) {
+   background:var(--paper)!important;border:none!important;
+   color:var(--bakery)!important;box-shadow:none!important;text-shadow:none!important;
+   font-size:13px!important;margin:0!important;
+ }
+ .art18-research .cb3-live-workbench .v103-heat-status {
+   border-left:4px solid #af8247!important;
+   border-left-color:revert-layer!important
+ }
+ .art18-research .cb3-live-workbench .v103-heat-status :is(b,small){
+   font-size:13px!important;color:inherit!important
+ }
+ .art18-research .cb3-live-workbench [data-heat-tone=good]:is(.v103-heat-status,.v014c-status) {
+   color:#105c42!important;background:#cef3ce!important
+ }
+ .art18-research .cb3-live-workbench [data-heat-tone=warning]:is(.v103-heat-status,.v014c-status) {
+   color:#854207!important;background:#ffe4a4!important
+ }
+ .art18-research .cb3-live-workbench [data-heat-tone=bad]:is(.v103-heat-status,.v014c-status) {
+   color:#8f3010!important;background:#ffdbc1!important
+ }
+ .art18-research .cb3-live-workbench :is(.v063-live-tray,.v014c-tray,.v014c-gauges) {
+   padding-inline:7px!important;gap:6px!important;
+   border:0!important;background:var(--paper)!important;box-shadow:none!important
+ }
+ .art18-research .cb3-live-workbench :is(.v063-drop,.v014c-tray button,.v014c-gauge) {
+   background:var(--dish)!important;color:var(--bakery)!important;
+   border-radius:14px!important;border:none!important;text-shadow:none!important;
+   box-shadow:var(--press)!important;opacity:1!important
+ }
+ .art18-research .cb3-live-workbench :is(.v063-drop,.v014c-tray button):enabled {
+   background:#ffefb5!important;box-shadow:inset 0 0 0 2px #f5bf4a,0 2px #be701859!important
+ }
+ .art18-research .cb3-live-workbench :is(.v063-drop,.v014c-tray button,.v014c-gauge) :is(b,small) {
+   color:inherit!important;text-shadow:none!important
+ }
+ .art18-research .cb3-live-workbench :is(.v063-drop,.v014c-gauge)[data-heat-tone=bad] {
+   background:#ffe5d2!important;color:#993018!important
+ }
+ .art18-research .cb3-live-workbench :is(.v063-drop,.v014c-gauge)[data-heat-tone=good] {
+   background:#d5f5da!important;color:#14523f!important
+ }
+ .art18-research .cb3-live-workbench .v063-drop.added:disabled :is(b,small) {
+   color:#3f3225!important;opacity:1!important
+ }
+ .art18-research .v063-drop .v103-heat-meter {
+   border:0!important;border-radius:10px!important;
+   background:#ded1ac!important;box-shadow:none!important
+ }
+ .art18-research .v063-drop[data-heat-tone=good] .v103-heat-meter>i {
+   background:#18865d!important
+ }
+ .art18-research .v063-drop[data-heat-tone=bad] .v103-heat-meter>i {
+   background:#d95825!important
+ }
+ @media (max-width:350px) {
+   .art18-research .cb3-live-workbench .v103-heat-status :is(b,small) {font-size:12px!important}
+   .hl-listen .hl-beat {column-gap:4px!important}
+ }
+}
+
+@layer stove {
+ /* Separate the two timed techniques from the final action by colour. */
+ .art18-research .dock:has(:is(.r42a-actions,.v063-live-actions,.v014c-dock)),
+ .art18-research :is(.r42a-actions,.v063-live-actions,.v014c-dock) {
+   background:var(--paper)!important;box-shadow:none!important;border:none!important
+ }
+ .art18-research :is(.r42a-actions,.v063-live-actions,.v014c-dock,.cb3-result-actions) button {
+   border-radius:19px!important;border:0!important;
+   min-height:44px!important;padding-inline:6px!important;
+   color:#fff8e0!important;background:var(--twig)!important;
+   box-shadow:inset 0 -3px #0d4b4160,0 2px #17463433!important;
+   text-shadow:none!important;font-size:15px!important
+ }
+ .art18-research :is(.r42a-actions,.v063-live-actions,.v014c-dock,.cb3-result-actions) button:is([data-act=start-research],.primary,[data-beat=gold]) {
+   color:#4f3319!important;background:var(--sunny)!important;
+   box-shadow:inset 0 -3px #b6752480,0 2px #99612838!important
+ }
+ .art18-research :is(.r42a-actions,.v063-live-actions,.v014c-dock,.cb3-result-actions) button:disabled {
+   color:#7c6b50!important;background:#e8dfc7!important;
+   box-shadow:inset 0 -2px #6b3a1025!important;
+   opacity:1!important;filter:none!important
+ }
+ .art18-research :is(.r42a-actions,.v063-live-actions,.v014c-dock,.cb3-result-actions) button:disabled .z2a2-icon {
+   opacity:.6;filter:grayscale(.55)
+ }
+ .art18-research :is(.v063-live-actions,.v014c-dock) button:is(.chosen,[data-beat=used]) {
+   color:#225c48!important;background:#cee7c8!important
+ }
+ .art18-research :is(.v063-live-actions,.v014c-dock) button:is(.chosen,[data-beat=used])::after {
+   content:'✓';font-weight:800;margin-left:2px
+ }
+ /* Keep the same gold action through all three stages. Signal heat with the rim. */
+ .art18-research button:enabled:is([data-act=start-research],[data-act=live-finish],[data-act=cb3-collect]) {
+   background:var(--hl-glaze-gold,linear-gradient(155deg,#f8e6b0 0%,#e5bb76 34%,#c08b45 100%))!important
+ }
+ .art18-research .dock button[data-act=live-finish]:enabled:is([data-fire=serve],[data-fire=tender]) {
+   color:#154536!important;
+   box-shadow:inset 0 0 0 3px #509f6b!important
+ }
+ .art18-research .dock button[data-act=live-finish]:enabled:is([data-fire=urgent],[data-fire=past]) {
+   color:#682408!important;
+   box-shadow:inset 0 0 0 3px #a85325!important
+ }
+ .art18-research :is(.r42a-actions,.v063-live-actions,.v014c-dock,.cb3-result-actions) button :is(small,b,strong) {
+   color:inherit!important;text-shadow:none!important
+ }
+ .art18-research :is(.r42a-actions,.v063-live-actions,.v014c-dock,.cb3-result-actions) button small {font-size:12px!important}
+
+ .art18-research .r42a-actions button[data-act=to-menu] {
+   font-size:14px!important;padding-inline:2px!important;gap:3px!important
+ }
+ .art18-research .r42a-actions button[data-act=to-menu] b {white-space:nowrap!important}
+ .art18-research .r42a-actions button[data-act=to-menu] .z2a2-icon {width:23px!important;height:23px!important}
+ .art18-research .r42a-actions button[data-act=start-research] {
+   font-weight:800!important;font-size:17px!important
+ }
+ .art18-research :is(.v063-live-actions,.v014c-dock) button .z2a2-icon {
+   width:23px!important;height:23px!important
+ }
+ .art18-research :is(.r42a-prep,.cb3-live-workbench,.dock,.cb3-result-modal) button:enabled:active {
+   transform:translateY(2px)!important;filter:brightness(.96)!important
+ }
+}
+
+@layer stove {
+ .art18-research .cb3-result-modal {
+   width:min(94%,390px)!important;border-radius:25px!important;
+   border:none!important;background:var(--paper)!important;
+   box-shadow:0 6px #78542e,0 12px 36px #1f170564!important;
+   color:var(--bakery)!important
+ }
+ .art18-research .cb3-result-modal>header {
+   color:#fffbe5!important;background:var(--twig)!important;
+   box-shadow:none!important;border:0!important;padding:10px!important
+ }
+ .cb3-result-modal>header h2 {color:inherit!important;font-size:18px!important}
+ .cb3-result-modal .cb3-result-body {
+   background:var(--paper)!important;box-shadow:none!important;
+   color:var(--bakery)!important;padding:10px 12px!important;
+   scrollbar-color:#cfb47d transparent!important
+ }
+ .cb3-result-body .cb3-fail-art .z2a2-icon {
+   width:105px!important;height:105px!important
+ }
+ .cb3-result-modal .cb3-result-actions {
+   border:none!important;padding:8px 10px 11px!important;
+   background:var(--paper)!important;
+   box-shadow:0 -3px 10px #7447151c!important
+ }
+ .cb3-result-actions button[data-act=receipt-retry] {
+   background:#f3e4bf!important;color:#663d1c!important;box-shadow:var(--press)!important
+ }
+ .cb3-result-modal .cb3-craft-card {
+   border-radius:18px!important;box-shadow:none!important
+ }
+ .cb3-result-modal .cb3-card-ribbon {
+   background:#253834!important;border-radius:12px!important
+ }
+ .cb3-result-modal .cb3-card-ribbon b {font-size:15px!important}
+ .cb3-result-modal .r43-hero .cb3-card-art {
+   border:0!important;border-radius:13px!important;overflow:hidden!important
+ }
+ .cb3-result-modal .r43-hero .cb3-card-name {
+   font-size:19px!important;color:#402f22!important
+ }
+ .cb3-result-modal .r43-hero .cb3-card-stats span {font-size:14px!important}
+ .cb3-result-modal .r43-hero .cb3-card-affixes {
+   gap:4px!important
+ }
+ .cb3-result-modal .r43-hero .cb3-card-affixes>div {
+   border:none!important;border-radius:10px!important;
+   display:flex!important;flex-wrap:wrap!important;
+   gap:1px 7px!important;align-items:baseline!important;
+   background:#fff8e3!important;padding:6px 9px!important
+ }
+ .cb3-result-modal .r43-hero .cb3-card-affixes b {
+   color:var(--fennel)!important;font-size:14px!important
+ }
+ .cb3-result-modal .r43-hero .cb3-card-affixes small {
+   font-size:13px!important;color:var(--bakery)!important
+ }
+ .cb3-result-body>p {
+   color:var(--bakery)!important;font-size:14px!important;line-height:1.45!important
+ }
+ .cb3-result-body .hl-review {
+   border:0!important;border-radius:15px!important;
+   padding:10px!important;background:#165649!important;
+   box-shadow:none!important;gap:5px!important
+ }
+ .cb3-result-body .hl-review b {color:#ffdf88!important}
+ .cb3-result-body .hl-review>div {font-size:13px!important}
+ .cb3-result-body details {border:none!important}
+ .cb3-result-body details summary {
+   font-size:14px!important;color:var(--fennel)!important;font-weight:700!important;
+   min-height:44px!important;line-height:44px!important;padding:0 4px!important
+ }
+}

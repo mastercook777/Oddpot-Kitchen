@@ -112,7 +112,9 @@ test('atlas and Cloud worker/glass scene are wired into online and offline entry
  const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
  const app=read('src/app.js'),scene=read('src/scenes_v04.js'),pix=read('src/pixels_v041.js'),html=read('standalone.html');
  assert.match(app,/data-book-region/);assert.match(app,/recipeResearchAccess\(game,id\)/);
- assert.match(app,/beginLiveResearch\(game,r.ids,access.type\)/);
+ // Both in-game entrances request visible timing. Recipe access still chooses the actual vessel.
+ assert.match(app,/beginLiveResearch\(game,r\.ids,access\.type,\{autoGuide:true\}\)/);
+ assert.match(app,/beginLiveResearch\(game,selectedIngredients,[^;\n]*,\{autoGuide:true\}\)/);
  assert.match(app,/row\('waiter2'\)/);
  assert.match(scene,/waiterDeliveryPose\(s,t,role\)/);
  assert.doesNotMatch(scene,/for\(const xx of \[\.09,\.91\]\)/);

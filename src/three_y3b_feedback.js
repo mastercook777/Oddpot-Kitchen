@@ -30,7 +30,7 @@ export function hearthEnemyPose(e,player,t,sine=1){
   pitch:pitch+hit.tilt*forward,
   roll:-hit.tilt*side+death*.72,
   bob:Math.abs(stride)*(chicken?.084:.034)+lift+(chicken?snap*.11:0),
-  head:rush?.39:boar?load*.37:0,
+  head:rush?.39:boar?load*.37:chicken?-.29*load+.62*snap-.061*stride:0,
   claw:crab?-.78*load+snap*.67:0,
   spread:crab?load*.59-.34*snap:load*.89+Math.abs(stride)*.58+.12+snap*.35,
  };
@@ -57,4 +57,4 @@ export function enemyHitVisual(e){
  const a=pulse*heavy,death=e.hp<=0?Math.max(.05,clamp((e.deathFx||0)/.45)):1;
  return {sx:death*(1+.16*a),sy:death*(1-.22*a),sz:death*(1+.09*a),tilt:a*.16,flash:ratio>.62?(ratio-.62)/.38:0};
 }
-export function pickupVisual(n,t){const target=n.key==='target',rare=String(n.key||'').startsWith('boss-reward-'),event=n.type==='event';return {color:rare?'#e3a9ff':target?'#ffe4a0':event?'#a8e1e3':'#d1ed9b',radius:rare?.43:target?.37:.29,opacity:(target||rare?.78:.47)+Math.sin(t*3+(n.x||0))*.08,bob:event?0:.035+Math.sin(t*3+(n.x||0))*.025};}
+export function pickupVisual(n,t){const target=n.key==='target',rare=String(n.key||'').startsWith('boss-reward-'),event=n.type==='event',drop=/-drop-/.test(n.key);if(drop)return {color:'#ffb94a',radius:.365,opacity:.79+Math.sin(t*4)*.12,bob:.09+Math.sin(t*4)*.06};return {color:rare?'#e3a9ff':target?'#ffe4a0':event?'#a8e1e3':'#d1ed9b',radius:rare?.43:target?.37:.29,opacity:(target||rare?.78:.47)+Math.sin(t*3+(n.x||0))*.08,bob:event?0:.035+Math.sin(t*3+(n.x||0))*.025};}

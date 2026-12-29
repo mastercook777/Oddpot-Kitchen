@@ -1,6 +1,7 @@
 // v0.7.7 - transient, state-grounded dining dialogue for real orders.
 // Data only: never mutate gameplay, advance clocks or spend resources.
 // Max one speech per table, max two across the entire restaurant.
+import {firstShiftScene} from './first_shift.js?v=art47';
 import {RECIPES,ING} from './data.js?v=0.14.0-alpha.5';
 
 const clampSpeech=x=>Math.max(0,Math.min(1,x));
@@ -310,6 +311,10 @@ export function diningSpeechCue(o,t){
   const lines=hearthTeaVoices[o.segment]||hearthTeaVoices.regular;
   return speechCue(o,t,lines[o.hearthTea.kind==='pair'?1:0],'tea',8,o.hearthTea.t,2.4);
  }
+ if(o.hearthHot&&(o.status==='flying'||o.status==='eating')&&speechWhen(t,o.hearthHot.at,1.85)){
+  const warm={gardener:'热气像春雾！',adventurer:'烫得胡子直翘！',family:'吹一吹，别烫着。',critic:'刚出锅，正好。',stargazer:'热气都冒到星星上了！',regular:'咕噜，热乎乎！'};
+  return speechCue(o,t,warm[o.segment]||'刚出锅，真香！','eating',8,o.hearthHot.at,1.85);
+ }
  if(o.status==='eating'&&speechWhen(t,o.landedAt,1.8))
   return mk(v.eat,'eat','eating',7,o.landedAt,1.8);
  if(o.status==='ordering'&&speechWhen(t,o.seatedAt,1.7)&&o.regularRequest)
@@ -331,8 +336,13 @@ export function diningSpeechCue(o,t){
    return mk(v.delivery,'carried','arrival',6,o.carriedAt??o.pickupAt,1.65);
   if(o.status==='pickup'&&speechWhen(t,o.pickupAt,1.65))
    return mk(grill?.ready||v.ready,'ready','arrival',5,o.pickupAt,1.65);
-  if(o.status==='queued'&&speechWhen(t,o.orderedAt,2.1))
+  if(o.status==='queued'&&speechWhen(t,o.orderedAt,2.1)){
+   if(o.streetPick)return speechCue(o,t,'就吃招牌'+speechName(o)+'！','order',6,o.orderedAt,2.1);
+   if(o.streetTea)return speechCue(o,t,'有迎客茶，'+speechName(o)+'慢慢来。','order',6,o.orderedAt,2.1);
    return speechCue(o,t,speechName(o)+'！'+speechVariant(o,'order',grill?.order||v.order),'order',6,o.orderedAt,2.1);
+  }
+  if(o.status==='cooking'&&o.streetStove&&speechWhen(t,o.started+1,1.5))
+   return speechCue(o,t,'温灶石一热，真快！','ambient',2,o.started+1,1.5);
   if(o.status==='cooking'&&speechWhen(t,o.started+3,1.7))
    return mk(grill?.kitchen||v.kitchen,'kitchen','ambient',2,o.started+3,1.7);
  }
@@ -354,6 +364,24 @@ export function selectDiningSpeech(orders,t,max=2){
  return ranked.slice(0,Math.min(2,max));
 }
 // Short, event-triggered kitchen banter. It never generates/consumes resources.
+// A single reply from each partner on their first shared dinner service.
+// Read the immutable event history so resuming a shift cannot make another
+// plate or a rejected button press count as the first handoff.
+function firstShiftAnswer(s,t,events){
+ if(!s.cb3Trial||s.activeWorld==='cloud'||s.cycle!==1||s.day!==3)return null;
+ const v=s.service;
+ for(let i=events.length-1;i>=0&&t-events[i].t<1.45;i--){
+  const e=events[i],pickup=e.type==='waiter_pickup'&&e.role==='waiter';
+  if(!pickup&&!(e.type==='crew_move'&&e.role==='helper'&&e.relayOrder!=null))continue;
+  if(t<e.t||!v.crew[e.role]?.hired||s.crew?.[e.role]?.ldId!==(pickup?'rabbit':'raccoon'))continue;
+  const first=events.findIndex(other=>other.type===e.type&&other.role===e.role&&(pickup||other.relayOrder!=null));
+  if(first!==i)continue;
+  return {id:'staff-first-'+e.role,staffRole:e.role,kind:'staff',priority:3,
+   text:pickup?'交给我吧！':'我看火！',phase:clampSpeech((t-e.t)/1.45),answerEvent:i};
+ }
+ return null;
+}
+
 // One worker speaks at a time; high-priority customer speech suppresses it.
 export function selectStaffSpeech(s,t,customerCues=[]){
  const v=s?.service,crew=v?.crew;
@@ -372,6 +400,10 @@ export function selectStaffSpeech(s,t,customerCues=[]){
    kind:'staff',priority:4,text:['哎呀，材料用完了！','得赶紧补补库存！','这道菜缺食材了！'][speechHash(recentShortage.order)%3],
    phase:clampSpeech((t-recentShortage.t-2.55)/1.45)};
  }
+ const answer=firstShiftAnswer(s,t,events);
+ const scene=firstShiftScene(s,t);
+ if(answer)return scene?{...answer,exchange:true}:answer;
+ if(scene)return scene.line||null;
  for(let i=events.length-1;i>=Math.max(0,events.length-10);i--){
   const e=events[i],elapsed=t-e.t;
   if(elapsed<0||elapsed>=1.45)continue;
@@ -389,6 +421,8 @@ export function selectStaffSpeech(s,t,customerCues=[]){
    phase:clampSpeech(elapsed/1.45)};
  }
  if(!helper||!waiter)return null;
+ // No recurring calls for imaginary plates on the trio's first shift.
+ if(s.cb3Trial&&s.day===3&&s.cycle===1&&s.activeWorld!=='cloud'&&s.crew?.helper?.ldId==='raccoon'&&s.crew?.waiter?.ldId==='rabbit')return null;
  // A sparse two-person exchange, each employee takes turns once.
  const cycle=t%24,role=cycle<1.35?'helper':cycle>=2&&cycle<3.35?'waiter':null;
  if(!role)return null;

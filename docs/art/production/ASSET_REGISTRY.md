@@ -7,6 +7,8 @@
 | 阿火/小芽/小炭 | [NF03A1](../../NF03A1_CORE_CREW_PORTRAITS.md) 批准素材来源/staging |
 | 17种食材 | [ART20](../../ART20_INGREDIENT_ART_SPEC.md) 同源生成记录 |
 | 四张料理Base | [队列](PRODUCTION_QUEUE.md) A 版 WIP [历史候选](https://github.com/mastercook777/Oddpot-Kitchen/blob/art/p0-dish-base-20261209/docs/art/production/ASSET_REGISTRY.md)，未批准/未中转；C 方向获确认，正式 C 四张母版获玩家批准，已归档并 staged；ART22B 已发布，最新状态见 Tracker |
+| 终章炉庭 | [ART35](ART35_FINALE.md) 六幅剧情图、三处场地与守火陶兽，GPT Site 私测候选 |
+| 回声炉庭与炉火彼岸 | [ART36](../../CB3_ART36_MAZE.md) 迷宫 10 个探索场景与守火大殿，沿用主厨和陶兽模型。three_maze、field_maze、three_finale、three_finale_props 原创场景、道具与麦粒表演，替换整屏插画。仅私测站第 13 版，待玩家验收 |
 本表为现有资产索引及新资产登记模板，不替代既有manifest；本L0不重新核实历史逐项上线状态。
 
 ## P0 C · 2026-12-09 · APPROVED / STAGED
@@ -184,3 +186,17 @@ GitHub 运行资源提交已逐批回读。P5 [8d2475d3](https://github.com/mast
 ### HL1 · 炉火旅记（候选）
 - hearth-valley，原创 ImageGen 输出 1672×941 PNG。生成任务 exec-6fe6ae5b-dd40-402a-bb50-87ca2d25a431，林下橡果灯、蘑菇、谷地溪桥、风车与蓝铃花，留出中间竖屏。母版 SHA256 9C5DBB758D17A3FDB4050C1AD975DACD365CC37A964E05B23FCB2E013D749784。运行版为原尺寸 WebP，assets/brand/hearth-valley.webp，405960 字节，SHA256 C7987459420015776079146C80BC2A6832A6C69EF1A1B2192EA7EFAADC056898。仅 CB3 宽屏框景使用，夜晚由 CSS 调光。母版在本机，未做 Drive 中转。无第三方原画引入，未作独立许可审核，待玩家验收。
 - 3D 新增场景资产为代码生成，见 src/three_hearth_trailhead.js、three_hearth_diner.js、three_hearth_cover.js 及相应场景模块。无新增外部模型和骨骼。时段、指南针、路线及铜勺茶杯图标为内联 SVG。沿用旧 Logo、角色和已批准料理原文件。桌面与小屏浏览器已核验，真机与长时资源开销未测。
+
+## ART37 · 驿站与云港
+
+- 新增主厨两张与麦粒三张透明表情、七类遗迹守卫、驿站与云港实时场景。运行图、来源、原始提示词、文件指纹与机位检查见 [终章美术记录](ART37_CLOUDGATE.md)。原站私测候选，真机、画风和节奏待玩家验收。
+
+## ART39 · 明早见
+
+- 主厨与阿火各三张表情，20 个首日实时镜头，四段器乐和主厨试录。见[制作记录与指纹](ART39_STORYBOOK.md)。ART39A 已撤回主厨试录。阿火未录，当前角色均以文字与动作演出。
+
+## CLOUD01 · 候风亭
+
+- 餐厅与人物均为项目内程序建模，未引入外部模型、纹理或骨骼。见 `src/three_cloud_diner.js`、`src/three_cloud_people.js`。沿用 ART37 云港浮岛、飞艇、麦粒和面包，新增候船木台、招牌与风帆、货梯、归航灯、八人长桌和竹编蒸笼。六位本地角色接入既有步态、表情与工作动作，卸货工和织工沿用真实用餐过程。
+- 仅新章使用该场景，二维回退在 `src/cloud_diner_assets_v015e.js` 与 `src/pixels_v041.js`。两种视图共用角色与进度，归航聚餐不新增座位、订单或雇佣。专项见 `tests/cloud_diner_scene.test.js`。本地浏览器已核验横竖屏剧情、升级、营业和末宴构图，真机性能与观感待验。
+- 航路沿用项目云港码头图与现有厨具，程序生成高空稻田、浮岛水渠、驳船残骸、三翼风暴灯塔和两种头领。三维场景在 src/three_cloud_voyage.js、src/three_y3_forest.js 和 src/three_y3_enemy_models.js，航帆、机关、碰撞与二维提示共用 src/cloud_navigation.js、src/cloud_voyage.js 的坐标，不引入其他地图或角色原画。

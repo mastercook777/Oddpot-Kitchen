@@ -52,21 +52,38 @@ export function ui2Mount(root,markup,phase,hasField){
 export function ui2SlotGrid(sheet,selection){
  if(!sheet)return;const kind=sheet.dataset.sheetKind,body=sheet.querySelector('.sheet-body');if(!body)return;
  const schemas={
- stock:{container:'.stock-list[aria-label]',item:'.stock-line',art:'span',label:el=>el.querySelector('span')?.textContent,quantity:el=>el.querySelector('b')?.textContent},
- crew:{container:'.staff-roster',item:'.staff-person',art:'.v12d-staff-portrait',label:el=>el.querySelector('.staff-person-head b')?.textContent},
- book:{container:'.v063-book-list,.v102-guest-list',item:'.v063-book-entry,.v102-guest-card',art:'.z2b-dish-art,.z2c13-unknown,.v104-guest-portrait,.v104-guest-unknown',label:el=>el.querySelector('strong')?.textContent},
+ stock:{container:'.stock-list[aria-label]',item:'.stock-line',art:'.ingredient-icon',label:el=>el.querySelector('span')?.textContent,quantity:el=>Number(el.dataset.remaining)?'余 '+el.dataset.remaining:'售罄'},
+ crew:{container:'.staff-roster',item:'.staff-person',art:'.pantry-bust,.v12d-staff-portrait',label:el=>el.querySelector('.staff-person-head b')?.textContent},
+ book:{container:'.v063-book-list,.v102-guest-list',item:'.v063-book-entry,.v102-guest-card',art:'.z2b-dish-art,.z2c13-unknown,.pantry-bust,.v104-guest-portrait,.v104-guest-unknown',label:el=>el.querySelector('strong')?.textContent},
  menu:{container:'.book-list',item:'.v101-menu-option',art:'.z2b-dish-art',label:el=>el.querySelector('strong')?.textContent},
  'field-bag':{container:'.book-list',item:'[data-discard]',art:'.book-icon',label:el=>el.querySelector('strong')?.textContent}
  };
  const def=schemas[kind];if(!def)return;const list=body.querySelector(def.container);if(!list)return;
  const items=Array.from(list.querySelectorAll(def.item));if(!items.length)return;
- const key=kind+':'+(sheet.dataset.ui2Context||'');let selected=selection[key];if(!Number.isInteger(selected)||selected<0||selected>=items.length)selected=0;
+ const key=kind+':'+(sheet.dataset.ui2Context||'');let selected=selection[key];
+ if(!Number.isInteger(selected)||selected<0||selected>=items.length){
+  selected=0;
+  if(kind==='stock'){
+   const needed=items.findIndex(item=>Number(item.dataset.remaining)>0&&Number(item.querySelector('.market-need')?.dataset.short)>0);
+   // Keep this choice when its deficit disappears after a purchase.
+   selection[key]=selected=Math.max(0,needed);
+  }
+ }
  const grid=document.createElement('div');grid.className='ui2-slots '+(kind==='crew'?'ui2-crew-slots':'');grid.setAttribute('role','group');grid.setAttribute('aria-label','选择'+({stock:'食材',crew:'伙伴',book:'图鉴条目',menu:'料理','field-bag':'背包物品'}[kind]));
  items.forEach((item,i)=>{
   const btn=document.createElement('button');btn.type='button';btn.className='ui2-slot';btn.dataset.act='ui2-slot:'+key+':'+i;btn.setAttribute('aria-pressed',String(i===selected));
   const label=(def.label(item)||'未发现').trim();btn.setAttribute('aria-label',label);const art=item.querySelector(def.art);
-  if(art){const copy=art.cloneNode(true);copy.removeAttribute('id');for(const canvas of [copy,...copy.querySelectorAll('canvas')]){if(canvas.dataset?.crewPortrait){canvas.dataset.ui2CrewPortrait=canvas.dataset.crewPortrait;delete canvas.dataset.crewPortrait}if(canvas.dataset?.guestPortrait){canvas.dataset.ui2GuestPortrait=canvas.dataset.guestPortrait;delete canvas.dataset.guestPortrait}}if(kind==='stock'){for(const n of Array.from(copy.childNodes))if(n.nodeType===3)n.remove()}btn.append(copy)}
-  const title=document.createElement('small');title.textContent=label;btn.append(title);if(def.quantity){const qty=document.createElement('b');qty.textContent=def.quantity(item)||'';btn.append(qty)}
+  if(art){const copy=art.cloneNode(true);copy.removeAttribute('id');for(const canvas of [copy,...copy.querySelectorAll('canvas')]){if(canvas.dataset?.crewPortrait){canvas.dataset.ui2CrewPortrait=canvas.dataset.crewPortrait;delete canvas.dataset.crewPortrait}if(canvas.dataset?.guestPortrait){canvas.dataset.ui2GuestPortrait=canvas.dataset.guestPortrait;delete canvas.dataset.guestPortrait}}btn.append(copy)}
+  const title=document.createElement('small');// Keep full descriptions on the button and detail. The crew grid only needs names.
+  title.textContent=kind==='crew'?label.split(' · ')[0]:label==='未遇见的食客'?'未遇见':label;
+  btn.append(title);if(def.quantity){const qty=document.createElement('b');qty.textContent=def.quantity(item)||'';btn.append(qty)}
+  if(kind==='stock'){
+   // The detail's ingredient name and image have separate nodes. Move the
+   // estimate once, outside both, so it never gets folded into either copy.
+   const need=item.querySelector('.market-need');
+   if(need)btn.append(need);
+   btn.setAttribute('aria-label',[label,def.quantity(item),need?.textContent].filter(Boolean).join('，'));
+  }
   grid.append(btn);item.hidden=i!==selected;item.classList.add('ui2-selected-detail');
  });
  list.classList.add('ui2-detail-list');for(const head of list.querySelectorAll('.z2b-menu-group'))head.hidden=true;

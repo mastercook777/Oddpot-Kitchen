@@ -120,8 +120,9 @@ export function makeKitchenArt(T,{work,range,cook,mat,group,box,cyl,lathe,ring,m
   for(const [k,g] of Object.entries(props))g.visible=k===f.type;
   smokeM.uniforms.uTime.value=time;smokeM.uniforms.uTint.value.set(smoke?'#bcb2a0':f.type==='STEAM'?'#f9ead6':'#e8d4b2');smokeM.uniforms.uStrength.value=smoke?.61:vent?.72:f.type==='STEAM'?.47:.36;
   for(let i=0;i<wisps.length;i++){const o=wisps[i],q=(time*(f.type==='WOK'?.80:.43)+i*.137)%1,a=i*2.399;const surge=vent?1.3:smoke?1.12:1;o.visible=lit&&(f.type!=='STEAM'||vent||i<5);o.quaternion.copy(camera.quaternion);o.position.set(smoke?-.85+i*.21+q*.39:Math.cos(a)*(.18+q*.35),.66+q*.85*surge,smoke?f.workbench.z:Math.sin(a)*.26);o.scale.set((.24+q*.25)*surge,(.55+q*.65)*surge,1);}
-  flameM.uniforms.uTime.value=time;flameM.uniforms.uStrength.value=.92;glow.intensity=lit?2.6+Math.sin(time*13)*.45:0;
-  for(let i=0;i<flames.length;i++){const o=flames[i];o.visible=lit;o.position.set((i-3)*.19,.27+Math.sin(time*9+i*2)*.035,1.56);o.scale.set(.28,.36+Math.sin(time*7+i*1.9)*.07,1);o.rotation.y=.06*Math.sin(i);}
+  const gust=f.wind?(f.wind.slow?.57:f.wind.hot?1.54:.76):1;
+  flameM.uniforms.uTime.value=time;flameM.uniforms.uStrength.value=Math.min(1,.92*gust);glow.intensity=lit?(2.6+Math.sin(time*13)*.45)*gust:0;
+  for(let i=0;i<flames.length;i++){const o=flames[i];o.visible=lit;o.position.set((i-3)*.19,.27+Math.sin(time*9+i*2)*.035,1.56);o.scale.set(.28,(.36+Math.sin(time*7+i*1.9)*.07)*gust,1);o.rotation.y=.06*Math.sin(i);}
   for(let i=0;i<grillFlames.length;i++){const o=grillFlames[i];o.visible=lit&&f.type==='GRILL'&&f.lane!=='edge';o.quaternion.copy(camera.quaternion);o.position.set((i-2)*.45,.43+Math.sin(time*10+i)*.025,-.45+(i%2)*.20);o.scale.set(.19,f.lane==='flame'?.40:.25,1);}
   ember.emissiveIntensity=lit?1.05+.36*Math.sin(time*8):.15;
   broth.color.copy(soupColor).lerp(reducedColor,f.reduction<1?.72:0);broth.roughness=f.reduction<1?.27:.43;

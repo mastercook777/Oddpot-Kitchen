@@ -186,6 +186,34 @@ function person(c,kind,walk,attack,level=1){
   r(c,17,-1,2,12,'#b7c4b8');r(c,14,-4,8,4,P.outline);r(c,15,-4,6,3,'#e2ddc3');
  }
 }
+// Preserve the same hats, species and colours in the offline port.
+function harborPixelFace(c,kind){
+ const pale='#fff0c8',gold='#f5ae42',teal='#22777a',navy='#344366';
+ const sheep=kind==='cloud_weaver'||kind==='cloud_helper2';
+ const tusks=kind==='cloud_pilot'||kind==='cloud_docker',otter=kind==='cloud_waiter2';
+ const judge=kind==='cloud_judge',baker=kind==='cloud_grain',blue=kind==='cloud_waiter';
+ const coat=judge?navy:baker?teal:blue?'#3293ac':tusks?'#b66337':null;
+ if(coat){
+  r(c,4,11,11,9,coat);r(c,4,11,11,2,gold);r(c,7,13,2,3,pale);
+ }
+ const fur=tusks?'#bb7f60':otter?'#884a31':blue?teal:sheep?'#db9a75':pale;
+ r(c,3,2,13,10,fur);
+ if(sheep)for(let n=0;n<4;n++)r(c,1+n*4,n%2,5,5,pale);
+ if(otter||sheep){
+  for(const x of [1,14])r(c,x,3,4,4,fur);
+  r(c,6,8,7,3,pale);r(c,8,8,3,2,P.outline);
+ }else if(tusks){
+  r(c,4,8,11,3,'#f0cd9a');r(c,8,7,3,2,P.outline);
+  for(const x of [5,12])r(c,x,10,2,4,pale);
+ }else{
+  r(c,7,8,judge?9:5,judge?4:2,gold);r(c,8,10,judge?7:3,1,'#c7642a');
+ }
+ if(baker||judge||tusks){
+  r(c,1,1,17,2,baker?teal:navy);r(c,4,-2,11,4,baker?'#4aaba2':navy);r(c,8,-1,3,2,gold);
+ }
+ if(otter)for(const x of [3,11]){r(c,x,1,5,4,gold);r(c,x+1,2,3,2,teal);}
+ for(const x of [5,12])r(c,x,6,2,2,P.outline);
+}
 export function pixelActor(c,kind,x,y,scale=2.4,options={}){
  c.save();c.translate(Math.round(x),Math.round(y));const face=options.face??1;
  c.scale((face<0?-1:1)*scale,scale);c.translate(-9,-12);
@@ -194,6 +222,7 @@ export function pixelActor(c,kind,x,y,scale=2.4,options={}){
   r(c,3,19,5,4+walk,'#594a36');r(c,11,19,5,4-walk,'#594a36');r(c,2,10,15,12,'#29382f');r(c,4,11,11,10,'#65734e');r(c,8,12,3,9,'#bca879');r(c,12,13,3,3,'#d2af60');r(c,2,16,5,5,'#785139');r(c,3,16,4,3,'#ecdab0');
   r(c,2,2,15,10,'#594a36');r(c,2,0,3,5,'#80664e');r(c,14,0,3,5,'#80664e');r(c,3,4,13,7,'#80664e');r(c,4,5,5,5,'#e8d6af');r(c,10,5,5,5,'#e8d6af');r(c,5,6,3,3,'#a8894b');r(c,11,6,3,3,'#a8894b');r(c,6,7,1,2,'#29282a');r(c,12,7,1,2,'#29282a');r(c,8,9,3,3,'#c9964b');
  }else person(c,kind,options.walk||0,options.attack||false,crewAppearance(kind,options.level)?.level||1);
+ if(options.harbor&&kind.startsWith('cloud_'))harborPixelFace(c,kind);
  c.restore();
 }
 export function pixelEnemy(c,kind,x,y,scale=2.4,options={}){

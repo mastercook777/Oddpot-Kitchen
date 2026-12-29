@@ -13,11 +13,57 @@ const cable=(c,x,y,xx,yy,color='#7e9bad',width=2)=>{
 };
 // Sailing cloth, pulleys and real port cargo take up upper-wall space;
 // this silhouette belongs only to Cloud, not the Hearth restaurant.
-export function drawCloudPortProps(c,t,w,h){
+// A speaking worker leaves their usual mark rather than standing in two
+// places at once. These positions are only ever read outside a live shift.
+export function harborHomeCast(s,cast,t,reduced){
+ const scene=s.cloudProgress.scene,npc=scene?.npc;
+ const lastBoat=scene?.id==='return';
+ // The night shift gets the platform to itself. Guests attend as friends,
+ // independently of who is hired for tomorrow's service.
+ if(lastBoat||scene?.id==='supper'){
+  const marks=[
+   ['helper',.243,.813,.953],['helper2',.326,.798,.717],['chef',.432,.793,.541],
+   ['waiter',.507,.755,0],[lastBoat?'waiter2':'pilot',.589,.793,-.582],
+   ['grain',.705,.803,-.654],['judge',.813,.834,-1.112],
+   lastBoat?['pilot',.382,1.008,1.127]:['waiter2',.184,.89,1.39]
+  ];
+  return marks.map(([key,x,y,yaw])=>({kind:key==='chef'?'chef':'cloud_'+key,
+    id:key==='chef'?'home-chef':'harbor-'+key,x,y,yaw,walk:false,level:s.crew?.[key]?.level||1,
+    direction:yaw<0?'left':'right',activity:key===npc||key==='waiter'&&lastBoat?'greet':'chat',
+    activityTime:reduced?0:t}));
+ }
+ const talking=['grain','judge','pilot','helper','helper2','waiter','waiter2'].includes(npc);
+ const visitors=[];
+ // After closing, leave the stove upgrade handles clear even on a short screen.
+ const cleanup=s.phase==='upgrade'&&!talking;
+ for(const actor of cast){
+  const {kind}=actor;
+  if(kind!=='chef'&&(!s.cloudProgress.flags?.stove||talking&&kind===npc))continue;
+  const animate=reduced?0:t;
+  if(kind==='chef'){
+   visitors.push({...actor,x:talking?.429:cleanup?.5:.586,y:talking?.543:cleanup?.504:.323,walk:false,working:false,
+    activity:talking?'chat':'inspect',activityTime:animate,yaw:talking?.93:0});
+  }else{
+   const cooking=kind==='helper'||kind==='helper2';
+   const slot=s.crew?.[kind]?.station??(kind==='helper2'?2:0);
+   const marks=[.177,.823,.425];
+   const x=cooking?(cleanup?(kind==='helper'?.337:.663):marks[slot]||marks[0]):kind==='waiter'?.155:.84;
+   visitors.push({...actor,kind:'cloud_'+kind,x,y:cooking&&!cleanup?.331:.473,walk:false,working:false,
+    activity:cooking?(cleanup?'chat':'prep'):'wipe',activityTime:animate,yaw:cooking?(x<.5?.61:-.61):Math.PI});
+  }
+ }
+ if(talking)visitors.push({kind:'cloud_'+npc,id:'harbor-'+npc,x:.571,y:.536,walk:false,
+  yaw:-.93,direction:'left',level:s.crew?.[npc]?.level||1,
+  activity:npc==='judge'?'inspect':'greet',activityTime:reduced?0:t});
+ return visitors;
+}
+export function drawCloudPortProps(c,t,w,h,progress=null){
+ const tier=progress?.tier||0;
  const x=n=>n*w,y=n=>n*h;
  c.save();
  for(const [a,d,flip] of [[.10,.24,1],[.90,.24,-1]]){
   cable(c,x(a),y(.005),x(a),y(.23),'#577485',3);
+  if(tier===1)continue;
   cable(c,x(a),y(.07),x(a+flip*.20),y(.115),'#46687b',2);
   poly(c,[[x(a),y(.045)],[x(a+flip*.20),y(.107)],[x(a),y(.137)]],
    '#f1deaa','#879fb0',1.8);
@@ -27,6 +73,7 @@ export function drawCloudPortProps(c,t,w,h){
  }
  // Cargo pulley at the upper left; readable as freight equipment instead
  // of Hearth's plant pots and mushroom lanterns.
+ if(!tier||tier>=3){
  cable(c,x(.23),y(.012),x(.23),y(.17),'#a0b4b4',3);
  c.beginPath();c.arc(x(.23),y(.165),11,0,Math.PI*2);c.fillStyle='#536d79';c.fill();
  c.strokeStyle='#f0d8a2';c.lineWidth=3;c.stroke();
@@ -34,10 +81,49 @@ export function drawCloudPortProps(c,t,w,h){
  const cy=y(.218);
  round(c,x(.23)-21,cy-7,42,23,3,'#9eaa90','#436475');
  for(let j=-1;j<=1;j++)cable(c,x(.23)+j*13,cy-7,x(.23)+j*13,cy+16,'#d7b87b',2);
+ }
+ if(tier>=2){
+  round(c,x(.5)-36,y(.085)-12,72,24,5,'#23616a','#f0ca78');
+  c.fillStyle='#fff1c7';c.font='bold 14px sans-serif';c.textAlign='center';
+  c.fillText('候风亭',x(.5),y(.085)+5);
+ }
+ if(progress?.flags?.tin){
+  round(c,x(.76)-6,y(.149)-4,12,13,2,'#fff4c7','#297c7f');
+  cable(c,x(.76)-4,y(.15),x(.76)+5,y(.15),'#267d74',2);
+ }
+ if(progress?.stars>0){
+  c.fillStyle='#ffe4a0';c.font='bold 14px sans-serif';c.textAlign='center';
+  c.fillText('★'.repeat(Math.min(3,progress.stars)),x(.5),y(.14)+4);
+ }
+ if(tier>=4)for(const u of [.06,.94]){
+  cable(c,x(u),y(.30),x(u),y(.84),'#7b5246',2);
+  for(let n=0;n<4;n++){
+   const k=y(.36+n*.134);
+   round(c,x(u)-6,k-8,12,16,4,'#ffe3a1','#df7734');
+  }
+ }
  // Bundled sky herb packets in recessed cargo racks, not floating UI labels.
  for(const [px,py] of [[.81,.205],[.82,.245]]){
   round(c,x(px)-18,y(py)-8,36,19,3,'#5b7b84','#b6d3c6');
   for(let i=0;i<3;i++){round(c,x(px)-13+i*10,y(py)-3,8,10,3,'#89bba5');}
+ }
+ c.restore();
+}
+export function drawCloudReunion(c,w,h,cast){
+ // The flat view has no camera pan. Reframe the same people and combine
+ // the back two tables above the paper. Only the disposable view is moved.
+ const shift=w>h?.388:.329;
+ for(const actor of cast){
+  actor.x=.496+(actor.x-.5)*1.204;
+  actor.y-=shift;
+ }
+ c.save();c.translate(0,-h*shift);
+ round(c,.291*w,.841*h,.418*w,.092*h,4,'#9b542a','#39272b');
+ round(c,.302*w,.878*h,.396*w,.021*h,2,'#d7c5a3');
+ for(const v of [.859,.91])for(let i=0;i<4;i++){
+  const x=(.354+.096*i)*w;
+  round(c,x-9,v*h-5,18,10,5,'#fff8de','#36787a');
+  round(c,x-7,v*h-5,14,6,4,'#eab458');
  }
  c.restore();
 }
