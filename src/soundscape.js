@@ -1,7 +1,7 @@
 // ART39. Only read the game from syncSound. No timers, asset requests or
 // game RNG in this layer. Music and speech supply their own sources.
 import {hearthBeats,hearthFinishCue} from './hearth_cooking.js?v=hl8';
-import {ldWeatherId} from './restaurant_scene_v075.js?v=cb3-art13-hl8';
+import {ldWeatherId} from './restaurant_scene_v075.js?v=cb3-cloud02';
 
 const mixKey='oddpot-device-mix-v1';
 const mixLabels={music:'音乐',ambient:'环境',effects:'音效',voice:'配音'};

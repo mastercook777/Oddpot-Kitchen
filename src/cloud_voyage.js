@@ -28,35 +28,35 @@ const PORT_TOWER={
 const PORT_CIRCUITS=[
  ['sieve','loom','sail'],['cistern','coil','dew'],['bell','gong','horn']
 ];
+// Ordered by symbol, not by activation. Individual chambers turn the course
+// around an axle, a waterwheel or the opening beneath the bells.
+const FITTINGS={
+ sieve:[[3,7],[5,4],[8,6]],loom:[[2,8],[5,5],[8,5]],sail:[[2,7],[5,4],[8,7]],
+ cistern:[[3,6],[6,4],[8,8]],coil:[[3,4],[7,7],[3,8]],dew:[[2,7],[5,4],[8,7]],
+ bell:[[2,7],[5,5],[8,7]],gong:[[2,5],[4,7],[8,8]],horn:[[2,6],[7,8],[8,5]],
+ balcony:[[2,8],[5,5],[8,8]]
+};
 const PORT_SIGNS=['帆','露','鸣'];
 import {ING} from './data.js?v=0.15.0-alpha.3';
 
-const PORT_PATTERNS=[
- '22 32 74 75 48 58 2a 8b', '22 23 82 83 44 56 37 78', '12 22 32 72 82 92 45 65 48 68',
- '24 34 35 64 74 73 27 28 78 88', '23 33 32 73 83 84 58 48 47 88',
- '42 43 62 63 34 74 57 78 28', '13 23 43 73 83 93 26 86 38 78',
- '12 24 34 83 94 46 66 27 88 89', '22 23 42 72 82 83 37 47 77 87',
- '32 33 54 73 72 27 48 67 88', '13 23 43 63 83 93 26 86 57 58',
- '32 42 43 74 75 26 36 68 78 88', '13 24 34 43 73 84 94 47 57 78',
- '22 32 42 62 72 82 15 95 36 76 57 58'
-];
+import {coastPlan,windHeight,bindCoastCover} from './cloud_islands.js?v=cb3-cloud02';
 const portDist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const portLabel={帆:'迎风帆',露:'承露盏',鸣:'引航笛'};
 const portPoint=(x,y)=>({x:x+.5,y:y+.5});
+// In each final roost the keeper tied two lanterns into the old mooring
+// rings. Their footprints are reserved before food or wildlife is placed.
+const refugePoints=()=>[portPoint(5,5),portPoint(9,5)];
+export const LEE_RADIUS=.87;
 const portMessage=(f,str,ttl=3)=>{f.actionMessage=str;f.actionMessageTTL=ttl};
 const portHinge=(x,y,label,role,to=null)=>({...portPoint(x,y),label,role,to});
 const portCircuit=id=>PORT_CIRCUITS.findIndex(wing=>wing.includes(id));
 const portLit=(s,id)=>s.cloudProgress?.relays?.includes(id);
 const portWind=(v)=>v.wind*v.sign;
-function portTemplate(id,layout,seed,terrain){
- const spawn=portPoint(5,11);
- const obstacles=PORT_PATTERNS[layout].split(' ').map(token=>{
-  const [x,y]=[...token].map(n=>parseInt(n,16));
-  return {x:seed%2?x:10-x,y};
- });
- return {worldW:11,worldH:13,worldVersion:'0.11-B1',region:'cloud',zoneId:id,
-  spawn,...spawn,bossSpawn:portPoint(5,2),obstacles,scenery:[],hazards:[],visitedHazards:[],steps:0,
-  biome:{zoneId:id,style:'cloud',region:'cloud',terrain,encounterSeed:seed,hearthCover:true},
+function portTemplate(id,seed,terrain,plan=coastPlan(id,terrain)){
+ const {spawn,obstacles,w,h}=plan;
+ return {worldW:w,worldH:h,worldVersion:'0.11-B1',region:'cloud',zoneId:id,
+  spawn,...spawn,bossSpawn:portPoint(7,3),obstacles,scenery:[],hazards:[],visitedHazards:[],steps:0,
+  biome:{zoneId:id,style:'cloud',region:'cloud',generation:'cloud02',terrain,encounterSeed:seed,hearthCover:true},
   action:false,harvestProgress:0,harvestNode:null,activeEvent:null,bossZones:[]};
 }
 function portCargo(id,n,x,y,key){
@@ -76,21 +76,35 @@ export function portChoices(f){
 export function portCourse(s,id,history=[]){
  const [name,primary,second,terrain,wind]=PORT_ISLES[id],index=Object.keys(PORT_ISLES).indexOf(id);
  const seed=((s.seed||0)+s.day*47+s.cycle*223+index*37)>>>0;
- const map=portTemplate(id,index,seed,terrain);
- // The inner berth and the wind lever stay clear for all layouts. Vary
- // pockets and guarded food with the real market day, never frame time.
- const dir=seed%2?1:-1;
- const flip=x=>5+(x-5)*dir;
- const slots=[[1,2],[9,2],[1,5],[3,5],[5,4],[7,5],[9,5],[2,7],[8,7],[4,8],[6,8],[1,8],[9,8]]
-  .filter(([x,y])=>!map.obstacles.some(p=>p.x===x&&p.y===y));
- const nodes=[portCargo(primary,2,flip(4),9,'target'),portCargo(second,2,flip(7),9,'near')];
+ const plan=coastPlan(id,terrain),map=portTemplate(id,seed,terrain,plan);
+ const shelters=index>=7&&!PORT_ISLES[id][5]?refugePoints():null;
+ const {crop,side,bend,windRow}=plan;
+ const available=(x,y)=>!map.obstacles.some(o=>o.x===x&&o.y===y);
+ const nodes=[portCargo(primary,2,...crop,'target'),portCargo(second,2,7-side*2,15,'near')];
+ // Windfall travels to the bank downwind of the turned sail. Fix that
+ // landing before distributing loose food, so it never hides another node.
+ const bank=wind>0?[2,3,4,5]:[12,11,10,9];
+ const finds=[];
+ for(const x of bank)for(let y=7;y>=3;y--)if(available(x,y))finds.push([x,y]);
+ const bonus=portCargo(second,1,...finds[0],'windfall');
+ const v={tower:false,wind,sign:1,history,bonus,bend,windRow,...(shelters?{shelters}:{}),
+  levers:[portHinge(7+side*(id==='terrace'?2.25:2),14,'转帆','turn')]};
  const local=index<7?['cloud_rice','chicken','sky_moss','onion','sour_bell']:['storm_egg','sky_moss','sour_bell','chicken'];
  for(let i=0;i<3;i++){
-  const [x,y]=slots.splice((seed+i*13)%slots.length,1)[0];
+  const slots=[];
+  for(let y=2;y<13;y++)for(let x=2;x<13;x++){
+   if(i===0?x>6:i===1?x<8:y>6)continue;
+   if(!available(x,y)||portDist({x,y},bonus)<2||nodes.some(n=>portDist({x,y},n)<2.4)||
+     portDist(portPoint(x,y),map.bossSpawn)<2||portDist(portPoint(x,y),v.levers[0])<2)continue;
+   slots.push([x,y]);
+  }
+  const pick=(seed+i*13)%slots.length;
+  let [x,y]=slots[pick];
+  if(shelters?.some(p=>portDist(p,portPoint(x,y))<1.5)){
+   [x,y]=slots.find(([u,v])=>shelters.every(p=>portDist(p,portPoint(u,v))>=1.5))||slots[pick];
+  }
   nodes.push(portCargo(i===0?second:i===1?primary:local[seed%local.length],i?1:2,x,y,'pocket-'+i));
  }
- const bonus=portCargo(second,1,wind>0?9:1,6,'windfall');
- const v={tower:false,wind,sign:1,history,bonus,levers:[portHinge(flip(2),9,'转帆','turn')]};
  return {...map,nodes,target:primary,zoneTitle:name,voyage:v};
 }
 
@@ -123,7 +137,7 @@ export function portLand(s,f,reason){
 function portDeck(s,id){
  const [name,terrain]=PORT_TOWER[id],wing=portCircuit(id);
  const tier=wing<0?-1:PORT_CIRCUITS[wing].indexOf(id);
- const index=Object.keys(PORT_TOWER).indexOf(id),map=portTemplate(id,index,1,terrain);
+ const index=Object.keys(PORT_TOWER).indexOf(id),map=portTemplate(id,1,terrain);
  const v={tower:true,wind:index%2?1:-1,sign:1,wing,tier,levers:[]};
  const pads=v.levers,blockFree=[];
  if(id==='compass'){
@@ -142,18 +156,25 @@ function portDeck(s,id){
   v.order=sequence.slice(0,id==='balcony'?3:tier+1);v.held=0;
   // The first run demonstrates one symbol. Consecutive rooms add a second
   // and third. No timer, a wrong fitting leaves the earlier links intact.
-  for(let i=0;i<3;i++)pads.push(portHinge([2,5,8][i],i===1?4:7,PORT_SIGNS[i],'relay',i));
+  for(let i=0;i<3;i++)pads.push(portHinge(...FITTINGS[id][i],PORT_SIGNS[i],'relay',i));
   pads.push(portHinge(5,2,id==='balcony'?'灯室':tier===2?'回台':'升空','lock',id==='balcony'?'summit':PORT_CIRCUITS[wing][tier+1]||'compass'));
   pads.push(portHinge(5,9,'转帆','turn'));
-  pads.push(portHinge(1,11,'折返','gate','compass'));
+  pads.push(portHinge(2,10,'折返','gate','compass'));
  }
  for(const pad of pads)blockFree.push([pad.x,pad.y,1.35]);
- map.obstacles=map.obstacles.filter(o=>!blockFree.some(([x,y,r])=>portDist(portPoint(o.x,o.y),{x,y})<r));
+ map.obstacles=map.obstacles.filter(o=>o.bank==='air'||!blockFree.some(([x,y,r])=>portDist(portPoint(o.x,o.y),{x,y})<r));
+ bindCoastCover(map.obstacles,map.worldW);
  return {...map,zoneTitle:name,voyage:v,nodes:[],target:null};
 }
 export function portHint(f){
  const v=f.voyage;
- if(!v.tower)return '白环采收 · 踩蓝帆反转风带';
+ if(!v.tower){
+  if(v.shelters?.some(p=>!p.spent)&&f.enemies.some(e=>e.id==='gust_king'&&e.bossAttack))return '快进蓝圈避风 · 一盏灯挡一次';
+  if(!f.nodes.some(n=>n.key==='target'&&n.claimed))return '跟金针到白环采收 · 站上蓝帆换风';
+  if(f.enemies.some(e=>e.isBoss&&e.hp>0))return v.shelters?.some(p=>!p.spent)?'风翼兽在北岸 · 泛红就钻蓝圈':'风翼兽在北岸 · 躲到高埂后避风刃';
+  if(f.nodes.some(n=>n.key.startsWith('boss-reward')&&!n.claimed))return '别落下风暴晶核 · 靠近拾取';
+  return v.bonus?'采到了！去蓝帆引补给，或收队':'收好补给，从岔路起航';
+ }
  if(f.zoneId==='compass')return v.relays.every(n=>n===3)?'三束光已合拢，去中央登塔':'踩住一条航线的帆标 · 三翼可任选';
  if(f.zoneId==='summit')return v.lit?'云灯亮了！回店给老领航员报信':v.shield?'踩住蓝环收起风帆，破开翼盾':'追击云鳐 · 躲开落雷与风刃';
  if(v.complete)return '灯已接通 · 去北面的升降台';
@@ -169,14 +190,17 @@ export function portCrew(f){
  if(!v.tower&&f.segmentIndex===3&&f.dangerCommitment)boss('gust_king',10,f.bossSpawn.x,f.bossSpawn.y);
  const count=v.tower?v.wing<0?0:v.tier+1:(f.dangerCommitment?3:1)+(f.segmentIndex===2?1:0);
  const choices=[];
- for(let y=2;y<=8;y++)for(let x=1;x<10;x++){
+ for(let y=2;y<=(v.tower?8:12);y++)for(let x=1;x<f.worldW-1;x++){
   const p=portPoint(x,y);
   if(f.obstacles.some(o=>o.x===x&&o.y===y)||v.levers.some(a=>portDist(a,p)<1.45)||
-    portDist(f.spawn,p)<5||f.nodes.some(n=>portDist(n,p)<1.25)||f.enemies.some(e=>portDist(e,p)<2.4))continue;
+    portDist(f.spawn,p)<5||v.bonus&&portDist(portPoint(v.bonus.x,v.bonus.y),p)<1.25||f.nodes.some(n=>portDist(n,p)<1.25)||f.enemies.some(e=>portDist(e,p)<2.4))continue;
   choices.push(p);
  }
  for(let i=0;i<count&&choices.length;i++){
-  const origin=choices[(f.biome.encounterSeed+17*i)%choices.length];
+  let origin=choices[(f.biome.encounterSeed+17*i)%choices.length];
+  if(v.shelters?.some(r=>portDist(origin,r)<1.5)){
+   origin=choices.find(p=>v.shelters.every(r=>portDist(p,r)>=1.5))||origin;
+  }
   const kind=i%3===1?'chicken':i===2?'steam_crab':'gust_moth',hp=kind==='gust_moth'?2:3;
   f.enemies.push({...origin,id:f.zoneId+'-'+kind+i,kind,harborWild:true,hp,maxHp:hp,brainVersion:'0.11-B2',groupId:i,
     home:{...origin},phase:i,patrolSide:i,cooldown:1.5+i*.33});
@@ -193,8 +217,8 @@ export function crossWind(f,dt,move){
  const v=f.voyage;
  if(v.tower&&f.zoneId==='compass')return;
  const push=portWind(v)*(v.tower?1.18:.92);
- if(f.moving&&Math.abs(f.pos.y-6.5)<.67)move(f,push*dt,0);
- for(const p of f.projectiles)if(Math.abs(p.y-6.5)<.67){
+ if(f.moving&&Math.abs(f.pos.y-windHeight(f,f.pos.x))<.67)move(f,push*dt,0);
+ for(const p of f.projectiles)if(Math.abs(p.y-windHeight(f,p.x))<.67){
   p.vx=Math.max(-3.5,Math.min(3.5,p.vx+push*dt*1.5));
  }
 }
@@ -220,7 +244,7 @@ function portSignal(s,pad,stun){
  }else if(pad.to===1){
   f.hp=Math.min(3,f.hp+1);
  }else for(const e of f.enemies){
-  if(e.hp>0&&!e.isBoss)stun(e,{dx:0,dy:-1},2);
+  if(e.hp>0&&!e.isBoss)stun(e,{x:0,y:-1},2);
  }
  f.impactFx.push({x:pad.x,y:pad.y,ttl:.38,duration:.38,radius:1.48,kind:'burst',color:['#a7eef2','#bdff8a','#ffc883'][pad.to]});
  portRefresh(f,pad,portLabel[pad.label]+' · '+effects[pad.to]);
@@ -232,8 +256,35 @@ function portSignal(s,pad,stun){
  f.hp=Math.min(3,f.hp+1);
  portMessage(f,f.zoneTitle+' 已复位 · 往北乘升降台');
 }
+// Resolve the keeper's lantern before the existing boss windup advances.
+// The lamp discharges into this one committed attack only. Previously fired
+// shots, nearby wildlife and the second lamp remain live. No damage boost
+// or immunity is applied if the player fights in the open.
+function useLee(f,stun){
+ const v=f.voyage;
+ if(!v.shelters)return;
+ const caster=f.enemies.find(e=>e.id==='gust_king'&&e.hp>0&&e.bossAttack&&e.warning>0);
+ if(!caster)return;
+ const lamp=v.shelters.find(p=>!p.spent&&portDist(f.pos,p)<LEE_RADIUS);
+ if(!lamp){
+  if(!v.leeSeen&&v.shelters.some(p=>!p.spent)){
+   v.leeSeen=true;
+   portMessage(f,'老橹：快进蓝圈避风！',caster.warning);
+  }
+  return;
+ }
+ lamp.spent=true;
+ const range=portDist(lamp,caster)||1;
+ stun(caster,{x:(lamp.x-caster.x)/range,y:(lamp.y-caster.y)/range},2);
+ caster.bossAttack=null;
+ f.skillCd=0;
+ f.impactFx.push({x:lamp.x,y:lamp.y,ttl:.46,duration:.46,radius:1.2,kind:'burst',color:'#90ecff'});
+ f.popFx.push({x:caster.x,y:caster.y-.46,text:'晕眩！',ttl:1.08,color:'#ffe477'});
+ portMessage(f,'避风灯拦住了这招 · 厨具已就绪，趁现在！',2);
+}
 export function portStep(s,dt,start,stun){
  const f=s.field,v=f.voyage;
+ useLee(f,stun);
  const pad=portTouched(f);
  if(!pad){delete v.anchor;v.progress=0;return;}
  if(v.anchor!==pad.label){v.anchor=pad.label;v.progress=0;}
@@ -251,7 +302,8 @@ export function portStep(s,dt,start,stun){
   if(v.bonus){
    const n=v.bonus;
    f.nodes.push({...n,x:n.x+.5,y:n.y+.5});delete v.bonus;
-   portMessage(f,'风把补给吹到了'+(n.x>5?'东':'西')+'岸！');
+   f.impactFx.push({x:pad.x,y:pad.y,kind:'burst',ttl:.55,duration:.55,radius:1.25,color:'#a8f6ee'});
+   portMessage(f,'风把补给吹到了'+(n.x>f.worldW/2?'东':'西')+'岸！');
   }else portMessage(f,'横风向'+(portWind(v)>0?'右':'左')+' · 青色风带可以借力');
  }
  if(pad.role==='relay')portSignal(s,pad,stun);

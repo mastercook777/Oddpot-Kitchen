@@ -43,18 +43,24 @@ export function cloudVoyageOpen(s,id){
 }
 
 // This is shared by both the invitation and the actual service start.
+// The night crew can carry the invitation back in the sling a day early.
+// Only the date moves. All equipment, receipts and dinner rules still apply.
+export function cloudLastFerryDay(p){
+  return p?.flags?.log&&p.flags.knot&&p.flags.drawing&&p.stamps?.night?11:CLOUD_REVIEWS[3].day;
+}
 export function cloudReviewOffer(s){
   if(!cloudDinerEnabled(s))return null;
   const p=s.cloudProgress,rank=(p.stars||0)+1,review=CLOUD_REVIEWS[rank];
   if(!review||!p.flags?.['star'+rank])return null;
   const missing=[];
-  if(cloudDinerDay(s)<review.day)missing.push('云港第 '+review.day+' 天');
+  const day=rank===3?cloudLastFerryDay(p):review.day;
+  if(cloudDinerDay(s)<day)missing.push('云港第 '+day+' 天');
   if((s.dining?.tableCount||2)<review.tables)missing.push('扩至 '+review.tables+' 桌');
   const kinds=Object.keys(CLOUD_VOYAGES).filter(id=>p.stamps?.[id]>0);
   if(kinds.length<rank)missing.push('收齐 '+rank+' 种船单回执（已有 '+kinds.length+' 种）');
   if(rank>=2&&!kinds.includes('steam'))missing.push('雾中渡轮回执');
   if(rank===3&&!s.kitchen?.thirdUnlocked)missing.push('添第三厨位');
-  return {...review,rank,missing,ready:!missing.length};
+  return {...review,day,rank,missing,ready:!missing.length};
 }
 
 export function cloudDinerBooking(s){

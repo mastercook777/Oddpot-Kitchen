@@ -208,7 +208,7 @@ export function preparationFrame(prep){
  if(!prep||!['WOK','POT','GRILL','STEAM'].includes(prep.type))return null;
  return {type:prep.type,preparing:true,t:0,items:(prep.ids||[]).slice(0,3).map((id,i)=>({id,x:(i-1)*.62,y:0,z:0,rot:0,tone:'idle',progress:0})),action:null,beat:0,p:1,lit:false,lane:null,turn:0,sealed:false,vent:0,smoke:0,baseOnly:true,reduction:1,tilt:0,workbench:{z:1.35,lift:0,clock:0,firstAge:0}};
 }
-import {platedDishPlan} from './plated_dish_art22a.js?v=hl8';
+import {platedDishPlan} from './plated_dish_art22a.js?v=cb3-cloud02';
 export {platedDishPlan};
 export function receiptFrame(result){
  if(!result?.events)return null;

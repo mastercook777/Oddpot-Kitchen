@@ -1,4 +1,4 @@
-import {dishBaseAsset} from './plated_dish_art22a.js?v=hl8';
+import {dishBaseAsset} from './plated_dish_art22a.js?v=cb3-cloud02';
 import {feastMemories,hearthBeat,roadSupper,roadKit} from './finale_rules.js?v=cb3-art37';
 import {nfPortraitMarkup} from './nf_portrait_art.js?v=art21';
 import {z2a2Icon} from './ui_icons_z2a2.js?v=art32';

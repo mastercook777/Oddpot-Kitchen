@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {mkdirSync,writeFileSync} from 'node:fs';
-import {newCB3Trial,travelPortal,nextPhase,advanceDay,totalBusinessDay,completeFieldSegment,settleField,localStars,selectFieldWeapon} from '../src/engine.js';
+import {createService,setServicePaused,tick,portCableTarget,ringPortCable,closeService,newCB3Trial,travelPortal,nextPhase,advanceDay,totalBusinessDay,completeFieldSegment,settleField,localStars,selectFieldWeapon} from '../src/engine.js';
 import {harborEvidence,harborCompare,harborSchedule,harborTurn,harborPage,harborVisit,harborErrands,harborRoutes} from '../src/harbor_story.js';
-import {cloudDinerBooking} from '../src/cloud_diner.js';
+import {cloudLastFerryDay,cloudDinerBooking} from '../src/cloud_diner.js';
 import {bookDinner,prepareDinner,serve,improveDinner} from './helpers/cloud_diner.js';
 import {start,head,harvest,fight,stepPad,chamber,touch,reload} from './helpers/cloud_voyage.js';
 
@@ -131,4 +131,41 @@ test('CB3 uninterrupted Cloud Harbor: chart, witness, compare, relight, earn the
  assert.ok(travelPortal(s,'hearth'));assert.equal(localStars(s),3);
  assert.ok(travelPortal(s,'cloud'));assert.equal(s.cloudProgress.completedDay,run.length);
  assert.equal(harborSchedule(s),false);
+});
+
+test('night crew return the drawing one evening early after a real sling delivery',()=>{
+ const s=newCB3Trial(42);
+ s.chapterProgress.stars=3;
+ s.chapterOne={stage:'complete',defeated:true,stable:true,day:18};
+ assert.ok(travelPortal(s,'cloud'));
+ for(let day=1;day<=11;day++){
+  visits(s);const p=s.cloudProgress;
+  if(p.flags.traces&&!p.rubbing){
+   assert.ok(travelPortal(s,'hearth'));assert.ok(harborCompare(s,'burnt'));
+   assert.ok(travelPortal(s,'cloud'));visits(s);
+  }
+  bookDinner(s);
+  if(day===11){
+   const book=s.cloudProgress;
+   assert.equal(cloudLastFerryDay(book),11);
+   assert.equal(cloudDinerBooking(s)?.id,3);
+   for(const remove of [x=>delete x.flags.knot,x=>delete x.flags.drawing,x=>delete x.stamps.night,x=>delete x.flags.log]){
+    const alt=structuredClone(s);
+    remove(alt.cloudProgress);
+    assert.equal(cloudLastFerryDay(alt.cloudProgress),12);
+    assert.equal(cloudDinerBooking(alt),null);
+   }
+  }
+  expedition(s,day);prepareDinner(s);
+  if(day===2){
+   nextPhase(s,'service');assert.ok(createService(s,{walkable:true}));
+   assert.ok(setServicePaused(s,false));tick(s,3);
+   assert.ok(ringPortCable(s,portCableTarget(s).id));
+   tick(s,120);assert.ok(closeService(s));assert.ok(s.cloudProgress.cableMail);
+  }else serve(s);
+  nextPhase(s,'upgrade');visits(s);improveDinner(s);
+  if(day<11)assert.ok(advanceDay(s));
+ }
+ assert.equal(localStars(s),3);assert.equal(s.cloudProgress.completedDay,11);
+ assert.equal(s.ledger.filter(x=>x.type==='restaurant_star').length,3);
 });

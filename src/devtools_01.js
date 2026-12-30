@@ -1,6 +1,6 @@
 // DEVTOOLS-01. Explicit isolated local acceptance harness.
-import {newCB3Trial,REGULAR_GUESTS,LD_CREW,enterField,addFieldBag,settleField,createService,setServicePaused,tick,resumeBreak,closeService,prepareLDLife,ldLifeOffer,prepDish} from './engine.js?v=cb3-art37';
-import {startActionField} from './field_v04.js?v=cb3-art37';
+import {newCB3Trial,REGULAR_GUESTS,LD_CREW,enterField,addFieldBag,settleField,createService,setServicePaused,tick,resumeBreak,closeService,prepareLDLife,ldLifeOffer,prepDish} from './engine.js?v=cb3-cloud02';
+import {startActionField} from './field_v04.js?v=cb3-cloud02';
 import {nfDialogueOpen,nfDialogueStep} from './narrative_nf01.js?v=cb3-art37';
 export const DEV_SAVE_KEY='oddpot-devtools-v1';
 const DEV_SCENES={forecast:'清晨食堂',departure:'出发整装',explore:'森林实战',research:'料理研发',menu:'今晚菜单',prep:'备餐厨位',service:'营业实战（暂停）',report:'收工结算',upgrade:'食堂成长'};

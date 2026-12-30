@@ -1,6 +1,6 @@
 import {startPledgeShift,streetRecommendation,streetWelcome,streetStove,settlePledge} from './street_pledges.js?v=hl8';
-import {cloudDinerEnabled,cloudDinerCapacity,cloudSeatPlan,cloudCourseFits,settleCloudVoyage,settleCloudReview,takeCloudBasket,repayCloudBasket} from './cloud_diner.js?v=cb3-cloud01';
-import {ldWeatherId,ldWeatherActive,ldWeatherStock,ldWeatherNodes,ldWeatherFit} from './restaurant_scene_v075.js?v=y4d-ld02-nf08-hl8';
+import {cloudDinerEnabled,cloudDinerCapacity,cloudSeatPlan,cloudCourseFits,settleCloudVoyage,settleCloudReview,takeCloudBasket,repayCloudBasket} from './cloud_diner.js?v=cb3-cloud02';
+import {ldWeatherId,ldWeatherActive,ldWeatherStock,ldWeatherNodes,ldWeatherFit} from './restaurant_scene_v075.js?v=cb3-cloud02';
 import {identify,evaluateCBDeck,compileCBDeck} from './cb_build_rules.js?v=ld04bc';
 import {cb3SafeBoundary} from './cb3_migration_a1.js?v=cb3a1';
 import {createCB3Staging,cb3MigrationCurrent,discardCB3Migration} from './cb3_formal_data.js?v=cb3a2';
@@ -21,7 +21,7 @@ import {expandFieldMap} from './field_world_v011b1.js?v=hl8';
 import {chapterFinished,canEnterHearthRuin,recordHearthGuardian} from './chapter_one.js?v=cb3-art37';
 import {mazeRoom} from './kiln_maze.js?v=cb3-art37';
 import {ruinRoomMap,ruinBranchChoices,ruinWon} from './hearth_ruin.js?v=cb3-art37';
-import {newServiceHero,heroZone} from './walkable_restaurant_v07.js?v=y4d-ld02';
+import {newServiceHero,heroZone} from './walkable_restaurant_v07.js?v=cb3-cloud02';
 import {CAMPAIGNS,CREW_GROWTH,CREW_XP_THRESHOLDS,ensureManagement,selectedCampaign,chooseCampaign,crewWage,ensureStaffProgress,setCrewDuty,crewPromotion,applyCrewPromotion,payroll,settleCrewExperience} from './restaurant_management_v012c.js?v=ld01';
 export {CAMPAIGNS,CREW_GROWTH,CREW_XP_THRESHOLDS,ensureManagement,selectedCampaign,chooseCampaign,crewWage,setCrewDuty,crewPromotion};
 import {naturalStarAttendance,serviceArrivalWave,serviceArrivalSecond,outdoorQueueCount,outdoorQueueExpired,queueServiceReport} from './restaurant_demand_v012e.js';
@@ -883,8 +883,16 @@ export function switchWorkstation(s,target){
  s.phase=target;return true;
 }
 
+const portLunches={
+ cloud_rice_chicken:{type:'first_enemy_hit',base:'热饭垫肚 · 抵消第一次敌人造成的伤害'},
+ sour_rice:{type:'risk_move',base:'酸果提神 · 危险航路步速提高 5%'}
+};
+export function bentoProfile(s,id){
+ if(cloudDinerEnabled(s)&&s.cloudProgress.flags?.wind&&Object.hasOwn(portLunches,id))return portLunches[id];
+ return RECIPE_PROFILES[id]?.bentoSpecific;
+}
 export function availableBento(s){
- if(formalCBChapter(s))return s.cbBuild.collection.filter(v=>RECIPE_PROFILES[v.recipeId]?.bentoSpecific&&chapterRecipeAvailable(s,v.recipeId)).map(v=>{const craft=compileCBDeck([v])[v.recipeId],profile=RECIPE_PROFILES[v.recipeId].bentoSpecific;return {recipeId:v.recipeId,variantId:v.variantId,name:RECIPES[v.recipeId].name,craft,description:profile.base,enhanced:craft.style===profile.preferredStyle,canPrepare:canUse(s,craft.ingredientIds)};});
+ if(formalCBChapter(s))return s.cbBuild.collection.filter(v=>bentoProfile(s,v.recipeId)&&chapterRecipeAvailable(s,v.recipeId)).map(v=>{const craft=compileCBDeck([v])[v.recipeId],profile=bentoProfile(s,v.recipeId);return {recipeId:v.recipeId,variantId:v.variantId,name:RECIPES[v.recipeId].name,craft,description:profile.base,enhanced:!!profile.preferredStyle&&craft.style===profile.preferredStyle,canPrepare:canUse(s,craft.ingredientIds)};});
  ensureRecipeVariants(s);
  return Object.keys(s.recipes||{}).filter(id=>RECIPE_PROFILES[id]?.bentoSpecific&&chapterRecipeAvailable(s,id)).map(id=>{
   const craft=recipeCraftSnapshot(s,id),profile=RECIPE_PROFILES[id].bentoSpecific;
@@ -898,7 +906,7 @@ export function availableBento(s){
 // Its buff is recipe-specific; a shared cooking word never grants global power.
 export function prepareBento(s,recipeId,variantId=null){
  if(!['forecast','field'].includes(s.phase)||s.field||s.bento?.day===kitchenDayKey(s))return false;
- const p=RECIPE_PROFILES[recipeId]?.bentoSpecific;
+ const p=bentoProfile(s,recipeId);
  if(!s.recipes?.[recipeId]||!p||!chapterRecipeAvailable(s,recipeId))return false;
  const craft=formalCBChapter(s)?availableBento(s).find(x=>x.recipeId===recipeId&&x.variantId===variantId)?.craft:recipeCraftSnapshot(s,recipeId);
  if(!craft||!canUse(s,craft.ingredientIds))return false;
@@ -906,7 +914,7 @@ export function prepareBento(s,recipeId,variantId=null){
  if(!consume(s,craft.ingredientIds,txn))return false;
  s.bento={day:kitchenDayKey(s),recipeId,variantId:craft.variantId,
   styleLabel:craft.styleLabel,kind:p.type,
-  enhanced:craft.style===p.preferredStyle,
+  enhanced:!!p.preferredStyle&&craft.style===p.preferredStyle,
   ingredients:[...craft.ingredientIds],used:false};
  return true;
 }
@@ -1023,7 +1031,7 @@ export function addFieldBag(f,id,count){
  }
  syncFieldBagStacks(f);if(f.ecologyStats)f.ecologyStats.collected+=gained;return gained;
 }
-import {portChoices,portFirst,portCourse,portLand} from './cloud_voyage.js?v=cb3-harbor';
+import {portChoices,portFirst,portCourse,portLand} from './cloud_voyage.js?v=cb3-cloud02';
 export function fieldBranchChoices(f){
  if(f.voyage)return portChoices(f);
  if(f.ruin)return ruinBranchChoices(f);
@@ -1208,7 +1216,10 @@ export function settleField(s,reason='retreat'){
  if(activeWorld(s)==='cloud'&&settled&&(!f.voyage||Object.values(items).some(n=>n>0))){
   s.cloudProgress??={explored:false,servedLocal:0};s.cloudProgress.explored=true;
  }
- if(settled&&s.cb3Trial&&activeWorld(s)==='cloud'&&s.cloudProgress?.harbor===1)portLand(s,f,reason);
+ if(settled&&cloudDinerEnabled(s)){
+  portLand(s,f,reason);
+  if(f.voyage&&s.cloudProgress.flags?.wind&&(reason==='faint'||f.hp<=0))s.cloudProgress.rescued=true;
+ }
  if(settled&&nfBoarRescuePending(s)&&f.nfRescue?.status==='escort'&&f.hp>0&&['retreat','completed'].includes(reason))s.nfStory.boarRescued=true;
  if(settled){recordEcologySegment(f,reason);
   if(f.encounterPlan?.version==='0.11-C'){
@@ -1892,17 +1903,38 @@ function finishOrder(s,o,quality){
  if(v.walkable){
   o.status='pickup';o.pickupAt=v.time;
   record(s,{type:'plate_ready',order:o.id,recipeId:o.recipeId});
+  if(v.cloudCable?.orderId===o.id)launchPortCable(s,o);
   return;
  }
  o.status='flying';o.flightAt=v.time;
  record(s,{type:'throw',order:o.id,recipeId:o.recipeId,quality});
+}
+// A single sling, tensioned before opening. A booking is not a cooked plate.
+// Only the order already on the ticket can occupy the sling.
+export function portCableTarget(s){
+ const v=s?.service;
+ if(!cloudDinerEnabled(s)||!s.cloudProgress.flags?.orders||s.phase!=='service'||!v?.walkable||!v.cloudTicket||v.cloudCable||
+    v.paused||v.breakAt||v.done||s.cook)return null;
+ return v.orders.find(o=>o.cloudCourse&&o.tableId!=null&&['queued','cooking','pickup'].includes(o.status))||null;
+}
+export function ringPortCable(s,orderId){
+ const o=portCableTarget(s);
+ if(!o||o.id!==orderId)return false;
+ s.service.cloudCable={orderId:o.id,tableId:o.tableId,launchedAt:null};
+ record(s,{type:'cable_reserved',order:o.id});
+ if(o.status==='pickup')launchPortCable(s,o);
+ return true;
+}
+function launchPortCable(s,o){
+ const v=s.service,c=v.cloudCable;
+ if(c?.orderId===o.id&&c.launchedAt===null&&deliverWalkableOrder(s,o,'cable'))c.launchedAt=v.time;
 }
 function deliverWalkableOrder(s,o,by,elapsed=0){
  const v=s.service;
  if(!v.walkable||!['pickup','carried','delivering'].includes(o.status))return false;
  if(o.status==='carried'&&by!=='hero')return false;
  if(o.status==='delivering'&&!['waiter','waiter2'].includes(by))return false;
- if(o.status==='pickup'&&by!=='self')return false;
+ if(o.status==='pickup'&&by!=='self'&&by!=='cable')return false;
  if(v.hero?.carryOrderId===o.id)v.hero.carryOrderId=null;
  // A hot handoff is a real hero delivery, not a pickup, press or preview.
  // Missing timestamps on old saves do not retroactively qualify.
@@ -2296,6 +2328,11 @@ const rating=v.ratingAttempt?scoreFirstStar(v.orders):null;
  const operatingProfit=revenue-cost-hospitalityCost-eventExpense-finance.wage-(v.marketing?.cost||0);
  if(activeWorld(s)==='cloud'){
   s.cloudProgress??={explored:false,servedLocal:0};
+  if(cloudDinerEnabled(s)){
+   const book=s.cloudProgress;
+   if(!book.cableMail&&served.some(o=>o.deliveryMode==='cable'&&o.id===v.cloudCable?.orderId))book.cableMail=true;
+   if(book.flags.favor&&!book.paper&&served.some(o=>o.recipeId===(book.choices?.first==='baker'?'sour_rice':'moss_soup')))book.paper=true;
+  }
   s.cloudProgress.servedLocal+=served.filter(o=>RECIPES[o.recipeId]?.ids.some(id=>['cloud_rice','sky_moss','storm_egg','sour_bell'].includes(id))).length;
   if(!cloudDinerEnabled(s)&&s.cloudProgress.explored&&s.cloudProgress.servedLocal>=6&&s.cloudProgress.stars!==1&&uniqueAdd(s.ledger,'chapter-cloud-first-service','restaurant_star',{chapterId:'cloud',stars:1}))s.cloudProgress.stars=1;
  }

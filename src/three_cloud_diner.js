@@ -1,5 +1,5 @@
-// The retired ferry platform is exposed on three sides. Keep all posts,
-// hoists, railings and gangways outside the actual DINER_FLOOR route graph.
+// CLOUD02. The landing, furniture and ferries are separate from the inn.
+import {boathouse} from './three_cloud_boathouse.js?v=cb3-cloud02';
 import {atelier,sides} from './three_finale_props.js?v=cb3-art37';
 import {portAirship,portDock,portMill} from './three_finale_harbour.js?v=cloud01';
 import {bakeJoint} from './three_hearth_chef.js?v=art31';
@@ -14,8 +14,8 @@ export function harborFrame(base,scene){
  // One establishing shot across the apron for the reunion. Other scenes
  // retain the full working envelope and every interactive projection.
  if(!['return','supper'].includes(scene?.id))return base;
- const z=base.aspect>=1?12.36:13.184;
- const half=Math.max(4.315/base.aspect,3.693);
+ const z=base.aspect>=1?13.551:13.184;
+ const half=Math.max(4.315/base.aspect,base.aspect>=1?5.088:3.693);
  const distance=half/Math.tan(11*Math.PI/180);
  return {...base,half,target:[5,0,z],position:[5,.8*distance,z+.6*distance],
   view:'ferry-table',projection:'perspective',cameraProfile:'harbor',fov:22};
@@ -43,108 +43,90 @@ export function dressCloudSteamer(a,p){
  });
 }
 
+// The far air is a vertical colour gradient under the actual cloud banks.
+// Only statically distant objects receive aerial tint; seats stay crisp.
+function harborAir(a,p){
+ const T=a.T,light={value:0};
+ const paint=new T.ShaderMaterial({
+  uniforms:{light},depthWrite:false,depthTest:false,
+  vertexShader:`varying vec2 vUv;
+    void main(){vUv=uv;gl_Position=vec4(position.xy,1.,1.);}`,
+  fragmentShader:`varying vec2 vUv;
+  uniform float light;
+  void main(){
+   vec2 uv=vUv;
+   float height=clamp(uv.y+.075*cos(4.5*uv.x+uv.y*1.5),0.,1.);
+   vec3 day=mix(vec3(.138,.437,.666),vec3(.336,.737,.875),smoothstep(.0,.78,height));
+   day=mix(day,vec3(.935,.876,.658),smoothstep(.61,1.,height));
+   vec3 midnight=mix(vec3(.025,.108,.244),vec3(.009,.021,.099),height);
+   vec3 dusk=vec3(.192,.069,.071)*4.*light*(1.-light);
+   gl_FragColor=vec4(mix(day,midnight,light)+dusk,1.);
+   #include <colorspace_fragment>
+  }`
+ });
+ const sky=a.mesh(p,new T.PlaneGeometry(2,2),paint);
+ sky.name='harbor-air';sky.renderOrder=-100;
+ sky.frustumCulled=sky.castShadow=sky.receiveShadow=false;
+ const high=a.join(p);
+ const lights=a.relief(high,'courier-lights',b=>{
+  for(const [x,d] of [[1.48,-7.32],[8.41,-7.2],[16.47,-.376],[-6.157,2.47]]){
+   for(let k=0;k<7;k++)b.ellipse(x-.894+.288*k,-1.43+.066*cos(3*k),d+.022*k,.043,.05,.043,gold);
+  }
+ });
+ lights.material.emissive=new T.Color('#ffbd51');
+ lights.castShadow=lights.receiveShadow=false;
+ return night=>{light.value=night;lights.visible=night>.55;lights.material.emissiveIntensity=night*1.42;};
+}
 function waterfront(a,p){
  const backdrop=a.join(p);
- const quay=portDock(a,backdrop,8.43,-2.95,-7.07,1.236);
- const sails=portMill(a,backdrop,1.08,-2.486,-6.56,1.012,true);
- const vessel=portAirship(a,backdrop,4.13,.77,-4.95,1.05,.22,red,-.42);
- const skiff=portAirship(a,backdrop,9.28,-1.21,19.02,1.34,.31,teal,.47);
+ const quay=portDock(a,backdrop,8.71,-2.95,-8.89,.99);
+ const sails=portMill(a,backdrop,.536,-2.486,-8.18,.97,true);
+ const vessel=portAirship(a,backdrop,4.379,.245,-5.318,.76,.22,red,-.42);
+ const skiff=portAirship(a,backdrop,9.74,-.82,18.405,1.808,.16,teal,.848);
  const outer=portMill(a,backdrop,-6.56,-2.149,1.848,1.48,false);
  const far=portMill(a,backdrop,17.16,-2.469,-.045,1.38,true);
  const south=portAirship(a,backdrop,-4.426,-4.49,10.86,1.341,.163,blue,-.86);
+ const air=harborAir(a,p);
  const puffs=a.join(backdrop);
  // Move whole banks, leaving large openings through to the blue air below.
  const mist=a.relief(puffs,'inversion',b=>{
-  for(const [x,y,z,r] of [[-9,-6,-8,2.748],[11,-8,-13,2.61],[19,-11,3,3.219],[1,-8,17,2.62],
-    [-4,-7,2,2.35],[15,-7,14,2.785],[2,-9,-21,3.55],[-14,-7,15,4.2],[22,-8,-4,3.53],
-    [7,-7,10,2.194],[4,-8,-4,1.752],[.21,-6,-11,1.577],[-11,-7,-.12,1.261]]){
+  for(const [x,y,z,r] of [[-7,-6,-8,2.48],[12,-8,-12,2.91],[19,-11,3,3.19],[0,-8,17,2.62],
+    [-3,-7,4,2.35],[15,-7,14,2.785],[2,-9,-21,3.55],[-14,-7,15,4.2],[22,-8,-4,3.53],
+    [9,-7,10,2.52],[12,-8,-4,2.75],[-2,-6,-11,1.86],[-11,-7,-.12,1.261],
+    [-4,-5,9.5,2.365],[6,-9,14.812,1.529],[5,-5,-9.05,1.827],[.625,-5.55,17.165,2.734]]){
    for(let i=-3;i<4;i++){
-    const h=(.43+.223*cos(i*1.74+x))*r;
+    const h=(.373+.175*cos(i*1.74+x))*r;
     const u=x+i*r*.603,v=y-.134*Math.abs(i),d=z+.268*r*sin(i*2.6);
-    b.ellipse(u,v,d,.814*r,h,.634*r,i%2?'#fff9e2':'#daf1f2',13);
-    b.ellipse(u+.191*r,v-.264,d+r*.469,.563*r,.66*h,.428*r,'#fffbe1',9);
+    b.ellipse(u,v,d,.926*r,h,.564*r,i%2?'#eef9fc':'#c9e4f2',11);
+    b.ellipse(u+.191*r,v-.264,d+r*.469,.721*r,.66*h,.39*r,'#fff4d8',9);
    }
   }
  });
- backdrop.traverse(o=>{o.castShadow=false;o.receiveShadow=false;});
- return t=>{
+ const fade=new a.T.Color('#9ed2e0'),dark=new a.T.Color('#365f90');
+ const distant=new Set();
+ backdrop.traverse(o=>{
+  o.castShadow=false;o.receiveShadow=false;
+  if(o.isMesh&&o.material?.emissive)distant.add(o.material);
+ });
+ return (t,night)=>{
+  air(night);
+  for(const mat of distant){
+   mat.color.setScalar(mat===mist.material?.653:.684);
+   mat.emissive.copy(fade).lerp(dark,night);
+   mat.emissiveIntensity=mat===mist.material?.265:.173;
+  }
   vessel(t);skiff(t);sails(t);quay(t);far(t);south(t);outer(t);
   puffs.position.x=.73*sin(t*.071);
   mist.position.y=.14*cos(t*.115);
  };
 }
 
-function structure(a,p){
- const beam=(...args)=>a.block(p,...args,.018);
- for(const k of sides){
-  const x=5+5.1*k;
-  beam(blue,x,-.077,8.68,.29,.58,15.78);
-  beam(green,x,.185,8.68,.36,.105,15.83);
-  for(let j=0;j<=5;j++){
-   const z=1.14+j*3.03;
-   beam(oak,x,.47,z,.189,.95,.189);
-   beam(copper,x,.849,z,.244,.163,.244);
-   beam(gold,x,.978,z,.208,.061,.208);
-  }
-  for(const z of [1.12,16.2])beam(blue,5+k*2.969,-.17,z,4.225,.46,.31);
-  for(const x of [5+k*1.61,5+k*4.77]){
-   beam(blue,x,1.473,1.19,.239,2.948,.286);
-   beam(gold,x,.417,1.19,.285,.102,.33);
-   beam(copper,x,2.429,1.19,.285,.102,.33);
-  }
-  beam(teal,5+k*3.196,1.437,1.256,3.023,2.76,.163);
-  for(let j=-2;j<=2;j++)beam(j%2?teal:green,5+k*3.196+j*.579,1.6,1.351,.55,2.227,.05);
-  for(const y of [.436,2.67])beam(oak,5+k*3.19,y,1.416,3.016,.113,.158);
-  beam(cream,5+k*3.19,2.823,1.28,3.423,.18,.873);
-  for(let i=-2;i<=2;i++)beam(i%2?green:teal,5+k*3.19+i*.663,2.968,1.156,.657,.203,1.027).rotation.x=.18;
-  beam(copper,5+k*3.19,2.931,1.702,3.519,.121,.133);
-  // Keep the gangway and the centre of the queue completely clear.
-  const gate=5+k*3.36;
-  beam(blue,gate,.216,13.925,3.409,.405,.186);
-  beam(green,gate,.416,13.925,3.551,.119,.286);
-  for(const x of [5+k*1.609,5+k*4.939]){
-   beam(oak,x,.527,13.921,.194,1.045,.214);
-   beam(gold,x,.962,13.921,.247,.118,.263);
-  }
-  beam(teal,gate,.328,15.97,2.475,.134,.42);
-  for(const x of [gate-.962,gate+.962])beam(oak,x,.172,15.97,.115,.324,.33);
- }
- // Brass-edged baggage ramp from the queue to the launch.
- for(let i=0;i<32;i++)beam(i%2?oak:'#a95d38',5,-.067,16.68+i*.359,3.18,.199,.344);
- for(const x of [3.46,6.54])beam(copper,x,.081,22.27,.105,.185,11.492);
- bakeJoint(a.T,p,new a.T.MeshStandardMaterial({vertexColors:true,roughness:.84}));
- a.relief(p,'mooring-lines',b=>{
-  for(const k of sides){
-   const x=5+5.1*k;
-   for(let j=0;j<5;j++)for(let i=0;i<8;i++){
-    const point=u=>[x,.783-.291*sin(u*Math.PI/8),1.14+3.03*(j+u/8)];
-    b.taper(point(i),point(i+1),.038,.039,rope);
-   }
-   const near=5+k*1.498;
-   for(const dx of [1.609,4.939]){
-    const post=5+k*dx;
-    b.turn(post,1,13.921,[[0,.18,teal],[.083,.14,copper],[.277,.147,cream],[.31,.208,gold],[.45,0,teal]],12);
-   }
-   for(let i=0;i<4;i++){
-    const x=5+k*(1.906+i*.934);
-    b.taper([x,.254,13.813],[x,.254,14.022],.057,.057,gold,8);
-   }
-   b.taper([near,.761,1.178],[near,2.48,1.178],.042,.04,brassWire);
-   for(let j=0;j<7;j++){
-    const z=16.685+j*1.789,x=5+k*1.54;
-    b.turn(x,.112,z,[[0,.113,blue],[.662,.093,teal],[.712,.136,copper],[.749,.135,gold],[.755,0,gold]],11);
-    if(j>0)b.taper([x,.634,z-1.802],[x,.634,z],.033,.031,rope);
-   }
-  }
-  b.taper([3.41,.848,1.17],[6.59,.848,1.17],.071,.071,oak);
-  for(let j=-3;j<=3;j++)b.taper([5+j*.416,.036,1.17],[5+j*.416,.854,1.17],.034,.034,copper);
- });
-}
+
 const brassWire='#9d672f';
 
 function signboard(a,p){
  // The wind vane above the gate has the silhouette of a steaming bun.
- const sign=a.join(p,5,2.32,1.42);
+ const sign=a.join(p,4.41,2.292,2.019);
  a.block(sign,oak,0,0,0,2.877,.936,.215,.094);
  a.block(sign,gold,0,0,.084,2.712,.846,.129,.061);
  a.block(sign,blue,0,0,.139,2.624,.774,.093,.061);
@@ -165,14 +147,15 @@ function signboard(a,p){
   }
  });
  a.relief(p,'port-bunting',b=>{
-  for(const k of sides)for(let i=0;i<7;i++){
-   const x=5+k*(1.87+i*.46), y=.908-.224*sin(Math.PI*(i+.5)/7);
-   b.taper([x-.234,y+.023,13.962],[x+.234,y+.023,13.962],.019,.02,rope);
-   b.taper([x,y,13.962],[x,y-.315,14.107],.193,.005,i%3===0?red:i%3===1?cream:green,5);
+  for(const k of sides)for(let i=0;i<6;i++){
+   const at=n=>[4.41+k*(1.44+n*.336),2.806-.383*sin(Math.PI*n/6),2.017-.306*n/6];
+   const v=at(i+.5);
+   b.taper(at(i),at(i+1),.019,.02,rope);
+   b.taper(v,[v[0],v[1]-.315,v[2]+.11],.143,.005,i%3===0?red:i%3===1?cream:green,5);
   }
  });
  const flags=sides.map(k=>{
-  const mast=a.join(p,5+5.069*k,0,3.683);
+  const mast=a.join(p,k<0?.481:8.326,0,k<0?3.12:5.12);
   a.relief(mast,'signal-mast',b=>{
    b.taper([0,0,0],[0,3.174,0],.075,.043,oak);
    b.ellipse(0,3.179,0,.105,.12,.105,gold);
@@ -193,7 +176,8 @@ function signboard(a,p){
 }
 
 function baggage(a,p){
- const winch=a.join(p,10.092,0,8.136);
+ const winch=a.join(p,.58,0,9.824);
+ winch.rotation.y=Math.PI;
  for(const z of [-.847,.847]){
   a.block(winch,teal,0,1.618,z,.244,3.236,.231);
   a.block(winch,oak,.391,2.856,z,1.679,.229,.243);
@@ -224,14 +208,21 @@ function baggage(a,p){
 
 function returning(a,p){
  const lamps=[];
- a.relief(p,'beacon-lines',b=>{
+ const canopy=a.join(p);
+ a.relief(canopy,'beacon-lines',b=>{
   for(const k of sides){
-   const x=5+k*5.076;
+   const points=k<0?[[.48,3.19],[.50,5.123],[.49,8.08],[1.057,11.61],[2.19,12.82]]:
+    [[7.41,3.65],[8.47,5.14],[9.387,8.02],[8.99,10.12],[6.887,12.74]];
    for(let i=0;i<5;i++){
-    const z=4.17+3.03*i,y=i===4?2.246:1.526;
-    b.taper([x,.931,z],[x,y,z],.044,.041,blue);
+    const [x,z]=points[i],y=i===4?1.631:1.343;
+    b.taper([x,.14,z],[x,y,z],.062,.051,blue);
+    if(i>0){
+     const [u,d]=points[i-1];
+     const pt=j=>[u+(x-u)*j/6,1.535+(y-1.343)*j/6-.214*sin(Math.PI*j/6),d+(z-d)*j/6];
+     for(let j=0;j<6;j++)b.taper(pt(j),pt(j+1),.011,.011,rope);
+    }
     b.turn(x,y,z,[[0,.158,copper],[.071,.211,gold],[.386,.212,gold],[.427,.247,teal],[.537,.084,blue],[.592,0,gold]],10);
-    const glow=a.shine(p,'#ffbb41',x,y+.266,z+.127,1.665,1.716);
+    const glow=a.shine(canopy,'#ffbb41',x,y+.266,z+.127,1.665,1.716);
     lamps.push(glow);
    }
   }
@@ -256,6 +247,29 @@ function returning(a,p){
   b.turn(0,.916,0,[[0,.114,copper],[.067,.15,teal],[.341,.134,green],[.409,.083,cream],[.49,0,gold]],15);
  });
  const meal=a.join(table);
+ // The rail lamps clear the foreground for the reunion. Hang the festoon
+ // between two deck sockets behind the rear bench, above the speaking cast.
+ const festival=[];
+ a.relief(meal,'night-shift-festoons',b=>{
+  const cord=i=>[-3.575+i*.446875,3.002-.647*sin(Math.PI*i/16),-2.176];
+  for(const k of sides){
+   const x=3.575*k,z=-2.176;
+   b.turn(x,0,z,[[0,.158,teal],[.246,.119,copper],[.307,.125,gold],[.356,.073,blue],[2.933,.065,teal],[3,.112,gold],[3.123,.091,cream],[3.19,0,gold]],10);
+   b.taper([x,.264,z],[x-k*.49,.041,z-.27],.04,.054,rope);
+  }
+  for(let i=0;i<16;i++)b.taper(cord(i),cord(i+1),.018,.019,rope,7);
+  for(let i=1;i<16;i++){
+   const [x,y,z]=cord(i);
+   if(i%2){
+    b.taper([x,y,z],[x,y-.318,z+.075],.122,.012,i%4===1?green:red,4);
+    continue;
+   }
+   const drop=i%4===0?.362:.269;
+   b.taper([x,y,z],[x,y-drop,z],.019,.016,rope,7);
+   b.turn(x,y-drop,z,[[-.446,0,gold],[-.398,.048,red],[-.246,.034,red],[-.195,.107,teal],[-.135,.152,copper],[-.115,.168,gold],[-.055,.198,cream],[.064,.196,cream],[.127,.166,gold],[.153,.14,copper],[.187,.117,teal],[.213,0,gold]],12);
+   festival.push(a.shine(meal,'#ffab45',x,y-drop,z+.194,1.38));
+  }
+ });
  a.relief(meal,'eight-suppers',b=>{
   for(const k of sides)for(let i=0;i<4;i++){
    const x=(i-1.5)*.766,z=k*.319;
@@ -269,13 +283,15 @@ function returning(a,p){
  });
  return (t,strength,air,feast)=>{
   meal.visible=feast;
+  canopy.visible=!feast;
+  if(feast)for(const [i,g] of festival.entries())g.material.opacity=.67+.093*sin(t*2.37+i);
   table.position.set(feast?5:1.062,feast?.031:-.035,feast?12.42:17.662);
   if(feast)for(let i=0;i<4;i++)air?.steam(5+(i-1.5)*.766,1.113,12.74,.31);
 
   for(const [i,glow] of lamps.entries()){
    glow.material.opacity=(.16+.55*strength)*(1+.061*Math.sin(2.85*t+i));
    const {x,y,z}=glow.position;
-   air?.add(x,y,z,1.99,.79*strength);
+   if(!feast)air?.add(x,y,z,1.99,.79*strength);
   }
  };
 }
@@ -293,9 +309,8 @@ function souvenirs(a,root){
   if(upsideDown)cup.rotation.x=Math.PI;
   return cup;
  }
- for(let i=0;i<5;i++)mug(root,7.493+.344*i,.758,13.921,true);
- const small=mug(root,9.232,.478,13.921,false);
- const stars=[[-1.018,1.427,1.539],[5.066,3.165,8.888],[-5.044,3.27,3.681]].map(([dx,y,z],i)=>{
+ const small=mug(root,2.391,.717,5.503,false);
+ const stars=[[-1.644,1.714,2.181],[2.334,2.883,1.60],[-4.532,3.27,3.119]].map(([dx,y,z],i)=>{
   const pin=a.join(root,5+dx,y,z);pin.name='harbor-star-'+(i+1);
   pin.rotation.x=-.66;
   if(i===1)pin.rotation.y=-.536;
@@ -310,15 +325,15 @@ function souvenirs(a,root){
   return pin;
  });
  // Brass hook below the trade sign and the winch's pre-connection cap.
- const hook=a.relief(root,'badge-hook',b=>b.taper([3.982,1.386,1.511],[3.982,1.964,1.511],.031,.027,copper));
- const strap=a.relief(root,'temporary-freight-seal',b=>b.taper([9.987,.852,8.89],[10.058,3.19,8.89],.061,.051,teal));
+ const hook=a.relief(root,'badge-hook',b=>b.taper([3.356,1.716,2.161],[3.356,2.13,2.161],.031,.027,copper));
+ const strap=a.relief(root,'temporary-freight-seal',b=>b.taper([6.934,.858,1.46],[7.339,2.883,1.60],.061,.051,teal));
  return progress=>{
   for(const [i,pin] of stars.entries())pin.visible=progress.stars>i;
   hook.visible=stars[0].visible&&progress.tier>=2;
-  strap.visible=stars[1].visible&&progress.tier<3;
-  if(stars[0].visible)stars[0].position.y=progress.tier>=2?1.427:.956;
-  if(progress.flags?.tin)small.position.set(2.11,.648,1.954);
-  else small.position.set(9.232,.478,13.921);
+  strap.visible=stars[1].visible;
+  if(stars[0].visible)stars[0].position.y=progress.tier>=2?1.713:.946;
+  if(progress.flags?.tin)small.position.set(5.923,.778,1.619);
+  else small.position.set(2.391,.717,5.503);
   small.rotation.y=progress.flags?.tin?-.582:0;
  };
 }
@@ -330,7 +345,7 @@ export function makeCloudDiner(T,scene){
  const parts=['lent-deck','trade-sign','freight-lift','last-ferry'].map(name=>{
   const g=artist.join(root);g.name=name;return g;
  });
- structure(artist,parts[0]);
+ const deck=boathouse(artist,parts[0]);
  const sign=signboard(artist,parts[1]),lift=baggage(artist,parts[2]),lights=returning(artist,parts[3]);
  const nightSky=new T.Color('#273c69');
  return {root,artist,parts,update(t,progress,night,lamps,calm,air){
@@ -338,7 +353,7 @@ export function makeCloudDiner(T,scene){
   const tier=Math.max(1,Math.min(4,Math.trunc(progress.tier)||1));
   for(const [i,p] of parts.entries())p.visible=i<tier;
   scene.background.set('#75c5da').lerp(nightSky,night);
-  water(clock);awards(progress);
+  water(clock,night);deck(clock,lamps);awards(progress);
   if(tier>=2)sign(clock);
   if(tier>=3)lift(clock);
   if(tier>=4)lights(clock,lamps,air,['return','supper'].includes(progress.scene?.id));
